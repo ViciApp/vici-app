@@ -137,11 +137,21 @@ export const answerChallenge = async (id: string): Promise<ChallengeAnswer> => {
 	return await answerChallengeWeb2(requireChallengeId(id));
 };
 
-/** The signed-in user's active links. */
-export const listMyChallenges = async (): Promise<OwnChallenge[]> => {
+/** The signed-in user's active links (newest first, bounded), or with `seriesId` only the one on
+ * that series. */
+export const listMyChallenges = async (
+	params: { seriesId?: string } = {}
+): Promise<OwnChallenge[]> => {
 	assertEnabled();
 
-	return await listMyChallengesWeb2();
+	return await listMyChallengesWeb2(params);
+};
+
+/** The signed-in user's active link on a series, if any. */
+export const findMyChallenge = async (seriesId: string): Promise<OwnChallenge | undefined> => {
+	const [own] = await listMyChallenges({ seriesId });
+
+	return own;
 };
 
 /** Answers to the signed-in user's links, newest first. */

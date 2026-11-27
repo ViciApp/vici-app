@@ -12,7 +12,7 @@
 	import {
 		challengeRefusalOf,
 		createChallenge,
-		listMyChallenges,
+		findMyChallenge,
 		revokeChallenge,
 		setChallengeConsent,
 		type ChallengeRefusal
@@ -90,7 +90,7 @@
 	// API stores what it is sent, so the existing link's flag is read first.
 	const load = async ({ isCurrent }: { isCurrent: () => boolean }) => {
 		try {
-			const existing = (await listMyChallenges()).find((own) => own.seriesId === seriesId);
+			const existing = await findMyChallenge(seriesId);
 			const issued = await createChallenge({
 				seriesId,
 				showIdentity: existing?.showIdentity ?? true
@@ -168,7 +168,9 @@
 	const whatsappHref = $derived(`https://wa.me/?text=${enc(`${shareText} ${url}`)}`);
 	const telegramHref = $derived(`https://t.me/share/url?url=${enc(url)}&text=${enc(shareText)}`);
 
-	// Neither the handle nor the link id is sent: the consent flag is the one dimension.
+	// Neither the handle nor the link id is sent: the consent flag is the one dimension. `native` and
+	// `copy` fire on a completed share or copy; `whatsapp` and `telegram` on the hand-off to the
+	// app's composer, the last step a web page can observe.
 	const trackShared = (channel: ShareChannel) => {
 		track({
 			name: 'market_shared',

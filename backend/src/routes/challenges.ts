@@ -97,15 +97,23 @@ export const challengesRoutes = new Elysia({ prefix: '/api/v1/challenges' })
 			})
 		}
 	)
-	.get('/mine', async ({ request, set }) => {
-		const user = await requireUser(request);
+	.get(
+		'/mine',
+		async ({ request, set, query }) => {
+			const user = await requireUser(request);
 
-		if (isNullish(user)) {
-			return unauthenticated(set);
+			if (isNullish(user)) {
+				return unauthenticated(set);
+			}
+
+			return { items: await listMyChallenges({ userId: user.id, seriesId: query.seriesId }) };
+		},
+		{
+			query: t.Object({
+				seriesId: t.Optional(t.String({ minLength: 1, maxLength: SERIES_ID_MAX_LENGTH }))
+			})
 		}
-
-		return { items: await listMyChallenges(user.id) };
-	})
+	)
 	.get('/answers', async ({ request, set }) => {
 		const user = await requireUser(request);
 

@@ -2054,10 +2054,13 @@ export const answerChallenge = async (id: string): Promise<ChallengeAnswer> => {
 	return answer;
 };
 
-/** The session user's active links, newest first, with their answer counts. */
-export const listMyChallenges = async (): Promise<OwnChallenge[]> => {
+/** The session user's active links, newest first, with their answer counts; with `seriesId`, only
+ * the one on that series. */
+export const listMyChallenges = async ({ seriesId }: { seriesId?: string } = {}): Promise<
+	OwnChallenge[]
+> => {
 	const { items } = await request<{ items: OwnChallenge[] }>({
-		path: '/api/v1/challenges/mine',
+		path: `/api/v1/challenges/mine${nonNullish(seriesId) ? `?${encodeQuery({ seriesId })}` : ''}`,
 		method: 'GET'
 	});
 
