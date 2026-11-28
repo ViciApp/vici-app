@@ -1,23 +1,26 @@
 <script lang="ts">
+	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { Eye, Gift } from '@lucide/svelte/icons';
 	import { onMount, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import SignInProviderStack from '#lib/components/authn/SignInProviderStack.svelte';
-	import { HANDLE_POOL } from '#lib/constants/handle-pool.constants.ts';
-	import {
-		MAX_NICKNAME_LENGTH,
-		MIN_NICKNAME_LENGTH,
-		NICKNAME_PATTERN,
-		RESERVED_HANDLES,
-		sanitizeNickname
-	} from '#lib/constants/profile.constants.ts';
+	import { MAX_HANDLE_LENGTH, MIN_HANDLE_LENGTH } from '#lib/constants/handle.constants.ts';
 	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { newUserVxpAmountMilestone1BaseUnits } from '#lib/constants/vxp-onboarding.constants.ts';
 	import { featuredEvent } from '#lib/derived/featured-event.derived.ts';
 	import { track } from '#lib/services/analytics.services.ts';
-	import { checkNicknameAvailability } from '#lib/services/profile.services.ts';
+	import {
+		checkHandleAvailability,
+		handleProbeFailureOf
+	} from '#lib/services/handle-availability.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { OnboardingPicks } from '#lib/types/onboarding.ts';
+	import {
+		HANDLE_SUGGESTIONS,
+		handleFormatIssue,
+		sanitizeHandleInput,
+		type HandleFormatIssue
+	} from '#lib/utils/handle.utils.ts';
 	import { t, type MessageKey } from '#lib/utils/i18n.utils.ts';
 	import { formatVxpBalance } from '#lib/utils/playground-display.utils.ts';
 
@@ -71,10 +74,10 @@
 	const EMPTY_PAUSE_MS = 550;
 	const FOCUS_POLL_MS = 500;
 
-	// Pick `count` distinct entries from the handle pool (sampling without
-	// replacement off a throwaway copy).
+	// Pick `count` distinct handle suggestions (sampling without replacement
+	// off a throwaway copy).
 	const sampleHandlePool = (count: number): string[] => {
-		const remaining = [...HANDLE_POOL];
+		const remaining = [...HANDLE_SUGGESTIONS];
 		const limit = Math.min(count, remaining.length);
 		const picks: string[] = [];
 
@@ -112,18 +115,18 @@
 
 	let custom = $state('');
 
-	// Sanitised view of the input: NFC-normalised, out-of-charset characters
-	// stripped (case and accents are preserved; uniqueness folds them later).
-	// The input renders this cleaned value, and it is what gets probed and
-	// claimed. An empty field falls back to the pool suggestion.
-	const cleaned = $derived(sanitizeNickname(custom));
+	// The input cleaned to the handle rule as it is typed (lowercased, accents
+	// folded, everything outside a-z0-9 removed). The input renders this
+	// value, and it is what gets probed and claimed. An empty field falls back
+	// to the pool suggestion.
+	const cleaned = $derived(sanitizeHandleInput(custom));
 	const selectedName = $derived(cleaned.length > 0 ? cleaned : suggestion);
 	// Whether the active selection is the pool placeholder (empty input). The
 	// suggestion is pre-validated and not user-typed, so it never fires a
 	// `handle_checked` event.
 	const usingSuggestion = $derived(cleaned.length === 0);
 
-	type LiveAvailability = 'idle' | 'checking' | 'available' | 'taken' | 'failed';
+	type LiveAvailability = 'idle' | 'checking' | 'available' | 'taken' | 'failed' | 'rate_limited';
 	let liveAvailability = $state<LiveAvailability>('idle');
 	let checkToken = 0;
 	let checkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -154,19 +157,15 @@
 	// Local format checks the live probe must clear before hitting the
 	// satellite. Only the typed handle is probed; the placeholder is
 	// pre-validated.
-	const formatValid = $derived(
-		!usingSuggestion &&
-			selectedName.length >= MIN_NICKNAME_LENGTH &&
-			selectedName.length <= MAX_NICKNAME_LENGTH &&
-			NICKNAME_PATTERN.test(selectedName) &&
-			!RESERVED_HANDLES.has(selectedName.toLowerCase())
-	);
+	const formatIssue = $derived(usingSuggestion ? undefined : handleFormatIssue(selectedName));
+	const formatValid = $derived(!usingSuggestion && isNullish(formatIssue));
 
 	// Debounced live probe. A monotonic token cancels the in-flight check on
 	// each keystroke so stale results drop. Offline-tolerant: a failure
-	// surfaces as `failed` but never blocks the claim; the claim-time
-	// re-check and the satellite assertion are the authority. Fires
-	// `handle_checked` once a typed-handle probe completes.
+	// surfaces as `failed` (or `rate_limited` when throttled) but never
+	// blocks the claim; the claim-time re-check and the satellite assertion
+	// are the authority. Fires `handle_checked` once a typed-handle probe
+	// completes.
 	$effect(() => {
 		const candidate = selectedName;
 		const probe = formatValid;
@@ -186,7 +185,7 @@
 
 		if (sessionTaken.has(candidate)) {
 			liveAvailability = 'taken';
-			track({ name: 'handle_checked', source: 'onboarding', ok: false });
+			track({ name: 'handle_checked', source: 'onboarding', ok: false, label: 'taken' });
 
 			return;
 		}
@@ -196,7 +195,7 @@
 		checkTimer = setTimeout(() => {
 			void (async () => {
 				try {
-					const res = await checkNicknameAvailability({ nickname: candidate });
+					const res = await checkHandleAvailability({ handle: candidate });
 
 					if (token !== checkToken) {
 						return;
@@ -212,7 +211,8 @@
 					track({
 						name: 'handle_checked',
 						source: 'onboarding',
-						ok: res.available
+						ok: res.available,
+						...(!res.available && { label: res.reason })
 					});
 				} catch (err) {
 					if (token !== checkToken) {
@@ -220,7 +220,8 @@
 					}
 
 					console.warn(`Live availability check failed for "${candidate}":`, err);
-					liveAvailability = 'failed';
+					liveAvailability =
+						handleProbeFailureOf(err) === 'rate_limited' ? 'rate_limited' : 'failed';
 				}
 			})();
 		}, CHECK_DEBOUNCE_MS);
@@ -242,6 +243,16 @@
 		reasonKey?: MessageKey;
 	}
 
+	// An empty field shows the pool suggestion instead, so `required` only
+	// reads as too short here.
+	const FORMAT_ISSUE_KEYS: Record<HandleFormatIssue, MessageKey> = {
+		required: 'onboarding.avail.too_short',
+		too_short: 'onboarding.avail.too_short',
+		too_long: 'onboarding.avail.too_long',
+		invalid: 'onboarding.avail.invalid',
+		reserved: 'onboarding.avail.reserved'
+	};
+
 	const availability: Availability = $derived.by(() => {
 		const name = selectedName;
 
@@ -251,20 +262,8 @@
 			return { ok: true, tone: 'neutral' };
 		}
 
-		if (name.length < MIN_NICKNAME_LENGTH) {
-			return { ok: false, tone: 'error', reasonKey: 'onboarding.avail.too_short' };
-		}
-
-		if (name.length > MAX_NICKNAME_LENGTH) {
-			return { ok: false, tone: 'error', reasonKey: 'onboarding.avail.too_long' };
-		}
-
-		if (!NICKNAME_PATTERN.test(name)) {
-			return { ok: false, tone: 'error', reasonKey: 'onboarding.avail.invalid' };
-		}
-
-		if (RESERVED_HANDLES.has(name.toLowerCase())) {
-			return { ok: false, tone: 'error', reasonKey: 'onboarding.avail.reserved' };
+		if (nonNullish(formatIssue)) {
+			return { ok: false, tone: 'error', reasonKey: FORMAT_ISSUE_KEYS[formatIssue] };
 		}
 
 		if (claimError === 'taken' || sessionTaken.has(name)) {
@@ -285,6 +284,12 @@
 			return { ok: true, tone: 'neutral', reasonKey: 'onboarding.avail.check_failed' };
 		}
 
+		// Throttled: the same non-blocking state, worded so the user stops
+		// retyping to get an answer.
+		if (liveAvailability === 'rate_limited') {
+			return { ok: true, tone: 'neutral', reasonKey: 'onboarding.avail.rate_limited' };
+		}
+
 		return { ok: true, tone: 'ok' };
 	});
 
@@ -302,7 +307,7 @@
 		isClaiming = true;
 
 		try {
-			const res = await checkNicknameAvailability({ nickname: selectedName });
+			const res = await checkHandleAvailability({ handle: selectedName });
 
 			if (!res.available) {
 				sessionTaken.add(selectedName);
@@ -455,7 +460,6 @@
 						autocapitalize="off"
 						autocomplete="off"
 						data-tid={TestId.OnboardingHandleInput}
-						maxlength={MAX_NICKNAME_LENGTH}
 						onblur={onFieldBlur}
 						onfocus={onFieldFocus}
 						oninput={onInput}
@@ -477,11 +481,17 @@
 						{t({ locale: $localeStore, key: 'onboarding.avail.available' })}
 						<span class="serif-italic">@{selectedName}</span>
 					{:else if availability.reasonKey}
-						{t({ locale: $localeStore, key: availability.reasonKey })}
+						{t({
+							locale: $localeStore,
+							key: availability.reasonKey,
+							params: { min: MIN_HANDLE_LENGTH, max: MAX_HANDLE_LENGTH }
+						})}
 					{:else}
 						@{selectedName}
 					{/if}
 				</div>
+
+				<p class="ob-rule">{t({ locale: $localeStore, key: 'profile.handle.hint' })}</p>
 
 				<div class="ob-summary ob-summary-starter">
 					<div class="ob-summary-row">
