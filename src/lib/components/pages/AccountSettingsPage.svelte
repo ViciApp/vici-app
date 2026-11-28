@@ -263,7 +263,7 @@
 				</p>
 				<!-- svelte-ignore a11y_autofocus -->
 				<input
-					class="account-edit-input num"
+					class="account-edit-input"
 					autocapitalize="off"
 					autocomplete="email"
 					autofocus
