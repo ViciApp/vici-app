@@ -19,7 +19,7 @@ export const en = {
 	attempt: {
 		subject: 'Someone asked for a VICI handle with your address',
 		body: (tried: string, held: string) =>
-			`Someone asked to reserve @${tried} on the VICI waitlist with this address, which already holds @${held}. Nothing changed: @${held} is still yours. If it was you, change it from the browser you reserved with, or remove @${held} with its link and reserve again.`
+			`Someone tried to reserve @${tried} on the VICI waitlist with this address. Nothing changed: @${held} is still yours.`
 	},
 	removed: {
 		subject: "You're off the VICI waitlist",

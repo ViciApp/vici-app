@@ -788,7 +788,7 @@ own accounts) and no other entry holds it, the same check the live
 availability line runs. One handle per mailbox, and it changes only from
 the browser that reserved it: a request from anywhere else for an address
 that already holds a handle changes nothing and looks the same on the
-page, and the address is emailed about it instead. `name+tag@` and dotted
+page, and the address is emailed about it instead, at most once a day. `name+tag@` and dotted
 Gmail variants are one mailbox, and known disposable-mail domains are
 refused with their own answer.
 

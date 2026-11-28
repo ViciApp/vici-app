@@ -168,7 +168,7 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 		expect(sent()[0]?.subject).toBe(`@${second} is yours, you're on the waitlist`);
 	});
 
-	test('anyone else asking for a held mailbox changes nothing, sees a success, and the mailbox is told', async () => {
+	test('anyone else asking for a held mailbox changes nothing, sees a success, and the mailbox is told once', async () => {
 		const email = uniqueEmail();
 		const held = uniqueHandle();
 		const tried = uniqueHandle();
@@ -190,7 +190,8 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 
 		expect((await reservationOf(email))?.handle).toBe(held);
 		expect(await checkNicknameAvailability({ nickname: tried })).toEqual({ available: true });
-		expect(sent()).toHaveLength(2);
+		// One notice a day, however many tries: the second stays silent.
+		expect(sent()).toHaveLength(1);
 		expect(sent()[0]?.subject).toBe('Someone asked for a VICI handle with your address');
 		expect(sent()[0]?.text).toContain(`@${held}`);
 		expect(sent()[0]?.text).toContain(`@${tried}`);

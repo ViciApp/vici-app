@@ -44,8 +44,12 @@ import {
 } from './emails';
 import { emailMailboxKey } from './mailbox';
 
-/** Waitlist emails one mailbox may be sent per day. */
+/** Receipts one mailbox may be sent per day. */
 export const WAITLIST_SENDS_PER_DAY = 5;
+
+/** Attempt notices one mailbox may be sent per day, so the notice cannot be
+ * used to flood the holder of an address. */
+export const WAITLIST_ATTEMPT_NOTICES_PER_DAY = 1;
 
 /** A breaker on the email bill across every caller, far above the expected
  * arrival rate and under the provider's hourly allowance. */
@@ -100,22 +104,52 @@ export class WaitlistSendLimitedError extends Error {
  * spends nobody's budget. Shared across machines, since the cap protects the
  * inbox, not the caller.
  */
-const chargeEmail = async (mailboxKey: string): Promise<void> => {
-	for (const { key, limit, windowMs } of [
-		{ key: `waitlist_send:${mailboxKey}`, limit: WAITLIST_SENDS_PER_DAY, windowMs: DAY_IN_MS },
-		{
-			key: 'waitlist_reserve_global:all',
-			limit: WAITLIST_RESERVE_GLOBAL_LIMIT_PER_HOUR,
-			windowMs: HOUR_IN_MS
-		}
-	]) {
+const GLOBAL_EMAIL_WINDOW = {
+	key: 'waitlist_reserve_global:all',
+	limit: WAITLIST_RESERVE_GLOBAL_LIMIT_PER_HOUR,
+	windowMs: HOUR_IN_MS
+};
+
+/** The first exhausted window of `windows`, each charged in turn, or nothing. */
+const firstExhausted = async (
+	windows: { key: string; limit: number; windowMs: number }[]
+): Promise<number | undefined> => {
+	for (const { key, limit, windowMs } of windows) {
 		const result = await sharedRateLimit(key, limit, windowMs);
 
 		if (!result.ok) {
-			throw new WaitlistSendLimitedError(result.retryAfterSec);
+			return result.retryAfterSec;
 		}
 	}
 };
+
+const chargeEmail = async (mailboxKey: string): Promise<void> => {
+	const retryAfterSec = await firstExhausted([
+		{ key: `waitlist_send:${mailboxKey}`, limit: WAITLIST_SENDS_PER_DAY, windowMs: DAY_IN_MS },
+		GLOBAL_EMAIL_WINDOW
+	]);
+
+	if (nonNullish(retryAfterSec)) {
+		throw new WaitlistSendLimitedError(retryAfterSec);
+	}
+};
+
+/**
+ * Whether an attempt notice may go out: one per mailbox per day, under the
+ * global breaker. Past either it is skipped, never refused, since a refusal
+ * here would tell the caller the address holds a handle.
+ */
+const mayNotifyAttempt = async (mailboxKey: string): Promise<boolean> =>
+	isNullish(
+		await firstExhausted([
+			{
+				key: `waitlist_attempt:${mailboxKey}`,
+				limit: WAITLIST_ATTEMPT_NOTICES_PER_DAY,
+				windowMs: DAY_IN_MS
+			},
+			GLOBAL_EMAIL_WINDOW
+		])
+	);
 
 /** Why a reservation was refused, as `waitlist_join_refused` records it: the
  * wire refusals, a bot check or a limit, and a mailbox that already holds a
@@ -351,8 +385,8 @@ const reserveStep = async ({
  * Reserves `handle` for the mailbox at once and emails the receipt, with the
  * link that removes it. A mailbox that already holds a handle keeps it unless
  * the request carries that reservation's status token; otherwise nothing is
- * stored, the mailbox is emailed about the attempt, and the answer looks the
- * same as a success, with a token that names nothing. Throws `handle_taken`,
+ * stored, the mailbox is emailed about the attempt (at most once a day), and
+ * the answer looks the same as a success, with a token that names nothing. Throws `handle_taken`,
  * `handle_invalid`, `email_invalid`, or `WaitlistSendLimitedError` past the
  * send cap or the breaker.
  */
@@ -377,8 +411,7 @@ export const reserveWaitlistHandle = async (
 	}
 
 	if (step.kind === 'held') {
-		if (step.heldHandle !== request.handle) {
-			await chargeEmail(mailboxKey);
+		if (step.heldHandle !== request.handle && (await mayNotifyAttempt(mailboxKey))) {
 			await sendQuietly(
 				waitlistAttemptEmail({
 					to: email,
