@@ -138,6 +138,16 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   read-modify-write through the profile PUT; with no profile row yet the write
   is skipped, since writing a default shell would falsely flip a fresh account
   to "existed" for the onboarding drain.
+- `waitlist.services.ts`: the landing's handle waitlist. `reserve` solves a
+  fresh Turnstile token for the `waitlist_reserve` action and posts
+  `/api/v1/waitlist/reserve` with the privacy policy version, the locale,
+  the capsule's entry point, any stashed referral code and this browser's
+  status token, and keeps the private status token it is answered in
+  `localStorage`; `restore` re-reads it through `/status` on the next visit
+  and drops the cache on `not_found`; `removeReservation` serves the public
+  `/waitlist/remove` page, whose button (never the link alone) posts
+  `/remove`. Expected refusals resolve `{ error }` instead of throwing.
+  `landing-waitlist.services.ts` wires it into the landing.
 - `handle-availability.services.ts`: a visitor before sign-up probes
   `/public-nickname-availability` with a Turnstile-backed proof (one solve per
   window, see the "Anonymous handle probe" section of

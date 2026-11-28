@@ -10,11 +10,9 @@
 		line: LandingClaimLine;
 		step: LandingClaimStep;
 		statusId: string;
-		busy?: boolean;
-		onback?: () => void;
 	}
 
-	const { line, step, statusId, busy = false, onback = () => {} }: Props = $props();
+	const { line, step, statusId }: Props = $props();
 
 	const text = $derived(
 		'text' in line ? line.text : t({ locale: $localeStore, key: line.key, params: line.params })
@@ -44,10 +42,6 @@
 				{t({ locale: $localeStore, key: 'landing.claim.privacy' })}
 			</a>
 		</p>
-	{:else if step === 'code'}
-		<button class="lct-link lct-back" disabled={busy} onclick={onback} type="button">
-			{t({ locale: $localeStore, key: 'signin.otp.back' })}
-		</button>
 	{/if}
 </div>
 
@@ -102,16 +96,6 @@
 		content: '';
 		position: absolute;
 		inset: -8px -4px;
-	}
-
-	.lct-back {
-		display: block;
-		margin-top: 4px;
-	}
-
-	.lct-back:disabled {
-		opacity: 0.5;
-		cursor: default;
 	}
 
 	.lct-link:focus-visible {
