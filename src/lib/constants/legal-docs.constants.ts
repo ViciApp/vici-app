@@ -253,7 +253,10 @@ export const PRIVACY: InfoDoc = {
 		},
 		{
 			kind: 'p',
-			text: 'Waitlist. When you reserve a handle on our landing page, we store the email address you give, the handle, the language of the page and the time you reserved it together with the version of this policy shown to you. We use them only to hold the handle for you, to recognise the same mailbox (addresses that differ only by a "+tag" or, for Gmail, by dots count as one mailbox) and to send you the waitlist\'s own emails: a receipt, a notice if someone tries to reserve another handle with your address, and later the invitation to create your account, which is how we check the address is yours. We do not use them for marketing and do not share them for anyone else\'s use. Addresses at known disposable-email providers are refused. A reservation is kept for 12 months, after which we ask you to confirm it again and delete it if you do not; one that is never claimed when you are invited is released. Every receipt carries a link that deletes your reservation at once, without signing in, including one someone else made with your address.',
+			text: 'Waitlist. When you reserve a handle on our landing page, we store the email address you give, the handle, the language of the page and the time you reserved it together with the version of this policy shown to you. We use them only to hold the handle for you, to recognise the same mailbox (addresses that differ only by a "+tag" or, for Gmail, by dots count as one mailbox) and to send you the waitlist\'s own emails: a receipt, a notice if someone tries to reserve another handle with your address, and later the invitation to create your account, which is how we check the address is yours. We do not use them for marketing and do not share them for anyone else\'s use. Addresses at known disposable-email providers are refused. A reservation is kept for 12 months, after which we ask you to confirm it again and delete it if you do not; one that is never claimed when you are invited is released. Every receipt carries a link that deletes your reservation at once, without signing in, including one someone else made with your address.'
+		},
+		{
+			kind: 'p',
 			text: 'We do not collect real-money payment information, because there is nothing to purchase.'
 		},
 		{ kind: 'h', text: '4. Why we use your data, and on what basis' },
