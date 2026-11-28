@@ -326,7 +326,7 @@ Decision record:
 
 ### Challenge links: a verified link for one of your calls
 
-On the web2 API (vici.app) a signed-in user can issue a challenge link for any market on which they hold a binary position: a short random id behind `/api/v1/challenges`, shared as `https://vici.app/c/<id>` and never mixed with the `/m/` market share link. The link preview and the receiving page build on this API too. What a link says comes from the engine, never from a request:
+On the web2 API (vici.app) a signed-in user can issue a challenge link for any market on which they hold a binary position: a short random id behind `/api/v1/challenges`, shared as `https://vici.app/c/<id>` and never mixed with the `/m/` market share link. The share sheet below issues it; the receiving page builds on this API too. A link pasted into a messenger previews with its own title and description, written in English by the server from the challenger's current call and consent ("@maya called Yes at 38%", "A friend" without consent), over the landing's generic share image; an unknown or turned-off link, or any failure on the way, previews as the generic card and the page still opens. What a link says comes from the engine, never from a request:
 
 - **One link per user and market**, showing the challenger's position there now: side, average entry price and when the held position was opened. Every trade refreshes it: a flipped side shows as the new side and is marked as changed, a fully closed position shows no position, and whether the market is still open for predictions (not past expiry, not settled) is read live. Asking again for the same market returns the same link.
 - **Consent per link.** The challenger chooses whether the link shows their handle and avatar with the call. With consent it shows them even when the profile is private or calls are not public; without it the link shows no identity. The owner can change that at any time, or turn the link off: it then reads as not found, and asking again issues a new link.
@@ -763,6 +763,11 @@ opens on Markets alone. An existing account signs in through the "Sign in" link 
 screens, footer everywhere). In Markets the curated markets keep their
 film stills. Design contract:
 [`design.md` § 6](./frontend/design.md#6-landing-page).
+
+### Sign-in: team only while vici.app is closed
+
+vici.app is a new product and nobody from the public signs in yet. The API admits only the addresses on the team allowlist (the `TEAM_SIGNIN_EMAILS` server secret: exact addresses or whole `@domain`s): any other address gets the same neutral refusal as any closed sign-in (`beta_closed`), before a code is mailed or an account exists, with the email code, Google and Apple alike, and an existing session of an account with no team email reads as signed out. A team member signs in and uses the app and the admin as before. In production the gate cannot be left open by accident: without the secret nobody signs in. Decision record:
+[`specs/2026-11-27-feat-team-only-signin-api.md`](./spec-driven-development/specs/2026-11-27-feat-team-only-signin-api.md).
 
 ### Legacy app: new accounts move to vici.app
 
