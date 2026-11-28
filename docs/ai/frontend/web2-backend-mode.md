@@ -110,16 +110,28 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   `verifyOtp`, which needs none), Google as a full-page redirect to
   `googleSignInUrl()` (the API drives the OAuth dance and lands back on the
   app root, where `Authn` picks up the session), and Apple + Passkey shown
-  disabled ("coming soon"). Beta-gate refusals arrive as the OTP error code
-  or, for OAuth, as a `/signin?e=` marker: `beta_closed` / `e=beta` render
-  `signin.beta_closed`, and `legacy_account_pending` / `e=legacy` render
+  disabled ("coming soon"). Gated refusals arrive as the OTP error code
+  or, for OAuth, as a `/team?e=` marker: `beta_closed` / `e=beta` render
+  `signin.beta_closed`, `legacy_account_pending` / `e=legacy` render
   `signin.legacy_pending.*` with a link to `LEGACY_APP_URL`
-  (`#lib/constants/auth.constants.ts`). Gate semantics live in
+  (`#lib/constants/auth.constants.ts`), and `e=state` / `e=google` /
+  `e=apple` (a callback that did not complete) render `signin.oauth_failed`;
+  the marker is stripped once read. Gate semantics live in
   [`backend/README.md`](../../../backend/README.md#beta-access-gate). A
   refused or unsolvable bot check renders `signin.otp.bot_check_failed`, an
   API that cannot check it `signin.otp.bot_check_unavailable`, and either rate
   limit (per network, per inbox) `signin.otp.rate_limited`; see
   [Email sign-in code](../../../backend/README.md#email-sign-in-code).
+- **Team-only sign-in: `/team`.** While vici.app is closed to the public the
+  API refuses every sign-in and session outside the team, and the app has no
+  public way in: a visitor without a session is sent to the landing
+  (`PublicPath.Landing`) by the `(app)` auth gate, sign-out in Settings and a
+  signed-out save heart, and `/signin` and `/signup` send one there too
+  (signed in, they send on to Flow; `/signup` keeps a new account's handle
+  step). Someone already inside who signs in again (switching sign-in method,
+  the dev panel's sign-out) goes to `PublicPath.Team`, which renders
+  `SignInScreen` with `canSwitch={false}`. The page is unlinked; see
+  [`seo.md`](./seo.md#unlinked-pages).
 - **Sign-out and identity probes: `identity.services.ts`.** `signOut()`
   revokes the cookie session; `isSignedIn()` and `getSignedInOwner()` read
   the session store (`IdentityAwareLoader` runs every polling loader through

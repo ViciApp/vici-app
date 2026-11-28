@@ -95,7 +95,7 @@
 
 		try {
 			await signOut();
-			void goto(resolve(PublicPath.SignIn));
+			void goto(resolve(PublicPath.Team));
 		} catch (err: unknown) {
 			console.warn('Sign-out failed:', err);
 		} finally {

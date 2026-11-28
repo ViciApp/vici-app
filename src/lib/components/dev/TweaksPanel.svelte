@@ -38,11 +38,11 @@
 		try {
 			await signOut();
 		} catch {
-			// Already signed out / network glitch: push to /signin
+			// Already signed out / network glitch: push to sign-in
 			// regardless so the panel doesn't get stuck.
 		}
 
-		await goto(resolve(PublicPath.SignIn), { replace: true });
+		await goto(resolve(PublicPath.Team), { replace: true });
 	};
 </script>
 

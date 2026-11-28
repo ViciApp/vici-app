@@ -73,11 +73,11 @@
 		}
 
 		// `/markets` and `/markets/[id]` are public surfaces; an anonymous
-		// visitor tapping the heart should be routed to signin instead of
+		// visitor tapping the heart is sent to the landing instead of
 		// writing to an unattached `preferencesStore` whose value can't
 		// persist back to a profile.
 		if (!$userSignedIn) {
-			void goto(resolve(PublicPath.SignIn));
+			void goto(resolve(PublicPath.Landing));
 
 			return;
 		}
