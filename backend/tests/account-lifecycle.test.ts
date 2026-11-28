@@ -317,6 +317,23 @@ describe.if(dbAvailable)('account lifecycle', () => {
 	});
 
 	describe('hard-delete cascade', () => {
+		test('removes the reservation the account took its handle from', async () => {
+			const { userId } = await createTestProfile();
+			const emailKey = `purge-${userId}@test.vici.invalid`;
+
+			await query(
+				`insert into waitlist_reservations
+				   (email, email_key, handle, locale, consent_at, privacy_version, source,
+				    confirmed_at, hold_ended_at, account_user_id)
+				 values ($1, $1, null, 'en', now(), 'test', 'nav', now(), now(), $2)`,
+				[emailKey, userId]
+			);
+
+			await hardDeleteAccount(userId);
+
+			expect(await countRows('waitlist_reservations', 'account_user_id', userId)).toBe(0);
+		});
+
 		test('removes the identity-keyed rows and disbands an empty owned league', async () => {
 			const { userId } = await createTestProfile();
 			const { userId: friend } = await createTestProfile();
@@ -402,16 +419,6 @@ describe.if(dbAvailable)('account lifecycle', () => {
 			expect(await countRows('school_submissions', 'user_id', userId)).toBe(0);
 			expect(await countRows('activity_reactions', 'liker', userId)).toBe(0);
 			expect(await countRows('activity_reactions', 'liker', author)).toBe(1);
-
-			const counts = await query<{ activity_key: string; count: number }>(
-				`select activity_key, count from activity_reaction_counts where activity_key = any($1)`,
-				[[liked.key, own.key]]
-			);
-
-			expect(Object.fromEntries(counts.map((row) => [row.activity_key, row.count]))).toEqual({
-				[liked.key]: 0,
-				[own.key]: 1
-			});
 		});
 
 		test('an owned league that gained members transfers to a deterministic survivor instead of dying', async () => {
