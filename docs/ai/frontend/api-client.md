@@ -102,7 +102,8 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   `googleSignInUrl()` (the API drives the OAuth dance and lands back on the
   app root, where `Authn` picks up the session), and Apple + Passkey shown
   disabled ("coming soon"). Beta-gate refusals arrive as the OTP error code
-  or, for OAuth, as a `/signin?e=` marker: `beta_closed` / `e=beta` render
+  or, for OAuth, as a `?e=` marker on `/team` (`TEAM_SIGNIN_PATH` in
+  `backend/src/auth/team-gate.ts`): `beta_closed` / `e=beta` render
   `signin.beta_closed`. Gate semantics live in
   [`backend/README.md`](../../../backend/README.md#beta-access-gate). A
   refused or unsolvable bot check renders `signin.otp.bot_check_failed`, an
