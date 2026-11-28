@@ -8,9 +8,9 @@
 	import MarketTranslationToggle from '#lib/components/market/MarketTranslationToggle.svelte';
 	import SeededAvatarStack from '#lib/components/ui/SeededAvatarStack.svelte';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
-	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { lookupWcMarketSubtitle } from '#lib/constants/wc-market-subtitles.constants.ts';
 	import { daysToKickoff } from '#lib/derived/featured-event.derived.ts';
+	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { MarketMetadata } from '#lib/types/market-metadata.ts';
 	import type {
@@ -20,6 +20,7 @@
 	} from '#lib/types/market-signals.ts';
 	import type { MarketTranslation } from '#lib/types/market-translation.ts';
 	import type { FlowAction, Market } from '#lib/types/market.ts';
+	import { isViciXp } from '#lib/utils/balance-domain.utils.ts';
 	import { resolveFlowArtCategory, type FlowArtCategory } from '#lib/utils/flow-art.utils.ts';
 	import {
 		consensusPercent,
@@ -28,8 +29,15 @@
 	} from '#lib/utils/flow-card-display.utils.ts';
 	import { haptic } from '#lib/utils/haptics.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
+	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
+	import {
+		flowTradeDenominationLabel,
+		formatWholeVxpMagnitude
+	} from '#lib/utils/playground-display.utils.ts';
 	import { tagColor } from '#lib/utils/tag-color.utils.ts';
+	import { vxpNetWin } from '#lib/utils/vxp-economy.utils.ts';
 
 	interface Props {
 		market: Market;
@@ -67,13 +75,17 @@
 		followedLean?: FollowedLeanSignal;
 		// Real, market-wide price history (0–100 YES series, oldest first)
 		// for the back-face sparkline. Absent until FlowMode resolves it for
-		// the focused card: the back face falls back to its seed shape.
+		// the focused card: the back face then draws a flat line at the live price.
 		points?: number[];
 		// Parallel x-fractions (0–1) placing each `points` entry on the time
-		// axis. Present alongside real history; absent for the seed shape.
+		// axis. Present alongside real history.
 		pointXs?: number[];
-		// Call-size ladder change callback. Wired through to FlowCardBack so a
-		// tap on a rung writes back to FlowMode's bound call size.
+		// Executed trades on this market in the last 24 hours, read off the
+		// same candles as `points`. Absent until FlowMode resolves them: the
+		// "+N today" line then stays hidden rather than showing a guess.
+		tradesToday?: number;
+		// Call-size change callback. Wired through to FlowCardBack so a move
+		// of the slider writes back to FlowMode's bound call size.
 		onCallSizeChange?: (next: string) => void;
 		// Guided mode: the onboarding first-call surface reuses this exact
 		// card so the in-product deck and the tutorial are pixel-identical.
@@ -120,6 +132,7 @@
 		followedLean,
 		points,
 		pointXs,
+		tradesToday,
 		onCallSizeChange,
 		guided = false,
 		translation,
@@ -206,35 +219,32 @@
 	const yesIsFav = $derived(nonNullish(crowdPct) && crowdPct >= 50);
 	const noPct = $derived(nonNullish(crowdPct) ? 100 - crowdPct : undefined);
 
-	// Payout preview: amount/(probability) − amount, clamped at p=0.05
-	// to keep long-shots from rendering pathological numbers. Only computed
-	// when the probability is known; otherwise the preview is suppressed.
+	// Payout preview: the same net win the card back shows (`vxpNetWin`, floored
+	// by `VXP_P_WIN_FLOOR`, at the execution price the order is placed at), so
+	// the two faces never disagree. Only computed when the probability is
+	// known; otherwise the preview is suppressed.
 	const amountNum = $derived(Math.max(0, Number(tradeAmount) || 0));
-	const winYes = $derived.by<number | undefined>(() => {
+	// The card also renders on the Settlement path, whose amounts are not VXP.
+	const unitLabel = $derived(flowTradeDenominationLabel(isViciXp(market.balanceDomain)));
+	const netWinFor = (action: 'YES' | 'NO'): string | undefined => {
 		if (isNullish(market.yesProbability)) {
 			return;
 		}
 
-		return Math.max(1, Math.round(amountNum / Math.max(0.05, market.yesProbability)) - amountNum);
-	});
-	const winNo = $derived.by<number | undefined>(() => {
-		if (isNullish(market.yesProbability)) {
-			return;
-		}
-
-		return Math.max(
-			1,
-			Math.round(amountNum / Math.max(0.05, 1 - market.yesProbability)) - amountNum
+		return formatWholeVxpMagnitude(
+			vxpNetWin({ amount: amountNum, pWin: resolveOutcomeExecutionPrice({ market, action }) })
 		);
-	});
+	};
+	const winYes = $derived(netWinFor('YES'));
+	const winNo = $derived(netWinFor('NO'));
 
-	const callSize = $derived(Math.max(VXP_DEFAULT_CALL_SIZE, amountNum));
-
-	// Live countdown: days until expiry, displayed as a chip in the
-	// meta row. Computed off `expiryDate` (ms). Urgency tiers:
+	// Countdown chip in the meta row ("Settles in 12 days"). Computed off
+	// `expiryDate` (ms) against the shared minute tick, so it moves on while
+	// the card stays up; the day count drives its urgency tiers:
 	// ≤ 1 day = urgent, ≤ 7 = soon.
+	const hasExpiry = $derived(Number.isFinite(Number(market.expiryDate)));
 	const daysLeft = $derived.by(() => {
-		const ms = Number(market.expiryDate) - Date.now();
+		const ms = Number(market.expiryDate) - $minuteTick_ms;
 
 		if (!Number.isFinite(ms) || ms <= 0) {
 			return 0;
@@ -243,6 +253,13 @@
 		return Math.max(0, Math.ceil(ms / DAY_IN_MS));
 	});
 	const daysLeftUrgency = $derived(daysLeft <= 1 ? 'urgent' : daysLeft <= 7 ? 'soon' : '');
+	const settlesIn = $derived(
+		formatSettlesIn({
+			expiryMs: Number(market.expiryDate),
+			nowMs: $minuteTick_ms,
+			locale: $localeStore
+		})
+	);
 
 	// WC live-state suffix on the category tag; only event-named
 	// milestones (MATCHDAY, KICKS OFF TOMORROW, KICKOFF WK). The numeric
@@ -271,11 +288,13 @@
 
 	// Friends-followed-lean line: when the user is following predictors
 	// who've called this market, surface the YES/NO split. Falls back to
-	// the predictors-count + momentum delta line.
+	// the predictors-count + trades-today line.
 	const followedYes = $derived(followedLean?.yes);
-	const followedTotal = $derived(followedLean?.total ?? 10);
+	const followedTotal = $derived(followedLean?.total);
 	const followedNo = $derived(
-		nonNullish(followedYes) ? Math.max(0, followedTotal - followedYes) : undefined
+		nonNullish(followedYes) && nonNullish(followedTotal)
+			? Math.max(0, followedTotal - followedYes)
+			: undefined
 	);
 	const followedLeanText = $derived.by(() => {
 		if (isNullish(followedYes) || isNullish(followedNo)) {
@@ -300,20 +319,7 @@
 		market.outcomes?.reduce((acc, o) => acc + (o.totalPredictions ?? 0), 0) ?? 0
 	);
 
-	// Per-market momentum delta: deterministic per market.id, drives
-	// the "+N today" fallback line shown when the user has no
-	// followed-friends data on this market. Range ~10..99 keeps the
-	// number plausible without requiring a live aggregator.
-	const momentumDelta = $derived.by(() => {
-		const id = String(market.id);
-		let hash = 0;
-
-		for (let i = 0; i < id.length; i += 1) {
-			hash = (hash * 31 + id.charCodeAt(i)) | 0;
-		}
-
-		return (Math.abs(hash) % 90) + 10;
-	});
+	const showTradesToday = $derived(nonNullish(tradesToday) && tradesToday > 0);
 
 	const showPriorOnFront = $derived(Boolean(priorCall));
 	const whyNowText = $derived(formatWhyNowChip(metadata?.whyNow));
@@ -545,7 +551,7 @@
 		// `preventDefault` on touchend is the canonical way to suppress
 		// the synthetic mouse chain that would otherwise fire after a
 		// gesture we just claimed. But blanket-preventing it ALSO kills
-		// legitimate clicks on interactive children (back-face pegs,
+		// legitimate clicks on interactive children (back-face controls,
 		// share button, etc.): onPointerDown skips them, dragging stays
 		// false, and the synthetic click would have been the only signal
 		// they ever received. Gate the preventDefault on `dragging`: we
@@ -633,18 +639,13 @@
 									</span>
 								{/if}
 							</span>
-							{#if daysLeft > 0}
+							{#if hasExpiry}
 								<span
 									class="flow-days num"
 									class:is-soon={daysLeftUrgency === 'soon'}
 									class:is-urgent={daysLeftUrgency === 'urgent'}
-									aria-label={t({
-										locale: $localeStore,
-										key: 'card.days_left_aria',
-										params: { days: daysLeft }
-									})}
 								>
-									{daysLeft}d
+									{settlesIn}
 								</span>
 							{/if}
 						</div>
@@ -663,7 +664,13 @@
 						>
 							<span class="flow-whynow-dot" aria-hidden="true"></span>
 							{t({ locale: $localeStore, key: 'card.you_called_eyebrow' })}
-							<strong>{priorCall.side}</strong> · {priorCall.when}
+							<strong>
+								{t({
+									locale: $localeStore,
+									key: priorCall.side === 'YES' ? 'outcome.yes' : 'outcome.no'
+								})}
+							</strong>
+							· {priorCall.when}
 						</p>
 					{:else if whyNowText}
 						<p class="flow-whynow">
@@ -693,11 +700,13 @@
 				     stack always renders (4 seeded decorative circles);
 				     the trailing text swaps between
 				       (a) `N friends YES · M NO`: followedLean
-				       (b) `K predicting · +D today`: predictors-count fallback
+				       (b) `K predicting · +D today`: predictors-count fallback,
+				           the `+D today` part only once the real trade count
+				           has loaded
 				       (c) empty: neither available -->
 					<div class="flow-social num">
 						<SeededAvatarStack borderColor="var(--bg-popover)" size={18} />
-						{#if nonNullish(followedYes) && followedYes > 0}
+						{#if nonNullish(followedTotal) && followedTotal > 0 && followedLeanText.length > 0}
 							<span class="flow-followed-lean">{followedLeanText}</span>
 						{:else if predictorsCount > 0}
 							<span>
@@ -706,14 +715,16 @@
 									key: 'card.predicting_count',
 									params: { count: predictorsCount.toLocaleString() }
 								})}
-								<span class="flow-momentum-sep" aria-hidden="true">·</span>
-								<span class="flow-momentum-delta text-yes">
-									{t({
-										locale: $localeStore,
-										key: 'card.momentum_delta',
-										params: { count: momentumDelta }
-									})}
-								</span>
+								{#if showTradesToday}
+									<span class="flow-momentum-sep" aria-hidden="true">·</span>
+									<span class="flow-momentum-delta text-yes">
+										{t({
+											locale: $localeStore,
+											key: 'card.momentum_delta',
+											params: { count: (tradesToday ?? 0).toLocaleString() }
+										})}
+									</span>
+								{/if}
 							</span>
 						{/if}
 					</div>
@@ -743,14 +754,18 @@
 							<div class="flow-probs-row">
 								<div class="flow-probs-side flow-probs-side-no">
 									<span class="flow-probs-pct num">{noPct}%</span>
-									<span class="flow-probs-label text-no">NO</span>
+									<span class="flow-probs-label text-no">
+										{t({ locale: $localeStore, key: 'outcome.no' })}
+									</span>
 								</div>
 								<div class="flow-probs-track" aria-hidden="true">
 									<div style:width="{noPct}%" class="flow-probs-fill-no"></div>
 									<div style:width="{crowdPct}%" class="flow-probs-fill-yes"></div>
 								</div>
 								<div class="flow-probs-side flow-probs-side-yes">
-									<span class="flow-probs-label text-yes">YES</span>
+									<span class="flow-probs-label text-yes">
+										{t({ locale: $localeStore, key: 'outcome.yes' })}
+									</span>
 									<span class="flow-probs-pct num">{crowdPct}%</span>
 								</div>
 							</div>
@@ -759,7 +774,7 @@
 									<span class="flow-probs-arrow text-no" aria-hidden="true">←</span>
 									<span class="flow-probs-payout num">
 										+{winNo}
-										<span class="flow-probs-payout-unit">VXP</span>
+										<span class="flow-probs-payout-unit">{unitLabel}</span>
 									</span>
 									<span class="flow-probs-role allcaps">
 										{yesIsFav
@@ -775,7 +790,7 @@
 									</span>
 									<span class="flow-probs-payout num">
 										+{winYes}
-										<span class="flow-probs-payout-unit">VXP</span>
+										<span class="flow-probs-payout-unit">{unitLabel}</span>
 									</span>
 									<span class="flow-probs-arrow text-yes" aria-hidden="true">→</span>
 								</div>
@@ -787,28 +802,28 @@
 						{/if}
 					</div>
 
-					<!-- Foot: SIZE · VXP chip + tap/swipe hint. -->
-					<FlowCardFooter {callSize} {guided} />
+					<!-- Foot: SIZE · unit chip + tap/swipe hint. -->
+					<FlowCardFooter callSize={amountNum} {guided} {unitLabel} />
 				</div>
 
-				<!-- Swipe stamps: large centered YES / NO and a compact
-			     top-center SKIP, fading in with drag progress. -->
+				<!-- Swipe stamps: large centered Yes / No and a compact
+			     top-center Pass, fading in with drag progress. -->
 				<div
 					style:opacity={frontOverlayYes}
 					class="flow-overlay flow-overlay-yes"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.yes' })}
+					{t({ locale: $localeStore, key: 'outcome.yes' })}
 				</div>
 				<div style:opacity={frontOverlayNo} class="flow-overlay flow-overlay-no" aria-hidden="true">
-					{t({ locale: $localeStore, key: 'flow.action.no' })}
+					{t({ locale: $localeStore, key: 'outcome.no' })}
 				</div>
 				<div
 					style:opacity={frontOverlaySkip}
 					class="flow-overlay flow-overlay-skip"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.skip' })}
+					{t({ locale: $localeStore, key: 'flow.action.pass' })}
 				</div>
 			</div>
 
@@ -854,14 +869,14 @@
 					class="flow-overlay flow-overlay-yes flow-overlay-back"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.yes' })}
+					{t({ locale: $localeStore, key: 'outcome.yes' })}
 				</div>
 				<div
 					style:opacity={backOverlayNo}
 					class="flow-overlay flow-overlay-no flow-overlay-back"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.no' })}
+					{t({ locale: $localeStore, key: 'outcome.no' })}
 				</div>
 			</div>
 		</div>
@@ -1022,6 +1037,7 @@
 		font-size: var(--text-eyebrow);
 		font-weight: 600;
 		letter-spacing: 0;
+		white-space: nowrap;
 		color: var(--text-muted);
 		background: color-mix(in srgb, var(--text-base) 5%, transparent);
 		border: 1px solid color-mix(in srgb, var(--text-base) 10%, transparent);
@@ -1059,14 +1075,13 @@
 	.flow-whynow strong {
 		font-weight: 700;
 	}
-	/* Prior-call eyebrow: a stronger, monospaced signal than the
+	/* Prior-call eyebrow: a stronger data-face signal than the
 	   curated why-now cue, tinted with the called side's color. */
 	.flow-whynow-prior {
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--text-micro);
 		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 		padding: 3px 10px 3px 9px;
 	}
 	.flow-whynow-prior.is-yes {
@@ -1095,7 +1110,7 @@
 
 	.flow-card-title {
 		margin: 6px 0 0;
-		font-family: var(--font-display);
+		font-family: var(--font-headline);
 		font-size: var(--text-h2);
 		line-height: var(--leading-snug);
 		font-weight: 600;
@@ -1270,8 +1285,7 @@
 	.flow-probs-label {
 		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 	}
 
 	.flow-probs-track {
@@ -1322,7 +1336,7 @@
 		display: inline-flex;
 		align-items: baseline;
 		gap: 3px;
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 13px;
 		letter-spacing: -0.005em;
 		color: var(--color-accent);
@@ -1352,7 +1366,6 @@
 		justify-content: center;
 		font-family: var(--font-display);
 		line-height: 1;
-		text-transform: uppercase;
 		pointer-events: none;
 		transform-origin: center;
 		/* Settle the stamp in with a subtle pop; opacity is drag-driven. */
@@ -1371,7 +1384,7 @@
 		left: 50%;
 		font-size: 64px;
 		font-weight: 800;
-		letter-spacing: 0.12em;
+		letter-spacing: 0.02em;
 		padding: 12px 22px;
 		border: 4px solid currentColor;
 		border-radius: 12px;
@@ -1392,7 +1405,7 @@
 		border-radius: 6px;
 		font-size: 16px;
 		font-weight: 800;
-		letter-spacing: 0.22em;
+		letter-spacing: 0.04em;
 		transform: translateX(-50%) scale(1.06);
 		color: var(--text-base);
 		/* Glassy scrim so the upward-swipe stamp reads over any artwork,

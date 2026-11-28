@@ -22,7 +22,7 @@
 	import { type FlowArtCategory, resolveFlowArtCategory } from '#lib/utils/flow-art.utils.ts';
 	import { haptic } from '#lib/utils/haptics.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { marketShareParam } from '#lib/utils/market-slug.utils.ts';
+	import { marketShareUrl } from '#lib/utils/market-slug.utils.ts';
 	import { appOrigin } from '#lib/utils/nav.utils.ts';
 	import { formatVxpBalance } from '#lib/utils/playground-display.utils.ts';
 	import { renderPredictionCard, type ShareCardResult } from '#lib/utils/share-card.utils.ts';
@@ -109,7 +109,12 @@
 	// generator derives the same param from the registry title, and the two
 	// must agree for a shared link to land on its prerendered crawler page.
 	const url = $derived(
-		`${appOrigin()}/m/${marketShareParam({ title: market.title, seriesId: market.id })}?ref=${refToken}`
+		marketShareUrl({
+			origin: appOrigin(),
+			title: market.title,
+			seriesId: market.id,
+			ref: refToken
+		})
 	);
 
 	const text = $derived.by(() => {
@@ -566,13 +571,13 @@
 			</span>
 		{:else}
 			<span>
-				<b
-					>{t({
+				<b>
+					{t({
 						locale: $localeStore,
 						key: 'flow.share.referral_capped_amount',
 						params: { amount: formatVxpBalance({ value: REFERRAL_VXP_BONUS_BASE_UNITS }) }
-					})}</b
-				>
+					})}
+				</b>
 				{t({ locale: $localeStore, key: 'flow.share.referral_capped_tail' })}
 			</span>
 		{/if}
@@ -598,7 +603,7 @@
 	}
 
 	.share-pop-eyebrow {
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
 		letter-spacing: 0.16em;
@@ -638,7 +643,7 @@
 		height: 100%;
 		align-items: center;
 		justify-content: center;
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 9px;
 		color: var(--fg-faint);
 	}
@@ -685,7 +690,7 @@
 	.share-row-label {
 		display: block;
 		margin-bottom: -4px;
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -739,7 +744,7 @@
 		border-color: var(--border-strong);
 	}
 	.share-tile-label {
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 9.5px;
 		letter-spacing: 0.02em;
 		color: var(--text-muted);

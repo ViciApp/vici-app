@@ -120,7 +120,7 @@ export const startPolling = ({
 	};
 };
 
-export interface LoadEpoch {
+interface LoadEpoch {
 	/** Marks a load as started; the returned check stays true until the next `invalidate`. */
 	start: () => () => boolean;
 	/** Drops every load started before this call. */
@@ -146,4 +146,14 @@ export const createLoadEpoch = (): LoadEpoch => {
 			epoch += 1;
 		}
 	};
+};
+
+/**
+ * Run every task and wait for all of them, whatever each one does: a task
+ * that rejects, or throws before it returns its promise, is settled like the
+ * rest and never cuts the others short. For fail-open reads whose caller
+ * must always learn that the read is over.
+ */
+export const settleAll = async (tasks: readonly (() => Promise<unknown>)[]): Promise<void> => {
+	await Promise.allSettled(tasks.map(async (task) => await task()));
 };
