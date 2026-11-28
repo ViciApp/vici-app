@@ -28,6 +28,15 @@ export enum AppPath {
 }
 
 /**
+ * The receiving page of a challenge link, `/c/<id>`: public, and the id is all it reads from the
+ * URL. Kept beside {@link PublicPath} because it carries a parameter.
+ */
+export const CHALLENGE_PATH = '/c';
+
+/** The receiving page of one challenge link. */
+export const challengePagePath = (id: string): string => `${CHALLENGE_PATH}/${id}`;
+
+/**
  * Public surfaces: accessible without an authenticated session.
  * The (app) layout gate redirects unauthenticated users to `/signin`
  * unless they're already on a path in this set.
@@ -40,15 +49,10 @@ export enum PublicPath {
 	SignIn = '/signin',
 	SignUp = '/signup',
 	/**
-	 * Canonical share-able marketing URL. Signed-in users can visit
-	 * `/about` without being bounced to `/app`, so the marketing site
-	 * stays linkable from anywhere.
+	 * The root: the signed-out landing page. A signed-in session is sent on
+	 * to Flow from there. `/about` and `/welcome`, earlier addresses of the
+	 * marketing page, redirect to it.
 	 */
-	About = '/about',
-	/**
-	 * Legacy marketing path. Retained for backward-compat: the route
-	 * itself just redirects to `PublicPath.About`.
-	 */
-	Welcome = '/welcome',
+	Landing = '/',
 	Info = '/info'
 }

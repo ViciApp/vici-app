@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import LandingMarketsBoard from '#lib/components/landing/LandingMarketsBoard.svelte';
 	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
@@ -53,7 +53,7 @@
 		pickTrendingMarket,
 		sidePercents
 	} from '#lib/utils/landing-markets.utils.ts';
-	import { dailyPriceMove } from '#lib/utils/landing-price-chart.utils.ts';
+	import { priceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
 	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
@@ -69,8 +69,9 @@
 	 * list with a side panel. It places no order: a confirmed call goes to the
 	 * page through `oncall` and the claim through `onclaim`; after one call,
 	 * further calls lead to the claim. `focusSeriesId` makes a market the lead
-	 * (a deck card floating in); `calls` shows calls already made elsewhere
-	 * on the page. It fills its positioned parent; the page's top bar floats
+	 * (a deck card floating in, landing on the lead's artwork,
+	 * `[data-landing-markets-lead-art]`); `calls` shows calls already made
+	 * elsewhere on the page. It fills its positioned parent; the page's top bar floats
 	 * over its first 72px (124px on phones), where the search sits.
 	 */
 	interface Props {
@@ -82,6 +83,8 @@
 		calls?: LandingCall[];
 		/** A market's link was shared or copied (the table's detail header). */
 		onshare?: (seriesId: string) => void;
+		/** The page's footer, at the end of the list. */
+		footer?: Snippet;
 	}
 
 	const {
@@ -90,7 +93,8 @@
 		onclose = () => {},
 		focusSeriesId,
 		calls = [],
-		onshare
+		onshare,
+		footer
 	}: Props = $props();
 
 	const uid = $props.id();
@@ -187,10 +191,15 @@
 
 		return isNullish(history)
 			? undefined
-			: dailyPriceMove({ ...history, livePercent: sidePercents(market.yesProbability)?.yes });
+			: priceMove24h({
+					yes: history.yes,
+					xs: history.xs,
+					windowMs: history.windowEndMs - history.windowStartMs,
+					currentPercent: sidePercents(market.yesProbability)?.yes
+				});
 	};
 
-	// Today's move is read for the most traded markets only: one history read
+	// The 24h move is read for the most traded markets only: one history read
 	// each, bounded however large the catalog.
 	const moverCandidates = $derived(
 		[...open]
@@ -455,6 +464,8 @@
 			{#if nonNullish(allMarkets)}
 				<LandingMarketsNote {onclaim} />
 			{/if}
+
+			{@render footer?.()}
 		</div>
 	</div>
 

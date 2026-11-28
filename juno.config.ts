@@ -1,4 +1,9 @@
-import { defineConfig } from '@junobuild/config';
+import {
+	defineConfig,
+	type AuthenticationConfig,
+	type DatastoreCollection,
+	type StorageCollection
+} from '@junobuild/config';
 
 /**
  * Datastore collection names for `satellite.collections` below.
@@ -88,12 +93,70 @@ const isEmulator = process.env.JUNO_EMULATOR === 'true';
 
 const EMULATOR_SATELLITE_ID = 'jx5yt-yyaaa-aaaal-abzbq-cai';
 
+/**
+ * Legacy shutdown for the cutover to vici.app, switched on only by
+ * `VITE_LEGACY_SHUTDOWN=true juno config apply` (see
+ * `.agents/workflows/cutover.md`), so merging a change here never alters the
+ * live satellite. It turns every collection writable by controllers only:
+ * no user write lands after the final ETL export, while the satellite's own
+ * admin writes and every read keep working, which that export needs. Rules
+ * change through `set_rule` alone, without a functions upgrade, and stay
+ * reversible: applying again without the flag restores today's rules.
+ *
+ * The same apply also locks sign-in ({@link legacySignInLock}), and the same
+ * variable builds the frontend's moved screen (`isLegacyShutDown` in
+ * `new-app-redirect.services.ts`), so one switch covers all three. A hosting
+ * redirect is not used: the satellite serves an existing asset before any
+ * redirect, puts the configured location in `Location` verbatim (no path),
+ * and certifies a redirect only at its literal source path, so a `**`
+ * redirect would not cover the app's routes.
+ *
+ * Read when the config is evaluated, not when the module loads, so a test can
+ * evaluate both states.
+ */
+const isLegacyShutdown = (): boolean => process.env.VITE_LEGACY_SHUTDOWN === 'true';
+
+const legacyWriteFreeze = <T extends DatastoreCollection | StorageCollection>(rules: T[]): T[] =>
+	isLegacyShutdown() ? rules.map((rule) => ({ ...rule, write: 'controllers' })) : rules;
+
+const SATELLITE_IDS = {
+	development: isEmulator ? EMULATOR_SATELLITE_ID : 'auamu-4x777-77775-aaaaa-cai',
+	production: '7scay-7yaaa-aaaal-asxqa-cai'
+};
+
+/**
+ * Nobody signs in on the legacy app after the shutdown, existing accounts
+ * included, and the satellite enforces it, so a tab still running the old
+ * bundle or a direct call cannot open a session either:
+ *
+ * - `allowedCallers` makes the satellite refuse every Datastore and Storage
+ *   call from a caller not listed, reads included. Juno reads an empty list as
+ *   "everyone", so the list holds only the satellite ids, principals no user
+ *   identity can have. Juno-js sign-in reads or creates the caller's `#user`
+ *   doc, so it fails for everyone; controllers and admin access keys are exempt
+ *   (the ETL and the Console keep working), and hosting is served by
+ *   `http_request`, which this rule does not gate, so the moved screen loads.
+ * - Google is left out, so the satellite stops minting OpenID delegations,
+ *   whose `allowedTargets: null` would otherwise let a new session call other
+ *   canisters. Internet Identity delegations come from II, not from here: the
+ *   allowlist is what refuses them.
+ *
+ * Not covered: the custom `defineQuery` / `defineUpdate` endpoints in
+ * `src/satellite/index.ts`. Juno does not run this rule for them, and they
+ * already answer anonymous callers, so they are not a sign-in path; the
+ * public ones (the leaderboard read, analytics `trackEvents`, ...) keep
+ * answering a direct call. Closing them needs a functions upgrade, which the
+ * cutover runbook lists as a known gap.
+ *
+ * Applying again without the flag restores Google and drops the allowlist.
+ */
+const legacySignInLock = (): AuthenticationConfig => ({
+	rules: { allowedCallers: Object.values(SATELLITE_IDS) }
+});
+
 export default defineConfig(({ mode }) => ({
 	satellite: {
-		ids: {
-			development: isEmulator ? EMULATOR_SATELLITE_ID : 'auamu-4x777-77775-aaaaa-cai',
-			production: '7scay-7yaaa-aaaal-asxqa-cai'
-		},
+		ids: SATELLITE_IDS,
 		hosting: {
 			source: 'build',
 			// `seo:assets` rewrites the built shell into per-market crawler pages
@@ -102,22 +165,24 @@ export default defineConfig(({ mode }) => ({
 			// `build/`, so skipping it would wipe the deployed SEO surface.
 			predeploy: ['npm run build', 'npm run seo:assets']
 		},
-		authentication: {
-			google: {
-				clientId:
-					mode === 'production'
-						? '215111139647-7hat1jefroe7tkgu5kds4s8sv4dgf3fu.apps.googleusercontent.com'
-						: '794351932143-em7c7j4rko2ok5fhk4crhv6f44ifmpqv.apps.googleusercontent.com',
-				delegation
-			}
-		},
+		authentication: isLegacyShutdown()
+			? legacySignInLock()
+			: {
+					google: {
+						clientId:
+							mode === 'production'
+								? '215111139647-7hat1jefroe7tkgu5kds4s8sv4dgf3fu.apps.googleusercontent.com'
+								: '794351932143-em7c7j4rko2ok5fhk4crhv6f44ifmpqv.apps.googleusercontent.com',
+						delegation
+					}
+				},
 		collections: {
 			// `write: 'public'` lets any caller create, update or delete any doc:
 			// Juno does no owner check. Each such collection has a set and a
 			// delete assert in `src/satellite/index.ts` that admits only the doc's
 			// owner, a satellite controller, or a named cross-user rule (see
 			// `docs/ai/satellite/patterns.md`).
-			datastore: [
+			datastore: legacyWriteFreeze([
 				{
 					collection: JunoDatastoreCollection.ROLES,
 					memory: 'stable',
@@ -440,7 +505,7 @@ export default defineConfig(({ mode }) => ({
 					read: 'controllers',
 					write: 'controllers'
 				}
-			],
+			]),
 			// Owner-uploaded league cover images. Public read so every
 			// surface can render the cover; write is public so the owning
 			// principal can upload. Juno does no owner check here either:
@@ -448,7 +513,7 @@ export default defineConfig(({ mode }) => ({
 			// `src/satellite/index.ts` admit only the owner of the league the
 			// path names (or a controller) and a JPEG, and `maxSize` caps each
 			// asset.
-			storage: [
+			storage: legacyWriteFreeze([
 				{
 					collection: JunoStorageCollection.LEAGUE_IMAGES,
 					memory: 'stable',
@@ -456,7 +521,7 @@ export default defineConfig(({ mode }) => ({
 					write: 'public',
 					maxSize: LEAGUE_IMAGE_MAX_SIZE_BYTES
 				}
-			]
+			])
 		}
 	},
 	emulator: {

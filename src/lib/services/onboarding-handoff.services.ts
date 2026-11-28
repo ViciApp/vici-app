@@ -20,6 +20,7 @@ import { LEAGUE_INVITE_CODE_REGEX } from '#lib/types/league.ts';
 import type { CallSide } from '#lib/types/market.ts';
 import type { OnboardingPicks } from '#lib/types/onboarding.ts';
 import type { UserProfile } from '#lib/types/profile.ts';
+import { sanitizeHandleInput } from '#lib/utils/handle.utils.ts';
 import { t } from '#lib/utils/i18n.utils.ts';
 import { formatVxpBalance } from '#lib/utils/playground-display.utils.ts';
 import { browser } from '$app/env';
@@ -119,11 +120,14 @@ const parsePendingOnboarding = (raw: string): PendingOnboarding | undefined => {
 
 	// Tolerate legacy payloads: older clients wrote `handle` as the
 	// only required field. New clients also serialize team + side, but
-	// any combination of {handle, participantId, side} may be null.
-	const handle =
-		'handle' in parsed && typeof parsed.handle === 'string' && parsed.handle.length > 0
-			? parsed.handle
-			: null;
+	// any combination of {handle, participantId, side} may be null. A handle
+	// stashed under an older, wider rule is tidied to the handle rule, not
+	// dropped.
+	const stashedHandle =
+		'handle' in parsed && typeof parsed.handle === 'string'
+			? sanitizeHandleInput(parsed.handle)
+			: '';
+	const handle = stashedHandle.length > 0 ? stashedHandle : null;
 	const participantId =
 		'participantId' in parsed &&
 		typeof parsed.participantId === 'string' &&
@@ -418,42 +422,6 @@ const joinPendingLeagueIfAny = async ({
  */
 export const hasPendingOnboarding = (): boolean =>
 	browser && nonNullish(localStorage.getItem(PENDING_ONBOARDING_STORAGE_KEY));
-
-/**
- * Cheap synchronous peek at the stashed sign-in provider
- * (`SignInProviderStack` merges it into the pending payload before the
- * provider runs). Lets an auth-success emitter (e.g. the guest-convert
- * `signed_up`) attach the bounded provider dimension without threading a
- * callback argument through the sheet stack. Reads the raw payload rather
- * than {@link parsePendingOnboarding} so a bare `{ provider }` stash (no
- * actionable picks) still resolves. Best-effort: `undefined` outside the
- * browser, on storage failure, or when nothing valid is stashed.
- */
-export const pendingOnboardingProvider = (): OnboardingProvider | undefined => {
-	if (!browser) {
-		return;
-	}
-
-	try {
-		const raw = localStorage.getItem(PENDING_ONBOARDING_STORAGE_KEY);
-
-		if (isNullish(raw)) {
-			return;
-		}
-
-		const parsed: unknown = JSON.parse(raw);
-
-		if (typeof parsed !== 'object' || isNullish(parsed) || !('provider' in parsed)) {
-			return;
-		}
-
-		const { provider } = parsed;
-
-		return isOnboardingProvider(provider) ? provider : undefined;
-	} catch {
-		// Storage unavailable / malformed stash: the dimension is simply absent.
-	}
-};
 
 /**
  * Settles the pre-auth storage slot once the referral and league side-flows have run. Clears it

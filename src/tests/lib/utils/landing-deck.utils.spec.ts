@@ -1,13 +1,14 @@
+import { LANDING_DECK_MEDIA } from '#lib/constants/landing.constants.ts';
 import { VXP_DEFAULT_CALL_SIZE, VXP_P_WIN_FLOOR } from '#lib/constants/vxp-economy.constants.ts';
 import type { LandingDeckSeries } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
 import {
+	curatedDeckStill,
 	DECK_UNDER_REST_TRANSFORM,
 	deckAttractAmplitude,
 	deckCardFrame,
 	deckCommitThreshold,
 	deckDragX,
-	deckMove24h,
 	deckPassThreshold,
 	deckSeamStops,
 	deckSidePercent,
@@ -338,30 +339,17 @@ describe('landing-deck.utils', () => {
 		});
 	});
 
-	describe('deckMove24h', () => {
-		it('is the price now against the first traded price in the window', () => {
-			assert.equal(deckMove24h({ history: [51, 53, 52], yesPercent: 54 }), 3);
-			assert.equal(deckMove24h({ history: [60], yesPercent: 54 }), -6);
-			assert.equal(deckMove24h({ history: [54, 60], yesPercent: 54 }), 0);
-		});
-
-		it('states nothing when nothing traded in the window', () => {
-			assert.equal(deckMove24h({ history: [], yesPercent: 54 }), undefined);
-			assert.equal(deckMove24h({ history: undefined, yesPercent: 54 }), undefined);
-		});
-	});
-
 	describe('toLandingDeckCard', () => {
 		it('builds the card from a priced open market', () => {
 			const card = toLandingDeckCard({
 				entry: ENTRY,
 				market: market({}),
-				history: [50, 52],
+				history: { yes: [50, 52], xs: [0, 0.5] },
 				now: NOW_MS
 			});
 
 			assert.equal(card?.yesPercent, 54);
-			assert.deepEqual(card?.history, [50, 52]);
+			assert.deepEqual(card?.history, { yes: [50, 52], xs: [0, 0.5] });
 			assert.ok(
 				Math.abs((card?.yesEarns ?? 0) - (VXP_DEFAULT_CALL_SIZE / 0.54 - VXP_DEFAULT_CALL_SIZE)) <
 					1e-9
@@ -508,5 +496,33 @@ describe('landing-deck.utils', () => {
 
 			assert.equal(curated[0].seriesId, 'a');
 		});
+	});
+});
+
+describe('curatedDeckStill', () => {
+	const curated: LandingDeckSeries[] = [
+		{ seriesId: 'film', media: 'gta', wideFocus: '50% 56%' },
+		{ seriesId: 'plain' }
+	];
+
+	it('gives a film card its wide still on a wide window, anchored as the deck anchors it', () => {
+		assert.deepEqual(
+			curatedDeckStill({ seriesId: 'film', viewport: { width: 1440, height: 900 }, curated }),
+			{ cut: LANDING_DECK_MEDIA.gta.wide, focus: '50% 56%' }
+		);
+	});
+
+	it('gives it the upright still on an upright window, centred', () => {
+		assert.deepEqual(
+			curatedDeckStill({ seriesId: 'film', viewport: { width: 390, height: 760 }, curated }),
+			{ cut: LANDING_DECK_MEDIA.gta.tall, focus: '50% 50%' }
+		);
+	});
+
+	it('gives nothing to a series without footage or outside the deck', () => {
+		const viewport = { width: 1440, height: 900 };
+
+		assert.equal(curatedDeckStill({ seriesId: 'plain', viewport, curated }), undefined);
+		assert.equal(curatedDeckStill({ seriesId: 'other', viewport, curated }), undefined);
 	});
 });
