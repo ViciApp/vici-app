@@ -80,7 +80,11 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   tab. A request the API refuses as `unauthenticated` (the `client.ts`
   session-lost handler; any other 401, such as a wrong sign-in code, is not
   one) signs the tab out. The account is re-read from `/me` when another tab
-  changes it (a `BroadcastChannel`) and when the tab is shown again.
+  changes it (a `BroadcastChannel`) and when the tab is shown again; a
+  different account is adopted and the app rehydrates for it, and a `/me`
+  401 there signs the tab out. `/me` reads answer in any order, so only the
+  newest one settles the store, and only while no write landed after it
+  started: a late answer never brings back an account the cookie left.
 - **Writes in an account's name confirm the cookie first.** A profile PUT is a
   full-doc write onto the cookie's account, so `upsertProfile` and
   `saveMyEmail` run `assertWeb2SessionOwner(owner)` (a `/me` read) before it:
@@ -94,7 +98,12 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   runs), and sets `userStore`. A signed-out probe releases `authBusy`
   directly; a live one leaves it held until the hydration sets the user,
   because `authBusy` false with no user is what the `(app)` gate reads as
-  signed out. Every transition runs `resetIdentityScopedState`.
+  signed out. A hydration captures the session (`captureWeb2Session`) before
+  its profile read and writes only if the session has not changed by the
+  time the read resolves: a slow read from a session since left (another tab
+  signed in, a sign-out, even a switch away and back to the same account) is
+  dropped instead of overwriting the newer shell. Every transition runs
+  `resetIdentityScopedState`.
 - **Sign-in: `SignInProviderStack.svelte`.** Email one-time code (request
   through `requestEmailSignInCode` in `email-sign-in.services.ts`, which solves
   a Turnstile token for the `email_code` action on every request, then
