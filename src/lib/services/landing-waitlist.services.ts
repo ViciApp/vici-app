@@ -1,7 +1,7 @@
 import * as waitlist from '#lib/services/waitlist.services.ts';
 import { localeStore } from '#lib/stores/locale.store.ts';
 import type { LandingClaimSubmit } from '#lib/types/landing-claim.ts';
-import { readPendingReferralCode } from '#lib/utils/pending-onboarding.utils.ts';
+import { readPendingInvite } from '#lib/utils/pending-onboarding.utils.ts';
 import { isWeb2Backend } from '#lib/web2/backend-mode.ts';
 import { get } from 'svelte/store';
 
@@ -17,7 +17,7 @@ export const landingWaitlistSubmit: LandingClaimSubmit = isWeb2Backend()
 				waitlist.reserve({
 					...params,
 					locale: get(localeStore),
-					referralCode: readPendingReferralCode()
+					referralCode: readPendingInvite().referralCode
 				}),
 			cachedHandle: waitlist.cachedHandle,
 			restore: waitlist.restore
