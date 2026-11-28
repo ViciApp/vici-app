@@ -234,6 +234,19 @@ submit time and rejects it if the market has closed, with a distinct
 "market closed" message on both the Flow swipe and the trade modal. This
 is a stopgap ahead of an engine-side expiry gate in icdc-core.
 
+### Market wording: Yes / No / Pass, 24h and Settles
+
+The app and the signed-out landing say the same thing in the same words,
+in every live language. The two sides and the swipe up are **Yes**, **No**
+and **Pass**, in sentence case (never "YES" or "SKIP"), on Flow, the gesture
+coach, the market detail and the trade sheet. A price move is the move over
+the last **24h** ("+4 in 24h"), never "today". When a market settles reads
+**Settles**, never "Closes" or "12d": "Settles in 12 days" (hours under a
+day, months past two months, "Settling now" once the expiry has passed
+and the outcome is not in yet) or "Settles on 31 Dec 2026", always with the
+year, in the reader's date format. Design rules: [`design.md` §
+4.1](./frontend/design.md#41-shared-wording).
+
 ### Market metadata: translated everywhere, with a global preference and a per-item toggle
 
 When a market has a creator/admin-authored translation for the reader's
@@ -754,9 +767,9 @@ deferred real-credit path. Decision record:
 A signed-out visitor on `/` gets the landing page; a signed-in session is
 sent on to Flow, and `/about` and `/welcome` redirect to `/`. The first
 view is a deck of up to three curated markets as fullscreen film cards
-(Yes / No / Pass, tap for the rule); a `/?m=` link opens it on the market
-the link names, and a challenge link (`/c/<id>`) opens it on the
-challenged market with the challenger's line (see
+(Yes / No / Pass, tap for the rule); a market's share link opens it on
+that market, and a challenge link (`/c/<id>`) opens it on the challenged
+market with the challenger's line (see
 [Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)). After three calls the last card floats into **Markets**,
 every open market at its live price, also one tap away on the top bar's
 switch. A call on the landing places no order: it is kept on the device
@@ -773,6 +786,19 @@ opens on Markets alone. An existing account signs in through the "Sign in" link 
 screens, footer everywhere). In Markets the curated markets keep their
 film stills. Design contract:
 [`design.md` § 6](./frontend/design.md#6-landing-page).
+
+The landing's Markets is the public markets showcase: a signed-out visitor
+who opens `/markets` or the markets board (`/app`), follows "back to markets"
+from a market page, or follows a market link that names nothing (malformed,
+or a market that is gone) lands there. Signed-in sessions keep the app's own
+board. Every surface shares a market with one link, `/m/<slug~id8>`, with
+`?ref=<code>` when the sharer has a referral code: the landing's Markets, the
+Flow share sheet and the market page's share button. It opens the landing on
+that market as the deck's first card for a signed-out visitor and the market
+page in the app for a signed-in one, and the referral code is kept for the
+sign-up either way. `/?m=<slug~id8>` still works as an alias of it: a
+signed-in session opening it gets the market page too, and Flow shows that
+market first.
 
 ### Handle waitlist: reserve a handle from the landing
 
@@ -831,10 +857,11 @@ gives way to the "move your account" banner at cutover. The new app's own
 sign-up is unchanged.
 
 At the cutover the legacy build is replaced by its shut-down form: every
-vici.market route shows "VICI has moved to vici.app" (the site is closed,
-the account, predictions and VXP are on vici.app) and sends the visitor to
-the same page there, with a link as a fallback. The satellite accepts no
-user write from then on. How and when:
+vici.market route shows "Meet the new VICI on vici.app" (the site has shut
+down, vici.app is a brand new VICI) and sends the visitor to the vici.app
+landing, whatever page they opened, with a link as a fallback. Legacy
+accounts are not carried over. The satellite accepts no sign-in and no user
+write from then on. How and when:
 [`cutover.md`](../../.agents/workflows/cutover.md).
 
 ### Handles: one rule
@@ -946,11 +973,11 @@ provider and whether a team was persisted. Decision record:
 
 The first time an early user meets the prediction card on the Flow deck, a
 non-blocking gesture map overlays the live card: a centered cross showing
-YES (right) / NO (left) / SKIP (up) / tap (detail), with YES-NO weighted as
+Yes (right) / No (left) / Pass (up) / tap (detail), with Yes and No weighted as
 the primary actions. It does not hijack the card: the card underneath stays
 fully readable and swipeable, and only the "Got it" opt-out captures pointer
 events. The coach teaches by doing: it dismisses on the user's first real
-call (a committed YES or NO) with a brief confirmation, or immediately via
+call (a committed Yes or No) with a brief confirmation, or immediately via
 the "Got it" opt-out. It is shown at most once per device
 (`vici.coach-flow-seen`), identity-scoped like the other onboarding flags so
 a new account on the device re-sees it. This is layer 1 of the first-run
@@ -1028,8 +1055,10 @@ this layer adds only the install behaviour. Decision record:
 
 VICI is a static SPA, so its search presence is generated **at deploy
 time** (see [`frontend/seo.md`](./frontend/seo.md)). Search intent lands on
-**existing pages, not new ones**: a specific market → its detail page
-(`/m/{slug}` resolves there), category browsing → the in-app `/app` board.
+**existing pages, not new ones**: a specific market → its crawlable
+`/m/{slug}` page (a signed-out visitor is taken on to the landing with that
+market first, a signed-in one to its detail page), category browsing → the
+markets board (the landing's Markets view when signed out).
 On top of one crawlable page per market, the deploy emits schema.org
 **JSON-LD** (site-wide `Organization` + `WebSite`, plus a per-market
 `WebPage` + `BreadcrumbList`) and a **live-probability sentence** baked into each
