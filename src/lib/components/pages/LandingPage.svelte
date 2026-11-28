@@ -5,11 +5,10 @@
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
 	import LandingMarkets from '#lib/components/landing/LandingMarkets.svelte';
 	import LandingNav from '#lib/components/landing/LandingNav.svelte';
-	import LandingPriceChart from '#lib/components/landing/LandingPriceChart.svelte';
+	import PriceChart from '#lib/components/market/PriceChart.svelte';
 	import {
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
-		LANDING_HEADLINE_FONT_SRC,
 		LANDING_MARKETS_ACK_DELAY_MS,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
@@ -166,16 +165,6 @@
 
 <svelte:window onkeydowncapture={warmMarkets} onpointerdowncapture={warmMarkets} />
 
-<svelte:head>
-	<link
-		as="font"
-		crossorigin="anonymous"
-		href={LANDING_HEADLINE_FONT_SRC}
-		rel="preload"
-		type="font/woff2"
-	/>
-</svelte:head>
-
 <div bind:this={root} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
@@ -199,7 +188,7 @@
 				onengage={() => setStored({ key: LANDING_DECK_SEEN_STORAGE_KEY, value: true })}
 			>
 				{#snippet backChart({ seriesId })}
-					<LandingPriceChart {seriesId} variant="card" />
+					<PriceChart {seriesId} variant="card" />
 				{/snippet}
 			</LandingDeck>
 		{/if}
@@ -240,6 +229,12 @@
 		background: var(--ink);
 		color: var(--parchment);
 		color-scheme: dark;
+		/* The landing stays dark whatever the app theme: the shared pieces
+		   it hosts (the price chart) read these theme tokens. */
+		--text-base: var(--parchment);
+		--bg-base: var(--ink);
+		--color-success: var(--yes);
+		--color-destructive: var(--no);
 	}
 
 	.lp-markets {

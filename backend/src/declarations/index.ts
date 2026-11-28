@@ -1,6 +1,6 @@
-// Vendored candid bindings for the on-chain engine (clearing + registry). The
-// clearing/** and registry/** files are verbatim copies of the app's generated
-// bindings, re-copied by `npm run did`: never hand-edit them here.
+// Vendored candid bindings for the on-chain engine (clearing + registry):
+// verbatim copies of the app's generated bindings, re-copied by `npm run did`.
+// Never hand-edit them here.
 //
 //   idlFactory*          : plain factories (query calls execute as queries).
 //   idlFactoryCertified* : query/composite_query stripped, so every method is

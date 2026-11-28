@@ -3,8 +3,9 @@ name: Fly Deploy
 # Manual-only: dispatch from a release tag to ship both apps
 # (`gh workflow run fly-deploy.yml --ref vX.Y.Z`). Not `deploy.yml`: every
 # tag cut before the legacy app was removed holds its Juno deploy at that
-# path, and a dispatch names a ref, so that name would run the Juno deploy. Each FLY_API_TOKEN_WEB2_*
-# secret is a `fly tokens create deploy` token scoped to ONE app (least privilege).
+# path, and a dispatch names a ref, so that name would run the Juno deploy.
+# Each FLY_API_TOKEN_WEB2_* secret is a `fly tokens create deploy` token
+# scoped to ONE app (least privilege).
 # The secrets keep the names they were created with; renaming one means
 # re-creating it in the repo settings and here in the same change.
 # Per-app runtime secrets/env live on Fly; CI only ships the image. Backend

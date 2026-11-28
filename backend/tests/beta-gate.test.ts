@@ -414,7 +414,7 @@ describe.if(dbAvailable)('beta gate on the Google callback', () => {
 		const res = await callback(uniqueEmail());
 
 		expect(res.status).toBe(302);
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=beta`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=beta`);
 		expect(res.headers.get('set-cookie')).not.toContain('vici_session=');
 	});
 
@@ -479,7 +479,7 @@ describe.if(dbAvailable)('beta gate on the Google callback', () => {
 
 		const res = await callback(uniqueEmail());
 
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=beta`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=beta`);
 	});
 });
 
@@ -535,7 +535,7 @@ describe.if(dbAvailable)('beta gate: apple callback', () => {
 		const res = await callback(uniqueEmail());
 
 		expect(res.status).toBe(302);
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=beta`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=beta`);
 		expect(res.headers.get('set-cookie')).not.toContain('vici_session=');
 	});
 
