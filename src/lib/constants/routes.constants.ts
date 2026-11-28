@@ -11,10 +11,6 @@ export enum AppPath {
 	Album = '/profile/album',
 	Wallet = '/wallet',
 	Admin = '/admin',
-	AdminAccess = '/admin/access',
-	AdminMarkets = '/admin/markets',
-	AdminResolutions = '/admin/resolutions',
-	AdminVxp = '/admin/vxp',
 	AdminHaptics = '/admin/haptics',
 	Dash = '/dash',
 	DashTransactions = '/dash/transactions',
@@ -26,6 +22,15 @@ export enum AppPath {
 	AccountSettings = '/settings/account',
 	Notifications = '/notifications'
 }
+
+/**
+ * The receiving page of a challenge link, `/c/<id>`: public, and the id is all it reads from the
+ * URL. Kept beside {@link PublicPath} because it carries a parameter.
+ */
+export const CHALLENGE_PATH = '/c';
+
+/** The receiving page of one challenge link. */
+export const challengePagePath = (id: string): string => `${CHALLENGE_PATH}/${id}`;
 
 /**
  * Public surfaces: accessible without an authenticated session.
@@ -45,5 +50,7 @@ export enum PublicPath {
 	 * marketing page, redirect to it.
 	 */
 	Landing = '/',
-	Info = '/info'
+	Info = '/info',
+	/** The emailed "remove me" link of the waitlist: deletes a reservation without signing in. */
+	WaitlistRemove = '/waitlist/remove'
 }

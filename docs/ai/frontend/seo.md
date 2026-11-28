@@ -1,5 +1,10 @@
 # SEO / crawler surface
 
+> **Status:** the per-market generator below ran as a `predeploy` step of the
+> Juno hosting deploy, which is retired. The web image (`Dockerfile.web`) runs
+> only the landing head step, so vici.app has no per-market pages or sitemap
+> until the generator is wired into the web build.
+
 > Higher up the chain: [`README.md`](./README.md) → [`docs/ai/`](../README.md).
 
 The app is a static SPA (`adapter-static`, `ssr = false`, `index.html`
@@ -41,8 +46,6 @@ in a build step instead:
   [`shell-head.utils.ts`](../../../src/lib/utils/shell-head.utils.ts): every
   tag must match exactly once, or it throws and the image build fails. The
   tags it names are the same contract the per-market generator relies on.
-- It does nothing unless `VITE_BACKEND` is `web2`, so a bare image build and
-  every on-chain deploy keep the head `app.html` ships.
 - The web2 image serves one shell for every address, so this head is the
   landing page's everywhere: a link to any vici.app page previews as the
   landing card. `static/robots.txt` still names the vici.market sitemap;
@@ -70,12 +73,24 @@ and `marketShareParam` (`slug~id8`). The 8-hex id suffix makes the param
 unique by construction: registry titles are immutable but not
 collision-proof after normalization, and the share sheet (one market in
 hand) and the SEO generator (whole catalog) must produce identical params
-with no coordination. `SharePopover` builds links from the **on-chain EN
-title, never `displayTitle`**: a translated slug would miss the emitted
-page. The `/m/[id]` route resolves incoming params: embedded
-`__viciSeriesId` (guarded for staleness against the param) → bare-id param
-→ catalog match on the `~id8` suffix (covers markets newer than the last
-deploy); unresolvable params land on the markets board.
+with no coordination. `marketShareUrl` is the one share link
+(`/m/{slug~id8}?ref=<code>`), used by every share surface (the landing's
+Markets, the Flow `SharePopover`, `MarketDetailShareButton`), and it is
+built from the **on-chain EN title, never `displayTitle`**: a translated slug
+would miss the emitted page. The `/m/[id]` route waits for the auth
+handshake. A signed-out visitor goes to the landing with the market as the
+deck's lead card (`/?m={param}`, the query string kept); the landing resolves
+the param itself and opens its Markets view when it names nothing. A
+signed-in session resolves the param (embedded `__viciSeriesId`, guarded for
+staleness against the param, then `resolveMarketShareSeriesId`: the
+`marketShareIdPrefix` of either form matched against the catalog, which
+covers markets newer than the last deploy) and opens the detail page;
+unresolvable params land on the markets board. `/?m=` is an alias: a
+signed-in session opening it is handed to `/m/`.
+
+A crawler that runs the page's script follows the same signed-out redirect to
+the landing. The emitted page's `<head>` (title, description, canonical
+`/m/{slug~id8}`, JSON-LD) is what it reads first.
 
 ## Non-obvious constraints
 
@@ -189,14 +204,13 @@ The phrase **"prediction market"** lives only in this crawler-facing layer
 (`<title>` / meta description / JSON-LD keywords), never in the rendered
 UI, which keeps saying "Social Markets".
 
-## Guest Flow funnel from a market page
+## The signed-out call to action on a market page
 
-A signed-out visitor landing on a market detail page (`/markets/[id]`,
-where `/m/{slug}` resolves) can't predict there: direct trading is
-build-flag-off (`MARKET_DETAIL_DIRECT_TRADE_ENABLED`) and predictions are
-placed in Flow. So a **live** market closes with a "Try Flow free" CTA
-(`onTryFlow`) that starts a free guest session (`startGuestSession`, the
-same no-account preview the onboarding Skip path uses) and routes to
-`/flow`: the `(app)` gate already exempts a guest there. Signed-in
-members see "Predict in Flow" and skip the guest step. This turns search
-traffic into a try-it funnel without a new page.
+A signed-out visitor landing on a market detail page (`/markets/[id]`)
+can't predict there: direct trading is build-flag-off
+(`MARKET_DETAIL_DIRECT_TRADE_ENABLED`) and predictions are placed in Flow,
+which needs an account. So a **live** market closes with "Claim your
+@handle" (`onTryFlow`), which opens the landing on that market with the claim
+capsule open (`landingHref({ market, claim: true })`). Signed-in members see
+"Predict in Flow". Search traffic joins the same funnel as every other
+signed-out visitor.

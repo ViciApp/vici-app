@@ -1,18 +1,21 @@
-import type { LandingClaimError, LandingClaimSubmit } from '#lib/types/landing-claim.ts';
-
-/** The code every call answers until the waitlist API exists. */
-export const LANDING_WAITLIST_UNAVAILABLE = 'unavailable';
-
-const unavailable = (): Promise<LandingClaimError> =>
-	Promise.resolve({ error: LANDING_WAITLIST_UNAVAILABLE });
+import * as waitlist from '#lib/services/waitlist.services.ts';
+import { localeStore } from '#lib/stores/locale.store.ts';
+import type { LandingClaimSubmit } from '#lib/types/landing-claim.ts';
+import { readPendingInvite } from '#lib/utils/pending-onboarding.utils.ts';
+import { get } from 'svelte/store';
 
 /**
- * The landing capsule's waitlist calls. There is no waitlist API yet, so
- * both refuse: the capsule says it could not send the code and nothing
- * pretends a handle is held. This module is the one place the waitlist is
- * wired: the real calls replace these two functions.
+ * The landing capsule's waitlist calls: the API's waitlist, with the page's
+ * language and any referral code a link left. The one place the landing is
+ * wired to the waitlist.
  */
 export const landingWaitlistSubmit: LandingClaimSubmit = {
-	requestCode: unavailable,
-	confirm: unavailable
+	reserve: (params) =>
+		waitlist.reserve({
+			...params,
+			locale: get(localeStore),
+			referralCode: readPendingInvite().referralCode
+		}),
+	cachedHandle: waitlist.cachedHandle,
+	restore: waitlist.restore
 };

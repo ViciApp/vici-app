@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PrincipalText } from '@junobuild/schema';
+	import type { PrincipalText } from '@dfinity/zod-schemas';
 	import Avatar from '#lib/components/profile/Avatar.svelte';
 	import YouBadge from '#lib/components/ui/YouBadge.svelte';
 
@@ -133,7 +133,7 @@
 	.ranked-num {
 		min-width: 26px;
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-12);
 		font-weight: 800;
 		letter-spacing: var(--tracking-wide);

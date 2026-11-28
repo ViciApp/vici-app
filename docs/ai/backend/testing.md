@@ -21,7 +21,8 @@ Paths are under `backend/`.
 | `settlements.ts` | `stubSettledHistory`: a clearing stub answering `aggregate_settlement_accuracy` from recorded settlements, honouring the members and the window                                              |
 | `challenges.ts`  | `installChallengeEngine` (fake engine and VXP ledger, with `settledSeries` and the `settlementReads` it answered), `fill`, `newSeries`, `player`, `call`, `create`, `readBody`, `relationOf` |
 | `custody.ts`     | `userChainBalance` (a user's internal balance on an asset's chain, inside the caller's transaction)                                                                                          |
-| `locks.ts`       | `openTransaction` (a transaction on its own connection, open until `commit`) and `waitForLockWait`, for race tests on two connections                                                        |
+| `locks.ts`       | `openTransaction` (a transaction on its own connection, open until `commit` or `rollback`) and `waitForLockWait(holder)`, for race tests on two connections                                  |
+| `waitlist.ts`    | `useWaitlistHarness` (email, Turnstile and disposable-list seams around each test; `sent`, `clearSent`, `useTurnstile`), `post`, `reserve`, `join`, `reservationOf`, `uniqueHandle`          |
 | `repo-source.ts` | `readRepoFile`, `readRepoSource`, `importRepoModule`, `extract*` literal extractors for the shared-drift suite                                                                               |
 
 ## Rules learnt the hard way

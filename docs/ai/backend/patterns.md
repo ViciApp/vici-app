@@ -24,6 +24,7 @@ The patterns the API really uses, each with one example to copy. All paths are u
 - A 400 with a code is `badRequest(set, code)` from `src/lib/http.ts`; its `StatusContext` is the one type for Elysia's `set` in a helper signature.
 - Domain failures are `class XError extends Error {}` in the domain (`src/leagues/leagues.ts` `LeagueError`); the route maps them with `instanceof` and rethrows anything else: `src/routes/wallet.ts` `refusedWithdrawal`.
 - A create whose client-chosen id is already taken answers 409 with a `<thing>_exists` code, never the 500 of the raw unique violation: `insert ... on conflict (id) do nothing returning` and a typed error when no row comes back (`src/leagues/battles.ts` `BattleExistsError`, mapped in `src/routes/battles.ts`).
+- A write that carries a client-named id into a foreign key (a target user) turns the violation into the domain's typed error with `.catch(refuseMissingReference(() => new XError('unknown_user')))` (`src/db/client.ts`), so a well-formed id that names nothing is a 400, not a 500: `followUser` in `src/social/relations.ts`. A unique key collision the domain does not avoid with `on conflict` is recognised with `isUniqueViolation` (same file) and turned into a typed error (`upsertMyProfile`); no SQLSTATE literal outside `src/db/client.ts`.
 - Everything unmapped falls to the global `onError` handler in `src/index.ts` (404 `not found`, 400 `bad request`, 503 `unavailable` when the database is down, 500 `internal`). Do not catch-and-500 in a route.
 - Engine order rejections have their own code table: [`backend/README.md` "Order rejections"](../../../backend/README.md#order-rejections).
 
@@ -33,8 +34,15 @@ The patterns the API really uses, each with one example to copy. All paths are u
 - Multi-statement writes run in `tx(fn)` (`src/db/client.ts`). A domain function that may run inside a caller's transaction takes `q: TxQuery = query` as its last parameter (`src/leagues/battles.ts` `getBattle`) and the caller passes the transaction's query (`src/custody/ledger.ts` `postLedgerEvent`).
 - Idempotency lives in the schema: a unique key (`vxp_awards`, deposit `tx_ref`) plus `on conflict`, not an in-memory check.
 - A capped counter (code attempts) is spent with one conditional `update ... set n = n + 1 where id = $1 and n < $2 returning ...` before the check it guards, never read-then-increment, so concurrent requests cannot all pass the cap: `src/auth/otp.ts` (`verifyOtp`), `src/school/verification.ts` (`verifySchoolCode`).
+- A write that checks who may make it reads the row that decides it `for update`, first in its transaction, so a concurrent change of that row (an ownership transfer) lands before the check or waits for the write: `lockLeague` in `src/leagues/leagues.ts`. A transaction that changes both a league and its member rows takes the league rows first, in id order, so it cannot deadlock with such a write: `lockLeaguesOf` in `src/account/lifecycle.ts`.
 - A `jsonb` bag a client writes is shaped on write by the same function that shapes it on read (`sanitizePreferences` in `src/profiles/profile.ts`, called from `parseProfileInput`), so SQL never meets a leaf of the wrong type. SQL that filters on a leaf compares `jsonb` values instead of casting the text, so a row stored before that shaping cannot fail the query: `WORLDS_OPTED_IN` in `src/worlds/affiliation-stats.ts`.
 - Schema changes are forward-only migrations: [`workflows/new-migration.md`](./workflows/new-migration.md).
+
+## Email
+
+- An email goes through `sendEmail` (`src/lib/email.ts`), tested through `setEmailTransport`. A delivery failure on an anonymous request is logged and never changes the answer, so the route says the same whether or not the provider took it: `requestOtp` in `src/auth/otp.ts`.
+- An email a signed-out visitor receives is written in their language: one builder per email over a copy file per live locale, each typed against the English one so a missing line is a type error, and a test pins that every live locale has every key. Figures in the copy (a code's lifetime, a hold) are parameters from the constants the server enforces: `src/waitlist/emails.ts` over `src/waitlist/email-copy/`.
+- An email a worker job sends goes through `deliverOnce` (`src/waitlist/delivery.ts`), so neither a crash before the send nor one after it loses or doubles it.
 
 ## Environment and logging
 

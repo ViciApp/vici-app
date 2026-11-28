@@ -7,9 +7,8 @@ import { E2E_WEB2_API_URL, E2E_WEB2_APP_URL } from './urls';
  *
  * Every test runs sealed off from the network: only the SPA's own assets and
  * the local API are reachable. Everything else is aborted, which covers the
- * reads the web2 build still makes on-chain (order books, the satellite's
- * public listings; see docs/ai/frontend/web2-backend-mode.md) and anything
- * third-party. The app must degrade on those, and the specs assert it does.
+ * reads the app still makes on-chain (the order books; see
+ * docs/ai/frontend/web2-backend-mode.md) and anything third-party. The app must degrade on those, and the specs assert it does.
  *
  * Every test is also watched for the failure classes this suite exists to
  * catch, and fails at teardown if any occurred, whatever the spec asserted:
@@ -69,6 +68,17 @@ export class E2eBackend {
 			.toBeDefined();
 
 		return code as string;
+	}
+
+	/** Records an executed fill for the account in the fake engine (positive
+	 * `qty` buys Yes, negative buys No), so it holds a position there. */
+	async fill(params: {
+		userId: string;
+		seriesId: string;
+		qty: number;
+		priceCents: number;
+	}): Promise<void> {
+		expect((await this.request.post('/__e2e/fill', { data: params })).ok()).toBe(true);
 	}
 
 	async resetRateLimits(): Promise<void> {

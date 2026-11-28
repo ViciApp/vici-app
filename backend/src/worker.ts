@@ -14,6 +14,7 @@
 
 import { nonNullish } from '@dfinity/utils';
 import { sweepExpiredDeletions } from './account/lifecycle';
+import { sweepExpiredAuthRows } from './auth/expired-sweep';
 import { tickWithdrawalConfirmations } from './chains/confirmations';
 import { tickDepositWatchers } from './chains/watchers';
 import { tickWithdrawalRecovery } from './chains/withdrawal-execution';
@@ -27,6 +28,7 @@ import { pruneResolvedResults } from './social/resolved-results';
 import { tournamentDrawTick, tournamentResolveTick } from './tournaments/tournaments';
 import { isVxpTreasuryDisabled, reconcileUnpaidAwards } from './vxp/awards';
 import { backfillStreakUnderpayments, streakBackfillLogLine } from './vxp/streak';
+import { pruneWaitlistDeliveries } from './waitlist/delivery';
 import { freezeClosedMonth } from './worlds/affiliation-stats';
 
 export interface WorkerJob {
@@ -86,6 +88,19 @@ export const jobs: WorkerJob[] = [
 		everyNthTick: HOURLY_TICKS
 	},
 	{
+		// Deletes sent waitlist email deliveries past retention; a deleted row
+		// is gone, so a re-run finds nothing more.
+		name: 'waitlist-prune',
+		run: async () => {
+			const deliveries = await pruneWaitlistDeliveries();
+
+			if (deliveries > 0) {
+				logger.info(`pruned ${deliveries} sent waitlist deliveries`);
+			}
+		},
+		everyNthTick: HOURLY_TICKS
+	},
+	{
 		// Pays recorded-unpaid live awards (never imported ones): the catch-up
 		// after a record-only stretch and the retry for grants that died between
 		// insert and transfer. A no-op while VXP_TREASURY_DISABLED=1.
@@ -126,6 +141,21 @@ export const jobs: WorkerJob[] = [
 
 			if (swept > 0) {
 				logger.info(`deletion sweep purged ${swept} expired accounts`);
+			}
+		},
+		everyNthTick: HOURLY_TICKS
+	},
+	{
+		// Deletes a bounded batch of long-expired sessions and one-time codes;
+		// a deleted row is gone, so a re-run only finds rows that expired since.
+		name: 'expired-auth-sweep',
+		run: async () => {
+			const { sessions, otpCodes } = await sweepExpiredAuthRows();
+
+			if (sessions + otpCodes > 0) {
+				logger.info(
+					`expired auth sweep removed ${sessions} sessions and ${otpCodes} one-time codes`
+				);
 			}
 		},
 		everyNthTick: HOURLY_TICKS

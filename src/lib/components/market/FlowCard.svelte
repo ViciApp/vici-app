@@ -10,13 +10,10 @@
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { lookupWcMarketSubtitle } from '#lib/constants/wc-market-subtitles.constants.ts';
 	import { daysToKickoff } from '#lib/derived/featured-event.derived.ts';
+	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { MarketMetadata } from '#lib/types/market-metadata.ts';
-	import type {
-		CategoryAccuracySignal,
-		FollowedLeanSignal,
-		PriorCallSignal
-	} from '#lib/types/market-signals.ts';
+	import type { CategoryAccuracySignal, PriorCallSignal } from '#lib/types/market-signals.ts';
 	import type { MarketTranslation } from '#lib/types/market-translation.ts';
 	import type { FlowAction, Market } from '#lib/types/market.ts';
 	import { isViciXp } from '#lib/utils/balance-domain.utils.ts';
@@ -28,6 +25,7 @@
 	} from '#lib/utils/flow-card-display.utils.ts';
 	import { haptic } from '#lib/utils/haptics.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
 	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
 	import {
@@ -70,7 +68,6 @@
 		metadata?: MarketMetadata;
 		categoryAcc?: CategoryAccuracySignal;
 		priorCall?: PriorCallSignal;
-		followedLean?: FollowedLeanSignal;
 		// Real, market-wide price history (0–100 YES series, oldest first)
 		// for the back-face sparkline. Absent until FlowMode resolves it for
 		// the focused card: the back face then draws a flat line at the live price.
@@ -127,7 +124,6 @@
 		metadata,
 		categoryAcc,
 		priorCall,
-		followedLean,
 		points,
 		pointXs,
 		tradesToday,
@@ -236,11 +232,13 @@
 	const winYes = $derived(netWinFor('YES'));
 	const winNo = $derived(netWinFor('NO'));
 
-	// Live countdown: days until expiry, displayed as a chip in the
-	// meta row. Computed off `expiryDate` (ms). Urgency tiers:
+	// Countdown chip in the meta row ("Settles in 12 days"). Computed off
+	// `expiryDate` (ms) against the shared minute tick, so it moves on while
+	// the card stays up; the day count drives its urgency tiers:
 	// ≤ 1 day = urgent, ≤ 7 = soon.
+	const hasExpiry = $derived(Number.isFinite(Number(market.expiryDate)));
 	const daysLeft = $derived.by(() => {
-		const ms = Number(market.expiryDate) - Date.now();
+		const ms = Number(market.expiryDate) - $minuteTick_ms;
 
 		if (!Number.isFinite(ms) || ms <= 0) {
 			return 0;
@@ -249,6 +247,13 @@
 		return Math.max(0, Math.ceil(ms / DAY_IN_MS));
 	});
 	const daysLeftUrgency = $derived(daysLeft <= 1 ? 'urgent' : daysLeft <= 7 ? 'soon' : '');
+	const settlesIn = $derived(
+		formatSettlesIn({
+			expiryMs: Number(market.expiryDate),
+			nowMs: $minuteTick_ms,
+			locale: $localeStore
+		})
+	);
 
 	// WC live-state suffix on the category tag; only event-named
 	// milestones (MATCHDAY, KICKS OFF TOMORROW, KICKOFF WK). The numeric
@@ -275,35 +280,6 @@
 		}
 	});
 
-	// Friends-followed-lean line: when the user is following predictors
-	// who've called this market, surface the YES/NO split. Falls back to
-	// the predictors-count + trades-today line.
-	const followedYes = $derived(followedLean?.yes);
-	const followedTotal = $derived(followedLean?.total);
-	const followedNo = $derived(
-		nonNullish(followedYes) && nonNullish(followedTotal)
-			? Math.max(0, followedTotal - followedYes)
-			: undefined
-	);
-	const followedLeanText = $derived.by(() => {
-		if (isNullish(followedYes) || isNullish(followedNo)) {
-			return '';
-		}
-
-		const friendLabel = t({
-			locale: $localeStore,
-			key: followedYes === 1 ? 'card.followed_friend_singular' : 'card.followed_friend_plural'
-		});
-
-		return t({
-			locale: $localeStore,
-			key: 'card.followed_lean_template',
-			params: {
-				yesLabel: `${followedYes} ${friendLabel}`,
-				noLabel: String(followedNo)
-			}
-		});
-	});
 	const predictorsCount = $derived(
 		market.outcomes?.reduce((acc, o) => acc + (o.totalPredictions ?? 0), 0) ?? 0
 	);
@@ -628,18 +604,13 @@
 									</span>
 								{/if}
 							</span>
-							{#if daysLeft > 0}
+							{#if hasExpiry}
 								<span
 									class="flow-days num"
 									class:is-soon={daysLeftUrgency === 'soon'}
 									class:is-urgent={daysLeftUrgency === 'urgent'}
-									aria-label={t({
-										locale: $localeStore,
-										key: 'card.days_left_aria',
-										params: { days: daysLeft }
-									})}
 								>
-									{daysLeft}d
+									{settlesIn}
 								</span>
 							{/if}
 						</div>
@@ -658,7 +629,13 @@
 						>
 							<span class="flow-whynow-dot" aria-hidden="true"></span>
 							{t({ locale: $localeStore, key: 'card.you_called_eyebrow' })}
-							<strong>{priorCall.side}</strong> · {priorCall.when}
+							<strong>
+								{t({
+									locale: $localeStore,
+									key: priorCall.side === 'YES' ? 'outcome.yes' : 'outcome.no'
+								})}
+							</strong>
+							· {priorCall.when}
 						</p>
 					{:else if whyNowText}
 						<p class="flow-whynow">
@@ -684,19 +661,14 @@
 				</header>
 
 				<div class="flow-body">
-					<!-- Friends social proof + live momentum. The avatar
-				     stack always renders (4 seeded decorative circles);
-				     the trailing text swaps between
-				       (a) `N friends YES · M NO`: followedLean
-				       (b) `K predicting · +D today`: predictors-count fallback,
-				           the `+D today` part only once the real trade count
-				           has loaded
-				       (c) empty: neither available -->
+					<!-- Social proof + live momentum. The avatar stack always
+				     renders (4 seeded decorative circles); the trailing text
+				     is `K predicting · +D today` (the `+D today` part only once
+				     the real trade count has loaded), or empty when no one
+				     has predicted yet. -->
 					<div class="flow-social num">
 						<SeededAvatarStack borderColor="var(--bg-popover)" size={18} />
-						{#if nonNullish(followedTotal) && followedTotal > 0 && followedLeanText.length > 0}
-							<span class="flow-followed-lean">{followedLeanText}</span>
-						{:else if predictorsCount > 0}
+						{#if predictorsCount > 0}
 							<span>
 								{t({
 									locale: $localeStore,
@@ -794,24 +766,24 @@
 					<FlowCardFooter callSize={amountNum} {guided} {unitLabel} />
 				</div>
 
-				<!-- Swipe stamps: large centered YES / NO and a compact
-			     top-center SKIP, fading in with drag progress. -->
+				<!-- Swipe stamps: large centered Yes / No and a compact
+			     top-center Pass, fading in with drag progress. -->
 				<div
 					style:opacity={frontOverlayYes}
 					class="flow-overlay flow-overlay-yes"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.yes' })}
+					{t({ locale: $localeStore, key: 'outcome.yes' })}
 				</div>
 				<div style:opacity={frontOverlayNo} class="flow-overlay flow-overlay-no" aria-hidden="true">
-					{t({ locale: $localeStore, key: 'flow.action.no' })}
+					{t({ locale: $localeStore, key: 'outcome.no' })}
 				</div>
 				<div
 					style:opacity={frontOverlaySkip}
 					class="flow-overlay flow-overlay-skip"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.skip' })}
+					{t({ locale: $localeStore, key: 'flow.action.pass' })}
 				</div>
 			</div>
 
@@ -836,7 +808,6 @@
 						{crowdSide}
 						displayResolution={display.resolution}
 						displayTitle={display.title}
-						{followedLean}
 						interactive={flipped}
 						{market}
 						{metadata}
@@ -857,14 +828,14 @@
 					class="flow-overlay flow-overlay-yes flow-overlay-back"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.yes' })}
+					{t({ locale: $localeStore, key: 'outcome.yes' })}
 				</div>
 				<div
 					style:opacity={backOverlayNo}
 					class="flow-overlay flow-overlay-no flow-overlay-back"
 					aria-hidden="true"
 				>
-					{t({ locale: $localeStore, key: 'flow.action.no' })}
+					{t({ locale: $localeStore, key: 'outcome.no' })}
 				</div>
 			</div>
 		</div>
@@ -1025,6 +996,7 @@
 		font-size: var(--text-eyebrow);
 		font-weight: 600;
 		letter-spacing: 0;
+		white-space: nowrap;
 		color: var(--text-muted);
 		background: color-mix(in srgb, var(--text-base) 5%, transparent);
 		border: 1px solid color-mix(in srgb, var(--text-base) 10%, transparent);
@@ -1062,14 +1034,13 @@
 	.flow-whynow strong {
 		font-weight: 700;
 	}
-	/* Prior-call eyebrow: a stronger, monospaced signal than the
+	/* Prior-call eyebrow: a stronger data-face signal than the
 	   curated why-now cue, tinted with the called side's color. */
 	.flow-whynow-prior {
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--text-micro);
 		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 		padding: 3px 10px 3px 9px;
 	}
 	.flow-whynow-prior.is-yes {
@@ -1154,7 +1125,7 @@
 	}
 
 	/* Single-line row: a fixed-size avatar stack followed by the
-	   trailing predictor/followed-lean text. `min-width: 0` lets the
+	   trailing predictor-count text. `min-width: 0` lets the
 	   flex children shrink below their intrinsic width so a long
 	   trailing string truncates with an ellipsis (see `.flow-social
 	   > span`) instead of being chopped at the right edge by the
@@ -1176,8 +1147,7 @@
 		flex-shrink: 0;
 	}
 
-	/* Trailing text (predictors-count fallback or followed-lean
-	   line). Truncates with an ellipsis when the row runs out of
+	/* Trailing predictors-count text. Truncates with an ellipsis when the row runs out of
 	   width rather than overflowing the card body. */
 	.flow-social > span {
 		min-width: 0;
@@ -1186,9 +1156,6 @@
 		white-space: nowrap;
 	}
 
-	.flow-followed-lean {
-		font-weight: 600;
-	}
 	/* Edge-to-edge artwork frame: the FlowArtFrame's own rounded
 	   corners come off so the body of the card hosts the art with no
 	   side padding (`bleed` mode). The frame's height is fixed so the
@@ -1273,8 +1240,7 @@
 	.flow-probs-label {
 		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 	}
 
 	.flow-probs-track {
@@ -1325,7 +1291,7 @@
 		display: inline-flex;
 		align-items: baseline;
 		gap: 3px;
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 13px;
 		letter-spacing: -0.005em;
 		color: var(--color-accent);
@@ -1355,7 +1321,6 @@
 		justify-content: center;
 		font-family: var(--font-display);
 		line-height: 1;
-		text-transform: uppercase;
 		pointer-events: none;
 		transform-origin: center;
 		/* Settle the stamp in with a subtle pop; opacity is drag-driven. */
@@ -1374,7 +1339,7 @@
 		left: 50%;
 		font-size: 64px;
 		font-weight: 800;
-		letter-spacing: 0.12em;
+		letter-spacing: 0.02em;
 		padding: 12px 22px;
 		border: 4px solid currentColor;
 		border-radius: 12px;
@@ -1395,7 +1360,7 @@
 		border-radius: 6px;
 		font-size: 16px;
 		font-weight: 800;
-		letter-spacing: 0.22em;
+		letter-spacing: 0.04em;
 		transform: translateX(-50%) scale(1.06);
 		color: var(--text-base);
 		/* Glassy scrim so the upward-swipe stamp reads over any artwork,

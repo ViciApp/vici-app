@@ -10,8 +10,7 @@ import { joinLeagueByInvite } from '#lib/services/leagues.services.ts';
 import {
 	applyOnboardingPicks,
 	checkNicknameAvailability,
-	saveMyEmail,
-	wasBootstrappedThisSession
+	saveMyEmail
 } from '#lib/services/profile.services.ts';
 import { claimReferralFriendship, redeemReferralCode } from '#lib/services/referral.services.ts';
 import { notificationsStore } from '#lib/stores/notification.store.ts';
@@ -424,42 +423,6 @@ export const hasPendingOnboarding = (): boolean =>
 	browser && nonNullish(localStorage.getItem(PENDING_ONBOARDING_STORAGE_KEY));
 
 /**
- * Cheap synchronous peek at the stashed sign-in provider
- * (`SignInProviderStack` merges it into the pending payload before the
- * provider runs). Lets an auth-success emitter (e.g. the guest-convert
- * `signed_up`) attach the bounded provider dimension without threading a
- * callback argument through the sheet stack. Reads the raw payload rather
- * than {@link parsePendingOnboarding} so a bare `{ provider }` stash (no
- * actionable picks) still resolves. Best-effort: `undefined` outside the
- * browser, on storage failure, or when nothing valid is stashed.
- */
-export const pendingOnboardingProvider = (): OnboardingProvider | undefined => {
-	if (!browser) {
-		return;
-	}
-
-	try {
-		const raw = localStorage.getItem(PENDING_ONBOARDING_STORAGE_KEY);
-
-		if (isNullish(raw)) {
-			return;
-		}
-
-		const parsed: unknown = JSON.parse(raw);
-
-		if (typeof parsed !== 'object' || isNullish(parsed) || !('provider' in parsed)) {
-			return;
-		}
-
-		const { provider } = parsed;
-
-		return isOnboardingProvider(provider) ? provider : undefined;
-	} catch {
-		// Storage unavailable / malformed stash: the dimension is simply absent.
-	}
-};
-
-/**
  * Settles the pre-auth storage slot once the referral and league side-flows have run. Clears it
  * when both resolved (or were absent); otherwise re-stashes only the unresolved bare code(s),
  * each with its own incremented attempt counter so the next drain retries: until
@@ -584,12 +547,9 @@ export const drainPendingOnboarding = async ({
 	// they still land in the inviter's friends list. We await the
 	// resolve below so the slot is settled correctly: re-armed for a
 	// bounded retry on a transient failure rather than silently dropped.
-	// `profileExisted` alone is racy: a second `onAuthStateChange` pass during a
-	// fresh sign-in re-reads the doc this session just bootstrapped and reports
-	// it as pre-existing, which would route a brand-new user here and drop their
-	// picks. Trust the deterministic session capture: only a principal whose
-	// doc predates this session is a genuine returning user.
-	const isReturningUser = profileExisted && !wasBootstrappedThisSession(profile.owner);
+	// The app-shell hydration reports `profileExisted` once per session, from
+	// the stored profile row the API returned.
+	const isReturningUser = profileExisted;
 
 	if (isReturningUser) {
 		// A stashed league invite is still actionable for a returning user: join is
@@ -631,10 +591,7 @@ export const drainPendingOnboarding = async ({
 		let handleCollision = false;
 
 		if (nonNullish(pending.handle)) {
-			const probe = await checkNicknameAvailability({
-				nickname: pending.handle,
-				principal: profile.owner
-			});
+			const probe = await checkNicknameAvailability({ nickname: pending.handle });
 
 			if (probe.available) {
 				setHandle = true;
@@ -643,11 +600,10 @@ export const drainPendingOnboarding = async ({
 			}
 		}
 
-		// Field-level patch (NOT a full-snapshot write): `calculateAndSyncStats` writes this same
-		// doc concurrently on the finishing login, so a stale full snapshot would lose the
-		// optimistic-version race and throw: silently dropping these picks. A handle claimed in
-		// the TOCTOU window after the probe is dropped here (the rest still persists), reported via
-		// `handleApplied`.
+		// Field-level patch (NOT a full-snapshot write): another profile writer can land
+		// on the same doc during this drain, and a stale full snapshot would revert it. A
+		// handle claimed in the TOCTOU window after the probe is dropped (the rest still
+		// persists), reported via `handleApplied`.
 		const { profile: nextProfile, handleApplied } = await applyOnboardingPicks({
 			principal: profile.owner,
 			handle: pending.handle,

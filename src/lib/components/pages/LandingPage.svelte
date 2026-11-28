@@ -1,29 +1,43 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import LandingDeck from '#lib/components/landing/LandingDeck.svelte';
+	import LandingDeckChallengeLine from '#lib/components/landing/LandingDeckChallengeLine.svelte';
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
 	import LandingMarkets from '#lib/components/landing/LandingMarkets.svelte';
 	import LandingNav from '#lib/components/landing/LandingNav.svelte';
-	import LandingPriceChart from '#lib/components/landing/LandingPriceChart.svelte';
+	import PriceChart from '#lib/components/market/PriceChart.svelte';
 	import {
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
 		LANDING_MARKETS_ACK_DELAY_MS,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
-	import { resolveLandingLinkSeriesId } from '#lib/services/landing-link.services.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
+	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { landingCallsStore } from '#lib/stores/landing-calls.store.ts';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
+	import type { LandingOpening } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { landLandingCard, liftLandingCard } from '#lib/utils/landing-float.utils.ts';
+	import { parseLandingLink } from '#lib/utils/landing-share.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
 	import { has as hasStored, set as setStored } from '#lib/utils/storage.utils.ts';
 	import { page } from '$app/state';
+
+	interface Props {
+		/**
+		 * What the page opens on, decided by a route that resolved it from the
+		 * server (a challenge link). When set, nothing is read from the URL: a
+		 * `?m=` or any other parameter changes nothing.
+		 */
+		opening?: LandingOpening;
+	}
+
+	const { opening }: Props = $props();
 
 	/**
 	 * The signed-out landing page: the card deck first, the Markets view
@@ -52,11 +66,48 @@
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;
 
+	const challenge = $derived(opening?.challenge);
+
+	// A link names the card that leads (`?m=`) and can open Markets
+	// (`?view=markets`). A market link that resolves to nothing (malformed,
+	// or a market that is gone) opens Markets too: the visitor followed a
+	// link to a market, so the markets are the nearest thing to it.
+	//
+	// `?claim=1` opens the capsule: the app sends a signed-out visitor here
+	// for every call and every invite. A call made there is already in the
+	// calls store, so the capsule names it when it is for the linked market.
+	const openLink = async (): Promise<void> => {
+		const { market, marketMalformed, view: linkView, claim } = parseLandingLink(page.url.search);
+		const seriesId = isNullish(market) ? undefined : await resolveMarketShareSeriesId(market.param);
+
+		leadSeriesId = seriesId;
+		deckReady = true;
+
+		if (linkView === 'markets' || marketMalformed || (nonNullish(market) && isNullish(seriesId))) {
+			void openMarkets({ seriesId });
+		}
+
+		if (claim) {
+			const last = $landingCallsStore.at(-1);
+
+			landingClaimStore.open({
+				source: 'link',
+				ack: nonNullish(last) && last.seriesId === seriesId ? callAck(last) : undefined
+			});
+		}
+	};
+
 	onMount(() => {
-		void resolveLandingLinkSeriesId(page.url.search).then((seriesId) => {
-			leadSeriesId = seriesId;
+		// The deck reads its lead once, when it starts: so does the page. An
+		// opening decided by the route wins, and then nothing is read from the URL.
+		const lead = untrack(() => opening);
+
+		if (nonNullish(lead)) {
+			({ leadSeriesId } = lead);
 			deckReady = true;
-		});
+		} else {
+			void openLink();
+		}
 
 		return () => {
 			clearTimeout(sharedTimer);
@@ -132,22 +183,45 @@
 		});
 	};
 
+	// A link's market that cannot be a card leads Markets instead.
 	const onDeckEmpty = (): void => {
 		deckEmpty = true;
-		void openMarkets();
+		void openMarkets({ seriesId: leadSeriesId });
 	};
 
-	const onMarketsCall = (call: LandingCall): void => {
-		landingCallsStore.add(call);
-
-		const ack = t({
+	// The capsule's line naming a call.
+	const callAck = ({ side, pricePercent }: LandingCall): string =>
+		t({
 			locale: $localeStore,
-			key: call.side === 'yes' ? 'landing.page.ack_yes' : 'landing.page.ack_no',
-			params: { pct: call.pricePercent }
+			key: side === 'yes' ? 'landing.page.ack_yes' : 'landing.page.ack_no',
+			params: { pct: pricePercent }
 		});
 
+	/** The call is kept and the claim capsule opens on it: the signed-out funnel. */
+	const keepAndClaim = (call: LandingCall): void => {
+		landingCallsStore.add(call);
+
+		const ack = callAck(call);
+
 		clearTimeout(ackTimer);
-		ackTimer = setTimeout(() => landingClaimStore.open({ ack }), LANDING_MARKETS_ACK_DELAY_MS);
+		ackTimer = setTimeout(
+			() => landingClaimStore.open({ source: 'call', ack }),
+			LANDING_MARKETS_ACK_DELAY_MS
+		);
+	};
+
+	const onMarketsCall = keepAndClaim;
+
+	// The answer to a challenge goes straight to the claim, with the call kept
+	// for it; every other card plays on as the deck does.
+	const onDeckCall = (call: LandingCall): void => {
+		if (nonNullish(challenge) && call.seriesId === leadSeriesId) {
+			keepAndClaim(call);
+
+			return;
+		}
+
+		landingCallsStore.add(call);
 	};
 
 	const onMarketsClose = (): void => {
@@ -182,15 +256,19 @@
 				active={view === 'cards'}
 				{attract}
 				{leadSeriesId}
-				oncall={landingCallsStore.add}
+				oncall={onDeckCall}
 				ondone={onDeckDone}
 				onempty={onDeckEmpty}
 				onengage={() => setStored({ key: LANDING_DECK_SEEN_STORAGE_KEY, value: true })}
 			>
 				{#snippet backChart({ seriesId })}
-					<LandingPriceChart {seriesId} variant="card" />
+					<PriceChart {seriesId} variant="card" />
 				{/snippet}
 			</LandingDeck>
+		{/if}
+
+		{#if nonNullish(challenge)}
+			<LandingDeckChallengeLine active={view === 'cards'} {challenge} />
 		{/if}
 
 		<div
@@ -204,14 +282,14 @@
 					calls={$landingCallsStore}
 					{focusSeriesId}
 					oncall={onMarketsCall}
-					onclaim={() => landingClaimStore.open()}
+					onclaim={() => landingClaimStore.open({ source: 'markets' })}
 					onclose={onMarketsClose}
 					onshare={onShare}
 				>
 					{#snippet footer()}
 						<LandingFooter
 							oncards={deckEmpty ? undefined : () => onView('cards')}
-							onclaim={() => landingClaimStore.open()}
+							onclaim={() => landingClaimStore.open({ source: 'footer' })}
 						/>
 					{/snippet}
 				</LandingMarkets>
@@ -229,6 +307,12 @@
 		background: var(--ink);
 		color: var(--parchment);
 		color-scheme: dark;
+		/* The landing stays dark whatever the app theme: the shared pieces
+		   it hosts (the price chart) read these theme tokens. */
+		--text-base: var(--parchment);
+		--bg-base: var(--ink);
+		--color-success: var(--yes);
+		--color-destructive: var(--no);
 	}
 
 	.lp-markets {

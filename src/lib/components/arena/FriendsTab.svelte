@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import type { Doc } from '@junobuild/core';
 	import { Check, ChevronRight, Link2, Plus, Share2, Zap } from '@lucide/svelte/icons';
 	import { onMount, tick } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -47,6 +46,7 @@
 	import { myReferralsStore, refreshMyReferrals } from '#lib/stores/referrals.store.ts';
 	import { globalStandingsStore } from '#lib/stores/standings.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
+	import type { KeyedDoc } from '#lib/types/keyed-doc.ts';
 	import type { UserProfile } from '#lib/types/profile.ts';
 	import type { Relation } from '#lib/types/relation.ts';
 	import type { ResolvedResult } from '#lib/types/social.ts';
@@ -473,7 +473,7 @@
 		}
 	});
 
-	const handleAccept = async (doc: Doc<Relation>) => {
+	const handleAccept = async (doc: KeyedDoc<Relation>) => {
 		processingKey = doc.key;
 
 		try {
@@ -509,7 +509,7 @@
 		}
 	};
 
-	const handleReject = async (doc: Doc<Relation>) => {
+	const handleReject = async (doc: KeyedDoc<Relation>) => {
 		processingKey = doc.key;
 
 		try {
@@ -527,7 +527,7 @@
 		}
 	};
 
-	const handleCancelSent = async (doc: Doc<Relation>) => {
+	const handleCancelSent = async (doc: KeyedDoc<Relation>) => {
 		processingKey = doc.key;
 
 		try {
@@ -1462,7 +1462,7 @@
 
 	.friends-invite-strip-go {
 		flex: none;
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-15, 0.95rem);
 		color: var(--color-primary);
 	}
@@ -1489,7 +1489,7 @@
 		align-items: baseline;
 		gap: 0.35rem;
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -1527,7 +1527,7 @@
 	.invite-cap {
 		margin-left: 0.35rem;
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -1670,7 +1670,7 @@
 		justify-content: space-between;
 		gap: 0.5rem;
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -1698,7 +1698,7 @@
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 		color: var(--color-primary);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -1955,7 +1955,7 @@
 		color: var(--text-muted);
 	}
 
-	/* W-L tally: mono numerals, base weight so the record reads as the
+	/* W-L tally: tabular numerals, base weight so the record reads as the
 	   row's spine. Wins/losses carry the same yes/no color as the net
 	   figure plus a leading W/L glyph, so the split reads at a glance
 	   without leaning on color alone. */
@@ -1993,7 +1993,7 @@
 
 	.feed-when {
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -2197,7 +2197,7 @@
 
 	.global-link-eyebrow {
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
