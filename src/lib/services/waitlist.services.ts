@@ -7,7 +7,7 @@ import {
 	type WaitlistState
 } from '#lib/constants/waitlist.constants.ts';
 import { acquireTurnstileToken } from '#lib/services/turnstile.services.ts';
-import type { LandingClaimError, LandingClaimSubmit } from '#lib/types/landing-claim.ts';
+import type { LandingClaimError } from '#lib/types/landing-claim.ts';
 import {
 	readWaitlistStatus,
 	removeWaitlistReservation,
@@ -186,18 +186,4 @@ export const restore = async (): Promise<{ handle: string; state: WaitlistState 
 
 		throw err;
 	}
-};
-
-const unavailable = (): Promise<LandingClaimError> =>
-	Promise.resolve({ error: WAITLIST_UNAVAILABLE });
-
-/**
- * The capsule's calls on a build without the waitlist (the legacy one): the
- * reservation refuses, the capsule says it could not reserve, and nothing
- * pretends a handle is held.
- */
-export const waitlistUnavailable: LandingClaimSubmit = {
-	reserve: unavailable,
-	cachedHandle: () => undefined,
-	restore: () => Promise.resolve(undefined)
 };

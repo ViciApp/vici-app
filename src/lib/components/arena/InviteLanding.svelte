@@ -7,13 +7,12 @@
 	import { REFERRAL_CODE_REGEX } from '#lib/constants/referral.constants.ts';
 	import { AppPath, PublicPath } from '#lib/constants/routes.constants.ts';
 	import { authBusy, userSignedIn } from '#lib/derived/user.derived.ts';
-	import { signedOutInviteHref } from '#lib/services/new-app-redirect.services.ts';
 	import { claimReferralFriendship, lookupReferralCode } from '#lib/services/referral.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { notificationsStore } from '#lib/stores/notification.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
+	import { landingHref, resolveAppPath } from '#lib/utils/nav.utils.ts';
 	import { stashReferralInviteForSignup } from '#lib/utils/pending-onboarding.utils.ts';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
@@ -30,8 +29,8 @@
 	 *   2. **Signed-out (or a brand-new account still mid-onboarding)**: stash the code
 	 *      into the existing `vici:pending-onboarding` payload (merged with whatever
 	 *      picks are already there). Signed out, the visitor goes to the landing's claim
-	 *      capsule (`/?claim=1`), which reads the stash for the claim (`/signup` where
-	 *      sign-ups have moved, see `signedOutInviteHref`); a brand-new account goes to
+	 *      capsule (`/?claim=1`), which reads the stash for the claim;
+	 *      a brand-new account goes to
 	 *      `/signup`. The (app) layout's pending-onboarding drain then
 	 *      calls `redeemReferralCode` post-signin.
 	 *   3. **Signed-in & past onboarding**: the user is past the signup window
@@ -97,7 +96,7 @@
 	};
 
 	const goClaim = () => {
-		void goto(signedOutInviteHref(), { replace: true });
+		void goto(landingHref({ claim: true }), { replace: true });
 	};
 
 	const handleInvite = async () => {

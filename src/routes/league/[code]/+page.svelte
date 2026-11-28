@@ -7,14 +7,13 @@
 	import { authBusy, userSignedIn } from '#lib/derived/user.derived.ts';
 	import { track } from '#lib/services/analytics.services.ts';
 	import { joinLeagueByInvite, lookupLeagueByInvite } from '#lib/services/leagues.services.ts';
-	import { signedOutInviteHref } from '#lib/services/new-app-redirect.services.ts';
 	import { claimReferralFriendship } from '#lib/services/referral.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { notificationsStore } from '#lib/stores/notification.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
 	import { LEAGUE_INVITE_CODE_REGEX } from '#lib/types/league.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
+	import { landingHref, resolveAppPath } from '#lib/utils/nav.utils.ts';
 	import { referralCodeFromSearch } from '#lib/utils/pending-invite.utils.ts';
 	import { stashLeagueInviteForSignup } from '#lib/utils/pending-onboarding.utils.ts';
 	import { browser } from '$app/env';
@@ -120,7 +119,7 @@
 		// this branch covers a stale hint whose session turned out expired.
 		if (!$userSignedIn || needsOnboarding) {
 			stashLeagueInviteForSignup({ inviteCode: normalizedCode, referralCode });
-			void goto($userSignedIn ? resolve(PublicPath.SignUp) : signedOutInviteHref(), {
+			void goto($userSignedIn ? resolve(PublicPath.SignUp) : landingHref({ claim: true }), {
 				replace: true
 			});
 
