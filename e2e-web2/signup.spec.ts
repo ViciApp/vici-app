@@ -3,9 +3,9 @@ import { apiUrl, expect, test, type MeBody } from './support/fixtures';
 
 /**
  * A brand-new team member signs in with an email one-time code on `/team`: the
- * API mints the account on the verified address, and the `/signup` handle step
- * the app sends a handle-less account to writes the claimed handle onto the
- * new profile.
+ * API mints the account on the verified address. The app then sends that
+ * account, which has no handle yet, to the `/signup` handle step, and that
+ * step writes the claimed handle onto the new profile.
  */
 test.describe('email sign-up', () => {
 	test('a new user signs up with a code and lands in the app with the claimed handle', async ({
