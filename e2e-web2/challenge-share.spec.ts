@@ -17,8 +17,9 @@ type NewApiContext = () => Promise<APIRequestContext>;
 
 const [SERIES] = E2E_LIVE_SERIES;
 
-const YES_AT_38 = { side: 'YES', entryPriceBps: 3800, qty: 10 } as const;
-const NO_AT_44 = { side: 'NO', entryPriceBps: 4400, qty: 10 } as const;
+// A buy is a Yes call at its price, a sell a No call at one minus it.
+const YES_AT_38 = { qty: 10, priceCents: 38 };
+const NO_AT_44 = { qty: -10, priceCents: 56 };
 
 interface ChallengeBody {
 	challenge: { challenger: { handle: string } | null };
@@ -78,7 +79,7 @@ const consentSwitch = (page: Page) =>
 const line = ({ key, handle }: { key: 'named' | 'anonymous'; handle?: string }): string =>
 	enMessages[`challenge.line.${key}`]
 		.replace('{handle}', handle ?? '')
-		.replace('{side}', enMessages['challenge.side.yes'])
+		.replace('{side}', enMessages['outcome.yes'])
 		.replace('{pct}', '38');
 
 /** A second account that answers through the API: signed in, with a handle
@@ -104,7 +105,7 @@ const answerAsFriend = async ({
 	const me = await request.get('/api/v1/me');
 	const userId = ((await me.json()) as MeBody).user.id;
 
-	await backend.seedFill({ userId, seriesId: SERIES.seriesId, ...NO_AT_44 });
+	await backend.fill({ userId, seriesId: SERIES.seriesId, ...NO_AT_44 });
 
 	const answered = await request.post(`/api/v1/challenges/${id}/answer`);
 
@@ -143,7 +144,7 @@ test.describe('challenge share', () => {
 
 		await expect(challengeAction(page)).toHaveCount(0);
 
-		await backend.seedFill({
+		await backend.fill({
 			userId: await myUserId(page.request),
 			seriesId: SERIES.seriesId,
 			...YES_AT_38
@@ -195,9 +196,9 @@ test.describe('challenge share', () => {
 		const card = page.getByRole('button').filter({
 			hasText: enMessages['inbox.challenge_answer.body']
 				.replace('{handle}', friend)
-				.replace('{side}', enMessages['challenge.side.no'])
+				.replace('{side}', enMessages['outcome.no'])
 				.replace('{pct}', '44')
-				.replace('{mySide}', enMessages['challenge.side.yes'])
+				.replace('{mySide}', enMessages['outcome.yes'])
 				.replace('{myPct}', '38')
 		});
 

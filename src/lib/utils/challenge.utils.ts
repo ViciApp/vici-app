@@ -2,6 +2,7 @@ import { ZERO } from '#lib/constants/app.constants.ts';
 import { CHALLENGE_ID_REGEX } from '#lib/constants/challenge.constants.ts';
 import { INBOX_RECENT_EVENT_WINDOW_MS } from '#lib/constants/inbox.constants.ts';
 import type { AppLocale } from '#lib/constants/locale.constants.ts';
+import { challengePagePath } from '#lib/constants/routes.constants.ts';
 import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 import type { ChallengeAnswerItem, ChallengeView } from '#lib/types/challenge.ts';
 import type { InboxNotification } from '#lib/types/inbox.ts';
@@ -22,71 +23,96 @@ export const parseChallengeId = (raw: string): string | undefined => {
 	return CHALLENGE_ID_REGEX.test(normalized) ? normalized : undefined;
 };
 
-/** The one share URL of a challenge link: the server-issued id under `/c/`, nothing else. */
+/** The one share URL of a challenge link: the server-issued id on the challenge page, nothing else. */
 export const challengeUrl = ({ origin, id }: { origin: string; id: string }): string =>
-	`${origin}/c/${id}`;
+	`${origin}${challengePagePath(id)}`;
 
 const SIDE_KEYS: Record<CallSide, MessageKey> = {
-	YES: 'challenge.side.yes',
-	NO: 'challenge.side.no'
+	YES: 'outcome.yes',
+	NO: 'outcome.no'
 };
-
-/** A side-framed entry price in basis points as the whole percentage the copy shows. */
-const bpsToPct = (bps: number): number => Math.round(bps / 100);
 
 const sideLabel = ({ side, locale }: { side: CallSide; locale: AppLocale }): string =>
 	t({ locale, key: SIDE_KEYS[side] });
 
-/** The copy key of a challenge line and the values it interpolates. */
+/** A side-framed entry price in basis points as the whole percentage the copy shows. */
+const bpsToPct = (bps: number): number => Math.round(bps / 100);
+
+/** What the receiving page says about a link, for the `challenge_opened` analytics. */
+export type ChallengeLineLabel = 'called' | 'side_changed' | 'no_position' | 'market_closed';
+
+/** The line a link reads with: the challenger's current state, exactly as the server sent it. */
 export interface ChallengeLine {
 	key: MessageKey;
+	/** Only when the challenger consented to show it on this link. */
 	handle?: string;
 	side?: CallSide;
+	/** The held position's side-framed entry price, as a whole percentage. */
 	pct?: number;
 }
 
+/** Which state of the table a view is in. A closed market wins over everything else. */
+export const challengeLineLabel = (
+	view: Pick<ChallengeView, 'position' | 'sideChanged' | 'marketOpen'>
+): ChallengeLineLabel => {
+	if (!view.marketOpen) {
+		return 'market_closed';
+	}
+
+	if (isNullish(view.position)) {
+		return 'no_position';
+	}
+
+	return view.sideChanged ? 'side_changed' : 'called';
+};
+
+const LINE_KEYS: Record<
+	ChallengeLineLabel,
+	{ named: MessageKey; anonymous: MessageKey; namedFlat?: MessageKey; anonymousFlat?: MessageKey }
+> = {
+	called: { named: 'challenge.line.named', anonymous: 'challenge.line.anonymous' },
+	side_changed: {
+		named: 'challenge.line.named_changed',
+		anonymous: 'challenge.line.anonymous_changed'
+	},
+	no_position: {
+		named: 'challenge.line.named_no_position',
+		anonymous: 'challenge.line.anonymous_no_position'
+	},
+	market_closed: {
+		named: 'challenge.line.named_closed',
+		anonymous: 'challenge.line.anonymous_closed',
+		namedFlat: 'challenge.line.named_closed_no_position',
+		anonymousFlat: 'challenge.line.anonymous_closed_no_position'
+	}
+};
+
 /**
- * The line a challenge link reads as, for its challenger's share sheet and its recipient's page:
- * named only when the challenger consented (the server sends no identity otherwise), the side as
- * held now, and a closed market said as such. Built from the server's view only.
+ * The line for a view: the handle when the server sent one ("A friend" otherwise), the current
+ * side and its price when the challenger holds a position. The page adds no rule of its own.
  */
 export const challengeLineKey = (view: ChallengeView): ChallengeLine => {
+	const keys = LINE_KEYS[challengeLineLabel(view)];
 	const handle = view.challenger?.handle;
 	const named = nonNullish(handle);
 	const { position } = view;
 
 	if (isNullish(position)) {
-		if (!view.marketOpen) {
-			return named
-				? { key: 'challenge.line.named_closed_no_position', handle }
-				: { key: 'challenge.line.anonymous_closed_no_position' };
-		}
-
-		return named
-			? { key: 'challenge.line.named_no_position', handle }
-			: { key: 'challenge.line.anonymous_no_position' };
+		return {
+			key: named ? (keys.namedFlat ?? keys.named) : (keys.anonymousFlat ?? keys.anonymous),
+			handle
+		};
 	}
 
-	const call = { side: position.side, pct: bpsToPct(position.entryPriceBps) };
-
-	if (!view.marketOpen) {
-		return named
-			? { key: 'challenge.line.named_closed', handle, ...call }
-			: { key: 'challenge.line.anonymous_closed', ...call };
-	}
-
-	if (view.sideChanged) {
-		return named
-			? { key: 'challenge.line.named_changed', handle, ...call }
-			: { key: 'challenge.line.anonymous_changed', ...call };
-	}
-
-	return named
-		? { key: 'challenge.line.named', handle, ...call }
-		: { key: 'challenge.line.anonymous', ...call };
+	return {
+		key: named ? keys.named : keys.anonymous,
+		handle,
+		side: position.side,
+		pct: bpsToPct(position.entryPriceBps)
+	};
 };
 
-/** {@link challengeLineKey} rendered in a locale. */
+/** {@link challengeLineKey} rendered in `locale`. */
 export const challengeLineText = ({
 	view,
 	locale

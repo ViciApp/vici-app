@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { loadNewAppPageUrl, newAppDomain } from '#lib/services/new-app-redirect.services.ts';
+	import Logo from '#lib/components/layout/Logo.svelte';
+	import { newAppDomain, newAppLandingUrl } from '#lib/services/new-app-redirect.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
-	// Read once: the screen replaces the whole app, so the URL cannot change
-	// under it.
-	const newAppUrl = loadNewAppPageUrl();
+	const newAppUrl = newAppLandingUrl();
 	const domain = newAppDomain();
 
 	// The satellite cannot answer the app's routes with a redirect (see
@@ -21,9 +20,7 @@
 	<div class="signin-card">
 		<div class="signin-cluster">
 			<div class="signin-head">
-				<span class="signin-wordmark" aria-label="VICI">
-					<span class="signin-wordmark-letters">VICI</span>
-				</span>
+				<Logo plain size="md" />
 				<p class="signin-eyebrow">{t({ locale: $localeStore, key: 'claim.shutdown.eyebrow' })}</p>
 				<h1 class="signin-title">
 					{t({ locale: $localeStore, key: 'claim.shutdown.title', params: { domain } })}

@@ -2,6 +2,7 @@
 	import { Bell } from '@lucide/svelte/icons';
 	import { fade } from 'svelte/transition';
 	import StreakFlame from '#lib/components/characters/StreakFlame.svelte';
+	import Logo from '#lib/components/layout/Logo.svelte';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { combinedInboxUnreadCount } from '#lib/stores/inbox.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -66,14 +67,7 @@
 <header class="flow-topbar" in:fade>
 	<div class="flow-topbar-row">
 		<div class="flow-topbar-left">
-			<button
-				class="flow-wordmark"
-				aria-label={t({ locale: $localeStore, key: 'flow.exit_aria' })}
-				onclick={onExit}
-				type="button"
-			>
-				VICI
-			</button>
+			<Logo label={t({ locale: $localeStore, key: 'flow.exit_aria' })} onclick={onExit} size="xs" />
 			<button class="flow-deck-badge" onclick={openSettings} title={categoryLabel} type="button">
 				<span class="flow-deck-dot" aria-hidden="true"></span>
 				<span class="flow-deck-label">{categoryLabel}</span>
@@ -193,17 +187,6 @@
 		gap: 0.4rem;
 	}
 
-	.flow-wordmark {
-		font-family: var(--font-display);
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.18em;
-		color: var(--color-primary);
-		line-height: 1;
-		padding: 2px 4px;
-		background: transparent;
-	}
-
 	/* Category deck badge: laurel-tinted pill that reads as the
 	   featured arc ("WORLD CUP"). Gold fill + glowing dot mark it as
 	   the live, branded surface rather than a neutral chip. */
@@ -215,7 +198,7 @@
 		border-radius: var(--r-pill);
 		background: rgba(226, 184, 66, 0.1);
 		color: var(--color-accent);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 9px;
 		font-weight: 700;
 		line-height: 1;
@@ -240,7 +223,7 @@
 		box-shadow: 0 0 6px rgba(226, 184, 66, 0.5);
 	}
 
-	/* Keep the uppercase mono label optically centered: collapse its
+	/* Keep the uppercase data-face label optically centered: collapse its
 	   line-box to the glyph height so `align-items: center` on the pill
 	   centers the text against the dot rather than its baseline. */
 	.flow-deck-label {

@@ -10,18 +10,19 @@
 //     throttle a suite that signs in more than five times in ten minutes, and
 //     the shared windows in Postgres, where the seeded admin's inbox would
 //     run out after six sign-ins an hour;
-//   - `POST /__e2e/fills` records an executed fill for an account in the fake
-//     engine, so a spec can give a test account a call (orders are not served).
+//   - `POST /__e2e/fill` records an executed fill for an account in the fake
+//     engine's trade history, the one way a spec gets a position to issue or
+//     answer a challenge link from.
 //
 // These routes exist only on this entrypoint: src/index.ts never registers
 // them, and guard.ts refuses to start this server outside a disposable local
 // stack. Run with `bun run e2e:server`.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
-import { Principal } from '@icp-sdk/core/principal';
 import { t } from 'elysia';
 import { applyAssetAllowlist } from '../src/custody/assets';
 import { setEngineActorProvider } from '../src/engine/actors';
+import { clearCache } from '../src/engine/cache';
 import { env } from '../src/env';
 import { app } from '../src/index';
 import { setEmailTransport } from '../src/lib/email';
@@ -29,7 +30,7 @@ import { userIcPrincipalText } from '../src/lib/keys';
 import { logger } from '../src/lib/logger';
 import { resetRateLimits, resetSharedRateLimits } from '../src/lib/rate-limit';
 import { setVxpLedgerProvider } from '../src/vxp/payout';
-import { fakeEngineActorProvider, fakeVxpLedgerProvider, seedFakeFill } from './fake-engine';
+import { fakeEngineActorProvider, fakeVxpLedgerProvider, recordE2eFill } from './fake-engine';
 import { assertE2eEnvironment } from './guard';
 
 /** Mirrors the OTP email copy in src/lib/email.ts. */
@@ -69,22 +70,16 @@ if (import.meta.main) {
 
 			return { code };
 		})
-		.post('/__e2e/reset-rate-limits', async () => {
-			resetRateLimits();
-			await resetSharedRateLimits();
-
-			return { ok: true };
-		})
 		.post(
-			'/__e2e/fills',
+			'/__e2e/fill',
 			({ body }) => {
-				seedFakeFill({
-					owner: Principal.fromText(userIcPrincipalText(body.userId)),
+				recordE2eFill({
+					owner: userIcPrincipalText(body.userId),
 					seriesId: body.seriesId,
-					side: body.side,
-					entryPriceBps: body.entryPriceBps,
-					qty: BigInt(body.qty)
+					qty: body.qty,
+					priceCents: body.priceCents
 				});
+				clearCache();
 
 				return { ok: true };
 			},
@@ -92,12 +87,17 @@ if (import.meta.main) {
 				body: t.Object({
 					userId: t.String(),
 					seriesId: t.String(),
-					side: t.Union([t.Literal('YES'), t.Literal('NO')]),
-					entryPriceBps: t.Integer({ minimum: 1, maximum: 9999 }),
-					qty: t.Integer({ minimum: 1 })
+					qty: t.Integer(),
+					priceCents: t.Integer({ minimum: 1, maximum: 99 })
 				})
 			}
 		)
+		.post('/__e2e/reset-rate-limits', async () => {
+			resetRateLimits();
+			await resetSharedRateLimits();
+
+			return { ok: true };
+		})
 		.listen(env.port);
 
 	logger.info(`vici e2e backend listening on :${env.port} (fake engine, in-memory outbox)`);

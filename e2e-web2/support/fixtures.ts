@@ -71,18 +71,15 @@ export class E2eBackend {
 		return code as string;
 	}
 
-	/** Gives an account a call on a series: an executed fill in the fake engine
-	 * (see backend/e2e/server.ts). */
-	async seedFill(fill: {
+	/** Records an executed fill for the account in the fake engine (positive
+	 * `qty` buys Yes, negative buys No), so it holds a position there. */
+	async fill(params: {
 		userId: string;
 		seriesId: string;
-		side: 'YES' | 'NO';
-		entryPriceBps: number;
 		qty: number;
+		priceCents: number;
 	}): Promise<void> {
-		const res = await this.request.post('/__e2e/fills', { data: fill });
-
-		expect(res.status(), await res.text()).toBe(200);
+		expect((await this.request.post('/__e2e/fill', { data: params })).ok()).toBe(true);
 	}
 
 	async resetRateLimits(): Promise<void> {

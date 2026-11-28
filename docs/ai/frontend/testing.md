@@ -170,13 +170,20 @@ suite below is untouched and keeps covering the web3 build.
   settled market, the VXP collateral asset, ledgers and collateral deposits
   that enforce the real allowance and domain rules, every account the
   never-deposited empty one until a deposit lands, no trades until a spec
-  seeds a fill through `POST /__e2e/fills` (`backend.seedFill`); every other
+  seeds a fill through `POST /__e2e/fill` (`backend.fill`); every other
   method, other writes included, rejects), and email lands in an in-memory outbox. Both
   servers boot from Playwright's
   `webServer` (migrate, seed, serve; then build, preview).
 - **Seed:** `backend/e2e/seed.ts` writes two legacy accounts (provisional,
   `matched_via = 'etl'`) with their legacy identities, and an admin account. Fixture values live in
   `backend/e2e/fixtures.ts`, import-free so the specs read the same data.
+  The catalog also serves the landing deck's curated markets
+  (`E2E_LANDING_DECK_SERIES`, mirroring `LANDING_DECK_SERIES`): a page that
+  opens the landing reads them, and a missing one is an engine 404 that fails
+  stack health. When the deck rotates, update the fixture too;
+  `e2e-web2/landing-deck-fixtures.spec.ts` fails until you do. They are the only
+  hex-id series, so they are the ones a `/m/{slug~id8}` share link resolves
+  to.
 - **Sign-in:** the email one-time code, as a user does it. The specs read the
   code from `GET /__e2e/otp/:email`; the admin drives the beta gate through
   the real admin settings API after an OTP sign-in.
@@ -204,6 +211,9 @@ e2e-web2/
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers, legacy hold, ?e=legacy
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
+├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
+├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
+├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
 └── signup.spec.ts          # new user: onboarding handle + email code
@@ -422,6 +432,14 @@ await expect(page).toHaveScreenshot('homepage-logged-in.png', {
 
 If you add a new wall-clock-relative element, extend
 `stabilizeForSnapshot` there rather than reaching for another `mask`.
+
+Before stabilizing, wait for the page's content, never on a bare
+`networkidle`: a signed-in page's background polls can keep the network
+from ever going idle, and the wait then hangs until the test timeout.
+`home.waitForMarketsLoaded()` covers the markets board and
+`home.waitForRenderSettled()` any other page. If a spec still needs a
+`networkidle` wait, give it a finite `timeout` and swallow only the
+`TimeoutError` it throws, as `navigation.spec.ts` does.
 
 `stabilizeForSnapshot` also dismisses any Menagerie trophy reveal on
 screen, but that one-shot pass is only a guard: it cannot catch a reveal

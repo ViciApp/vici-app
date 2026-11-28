@@ -151,6 +151,9 @@ const AppGetAnalyticsEventsResultSchema = j.strictObject({
 				'challenge_created',
 				'challenge_answered',
 				'challenge_opened',
+				'waitlist_code_requested',
+				'waitlist_joined',
+				'waitlist_join_refused',
 				'vxp_awarded',
 				'streak_milestone',
 				'faucet_claimed',
@@ -306,6 +309,9 @@ const AppGetAnalyticsSummaryResultSchema = j.strictObject({
 				'challenge_created',
 				'challenge_answered',
 				'challenge_opened',
+				'waitlist_code_requested',
+				'waitlist_joined',
+				'waitlist_join_refused',
 				'vxp_awarded',
 				'streak_milestone',
 				'faucet_claimed',
@@ -2038,7 +2044,8 @@ const recordFlowSwipe = async (
 const AppRecoverMyAccountResultSchema = j.strictObject({
 	ok: j.boolean(),
 	recovered: j.optional(j.boolean()),
-	reason: j.optional(j.enum(['expired']))
+	reason: j.optional(j.enum(['expired'])),
+	pending: j.optional(j.boolean())
 });
 
 const recoverMyAccount = async (): Promise<j.infer<typeof AppRecoverMyAccountResultSchema>> => {
@@ -2362,6 +2369,9 @@ const AppTrackEventsArgsSchema = j.strictObject({
 				'challenge_created',
 				'challenge_answered',
 				'challenge_opened',
+				'waitlist_code_requested',
+				'waitlist_joined',
+				'waitlist_join_refused',
 				'vxp_awarded',
 				'streak_milestone',
 				'faucet_claimed',

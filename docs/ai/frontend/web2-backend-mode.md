@@ -148,7 +148,11 @@ derives from `GET /api/v1/me` succeeding, not from an on-chain delegation.
   such as a wrong sign-in code, is not one) signs the tab out, and the
   hydration effect resets the app. The account is re-read from `/me` when
   another tab changes it (a `BroadcastChannel`) and when the tab is shown
-  again; a different account is adopted and the app rehydrates for it.
+  again; a different account is adopted and the app rehydrates for it, and
+  a `/me` 401 there signs the tab out. `/me` reads answer in any order, so
+  only the newest one settles the store, and only while no write landed
+  after it started: a late answer never brings back an account the cookie
+  left.
 - **Writes in an account's name confirm the cookie first.** A profile PUT is
   a full-doc write onto the cookie's account, so `upsertProfile` and
   `saveMyEmail` run `assertWeb2SessionOwner(owner)` (a `/me` read) before it:
@@ -288,8 +292,10 @@ vici.market: `isLegacyShutDown()` in `new-app-redirect.services.ts`
 (`!isWeb2Backend()` and the flag) makes the root layout render
 `claim/LegacyShutdown.svelte` on every route and skip everything that would
 reach the satellite (`initSatellite`, `Authn`, analytics, the maintenance
-watch). The screen sends the visitor to the same path on the new app
-(`loadNewAppPageUrl`) with `location.replace` and keeps a link for a browser
+watch). The screen sends every visitor to the new app's landing
+(`newAppLandingUrl`), never to a legacy path such as `/signin`: accounts were
+not carried over and the new app has no public sign-in. It uses
+`location.replace` and keeps a link for a browser
 that blocks it. The redirect lives in the page because the satellite cannot
 issue one for the app's routes, and because an installed app's service
 worker answers a redirected navigation with the cached shell. A tab still
@@ -333,6 +339,17 @@ the on-chain call untouched on the default side:
   `getMyJoinedAtMs` (the Settings "Joined" line) reads the session
   account's `createdAt` in web2 mode, the profile doc's `created_at` on
   the default backend.
+- `waitlist.services.ts`: the landing's handle waitlist (web2 only, no
+  satellite twin). `reserve` solves a fresh Turnstile token for the
+  `waitlist_reserve` action and posts `/api/v1/waitlist/reserve` with the
+  privacy policy version, the locale, the capsule's entry point, any stashed
+  referral code and this browser's status token, and keeps the private
+  status token it is answered in `localStorage`; `restore` re-reads it
+  through `/status` on the next visit and drops the cache on `not_found`;
+  `removeReservation` serves the public `/waitlist/remove` page, whose button
+  (never the link alone) posts `/remove`. Expected refusals resolve
+  `{ error }` instead of throwing. `landing-waitlist.services.ts` picks it on
+  the web2 build and `waitlistUnavailable` otherwise.
 - `handle-availability.services.ts`: `checkHandleAvailabilityPublic`, the
   signed-out handle probe. The signed-in `/nickname-availability` needs a
   session, so a visitor before sign-up goes through
@@ -371,7 +388,12 @@ a minimal `User` (`key` / `owner` = account id), reads the profile via
 `loadWeb2ProfileShell` (the default shell with `profileExisted: false` for a
 brand-new account, so the onboarding drain runs identically), and sets
 `userStore`. Sign-out and the signed-out steady state clear it, so the shell
-never hangs on `authBusy`. This lives in `Authn.svelte` because it is the
+never hangs on `authBusy`. A hydration captures the session
+(`captureWeb2Session`) before its profile read and writes only if the
+session has not changed by the time the read resolves: a slow read from a
+session since left (another tab signed in, a sign-out, even a switch away
+and back to the same account) is dropped instead of overwriting the newer
+shell. This lives in `Authn.svelte` because it is the
 sanctioned identity-layer exception; no other component gains a branch.
 
 ### Still on-chain in this domain
