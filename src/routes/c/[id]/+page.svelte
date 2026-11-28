@@ -3,18 +3,16 @@
 	import { untrack } from 'svelte';
 	import LandingPage from '#lib/components/pages/LandingPage.svelte';
 	import LoadingSpinner from '#lib/components/ui/LoadingSpinner.svelte';
-	import { NEW_APP_ORIGIN } from '#lib/constants/claim.constants.ts';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { userSignedIn, userSignedOutResolved } from '#lib/derived/user.derived.ts';
 	import { track } from '#lib/services/analytics.services.ts';
-	import { areChallengeLinksEnabled, getChallenge } from '#lib/services/challenge.services.ts';
+	import { getChallenge } from '#lib/services/challenge.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { ChallengeView } from '#lib/types/challenge.ts';
 	import type { LandingOpening } from '#lib/types/landing.ts';
 	import { challengeLineLabel } from '#lib/utils/challenge.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
-	import { newAppPageUrl } from '#lib/utils/new-app.utils.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
@@ -37,19 +35,6 @@
 	// from nothing and a read that comes back for a previous id is dropped.
 	$effect(() => {
 		const id = rawId;
-
-		if (!areChallengeLinksEnabled()) {
-			window.location.replace(
-				newAppPageUrl({
-					origin: NEW_APP_ORIGIN,
-					pathname: page.url.pathname,
-					search: '',
-					hash: ''
-				})
-			);
-
-			return;
-		}
 
 		let current = true;
 

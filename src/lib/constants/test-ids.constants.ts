@@ -24,6 +24,8 @@ export enum TestId {
 	MarketCard = 'market-card',
 	MarketCardSkeleton = 'market-card-skeleton',
 	PrincipalDisplay = 'principal-display',
+	// The Flow deck's shell (`FlowMode`), mounted only for a session.
+	FlowMode = 'flow-mode',
 	// Onboarding (`/signup`): the outer wrapper, the handle input, the skip
 	// escape, and the primary CTA (claim / finish).
 	Onboarding = 'onboarding',
@@ -32,9 +34,6 @@ export enum TestId {
 	OnboardingPrimary = 'onboarding-primary',
 	// Legacy-build moved screen: the surface (on `/signup`, or the overlay after
 	// a sign-in with no profile), its new-app link, and its sign-in escape.
-	MovedToNewApp = 'moved-to-new-app',
-	MovedToNewAppCta = 'moved-to-new-app-cta',
-	MovedToNewAppSignIn = 'moved-to-new-app-sign-in',
 	// Admin resolutions page (`/admin/resolutions`): the pending-list and
 	// history sections, the list's search input, each pending market card
 	// (also tagged with `data-market-id` so a specific market is

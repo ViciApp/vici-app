@@ -16,8 +16,8 @@ the code wins; fix the page in your PR (see the
 Vici is a social prediction-market platform on the Internet Computer.
 Users make predictions on binary markets by staking VXP (Vici's ICRC
 ledger token), and compete through leagues, leaderboards, and arena
-battles. The SvelteKit frontend and its TypeScript serverless
-functions run on a Juno satellite; order matching, clearing, and
+battles. The SvelteKit frontend talks to the HTTP API in `backend/`
+(Bun + Postgres, vici.app); order matching, clearing, and
 settlement run on the on-chain risk engine in the separate `icdc-core`
 repo, consumed here via generated Candid bindings (Vici is registered
 there as engine `eng_0`; see
@@ -78,8 +78,8 @@ never restate the numbers anywhere else (docs, specs, comments):
 - [`vxp-onboarding.constants.ts`](../../src/lib/constants/vxp-onboarding.constants.ts):
   registration grant
 
-Implementation invariants and the new-award-type checklist live in
-[`satellite/economy.md`](./satellite/economy.md).
+How the API grants and pays an award lives in
+[`backend/README.md`](../../backend/README.md).
 
 ## Behaviour index
 
@@ -459,10 +459,10 @@ showed the satellite points rank, which could read a phantom #1). Decision
 record:
 [`specs/2026-06-25-impr-leaderboard-integrity.md`](./spec-driven-development/specs/2026-06-25-impr-leaderboard-integrity.md).
 
-The server-side ranking behind the market's "Top predictors here"
-candidates (`GET /api/v1/leaderboard`), the viewer's rank and ranked
+The server-side ranking behind the global leaderboard
+(`GET /api/v1/leaderboard`), the viewer's rank and ranked
 population (`/leaderboard/rank/:userId`: the profile's "Top X%" line and
-the Goat trophy) use the same two guards on the web2 API: every visible
+the Goat trophy) use the same two guards: every visible
 profile with at least the qualify minimum of settled calls, ordered by
 the same shrinkage score over its all-time settled history read from the
 clearing canister (more settled calls, then the account id, break a
@@ -482,16 +482,13 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
   ranked and provisional lists **other people** see; ranks below them
   compress with no gap. They keep their own rank: their `You` row and
   the Arena "Global ranking" card (`ownGlobalStanding`) still resolve,
-  and their top-decile achievement (the satellite's stored ranking,
-  next section) is unaffected. Enforced FE-side by one predicate,
+  and their top-decile achievement is unaffected. Enforced FE-side by one predicate,
   `isShownOnGlobalLeaderboard` (`visibility.utils`), applied to the
-  global leaderboard (`globalStandingsRows`) and to the market detail's
-  "Top predictors here" candidates (`visibleLeaderboard`), **failing
-  closed**: a non-self row appears only once its profile is loaded and
+  global leaderboard (`globalStandingsRows`), **failing closed**: a non-self row appears only once its profile is loaded and
   not opted out, so an opted-out predictor never flashes onto a list
   before their preference is known. The preference is always read from
   the hydrated profile cache (`profilesStore`), never from a leaderboard
-  row: the satellite's leaderboard wire carries no sharing preferences.
+  row: the leaderboard wire carries no sharing preferences.
   Both surfaces hydrate every raw principal (not just visible rows), so
   opted-in rows fill in as profiles land rather than starving; the
   market detail waits for that hydration before it probes, and
@@ -511,23 +508,6 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
 Each toggle emits `privacy_sharing_toggled` (`source: leaderboard |
 worlds`, `label: on | off`). Decision record:
 [`specs/2026-06-28-feat-sharing-opt-out-enforcement.md`](./spec-driven-development/specs/2026-06-28-feat-sharing-opt-out-enforcement.md).
-
-### Satellite: stored global ranking
-
-On the satellite, the market's "Top predictors here" candidates
-(`listLeaderboard`), the viewer's rank and ranked population
-(`getUserRankAndCount`: the profile's "Top X%" line, the Goat trophy and
-the top-decile streak) and the rival (`getMyRival`) read one stored
-ranking, never the client-written `points`: every visible profile with at
-least the qualify minimum of settled calls, ordered by the board's
-shrinkage score over its all-time settled history (`compareRankScore` in
-[`leaderboard-score.utils.ts`](../../src/lib/utils/leaderboard-score.utils.ts)),
-then by principal. A query cannot call the clearing canister, so
-`refreshLeaderboardRanking` computes it in an update and stores it in the
-controllers-only `leaderboard_ranking` collection. The app asks for a
-refresh, fire-and-forget, on every leaderboard and rank load; a ranking
-younger than its TTL is served as is, so a new settlement moves a rank
-within minutes, not at once. Before the first refresh nobody is ranked.
 
 ### Privacy: what survives an account's deletion
 
@@ -774,11 +754,14 @@ market with the challenger's line (see
 every open market at its live price, also one tap away on the top bar's
 switch. A call on the landing places no order: it is kept on the device
 (the latest ten, a week at most) for the handle claim. "Claim your
-@handle" lives in the top bar only and opens the capsule (handle, email, code); a Yes /
-No in Markets opens it too, with a line naming the call. **The waitlist
-behind the email and code steps does not exist yet: the capsule checks
-the handle for real and then refuses to send a code**, so no handle is
-ever shown as held. When no curated market is open and priced the landing
+@handle" lives in the top bar only and opens the capsule (handle, then email); a Yes /
+No in Markets opens it too, with a line naming the call. The email step
+reserves the handle on the waitlist (below) without leaving the page: the
+done state "@handle is yours. You're on the waitlist." appears once the
+server has stored it, and a returning visitor's top bar reads @handle only
+while the server still holds it. A sentence beside the email field links the Privacy
+Policy; the emailed remove link opens `/waitlist/remove`, where one button
+deletes the reservation. When no curated market is open and priced the landing
 opens on Markets alone. An existing account signs in through the "Sign in" link (top bar on wide
 screens, footer everywhere). In Markets the curated markets keep their
 film stills. Design contract:
@@ -796,6 +779,21 @@ page in the app for a signed-in one, and the referral code is kept for the
 sign-up either way. `/?m=<slug~id8>` still works as an alias of it: a
 signed-in session opening it gets the market page too, and Flow shows that
 market first.
+
+A signed-out visitor has one way in, the claim capsule. On a live market
+page the call to action is "Claim your @handle" (a member sees "Predict in
+Flow"), which opens the landing on that market with the capsule open. The
+page's own Yes / No bar is off in this build (`MARKET_DETAIL_DIRECT_TRADE_ENABLED`);
+when it is on, a signed-out Yes or No does the same and the call is kept with
+the landing's own calls. Invite links (`/i/<code>`, `/join/<code>`) and league
+links (`/league/<code>`) open the capsule too, and the invite, the league and
+any referral code are kept on the device for the claim and for the sign-up
+that follows admission (`readPendingInvite`). A brand-new account that is
+still in onboarding goes to `/signup` instead. There is no Flow without an
+account: a signed-out visit to `/flow` is gated like any other app surface. On
+the legacy build, where sign-ups have moved to vici.app, invite and league
+links keep leading to `/signup`, whose
+moved screen carries the codes over.
 
 ### Handle waitlist: reserve a handle from the landing
 
@@ -834,52 +832,20 @@ token the browser keeps.
 vici.app is a new product and nobody from the public signs in yet. The API admits only the addresses on the team allowlist (the `TEAM_SIGNIN_EMAILS` server secret: exact addresses or whole `@domain`s): any other address gets the same neutral refusal as any closed sign-in (`beta_closed`), before a code is mailed or an account exists, with the email code, Google and Apple alike, and an existing session of an account with no team email reads as signed out. A team member signs in and uses the app and the admin as before. In production the gate cannot be left open by accident: without the secret nobody signs in. Decision record:
 [`specs/2026-11-27-feat-team-only-signin-api.md`](./spec-driven-development/specs/2026-11-27-feat-team-only-signin-api.md).
 
-### Legacy app: new accounts move to vici.app
+### vici.market after the cutover
 
-The legacy build (vici.market) no longer creates accounts. Every sign-up
-entry ("Create account" on the sign-in screen, invite and
-league links, `?ref=` share links) lands on `/signup`, which shows "VICI has
-moved to vici.app" with a link to the new app that keeps any invite or
-referral code, plus a "Sign in" link for existing accounts. A sign-in that
-resolves to an identity with no profile is signed straight back out and shown
-the same message; nothing is written for it. The satellite refuses to create
-a profile too (switchable, see the satellite patterns page). Existing
-accounts sign in and play exactly as before, and the "move your account"
-banner and Settings row stay hidden until the cutover switch
-(`CLAIM_HANDOFF_ENABLED`) is flipped. Until that flip, signed-in users see a
-dismissible notice instead: VICI is moving to vici.app, their account,
-predictions and VXP will be moved for them, keep playing here, and vici.market
-stays available until the end of September 2027. It has no move action and
-gives way to the "move your account" banner at cutover. The new app's own
-sign-up is unchanged.
-
-At the cutover the legacy build is replaced by its shut-down form: every
-vici.market route shows "Meet the new VICI on vici.app" (the site has shut
-down, vici.app is a brand new VICI) and sends the visitor to the vici.app
-landing, whatever page they opened, with a link as a fallback. Legacy
-accounts are not carried over. The satellite accepts no sign-in and no user
-write from then on. How and when:
+vici.market, the retired legacy app, is closed for good: every route says the
+site has shut down and that vici.app is a brand new VICI to sign up on, and
+sends the visitor to the same page there, with a link as a fallback. Nothing
+moves across: vici.app starts with no legacy account. Its satellite accepts no
+user write. How it was switched off:
 [`cutover.md`](../../.agents/workflows/cutover.md).
 
-### Handles: one rule
-
-Every handle picked or changed on vici.app (onboarding, the handle editor,
-the landing claim, the API) is lowercase `a` to `z` and `0` to `9`, 3 to 15
-characters. The field cleans the input as it is typed: capitals become
-lowercase, accents drop to the base letter, a few letters with no accent are
-spelled plainly (`ß` as `ss`, `ø` as `o`, `þ` as `th`), anything else
-disappears, and a line under the field says "Lowercase letters and numbers".
-
-A handle is "taken" when another account holds the same letters and digits
-once case, accents and `.` `_` `-` are ignored, so `antonio.ventilii` and a
-new `antonioventilii` can never coexist. The handles only VICI may use
-(`RESERVED_HANDLES`) are refused by the server too. An account that signs in
-without picking a handle gets its display name cleaned to the rule, or a
-Roman suggestion plus two digits (`seneca42`), never its account id.
-
-A handle that predates the rule keeps saving as long as it is left as it is.
-Tidying it to the rule (`José` to `jose`) is free: it does not use the one
-change every 30 days. vici.market (the satellite) keeps its own wider rule.
+vici.market, the retired legacy app, is closed: every route shows "VICI has
+moved to vici.app" (the account, predictions and VXP are on vici.app) and
+sends the visitor to the same page there, with a link as a fallback. Its
+satellite accepts no user write. How it was switched off:
+[`cutover.md`](../../.agents/workflows/cutover.md).
 
 ### Onboarding: one screen, claim a handle and sign up
 
@@ -890,9 +856,9 @@ placeholder) and signs up with any enabled provider on one surface,
 anchored by the "1,500 VXP starter pack" reward chip. Team selection is
 deferred to the post-signup Profile, so the onboarding handoff always
 carries a `null` team/side; the first prediction now happens free in the
-app. The screen also links to `/signin` ("Already a member?") and offers a
-"Skip · preview first, sign up later" escape into the signed-out Flow
-preview. This is the only onboarding flow: there is no flag and no
+app. The screen also links to `/signin` ("Already a member?"), and a
+signed-in new user can "Skip for now" into Flow, the handle still claimed.
+This is the only onboarding flow: there is no flag and no
 earlier variant to fall back to. A handle held on the waitlist, or pending
 behind another visitor's live code, reads as taken here like any other.
 
@@ -903,50 +869,6 @@ taxonomy: `onboarding_started` fires, `handle_checked` carries the
 refusal reason (`taken`, `reserved`, ...) in `label` when `ok` is false,
 and `onboarding_completed` still fires once via the drain
 with `ok` (team-picked) `false`.
-
-### Guest mode: preview Flow free, convert with a starter grant
-
-A visitor who takes the "Skip · preview first, sign up later" path out of
-onboarding becomes a **guest**: they reach Flow and predict immediately
-with no account, no balance, and no wall, and they keep previewing freely;
-there is no hard block at the second pick or ever. Guest picks are a
-throwaway, in-session preview: a guest pick never reaches the engine
-(`placeOrder` and the identity call are bypassed entirely), so free guest
-play can't move market prices. Each pick is recorded only as a client-side
-preview entry (`marketId` / `side` / `ts`, no amount) in `localStorage`,
-purely to power the conversion nudges.
-
-Conversion is driven by loss-aversion, not a gate: a soft sheet on the
-first pick and a remind sheet every fifth pick after offer to **create an
-account, claim the 1,500 VXP starter grant, and start predicting for
-real**, never to "save your pick". A standing inline pill on Flow opens
-the same ask whenever the guest has at least one pick. The remind nudge
-references the in-session count as social proof only ("you've made N
-predictions"), pluralised, and never implies those picks carry over. Every
-surface is dismissible and none blocks a card; the sheet waits until no
-menagerie reveal or Flow beat is on screen before it renders, the same
-collision gate the achievement host uses. The 1,500 VXP figure comes from
-the registration milestone grant, not a literal.
-
-On sign-up from the funnel the guest becomes a member through the **normal
-new-member path**: the existing `onProfileSetForVxpOnboarding` grant fires
-(no new mint, no retroactive call, no new economic action), the in-session
-preview picks are **discarded**, the portfolio starts empty, and the
-guest session and preview `localStorage` are cleared. The sign-up CTAs
-reuse the real provider stack (redirect-safe) labelled with the claimed
-guest handle, and the pre-auth handoff carries only the handle/identity,
-never picks or commits VXP. A "1,500 VXP added" toast confirms the grant.
-Because guest picks are client-only, a cleared browser simply loses the
-preview, which is harmless: nothing was ever a position. Analytics reuse
-existing names: a guest pick emits `position_taken` with
-`source: 'guest_flow'`, each conversion ask emits `onboarding_step` with
-`source: 'guest_flow'` and the surface as `label`, and conversion emits
-`signed_up` with `source: 'guest_convert'`. Conversion widens the
-new-account mint surface (a brand-new account can be created after a
-frictionless preview) but keeps it no wider than the existing grant; the
-anti-farm hardening tracked in #543 bounds that surface and is not changed
-here. Decision record:
-[`specs/2026-06-25-feat-guest-mode.md`](./spec-driven-development/specs/2026-06-25-feat-guest-mode.md).
 
 ### Onboarding: picks persist across every sign-in provider
 
@@ -1048,7 +970,7 @@ the pre-paint standalone/iOS detection in `app.html` were already shipped;
 this layer adds only the install behaviour. Decision record:
 [`specs/2026-06-25-feat-pwa-install.md`](./spec-driven-development/specs/2026-06-25-feat-pwa-install.md).
 
-### Discoverability: search snippets & the guest Flow funnel
+### Discoverability: search snippets
 
 VICI is a static SPA, so its search presence is generated **at deploy
 time** (see [`frontend/seo.md`](./frontend/seo.md)). Search intent lands on
@@ -1064,11 +986,10 @@ snapshot of the order book). The phrase "prediction market" appears **only**
 in this crawler-facing metadata (titles, descriptions, structured data),
 never in the rendered product UI, which continues to say "Social Markets".
 
-A signed-out visitor who lands on a **live** market page gets a **"Try Flow
-free"** CTA (predictions are placed in Flow, not on the detail page): it
-starts a free guest session and drops them into the Flow swipe deck with no
-account, the same guest preview the onboarding Skip path uses. Signed-in
-members see "Predict in Flow" instead. Decision record:
+A signed-out visitor who lands on a **live** market page gets "Claim your
+@handle", which opens the landing's claim capsule on that market (see the
+landing section above); signed-in members see "Predict in Flow". Decision
+record:
 [`specs/2026-07-14-impr-seo-rich-snippets-topic-pages.md`](./spec-driven-development/specs/2026-07-14-impr-seo-rich-snippets-topic-pages.md).
 
 ### Market categories: three-layer taxonomy
@@ -1101,9 +1022,8 @@ preview, the Flow card front included, is the **net win** from `vxpNetWin` at
 the execution price, floored by `VXP_P_WIN_FLOOR` and shown as `<1` below one
 VXP; the market detail sheet's "If right" figure is that net win, not the gross
 return. Open positions at any earlier size stay as they are. The client refuses
-a size outside the set on both builds; the web2 API also refuses one, and an
-order whose notional disagrees with its declared size, with
-`invalid_call_size`. On the web3 build nothing on-chain bounds the size yet
-(see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
+a size outside the set; the API also refuses one, and an order whose notional
+disagrees with its declared size, with `invalid_call_size`. Nothing on-chain
+bounds the size yet (see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
 Decision record:
 [`specs/2026-11-26-impr-vxp-call-size-range.md`](./spec-driven-development/specs/2026-11-26-impr-vxp-call-size-range.md).

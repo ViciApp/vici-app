@@ -11,10 +11,6 @@ export enum AppPath {
 	Album = '/profile/album',
 	Wallet = '/wallet',
 	Admin = '/admin',
-	AdminAccess = '/admin/access',
-	AdminMarkets = '/admin/markets',
-	AdminResolutions = '/admin/resolutions',
-	AdminVxp = '/admin/vxp',
 	AdminHaptics = '/admin/haptics',
 	Dash = '/dash',
 	DashTransactions = '/dash/transactions',
@@ -54,5 +50,7 @@ export enum PublicPath {
 	 * marketing page, redirect to it.
 	 */
 	Landing = '/',
-	Info = '/info'
+	Info = '/info',
+	/** The emailed "remove me" link of the waitlist: deletes a reservation without signing in. */
+	WaitlistRemove = '/waitlist/remove'
 }

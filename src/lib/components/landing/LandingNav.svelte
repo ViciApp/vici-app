@@ -3,23 +3,20 @@
 	import { onMount } from 'svelte';
 	import LandingClaim from '#lib/components/landing/LandingClaim.svelte';
 	import LandingNavSwitch from '#lib/components/landing/LandingNavSwitch.svelte';
-	import {
-		LANDING_CLAIM_MIN_ORIGIN_PX,
-		LANDING_NAV_WORDMARK_SRC
-	} from '#lib/constants/landing-claim.constants.ts';
+	import Logo from '#lib/components/layout/Logo.svelte';
+	import { LANDING_CLAIM_MIN_ORIGIN_PX } from '#lib/constants/landing-claim.constants.ts';
 	import { PublicPath } from '#lib/constants/routes.constants.ts';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingClaimSubmit, LandingView } from '#lib/types/landing-claim.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { readClaimedHandle, rememberClaimedHandle } from '#lib/utils/landing-claim.utils.ts';
 	import { resolve } from '$app/paths';
 
 	/**
 	 * The landing's top bar: the wordmark, the Cards / Markets switch and the
 	 * "Claim your @handle" button, which widens into the claim capsule
 	 * (handle, email, code). Open it from anywhere on the page through
-	 * `landingClaimStore.open({ ack })`.
+	 * `landingClaimStore.open({ source, ack })`.
 	 */
 	interface Props {
 		// The waitlist calls behind the email and code steps.
@@ -49,21 +46,36 @@
 
 	const claiming = $derived($landingClaimStore.open);
 
+	// The cached handle shows at once; the server then confirms it or, once the
+	// reservation is gone, takes it away. A server out of reach leaves the cache.
+	const restoreClaimedHandle = async () => {
+		try {
+			const held = await submit.restore();
+
+			claimedHandle = held?.handle;
+		} catch (err: unknown) {
+			console.warn('Landing claim: the reservation could not be checked', err);
+		}
+	};
+
 	onMount(() => {
-		claimedHandle = readClaimedHandle();
+		claimedHandle = submit.cachedHandle();
+
+		if (nonNullish(claimedHandle)) {
+			void restoreClaimedHandle();
+		}
 
 		return () => landingClaimStore.reset();
 	});
 
 	const onClaimed = (handle: string) => {
 		claimedHandle = handle;
-		rememberClaimedHandle(handle);
 		onclaimed(handle);
 	};
 </script>
 
 <nav class="ln" class:is-claiming={claiming}>
-	<img class="ln-mark" alt="VICI" height="274" src={LANDING_NAV_WORDMARK_SRC} width="1024" />
+	<span class="ln-mark"><Logo plain tone="parchment" /></span>
 	<div class="ln-r">
 		{#if canSwitch}
 			<LandingNavSwitch {onview} {view} />
@@ -76,7 +88,7 @@
 			class="ln-cta"
 			aria-expanded={claiming}
 			aria-haspopup="dialog"
-			onclick={() => landingClaimStore.open()}
+			onclick={() => landingClaimStore.open({ source: 'nav' })}
 			type="button"
 			bind:offsetWidth={ctaWidth}
 		>
@@ -120,10 +132,7 @@
 
 	/* The artwork carries generous transparent margins; pull them in so the letters sit on the gutter. */
 	.ln-mark {
-		display: block;
-		width: auto;
-		height: 32px;
-		margin: -6px -35px -10px -28px;
+		display: flex;
 	}
 
 	.ln-r {
@@ -240,13 +249,6 @@
 
 		.ln-short {
 			display: inline;
-		}
-	}
-
-	@media (max-width: 560px) {
-		.ln-mark {
-			height: 28px;
-			margin: -5px -31px -8px -24px;
 		}
 	}
 

@@ -181,8 +181,10 @@ describe('shared drift: waitlist', () => {
 		const app = await importRepoModule<{ WAITLIST_SOURCES: readonly string[] }>(
 			'src/lib/constants/waitlist.constants.ts'
 		);
-		const migration = readRepoSource('backend/src/db/migrations/0030_waitlist_reservations.sql');
-		const check = /source text not null check \(source in \(([^)]*)\)\)/.exec(migration)?.[1] ?? '';
+		const migration = readRepoSource('backend/src/db/migrations/0033_waitlist_link_source.sql');
+		const check =
+			/waitlist_reservations_source_check\s+check \(source in \(([^)]*)\)\)/.exec(migration)?.[1] ??
+			'';
 
 		const sources: string[] = [...WAITLIST_SOURCES];
 
