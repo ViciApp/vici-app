@@ -43,7 +43,10 @@ export type AnalyticsEventName =
 	// ── Flow (the swipe deck: hero feature, "the swipe is the funnel") ─
 	/** A Flow swipe session began. */
 	| 'flow_session_started'
-	/** A single card swipe (cockpit's `flow_swipe`). */
+	/**
+	 * A single card swipe (cockpit's `flow_swipe`). A YES / NO on the ViciXP
+	 * domain carries `value`, the call size in whole VXP; a skip carries none.
+	 */
 	| 'flow_swipe'
 	/** A Flow card was expanded for detail. */
 	| 'flow_card_expanded'
@@ -81,16 +84,26 @@ export type AnalyticsEventName =
 	 */
 	| 'market_category_filter'
 	// ── Trading ───────────────────────────────────────────────────────
-	/** A position was taken (cockpit's `position_taken`). */
+	/**
+	 * A position was taken (cockpit's `position_taken`). `source` carries the
+	 * surface (`flow | market_detail | landing`, or `guest_flow` for a guest
+	 * pick), `value` the VXP committed and `count` the contracts filled.
+	 */
 	| 'position_taken'
 	/** A position was closed. */
 	| 'position_closed'
 	/** A new market/prediction was created (cockpit's `prediction_created`). */
 	| 'prediction_created'
-	/** A limit order was placed. */
+	/** A limit order was placed; `source`, `value` and `count` as on `position_taken`. */
 	| 'order_placed'
 	/** A resting order was cancelled. */
 	| 'order_cancelled'
+	/**
+	 * A call-size slider settled on a size (a drag released or a key step,
+	 * never a render or a restore). `source` carries the surface
+	 * (`flow | market_detail | landing`), `value` the size in whole VXP.
+	 */
+	| 'call_size_set'
 	// ── Resolution & payout ───────────────────────────────────────────
 	/** A resolution was proposed (cockpit's `resolution_proposed`). */
 	| 'resolution_proposed'
@@ -109,6 +122,41 @@ export type AnalyticsEventName =
 	| 'referral_redeemed'
 	/** A referee converted: completed onboarding (cockpit's `referral_converted`). */
 	| 'referral_converted'
+	// ── Challenge links ───────────────────────────────────────────────
+	/**
+	 * The server issued a challenge link, or returned the caller's active one
+	 * for that market (`label`: `new | existing`); `ok` is the consent to show
+	 * the challenger's identity. Server-recorded.
+	 */
+	| 'challenge_created'
+	/**
+	 * The server verified a friend's own call on a challenged market in the
+	 * engine (`label`: `same_side | opposite_side` against the challenger's
+	 * side; `source`: `referred` when the answerer signed up through that link,
+	 * else `existing`). Server-recorded.
+	 */
+	| 'challenge_answered'
+	/** A challenge link was opened on the receiving page. */
+	| 'challenge_opened'
+	// ── Handle waitlist ───────────────────────────────────────────────
+	/**
+	 * A landing visitor's waitlist reservation passed validation and the bot
+	 * check, the top of the join funnel (`source`: the capsule's entry point;
+	 * `locale`). Server-recorded.
+	 */
+	| 'waitlist_code_requested'
+	/**
+	 * A handle was reserved on the waitlist (`label`: `new | handle_changed`;
+	 * `ok`: arrived through an invite or challenge link; `source`; `locale`).
+	 * Server-recorded.
+	 */
+	| 'waitlist_joined'
+	/**
+	 * A waitlist reservation was refused (`label`: a wire refusal,
+	 * `bot_check_failed`, `rate_limited`, or `mailbox_held` for a mailbox that
+	 * already holds a handle, which the visitor is not told). Server-recorded.
+	 */
+	| 'waitlist_join_refused'
 	// ── VXP & economy ─────────────────────────────────────────────────
 	/** A server VXP award was credited. */
 	| 'vxp_awarded'
@@ -232,14 +280,20 @@ export type AnalyticsEventName =
 	| 'perf_metric';
 
 /**
- * Events the server records itself, from its own state: a payout or award it made, an account or
- * affiliation change it applied, a verification step it ran. A client batch carrying one is not
+ * Events the server records itself, from its own state: a payout or award it made, a challenge link
+ * it issued or an answer it verified, an account or affiliation change it applied, a verification
+ * step it ran. A client batch carrying one is not
  * stored, so these counts read only what the server did.
  */
 export const SERVER_ANALYTICS_EVENT_NAMES = [
 	'payout_settled',
 	'vxp_awarded',
 	'streak_milestone',
+	'challenge_created',
+	'challenge_answered',
+	'waitlist_code_requested',
+	'waitlist_joined',
+	'waitlist_join_refused',
 	'affiliation_set',
 	'affiliation_removed',
 	'school_verify_email_submitted',
@@ -249,7 +303,7 @@ export const SERVER_ANALYTICS_EVENT_NAMES = [
 	'exit_signal'
 ] as const satisfies readonly AnalyticsEventName[];
 
-export type ServerAnalyticsEventName = (typeof SERVER_ANALYTICS_EVENT_NAMES)[number];
+type ServerAnalyticsEventName = (typeof SERVER_ANALYTICS_EVENT_NAMES)[number];
 
 /** The events a client may send through `trackEvents`. */
 export type ClientAnalyticsEventName = Exclude<AnalyticsEventName, ServerAnalyticsEventName>;
