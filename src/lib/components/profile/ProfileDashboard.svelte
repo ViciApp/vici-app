@@ -12,14 +12,13 @@
 	import NotifBell from '#lib/components/ui/NotifBell.svelte';
 	import ViciAvatar from '#lib/components/ui/ViciAvatar.svelte';
 	import { MENAGERIE } from '#lib/constants/menagerie.constants.ts';
-	import { nicknameUniqueKey } from '#lib/constants/profile.constants.ts';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { SCHOOL_PASS2_ENABLED } from '#lib/constants/school-picker.constants.ts';
 	import { lookupWorldsAffiliation } from '#lib/constants/worlds-affiliations.constants.ts';
 	import { myMenagerieLoading, myMenagerieRows } from '#lib/derived/menagerie.derived.ts';
 	import { userIsAdmin } from '#lib/derived/user.derived.ts';
 	import { loadMyMenagerieSignals } from '#lib/services/menagerie.services.ts';
-	import { upsertProfile } from '#lib/services/profile.services.ts';
+	import { isHandleChange, upsertProfile } from '#lib/services/profile.services.ts';
 	import { getMyReferralCode } from '#lib/services/referral.services.ts';
 	import { loadMyUserStats } from '#lib/services/user-stats.services.ts';
 	import { myAffiliationsStore, refreshMyAffiliations } from '#lib/stores/affiliations.store.ts';
@@ -88,7 +87,7 @@
 		// re-casing folds to the same key, where the assertion rejects a moved
 		// stamp. On a real change the assertion validates it's ~now and starts
 		// the cooldown.
-		const handleChanged = nicknameUniqueKey(handle) !== nicknameUniqueKey(profile.nickname ?? '');
+		const handleChanged = isHandleChange({ next: handle, current: profile.nickname ?? '' });
 		const updatedData = {
 			...profile,
 			nickname: handle,
@@ -906,7 +905,7 @@
 		-webkit-backdrop-filter: blur(8px);
 		backdrop-filter: blur(8px);
 		color: #f2ecdc;
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		letter-spacing: var(--tracking-allcaps);
 		text-transform: uppercase;
@@ -1022,7 +1021,7 @@
 
 	.profile-hero-credibility {
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -1040,7 +1039,7 @@
 		border-radius: var(--r-pill);
 		background: var(--accent-glow, color-mix(in srgb, var(--color-primary) 12%, transparent));
 		color: var(--color-primary);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-12);
 		font-weight: 600;
 		letter-spacing: 0.08em;
@@ -1111,7 +1110,7 @@
 
 	.profile-affiliations-eyebrow {
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -1120,7 +1119,7 @@
 
 	.profile-affiliations-count {
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		letter-spacing: 0.1em;
 	}
@@ -1187,7 +1186,7 @@
 		   stay distinct on the tile rather than matching it. */
 		background: color-mix(in srgb, var(--text-base) 8%, transparent);
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-12);
 		font-weight: 700;
 	}
@@ -1211,7 +1210,7 @@
 
 	.affil-slot-label {
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 0.6rem;
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -1312,7 +1311,7 @@
 		border: 0;
 		background: transparent;
 		color: var(--color-primary);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 0.65rem;
 		font-weight: 800;
 		letter-spacing: var(--tracking-allcaps);
@@ -1364,7 +1363,7 @@
 	.profile-menagerie-concept {
 		margin-top: 0.1875rem;
 		color: var(--color-primary);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		letter-spacing: 0.06em;
 	}
@@ -1407,7 +1406,7 @@
 		border-radius: var(--r-pill);
 		background: var(--bg-popover);
 		color: var(--text-base);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		letter-spacing: var(--tracking-allcaps);
 		text-transform: uppercase;

@@ -15,9 +15,10 @@
 
 ## Today
 
-- **Pure-logic specs are required by CI; component tests do not exist
-  yet.** The `checks.yml` workflow runs `format`, `lint`, `check` and
-  `test`.
+- **Pure-logic specs are required by CI; there is no component test
+  runner yet.** The `checks.yml` workflow runs `format`, `lint`, `check`
+  and `test`. The one spec under `src/tests/lib/components/`
+  (`authn/Authn.spec.ts`) reads the component's source as text.
 - **Pure-logic specs run on Node's built-in runner** until Vitest lands:
   `npm test` (`tsx --test`, which resolves the `#lib` alias) picks up
   `src/tests/**/*.spec.ts`. Use `node:test` + `node:assert/strict`, import
@@ -172,10 +173,16 @@ suite below is untouched and keeps covering the web3 build.
   writes included, rejects), and email lands in an in-memory outbox. Both
   servers boot from Playwright's
   `webServer` (migrate, seed, serve; then build, preview).
-- **Seed:** `backend/e2e/seed.ts` imports two legacy accounts through the
-  real ETL importer (provisional, `matched_via = 'etl'`) with their exported
-  legacy identities, and an admin account. Fixture values live in
+- **Seed:** `backend/e2e/seed.ts` writes two legacy accounts (provisional,
+  `matched_via = 'etl'`) with their legacy identities, and an admin account. Fixture values live in
   `backend/e2e/fixtures.ts`, import-free so the specs read the same data.
+  The catalog also serves the landing deck's curated markets
+  (`E2E_LANDING_DECK_SERIES`, mirroring `LANDING_DECK_SERIES`): a page that
+  opens the landing reads them, and a missing one is an engine 404 that fails
+  stack health. When the deck rotates, update the fixture too;
+  `e2e-web2/landing-deck-fixtures.spec.ts` fails until you do. They are the only
+  hex-id series, so they are the ones a `/m/{slug~id8}` share link resolves
+  to.
 - **Sign-in:** the email one-time code, as a user does it. The specs read the
   code from `GET /__e2e/otp/:email`; the admin drives the beta gate through
   the real admin settings API after an OTP sign-in.
@@ -202,6 +209,8 @@ e2e-web2/
 ├── adoption.spec.ts        # legacy email adopts the imported account
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers, legacy hold, ?e=legacy
 ├── dash.spec.ts            # empty engine account renders, no failing reads
+├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
+├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
 └── signup.spec.ts          # new user: onboarding handle + email code
@@ -358,7 +367,7 @@ The CI script (`npm run e2e:ci`) runs Playwright with
   The reviewer sees the new screenshot in the PR diff and either
   accepts or rejects the visual change.
 - **Fork PRs** can't be pushed to, so the changed
-  baselines are still uploaded as the `snapshots-update` artifact;
+  baselines are still uploaded as the `snapshots-ubuntu-24.04` artifact;
   contributors can download them and commit manually.
 
 The snapshot commit re-triggers the workflow (the app token is what makes
@@ -568,7 +577,7 @@ with `gh run rerun <run-id> --failed`.
 
 Top-level `retries: 2` is **not** bumped to 3: the mid-run flake
 persists past Playwright-level retries (they share the same poisoned
-connection pool), so the cost (more runtime, harder 45-minute workflow
+connection pool), so the cost (more runtime, harder 90-minute workflow
 cap) outweighs the benefit. The fix has to be at the per-test recovery
 layer (the `signInAsDevUser` retry-with-reload above) or by replacing
 Vite's HTTP proxy with a more resilient connector, outside this

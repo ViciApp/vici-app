@@ -20,6 +20,14 @@ export const parseVxp = (wholeVxp: number): bigint =>
 export const vxpFromBaseUnits = (baseUnits: bigint): number =>
 	Number(baseUnits) / Number(VXP_BASE_UNITS_PER_WHOLE);
 
+/** Call-size range in whole VXP: a ViciXp call is a multiple of the step
+ * inside [min, max], both included. The order routes refuse anything else. */
+export const VXP_MIN_CALL_SIZE = 10;
+
+export const VXP_MAX_CALL_SIZE = 200;
+
+export const VXP_CALL_SIZE_STEP = 10;
+
 // Onboarding: the new-user starter is a single 1,500 VXP grant at
 // registration (m1). m2/m3 are retained at 0 so there is no engagement-gated
 // drip; the payout path skips any milestone whose amount is not positive.
@@ -153,12 +161,14 @@ export const LEAGUE_FOUNDER_MIN_MEMBERS = 3;
 /** Flat referee bonus: every eligible new sign-up gets it exactly once. */
 export const REFERRAL_VXP_BONUS_BASE_UNITS = parseVxp(500);
 
-/** Hard lifetime cap on the number of paid redemptions per referrer. */
+/** Hard lifetime cap on a referrer's rewards: past this many prior
+ * redemptions, whatever their payout state, the curve below pays nothing. */
 export const REFERRAL_MAX_PAID = 1000;
 
 /**
- * Diminishing referrer-reward curve, keyed by the referrer's count of PRIOR
- * paid redemptions. Each tier covers an inclusive 1-based redemption-index
+ * Diminishing referrer-reward curve, keyed by how many of the referrer's
+ * redemptions came before this one (lifetime, whatever their payout state;
+ * see `countPriorReferrerRedemptions`). Each tier covers an inclusive 1-based redemption-index
  * range; the reward shrinks as a code is reused and drops to zero past
  * REFERRAL_MAX_PAID, encoding the hard cap as part of the curve.
  */
@@ -169,10 +179,11 @@ const REFERRAL_REWARD_TIERS: ReadonlyArray<{ throughIndex: number; amount: bigin
 	{ throughIndex: REFERRAL_MAX_PAID, amount: parseVxp(50) }
 ];
 
-/** The next redemption's referrer reward given the prior paid count; ZERO
- * once the hard cap is reached. Authoritative on the server only. */
-export const referrerRewardBaseUnits = (priorPaidCount: number): bigint => {
-	const redemptionIndex = priorPaidCount + 1;
+/** The next redemption's referrer reward given the referrer's prior
+ * redemption count; ZERO once the hard cap is reached. Authoritative on the
+ * server only. */
+export const referrerRewardBaseUnits = (priorRedemptions: number): bigint => {
+	const redemptionIndex = priorRedemptions + 1;
 
 	for (const { throughIndex, amount } of REFERRAL_REWARD_TIERS) {
 		if (redemptionIndex <= throughIndex) {
