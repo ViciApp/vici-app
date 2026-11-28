@@ -144,8 +144,9 @@ parchment are part of the brand. The in-product `Logo.svelte` resolves
 this automatically via `text-foreground` (`--text-base`), which swaps
 parchment → ink between dark and light themes.
 
-**Monogram (V).** Use when the wordmark won't fit: under 24 px tall on
-screen, under 12 mm in print. Same colour rules as the wordmark.
+**Monogram (V).** Use when the wordmark won't fit: below the `Logo`
+`xs` step on screen, under 12 mm in print. Same colour rules as the
+wordmark.
 
 **App icon.** Encapsulated mark: gold V on an ink tile, 14 px corner
 radius (proportional). **Laurel gold (`#E2B842`) is reserved for the
@@ -154,7 +155,7 @@ app-icon tile.** Do not apply it to the wordmark or monogram.
 **Clear space & minimum size.**
 
 - Clear space = the height of the **I** stem on all four sides.
-- Minimum digital height: 24 px (wordmark) · 16 px (monogram).
+- Minimum digital size: the `Logo` `xs` step (wordmark) · 16 px (monogram); see [`brand.md` § 3.3](./brand.md#33-six-application-surfaces).
 - Minimum print height: 12 mm (wordmark) · 8 mm (monogram).
 
 **Don't.**
@@ -170,8 +171,8 @@ app-icon tile.** Do not apply it to the wordmark or monogram.
 
 | Asset             | App target                                                                                                                                                                                                               | Status                                                                                                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wordmark          | [`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte) (type-set, live) · `static/branding/vici-wordmark-{black,parchment}.{svg,png}` (locked artwork for OG / partner / print use)                             | ✅ Done. In-product mark is type-set per §2.1; no SVG, no `drop-shadow`. The static SVG/PNG variants are for surfaces where typesetting isn't possible (link previews, partner assets).             |
-| Monogram          | `static/branding/vici-monogram-{black,parchment}.{svg,png}`                                                                                                                                                              | ✅ Done. Wrap in `IconViciMonogram.svelte` if a reusable in-product consumer appears (`≤ 24 px` tall placements per §2.1).                                                                          |
+| Wordmark          | [`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte) (type-set, live) · `static/branding/vici-wordmark-{black,parchment}.{svg,png}` (locked artwork for OG / partner / print use)                             | ✅ Done. Every DOM wordmark renders `Logo` (type-set per §2.1). The PNGs serve surfaces with no DOM font (share card, OG, email); the `<text>` SVGs are never an `<img>`.                           |
+| Monogram          | `static/branding/vici-monogram-{black,parchment}.{svg,png}`                                                                                                                                                              | ✅ Done. Wrap in `IconViciMonogram.svelte` if a reusable in-product consumer appears (placements below the `Logo` `xs` step per §2.1).                                                              |
 | App icon          | `static/branding/vici-favicon.svg` (favicon) · `vici-favicon-32.png` (legacy favicon) · `vici-favicon-192.png` (PWA / Android home-screen) · `vici-app-icon-{512,1024}.{svg,png}` (master) · `apple-touch-icon.png` 180² | ✅ Done. Wired in [`app.html`](../../../src/app.html) and [`manifest.webmanifest`](../../../static/manifest.webmanifest). Gold V on ink tile per §2.1; `apple-touch-icon.png` is derived from 512². |
 | Signal icons      | `IconSignalYes` / `IconSignalNo` (not in the repo)                                                                                                                                                                       | Not built. Add the components when an in-product consumer appears.                                                                                                                                  |
 | Streak-flame icon | [`StreakFlame`](../../../src/lib/components/characters/StreakFlame.svelte)                                                                                                                                               | ✅ Done. Distinct from `FlameChar.svelte` (the animated character).                                                                                                                                 |
