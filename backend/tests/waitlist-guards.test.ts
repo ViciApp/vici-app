@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
 import { checkNicknameAvailability } from '../src/profiles/nickname';
-import { waitlistRemoveToken } from '../src/waitlist/reservations';
+import { WAITLIST_SOURCES, waitlistRemoveToken } from '../src/waitlist/reservations';
 import { createTestUser, uniqueEmail } from './helpers/auth';
 import { dbAvailable } from './helpers/setup';
 import {
@@ -51,6 +51,17 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 		}
 
 		expect(sent()).toHaveLength(0);
+	});
+
+	test('every landing entry point is accepted and stored', async () => {
+		for (const source of WAITLIST_SOURCES) {
+			const email = uniqueEmail();
+
+			expect((await reserve({ handle: uniqueHandle(), email, extra: { source } })).status).toBe(
+				200
+			);
+			expect((await reservationOf(email))?.source).toBe(source);
+		}
 	});
 
 	test('each Turnstile verdict', async () => {
