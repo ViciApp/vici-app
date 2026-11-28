@@ -44,7 +44,7 @@
 		"@tailwindcss/postcss": "^4.3.3",
 		"@tailwindcss/vite": "^4.3.3",
 		"@types/eslint": "^9.6.1",
-		"@types/node": "^26.6.5",
+		"@types/node": "^26.6.6",
 		"eslint": "^10.13.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.23.1",
