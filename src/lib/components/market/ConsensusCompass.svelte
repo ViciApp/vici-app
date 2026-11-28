@@ -69,9 +69,9 @@
 	{#if known}
 		<span class="flow-compass-pct num">{lean.leadingPct}%</span>
 	{:else}
-		<span class="flow-compass-pct num"
-			><MarketProbabilitySkeleton variant={priceLoaded ? 'empty' : 'loading'} /></span
-		>
+		<span class="flow-compass-pct num">
+			<MarketProbabilitySkeleton variant={priceLoaded ? 'empty' : 'loading'} />
+		</span>
 	{/if}
 </div>
 
