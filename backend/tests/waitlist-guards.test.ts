@@ -98,18 +98,34 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 		expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
 	});
 
-	test('the send cap counts every mail to one mailbox, receipt and attempts alike', async () => {
+	test('the send cap counts the receipts of one mailbox', async () => {
 		const email = uniqueEmail();
+		const { statusToken } = await join({ handle: uniqueHandle(), email });
 
-		for (let i = 0; i < SENDS_PER_DAY; i++) {
-			expect((await reserve({ handle: uniqueHandle(), email })).status).toBe(200);
+		for (let i = 1; i < SENDS_PER_DAY; i++) {
+			expect(
+				(await reserve({ handle: uniqueHandle(), email, extra: { statusToken } })).status
+			).toBe(200);
 		}
 
-		const capped = await reserve({ handle: uniqueHandle(), email });
+		const capped = await reserve({ handle: uniqueHandle(), email, extra: { statusToken } });
 
 		expect(capped.status).toBe(429);
 		expect(Number(capped.headers.get('retry-after'))).toBeGreaterThan(0);
 		expect(sent()).toHaveLength(SENDS_PER_DAY);
+	});
+
+	test('attempts on a held mailbox never answer 429 and send one notice a day', async () => {
+		const email = uniqueEmail();
+
+		await join({ handle: uniqueHandle(), email });
+		clearSent();
+
+		for (let i = 0; i < SENDS_PER_DAY + 2; i++) {
+			expect((await reserve({ handle: uniqueHandle(), email, ip: uniqueIp() })).status).toBe(200);
+		}
+
+		expect(sent()).toHaveLength(1);
 	});
 
 	test('a refused handle spends no send budget', async () => {

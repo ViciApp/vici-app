@@ -15,7 +15,7 @@ export const pt: WaitlistEmailCopy = {
 	attempt: {
 		subject: 'Alguém pediu um handle da VICI com o teu endereço',
 		body: (tried, held) =>
-			`Alguém pediu para reservar @${tried} na lista de espera da VICI com este endereço, que já tem @${held}. Nada mudou: @${held} continua a ser teu. Se foste tu, muda-o no navegador com que o reservaste, ou apaga @${held} com a sua ligação e reserva de novo.`
+			`Alguém tentou reservar @${tried} na lista de espera da VICI com este endereço. Nada mudou: @${held} continua a ser teu.`
 	},
 	removed: {
 		subject: 'Saíste da lista de espera da VICI',

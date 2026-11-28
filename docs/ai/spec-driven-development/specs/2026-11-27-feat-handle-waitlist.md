@@ -88,7 +88,7 @@ In order: shared IP limit; body validation; Turnstile; email shape; disposable d
 
 1. the mailbox holds no handle: charge the per-mailbox cap and the global breaker, insert the row with the handle, a fresh status token, `consent_at`, `privacy_version`, `source`, `locale` and attribution, and send the receipt (4.2);
 2. the mailbox holds a handle and the request carries that reservation's status token: charge the limits, replace the handle (the old one is released at once), keep the token, send the receipt;
-3. the mailbox holds a handle and the request does not carry its token: store nothing, and when the handle differs charge the limits and send the attempt notice (4.6). Nothing proves the mailbox, so anyone else asking would otherwise take the handle from its holder.
+3. the mailbox holds a handle and the request does not carry its token: store nothing, and when the handle differs send the attempt notice (4.6), at most `WAITLIST_ATTEMPT_NOTICES_PER_DAY` per mailbox and under the global breaker; past either the notice is skipped, never refused, since a refusal would tell the caller the address holds a handle. Nothing proves the mailbox, so anyone else asking would otherwise take the handle from its holder.
 
 | Answer                                                                | When                                                                   |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -126,21 +126,21 @@ No answer depends on whether the address is on the list: outcome 3 looks like a 
 
 Every email of the waitlist is written in the person's language, through one module: `backend/src/waitlist/emails.ts` (one builder per email) over `backend/src/waitlist/email-copy/<locale>.ts`, one file per live locale typed against the English one, so a missing line is a type error and a test pins that every live locale has every key. A registered locale without a file falls back along the app's chain to English. All go through `sendEmail`.
 
-| Email                     | Sent when                                        | Part |
-| ------------------------- | ------------------------------------------------ | ---- |
-| ~~4.1 Code~~              | dropped with the code step (Decisions)           |      |
-| 4.2 Receipt               | a reservation is stored or its handle changed    | W1   |
-| ~~4.3 Already a member~~  | dropped (Decisions)                              |      |
-| ~~4.4 Legacy account~~    | dropped (Decisions)                              |      |
-| 4.5 Removal confirmation  | a reservation is deleted through the remove link | W1   |
-| 4.6 Attempt notice        | a request for a held mailbox changed nothing     | W1   |
-| Admission, claim reminder |                                                  | W2   |
-| Inviter digest            |                                                  | W5   |
-| Re-confirm                |                                                  | W6   |
+| Email                     | Sent when                                                        | Part |
+| ------------------------- | ---------------------------------------------------------------- | ---- |
+| ~~4.1 Code~~              | dropped with the code step (Decisions)                           |      |
+| 4.2 Receipt               | a reservation is stored or its handle changed                    | W1   |
+| ~~4.3 Already a member~~  | dropped (Decisions)                                              |      |
+| ~~4.4 Legacy account~~    | dropped (Decisions)                                              |      |
+| 4.5 Removal confirmation  | a reservation is deleted through the remove link                 | W1   |
+| 4.6 Attempt notice        | a request for a held mailbox changed nothing, once a day at most | W1   |
+| Admission, claim reminder |                                                                  | W2   |
+| Inviter digest            |                                                                  | W5   |
+| Re-confirm                |                                                                  | W6   |
 
 - **4.2** "@handle is yours, you're on the waitlist", what happens next, how long the hold lasts, and that a person who did not reserve it can remove it with the link below: how a mailbox owner removes a reservation someone made with their address. Nothing to click to keep it.
 - **4.5** One line confirming the handle was released and the data deleted. Sent to the address just deleted, then nothing is kept.
-- **4.6** Someone asked to reserve @tried with this address, which already holds @held; nothing changed; if it was you, change it from the browser you reserved with, or remove @held with its link and reserve again. No remove link of its own.
+- **4.6** Two short sentences: someone tried to reserve @tried with this address; nothing changed, @held is still yours. No remove link of its own; at most one a day per mailbox.
 - 4.2 and every later email to a reservation end with the remove link of section 5.
 
 **Delivery of the emails a worker job sends** (admission and claim reminder of W2, the inviter digest of W5, the re-confirm notices of W6). A stamp written before the send loses the email for good when the process dies between the commit and the provider call; a stamp written after it sends twice when the process dies between the call and the commit. So these emails go through one helper, `deliverOnce(key, build)` in `backend/src/waitlist/delivery.ts`, over a table `waitlist_email_deliveries` (`delivery_key text primary key`, `created_at timestamptz not null default now()`, `claimed_at timestamptz not null`, `sent_at timestamptz`):
@@ -159,7 +159,7 @@ The key names the email and its cycle, so a retry reuses it and a new cycle gets
 
 ### 6. Turnstile and limits
 
-- `WAITLIST_SENDS_PER_DAY`: five waitlist mails per mailbox per 24-hour window (receipts and attempt notices), and `WAITLIST_RESERVE_GLOBAL_LIMIT_PER_HOUR` across all callers, both in `rate_limit_windows` and charged only once a request is known to send its email, so a refused handle spends nobody's budget.
+- `WAITLIST_SENDS_PER_DAY`: five receipts per mailbox per 24-hour window, `WAITLIST_ATTEMPT_NOTICES_PER_DAY`: one attempt notice, and `WAITLIST_RESERVE_GLOBAL_LIMIT_PER_HOUR` across all callers, both in `rate_limit_windows` and charged only once a request is known to send its email, so a refused handle spends nobody's budget.
 - Every reservation carries a fresh Turnstile token for its own action (`waitlist_reserve`, a constant mirrored in `src/lib/constants/turnstile.constants.ts` and pinned by the drift suite). Production without `TURNSTILE_SECRET_KEY` refuses, never opens.
 - Named constants, windows from `backend/src/lib/time.ts`:
 
@@ -168,7 +168,8 @@ The key names the email and its cycle, so a retry reuses it and a new cycle gets
 | `WAITLIST_RESERVE_LIMIT_PER_TEN_MINUTES` | 5                                  | IP, shared across machines                                       |
 | `WAITLIST_STATUS_LIMIT_PER_TEN_MINUTES`  | 30                                 | IP                                                               |
 | `WAITLIST_REMOVE_LIMIT_PER_TEN_MINUTES`  | 10                                 | IP                                                               |
-| `WAITLIST_SENDS_PER_DAY`                 | 5                                  | mailbox key, shared                                              |
+| `WAITLIST_SENDS_PER_DAY`                 | 5                                  | mailbox key, shared: receipts                                    |
+| `WAITLIST_ATTEMPT_NOTICES_PER_DAY`       | 1                                  | mailbox key, shared: attempt notices, skipped past it            |
 | `WAITLIST_RESERVE_GLOBAL_LIMIT_PER_HOUR` | 600 (open question 3 may lower it) | all callers: a breaker on the email bill, shared across machines |
 
 ### 7. Returning visitors
@@ -295,6 +296,8 @@ Client-side steps of the capsule belong to the landing analytics PR and reuse ex
 ## Decisions
 
 Owner decisions (27 Nov 2026):
+
+- **A held mailbox, 28 Nov 2026 (option A).** When a mailbox already holds a handle and the request does not carry that reservation's status token (another browser, or someone typing another person's address), nothing is stored, the page shows a success, and the mailbox gets one short attempt notice in its language, at most one a day. This follows the earlier decision "the same answer for every address": the page never reveals whether an address is on the list, and nobody can take or release someone else's handle. The browser that reserved, carrying its token, can still change the handle; restore stays token-based. Rejected: a distinct refusal (it reveals list membership) and last write wins (anyone could hijack a handle).
 
 - **Superseding decision, 28 Nov 2026 (founders' feedback): the visitor never leaves the landing.** No 6-digit code and no confirmation link: the capsule takes a handle and an email and the handle is reserved at once ("@maya is yours"). One receipt follows, nothing to click, with the remove link. Ownership of the address is proven later, by the claim email at admission (W2/W3), and an unclaimed reservation is released when the claim window ends. The returning-visitor restore stays server-checked through the browser's private token and never reveals whether an address is on the list. As built: a mailbox that already holds a handle changes only from the browser that reserved it (its status token); a request from anywhere else stores nothing, looks the same on the page, and emails the mailbox (4.6). The decisions below about the code and its hold are struck.
 

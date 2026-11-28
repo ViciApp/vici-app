@@ -13,7 +13,7 @@ export const zhHans: WaitlistEmailCopy = {
 	attempt: {
 		subject: '有人用你的邮箱申请了 VICI 用户名',
 		body: (tried, held) =>
-			`有人用这个邮箱申请在 VICI 候补名单上保留 @${tried}，但这个邮箱已经保留了 @${held}。什么都没有改变：@${held} 仍然是你的。如果是你本人，请在当初保留时使用的浏览器里修改，或者用 @${held} 的链接删除后重新保留。`
+			`有人试图用这个邮箱在 VICI 候补名单上保留 @${tried}。什么都没有改变：@${held} 仍然是你的。`
 	},
 	removed: {
 		subject: '你已退出 VICI 候补名单',
