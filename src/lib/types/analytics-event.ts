@@ -136,19 +136,21 @@ export type AnalyticsEventName =
 	| 'challenge_opened'
 	// ── Handle waitlist ───────────────────────────────────────────────
 	/**
-	 * A landing visitor's waitlist code request passed validation and the bot
-	 * check (`source`: the capsule's entry point; `locale`). Server-recorded.
+	 * A landing visitor's waitlist reservation passed validation and the bot
+	 * check, the top of the join funnel (`source`: the capsule's entry point;
+	 * `locale`). Server-recorded.
 	 */
 	| 'waitlist_code_requested'
 	/**
-	 * A waitlist code was confirmed and the handle is held (`label`:
-	 * `new | handle_changed`; `ok`: arrived through an invite or challenge
-	 * link; `source`; `locale`). Server-recorded.
+	 * A handle was reserved on the waitlist (`label`: `new | handle_changed`;
+	 * `ok`: arrived through an invite or challenge link; `source`; `locale`).
+	 * Server-recorded.
 	 */
 	| 'waitlist_joined'
 	/**
-	 * A waitlist request or confirmation was refused (`label`: the reason,
-	 * a wire refusal, `bot_check_failed` or `rate_limited`). Server-recorded.
+	 * A waitlist reservation was refused (`label`: a wire refusal,
+	 * `bot_check_failed`, `rate_limited`, or `mailbox_held` for a mailbox that
+	 * already holds a handle, which the visitor is not told). Server-recorded.
 	 */
 	| 'waitlist_join_refused'
 	// ── VXP & economy ─────────────────────────────────────────────────
