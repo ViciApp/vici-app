@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
-import { createOtp } from '../src/auth/otp';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
 import { app } from '../src/index';
@@ -10,75 +9,64 @@ import { createTestUser, uniqueEmail } from './helpers/auth';
 import { createTestProfile } from './helpers/profiles';
 import { dbAvailable } from './helpers/setup';
 import {
-	CODE_TTL_MS,
-	MAX_ATTEMPTS,
-	confirm,
 	errorOf,
-	requestCode,
+	join,
+	post,
 	reservationOf,
+	reserve,
 	uniqueHandle,
-	uniqueIp,
 	useWaitlistHarness
 } from './helpers/waitlist';
 
-// Reserving a handle: the code, the hold against other mailboxes, one handle
-// per mailbox, and the profile write respecting a reservation.
+// Reserving a handle in one step: the hold against profiles and other
+// mailboxes, one handle per mailbox, a held mailbox changing only from the
+// browser that reserved it, and the profile write respecting a reservation.
+
+const count = async (table: string): Promise<number | undefined> =>
+	(await query<{ count: number }>(`select count(*)::int as count from ${table}`))[0]?.count;
 
 describe.if(dbAvailable)('handle waitlist: reserving', () => {
-	const { sent, clearSent, lastCodeTo, join } = useWaitlistHarness();
+	const { sent, clearSent } = useWaitlistHarness();
 
-	test('joining holds the handle and sends the code, then the receipt', async () => {
+	test('a reservation holds the handle at once and emails the receipt with the remove link', async () => {
 		const email = uniqueEmail();
 		const handle = uniqueHandle();
-		const requested = await requestCode({ handle, email });
+		const response = await reserve({ handle, email });
+		const body = (await response.json()) as { handle: string; statusToken: string };
 
-		expect(requested.status).toBe(200);
-		expect(await requested.json()).toEqual({ ok: true, codeTtlMs: CODE_TTL_MS });
+		expect(response.status).toBe(200);
+		expect(body.handle).toBe(handle);
+		expect(body.statusToken.length).toBeGreaterThan(20);
 		expect(sent()).toHaveLength(1);
-		expect(sent()[0]?.subject).toBe('Your VICI waitlist code');
+		expect(sent()[0]?.subject).toBe(`@${handle} is yours, you're on the waitlist`);
 		expect(sent()[0]?.text).toContain('/waitlist/remove?r=');
+		expect(sent()[0]?.text).not.toMatch(/\b\d{6}\b/);
 
-		const pending = await reservationOf(email);
+		const row = await reservationOf(email);
 
-		expect(pending).toMatchObject({
-			pending_handle: handle,
-			handle: null,
+		expect(row).toMatchObject({
+			handle,
 			privacy_version: '2026-11-27',
 			locale: 'en',
 			source: 'nav'
 		});
-		expect(pending?.consent_at).toBeInstanceOf(Date);
-
-		const confirmed = await confirm({ email, code: lastCodeTo(email) });
-		const body = (await confirmed.json()) as { handle: string; statusToken: string };
-
-		expect(confirmed.status).toBe(200);
-		expect(body.handle).toBe(handle);
-		expect(body.statusToken.length).toBeGreaterThan(20);
-		expect(sent()).toHaveLength(2);
-		expect(sent()[1]?.subject).toBe(`@${handle} is yours, you're on the waitlist`);
-		expect(sent()[1]?.text).toContain('/waitlist/remove?r=');
-
-		const held = await reservationOf(email);
-
-		expect(held).toMatchObject({ handle, pending_handle: null });
-		expect(held?.confirmed_at).toBeInstanceOf(Date);
-		expect(held?.expires_at?.getTime()).toBeGreaterThan(Date.now() + 360 * 24 * 3600 * 1000);
+		expect(row?.consent_at).toBeInstanceOf(Date);
+		expect(row?.confirmed_at).toBeInstanceOf(Date);
+		expect(row?.expires_at?.getTime()).toBeGreaterThan(Date.now() + 360 * 24 * 3600 * 1000);
+		expect(await checkNicknameAvailability({ nickname: handle })).toEqual({
+			available: false,
+			reason: 'taken'
+		});
 	});
 
-	test('joining creates no user, session or sign-in identity, and sets no cookie', async () => {
+	test('a reservation creates no user, session or sign-in identity, and sets no cookie', async () => {
 		const email = uniqueEmail();
-		const count = async (table: string): Promise<number | undefined> =>
-			(await query<{ count: number }>(`select count(*)::int as count from ${table}`))[0]?.count;
 		const usersBefore = await count('users');
 		const sessionsBefore = await count('sessions');
+		const response = await reserve({ handle: uniqueHandle(), email });
 
-		await requestCode({ handle: uniqueHandle(), email });
-
-		const confirmed = await confirm({ email, code: lastCodeTo(email) });
-
-		expect(confirmed.status).toBe(200);
-		expect(confirmed.headers.get('set-cookie')).toBeNull();
+		expect(response.status).toBe(200);
+		expect(response.headers.get('set-cookie')).toBeNull();
 		expect(await count('users')).toBe(usersBefore);
 		expect(await count('sessions')).toBe(sessionsBefore);
 
@@ -90,125 +78,12 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 		expect(identities[0]?.count).toBe(0);
 	});
 
-	test('a code works once', async () => {
-		const email = uniqueEmail();
-
-		await requestCode({ handle: uniqueHandle(), email });
-
-		const code = lastCodeTo(email);
-
-		expect((await confirm({ email, code })).status).toBe(200);
-
-		const again = await confirm({ email, code });
-
-		expect(again.status).toBe(401);
-		expect(await errorOf(again)).toBe('invalid_code');
-	});
-
-	test('five wrong codes lock the code, even for the right one', async () => {
-		const email = uniqueEmail();
-
-		await requestCode({ handle: uniqueHandle(), email });
-
-		const code = lastCodeTo(email);
-		const wrong = code === '000000' ? '111111' : '000000';
-
-		for (let i = 0; i < MAX_ATTEMPTS; i++) {
-			expect(await errorOf(await confirm({ email, code: wrong }))).toBe('invalid_code');
-		}
-
-		const locked = await confirm({ email, code });
-
-		expect(locked.status).toBe(410);
-		expect(await errorOf(locked)).toBe('expired_code');
-	});
-
-	test('an expired code answers expired_code, and frees the handle', async () => {
-		const email = uniqueEmail();
-		const handle = uniqueHandle();
-
-		await requestCode({ handle, email });
-
-		const code = lastCodeTo(email);
-
-		expect(await checkNicknameAvailability({ nickname: handle })).toEqual({
-			available: false,
-			reason: 'taken'
-		});
-
-		await query(
-			`update waitlist_reservations set code_expires_at = now() - interval '1 second' where email_key = $1`,
-			[email]
-		);
-
-		const expired = await confirm({ email, code });
-
-		expect(expired.status).toBe(410);
-		expect(await errorOf(expired)).toBe('expired_code');
-		expect(await checkNicknameAvailability({ nickname: handle })).toEqual({ available: true });
-		expect((await requestCode({ handle, email: uniqueEmail() })).status).toBe(200);
-	});
-
-	test('an unknown mailbox answers invalid_code, never expired_code', async () => {
-		const response = await confirm({ email: uniqueEmail(), code: '123456' });
-
-		expect(response.status).toBe(401);
-		expect(await errorOf(response)).toBe('invalid_code');
-	});
-
-	test('a waitlist code cannot sign in, and a sign-in code cannot confirm', async () => {
-		const email = uniqueEmail();
-
-		await requestCode({ handle: uniqueHandle(), email });
-
-		const waitlistCode = lastCodeTo(email);
-		const signIn = await app.handle(
-			new Request('http://localhost/api/v1/auth/otp/verify', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json', 'x-forwarded-for': uniqueIp() },
-				body: JSON.stringify({ email, code: waitlistCode })
-			})
-		);
-
-		expect(signIn.status).toBe(401);
-
-		const signInCode = await createOtp(email);
-		const confirmed = await confirm({ email, code: signInCode });
-
-		// The waitlist code is still the only one that confirms, unless the two
-		// six-digit draws collide.
-		if (signInCode !== waitlistCode) {
-			expect(confirmed.status).toBe(401);
-		}
-
-		await query(`delete from otp_codes where lower(email) = $1`, [email]);
-	});
-
-	test('a handle held by a reservation or a live pending hold is taken', async () => {
-		const held = uniqueHandle();
-
-		await join({ handle: held, email: uniqueEmail() });
-
-		const taken = await requestCode({ handle: held, email: uniqueEmail() });
-
-		expect(taken.status).toBe(409);
-		expect(await errorOf(taken)).toBe('handle_taken');
-
-		const pending = uniqueHandle();
-
-		await requestCode({ handle: pending, email: uniqueEmail() });
-
-		expect(await errorOf(await requestCode({ handle: pending, email: uniqueEmail() }))).toBe(
-			'handle_taken'
-		);
-	});
-
-	test('a handle a profile holds, or a lookalike of it, is taken', async () => {
+	test('a handle a profile, a lookalike of one or another reservation holds is taken', async () => {
 		const { profile } = await createTestProfile();
 
-		expect(
-			await errorOf(await requestCode({ handle: profile.nickname, email: uniqueEmail() }))
-		).toBe('handle_taken');
+		expect(await errorOf(await reserve({ handle: profile.nickname, email: uniqueEmail() }))).toBe(
+			'handle_taken'
+		);
 
 		// A handle that predates the rule keeps its lookalike key.
 		const legacy = await createTestProfile();
@@ -220,12 +95,21 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 			base
 		]);
 
-		expect(await errorOf(await requestCode({ handle: base, email: uniqueEmail() }))).toBe(
+		expect(await errorOf(await reserve({ handle: base, email: uniqueEmail() }))).toBe(
 			'handle_taken'
 		);
+
+		const held = uniqueHandle();
+
+		await join({ handle: held, email: uniqueEmail() });
+
+		const taken = await reserve({ handle: held, email: uniqueEmail() });
+
+		expect(taken.status).toBe(409);
+		expect(await errorOf(taken)).toBe('handle_taken');
 	});
 
-	test('a mailbox is only a waitlist entry: an account with the address changes nothing', async () => {
+	test('an account with the address changes nothing: a mailbox is only a waitlist entry', async () => {
 		const email = uniqueEmail();
 
 		await query(
@@ -233,9 +117,8 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 			[await createTestUser(), email]
 		);
 
-		expect((await requestCode({ handle: uniqueHandle(), email })).status).toBe(200);
+		expect((await reserve({ handle: uniqueHandle(), email })).status).toBe(200);
 		expect(await reservationOf(email)).toBeDefined();
-		expect(sent().at(-1)?.subject).toBe('Your VICI waitlist code');
 	});
 
 	test('a held handle is refused by both probes and the profile write', async () => {
@@ -245,10 +128,6 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 
 		const userId = await createTestUser();
 
-		expect(await checkNicknameAvailability({ nickname: handle, excludeUserId: userId })).toEqual({
-			available: false,
-			reason: 'taken'
-		});
 		await expect(upsertMyProfile({ userId, body: { nickname: handle } })).rejects.toThrow(
 			'already taken'
 		);
@@ -262,85 +141,131 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 		expect(await probe.json()).toEqual({ available: false, reason: 'taken' });
 	});
 
-	test('two mailboxes asking for one handle at once: exactly one holds it', async () => {
+	test('two mailboxes reserving one handle at once: exactly one holds it', async () => {
 		const handle = uniqueHandle();
 		const [a, b] = await Promise.all([
-			requestCode({ handle, email: uniqueEmail() }),
-			requestCode({ handle, email: uniqueEmail() })
+			reserve({ handle, email: uniqueEmail() }),
+			reserve({ handle, email: uniqueEmail() })
 		]);
 
 		expect([a.status, b.status].sort()).toEqual([200, 409]);
 	});
 
-	test('two live holds on one handle confirmed at once never make two holders', async () => {
-		const handle = uniqueHandle();
-		const first = uniqueEmail();
-		const second = uniqueEmail();
-
-		await requestCode({ handle, email: first });
-		await query(
-			`update waitlist_reservations set code_expires_at = now() - interval '1 second' where email_key = $1`,
-			[first]
-		);
-		await requestCode({ handle, email: second });
-		// Revive the first code, as if the hold had failed and both were live.
-		await query(
-			`update waitlist_reservations set code_expires_at = now() + interval '5 minutes' where email_key = $1`,
-			[first]
-		);
-
-		const answers = await Promise.all([
-			confirm({ email: first, code: lastCodeTo(first) }),
-			confirm({ email: second, code: lastCodeTo(second) })
-		]);
-
-		expect(answers.filter((answer) => answer.status === 200).length).toBeLessThanOrEqual(1);
-
-		const holders = await query<{ count: number }>(
-			`select count(*)::int as count from waitlist_reservations where handle = $1`,
-			[handle]
-		);
-
-		expect(holders[0]?.count).toBeLessThanOrEqual(1);
-	});
-
-	test('confirming another handle replaces the first and frees it', async () => {
+	test('the reserving browser changes its handle, which frees the first', async () => {
 		const email = uniqueEmail();
 		const first = uniqueHandle();
 		const second = uniqueHandle();
-
-		await join({ handle: first, email });
+		const { statusToken } = await join({ handle: first, email });
 
 		clearSent();
 
-		const requested = await requestCode({ handle: second, email });
+		const changed = await join({ handle: second, email, extra: { statusToken } });
 
-		expect(requested.status).toBe(200);
-
-		const confirmed = await confirm({ email, code: lastCodeTo(email) });
-
-		expect(((await confirmed.json()) as { handle: string }).handle).toBe(second);
+		expect(changed.handle).toBe(second);
+		expect(changed.statusToken).toBe(statusToken);
 		expect((await reservationOf(email))?.handle).toBe(second);
 		expect(await checkNicknameAvailability({ nickname: first })).toEqual({ available: true });
+		expect(sent()[0]?.subject).toBe(`@${second} is yours, you're on the waitlist`);
+	});
+
+	test('anyone else asking for a held mailbox changes nothing, sees a success, and the mailbox is told once', async () => {
+		const email = uniqueEmail();
+		const held = uniqueHandle();
+		const tried = uniqueHandle();
+		const { statusToken } = await join({ handle: held, email });
+
+		clearSent();
+
+		for (const extra of [{}, { statusToken: 'forged' }]) {
+			const response = await reserve({ handle: tried, email, extra });
+			const body = (await response.json()) as { handle: string; statusToken: string };
+
+			expect(response.status).toBe(200);
+			expect(body.handle).toBe(tried);
+			expect(body.statusToken).not.toBe(statusToken);
+			expect(
+				(await post({ path: '/status', body: { statusToken: body.statusToken } })).status
+			).toBe(404);
+		}
+
+		expect((await reservationOf(email))?.handle).toBe(held);
+		expect(await checkNicknameAvailability({ nickname: tried })).toEqual({ available: true });
+		// One notice a day, however many tries: the second stays silent.
+		expect(sent()).toHaveLength(1);
+		expect(sent()[0]?.subject).toBe('Someone asked for a VICI handle with your address');
+		expect(sent()[0]?.text).toContain(`@${held}`);
+		expect(sent()[0]?.text).toContain(`@${tried}`);
+		expect(await (await post({ path: '/status', body: { statusToken } })).json()).toEqual({
+			handle: held,
+			state: 'waiting'
+		});
+	});
+
+	test('the attempt notice goes to the holder in the holder language, never the caller', async () => {
+		const local = `h${randomBytes(5).toString('hex')}`;
+		const holder = `${local}@test.vici.invalid`;
+
+		await join({ handle: uniqueHandle(), email: holder, extra: { locale: 'it' } });
+		clearSent();
+
+		await reserve({ handle: uniqueHandle(), email: `${local}+x@test.vici.invalid`, locale: 'de' });
+
+		expect(sent()).toHaveLength(1);
+		expect(sent()[0]?.to).toBe(holder);
+		expect(sent()[0]?.subject).toBe('Qualcuno ha chiesto uno handle VICI con il tuo indirizzo');
+	});
+
+	test('a hold an account ended starts over for the mailbox', async () => {
+		const email = uniqueEmail();
+
+		await join({ handle: uniqueHandle(), email });
+		await query(`update waitlist_reservations set hold_ended_at = now() where email_key = $1`, [
+			email
+		]);
+
+		const handle = uniqueHandle();
+		const response = await reserve({ handle, email });
+
+		expect(response.status).toBe(200);
+
+		const [row] = await query<{ handle: string; hold_ended_at: Date | null }>(
+			`select handle, hold_ended_at from waitlist_reservations where email_key = $1`,
+			[email]
+		);
+
+		expect(row).toEqual({ handle, hold_ended_at: null });
+	});
+
+	test('asking again for the handle a mailbox already holds sends nothing new', async () => {
+		const email = uniqueEmail();
+		const handle = uniqueHandle();
+
+		await join({ handle, email });
+		clearSent();
+
+		expect((await reserve({ handle, email })).status).toBe(200);
+		expect(sent()).toHaveLength(0);
+		expect((await reservationOf(email))?.handle).toBe(handle);
 	});
 
 	test('aliases of one mailbox share one reservation', async () => {
 		const local = `w${randomBytes(5).toString('hex')}`;
+		const canonical = `${local}@gmail.com`;
 		const handle = uniqueHandle();
 
-		await join({ handle, email: `${local}@gmail.com` });
+		await join({ handle, email: canonical });
+		await reserve({
+			handle: uniqueHandle(),
+			email: `${local.slice(0, 2)}.${local.slice(2)}+vici@googlemail.com`
+		});
 
-		const alias = `${local.slice(0, 2)}.${local.slice(2)}+vici@googlemail.com`;
-
-		await requestCode({ handle: uniqueHandle(), email: alias });
-
-		const rows = await query<{ count: number }>(
-			`select count(*)::int as count from waitlist_reservations where email_key = $1`,
-			[`${local}@gmail.com`]
+		const rows = await query<{ count: number; handle: string }>(
+			`select count(*)::int as count, min(handle) as handle from waitlist_reservations where email_key = $1`,
+			[canonical]
 		);
 
-		expect(rows[0]?.count).toBe(1);
+		expect(rows[0]).toEqual({ count: 1, handle });
 
-		await query(`delete from waitlist_reservations where email_key = $1`, [`${local}@gmail.com`]);
+		await query(`delete from waitlist_reservations where email_key = $1`, [canonical]);
 	});
 });

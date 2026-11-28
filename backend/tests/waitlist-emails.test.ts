@@ -5,7 +5,7 @@ import { es } from '../src/waitlist/email-copy/es';
 import { pt } from '../src/waitlist/email-copy/pt';
 import {
 	WAITLIST_EMAIL_COPY,
-	waitlistCodeEmail,
+	waitlistAttemptEmail,
 	waitlistEmailCopy,
 	waitlistReceiptEmail,
 	waitlistRemovedEmail
@@ -50,22 +50,6 @@ describe('waitlist email copy', () => {
 describe('waitlist email builders', () => {
 	for (const locale of Object.keys(WAITLIST_EMAIL_COPY)) {
 		test(`${locale}: each builder names what it was given, and the remove link where due`, () => {
-			const code = waitlistCodeEmail({
-				to: 'a@example.com',
-				locale,
-				handle: 'ada',
-				code: '123456',
-				ttlMs: 10 * 60 * 1000,
-				retentionHours: 24,
-				removeUrl: REMOVE_URL
-			});
-
-			expect(code.text).toContain('123456');
-			expect(code.text).toContain('@ada');
-			expect(code.text).toContain('10');
-			expect(code.text).toContain('24');
-			expect(code.html).toContain(REMOVE_URL.replaceAll('&', '&amp;'));
-
 			const receipt = waitlistReceiptEmail({
 				to: 'a@example.com',
 				locale,
@@ -77,14 +61,23 @@ describe('waitlist email builders', () => {
 			expect(receipt.subject).toContain('@ada');
 			expect(receipt.text).toContain('12');
 			expect(receipt.text).toContain(REMOVE_URL);
+			expect(receipt.html).toContain(REMOVE_URL.replaceAll('&', '&amp;'));
+			expect(receipt.text).not.toMatch(/\d{6}/);
+
+			const attempt = waitlistAttemptEmail({
+				to: 'a@example.com',
+				locale,
+				tried: 'bob',
+				held: 'ada'
+			});
+
+			expect(attempt.text).toContain('@bob');
+			expect(attempt.text).toContain('@ada');
+			expect(attempt.text).not.toContain('/waitlist/remove');
 
 			expect(waitlistRemovedEmail({ to: 'a@example.com', locale, handle: 'ada' }).text).toContain(
 				'@ada'
 			);
 		});
 	}
-
-	test('the code email subject is not the sign-in code subject', () => {
-		expect(en.code.subject).not.toBe('Your VICI sign-in code');
-	});
 });

@@ -1,7 +1,7 @@
-// The handle waitlist's public surface: a signed-out visitor asks for a code
-// for a handle and an email, confirms it, reads the reservation back with a
-// status token, and removes it from the link every email carries. None of it
-// creates an account or a session. Plus the admin's removal.
+// The handle waitlist's public surface: a signed-out visitor reserves a
+// handle for an email in one call, reads the reservation back with the
+// browser's status token, and removes it from the link every email carries.
+// None of it creates an account or a session. Plus the admin's removal.
 
 import { isNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
@@ -9,7 +9,7 @@ import { normalizeReferralCode } from '../account/referrals';
 import { forbidden, requireAdmin, requireUser, unauthenticated } from '../auth/guard';
 import { UUID_RE } from '../lib/constants';
 import { badRequest, clientIp, serviceUnavailable, type StatusContext } from '../lib/http';
-import { enforceLimit, limitedAnswer } from '../lib/rate-limit';
+import { enforceLimit, enforceSharedLimit, limitedAnswer } from '../lib/rate-limit';
 import { TEN_MINUTES_IN_MS } from '../lib/time';
 import {
 	MAX_TURNSTILE_TOKEN_LENGTH,
@@ -23,27 +23,23 @@ import { DisposableListMissingError, isDisposableEmail } from '../waitlist/mailb
 import {
 	MAX_INVITE_FIELD_LENGTH,
 	MAX_PRIVACY_VERSION_LENGTH,
-	MAX_WAITLIST_CODE_LENGTH,
 	MAX_WAITLIST_TOKEN_LENGTH,
-	WAITLIST_CODE_TTL_MS,
-	WAITLIST_CODE_TURNSTILE_ACTION,
+	WAITLIST_RESERVE_TURNSTILE_ACTION,
 	WAITLIST_SOURCES,
 	WaitlistError,
 	WaitlistSendLimitedError,
 	assertWaitlistHandle,
 	captureWaitlistEvent,
-	confirmWaitlistCode,
 	deleteWaitlistReservationByEmail,
 	parseWaitlistEmail,
 	readWaitlistStatus,
 	removeWaitlistReservation,
-	requestWaitlistCode,
+	reserveWaitlistHandle,
 	type WaitlistErrorCode,
 	type WaitlistRefusalLabel
 } from '../waitlist/reservations';
 
-export const WAITLIST_CODE_LIMIT_PER_TEN_MINUTES = 5;
-export const WAITLIST_CONFIRM_LIMIT_PER_TEN_MINUTES = 15;
+export const WAITLIST_RESERVE_LIMIT_PER_TEN_MINUTES = 5;
 export const WAITLIST_STATUS_LIMIT_PER_TEN_MINUTES = 30;
 export const WAITLIST_REMOVE_LIMIT_PER_TEN_MINUTES = 10;
 
@@ -51,9 +47,7 @@ const WAITLIST_ERROR_STATUS: Record<WaitlistErrorCode, number> = {
 	email_invalid: 400,
 	email_not_accepted: 400,
 	handle_invalid: 400,
-	handle_taken: 409,
-	invalid_code: 401,
-	expired_code: 410
+	handle_taken: 409
 };
 
 const refuse = ({
@@ -76,14 +70,16 @@ const literals = <T extends string>(values: readonly T[]) =>
 
 export const waitlistRoutes = new Elysia({ prefix: '/api/v1/waitlist' })
 	.post(
-		'/code',
+		'/reserve',
 		async ({ body, request, set }) => {
 			const ip = clientIp(request);
-			const limited = enforceLimit({
+			// Shared across machines: every reservation sends an email, so a
+			// per-machine window would hand a bot one budget per machine.
+			const limited = await enforceSharedLimit({
 				set,
-				name: 'waitlist_code',
-				ip,
-				limit: WAITLIST_CODE_LIMIT_PER_TEN_MINUTES,
+				name: 'waitlist_reserve',
+				key: ip ?? 'unknown',
+				limit: WAITLIST_RESERVE_LIMIT_PER_TEN_MINUTES,
 				windowMs: TEN_MINUTES_IN_MS
 			});
 
@@ -91,14 +87,14 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/v1/waitlist' })
 				return limited;
 			}
 
-			// Every request sends an email to an address the caller typed, so each
-			// one costs a fresh solve of its own action.
+			// Every reservation sends an email to an address the caller typed, so
+			// each one costs a fresh solve of its own action.
 			const refused = turnstileRefusal({
 				set,
 				verdict: await verifyTurnstileToken({
 					token: body.turnstileToken,
 					ip,
-					action: WAITLIST_CODE_TURNSTILE_ACTION
+					action: WAITLIST_RESERVE_TURNSTILE_ACTION
 				})
 			});
 
@@ -108,39 +104,24 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/v1/waitlist' })
 				return refused;
 			}
 
-			let email: string;
-
 			try {
-				email = parseWaitlistEmail(body.email);
+				const email = parseWaitlistEmail(body.email);
 
 				if (await isDisposableEmail(email)) {
 					throw new WaitlistError('email_not_accepted');
 				}
 
 				assertWaitlistHandle(body.handle);
-			} catch (err) {
-				if (err instanceof WaitlistError) {
-					await recordRefusal(err.code);
 
-					return refuse({ set, code: err.code });
-				}
+				await captureWaitlistEvent({
+					name: 'waitlist_code_requested',
+					props: { source: body.source, locale: body.locale }
+				});
 
-				if (err instanceof DisposableListMissingError) {
-					return serviceUnavailable(set, 'waitlist_unconfigured');
-				}
-
-				throw err;
-			}
-
-			await captureWaitlistEvent({
-				name: 'waitlist_code_requested',
-				props: { source: body.source, locale: body.locale }
-			});
-
-			try {
-				await requestWaitlistCode({
+				const reservation = await reserveWaitlistHandle({
 					handle: body.handle,
 					email,
+					statusToken: body.statusToken,
 					privacyVersion: body.privacyVersion,
 					source: body.source,
 					locale: body.locale,
@@ -153,6 +134,22 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/v1/waitlist' })
 						? undefined
 						: normalizeChallengeId(body.challengeId)
 				});
+
+				await (reservation.outcome === 'mailbox_held'
+					? recordRefusal('mailbox_held')
+					: captureWaitlistEvent({
+							name: 'waitlist_joined',
+							props: {
+								source: body.source,
+								label: reservation.outcome,
+								ok: reservation.invited,
+								locale: body.locale
+							}
+						}));
+
+				set.headers['cache-control'] = 'no-store';
+
+				return { handle: reservation.handle, statusToken: reservation.statusToken };
 			} catch (err) {
 				if (err instanceof WaitlistError) {
 					await recordRefusal(err.code);
@@ -166,63 +163,8 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/v1/waitlist' })
 					return limitedAnswer({ set, result: { ok: false, retryAfterSec: err.retryAfterSec } });
 				}
 
-				throw err;
-			}
-
-			set.headers['cache-control'] = 'no-store';
-
-			return { ok: true, codeTtlMs: WAITLIST_CODE_TTL_MS };
-		},
-		{
-			body: t.Object({
-				handle: t.String({ maxLength: MAX_HANDLE_LENGTH }),
-				email: t.String(),
-				turnstileToken: t.String({ maxLength: MAX_TURNSTILE_TOKEN_LENGTH }),
-				privacyVersion: t.String({ minLength: 1, maxLength: MAX_PRIVACY_VERSION_LENGTH }),
-				source: literals(WAITLIST_SOURCES),
-				locale: literals(REGISTERED_LOCALE_IDS),
-				referralCode: t.Optional(t.String({ maxLength: MAX_INVITE_FIELD_LENGTH })),
-				challengeId: t.Optional(t.String({ maxLength: MAX_INVITE_FIELD_LENGTH }))
-			})
-		}
-	)
-
-	.post(
-		'/confirm',
-		async ({ body, request, set }) => {
-			const limited = enforceLimit({
-				set,
-				name: 'waitlist_confirm',
-				ip: clientIp(request),
-				limit: WAITLIST_CONFIRM_LIMIT_PER_TEN_MINUTES,
-				windowMs: TEN_MINUTES_IN_MS
-			});
-
-			if (limited) {
-				return limited;
-			}
-
-			try {
-				const confirmation = await confirmWaitlistCode({ email: body.email, code: body.code });
-
-				await captureWaitlistEvent({
-					name: 'waitlist_joined',
-					props: {
-						source: confirmation.source,
-						label: confirmation.label,
-						ok: confirmation.invited,
-						locale: confirmation.locale
-					}
-				});
-
-				set.headers['cache-control'] = 'no-store';
-
-				return { handle: confirmation.handle, statusToken: confirmation.statusToken };
-			} catch (err) {
-				if (err instanceof WaitlistError) {
-					await recordRefusal(err.code);
-
-					return refuse({ set, code: err.code });
+				if (err instanceof DisposableListMissingError) {
+					return serviceUnavailable(set, 'waitlist_unconfigured');
 				}
 
 				throw err;
@@ -230,8 +172,15 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/v1/waitlist' })
 		},
 		{
 			body: t.Object({
+				handle: t.String({ maxLength: MAX_HANDLE_LENGTH }),
 				email: t.String(),
-				code: t.String({ maxLength: MAX_WAITLIST_CODE_LENGTH })
+				turnstileToken: t.String({ maxLength: MAX_TURNSTILE_TOKEN_LENGTH }),
+				statusToken: t.Optional(t.String({ maxLength: MAX_WAITLIST_TOKEN_LENGTH })),
+				privacyVersion: t.String({ minLength: 1, maxLength: MAX_PRIVACY_VERSION_LENGTH }),
+				source: literals(WAITLIST_SOURCES),
+				locale: literals(REGISTERED_LOCALE_IDS),
+				referralCode: t.Optional(t.String({ maxLength: MAX_INVITE_FIELD_LENGTH })),
+				challengeId: t.Optional(t.String({ maxLength: MAX_INVITE_FIELD_LENGTH }))
 			})
 		}
 	)

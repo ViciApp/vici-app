@@ -1,8 +1,8 @@
 // Shared fixtures of the waitlist suites: the routes driven through the real
-// app, the seams every test installs (email, Turnstile, the disposable list),
-// and the join that most tests start from.
+// app, and the seams every test installs (email, Turnstile, the disposable
+// list).
 
-import { assertNonNullish, isNullish } from '@dfinity/utils';
+import { isNullish } from '@dfinity/utils';
 import { afterEach, beforeAll, beforeEach, expect } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { query } from '../../src/db/client';
@@ -16,12 +16,10 @@ import { ensureMigrated } from './auth';
 import { uniqueNickname } from './profiles';
 
 // The contract the routes promise, spelled out so the tests pin it.
-export const TURNSTILE_ACTION = 'waitlist_code';
-export const CODE_TTL_MS = 10 * 60 * 1000;
-export const MAX_ATTEMPTS = 5;
+export const TURNSTILE_ACTION = 'waitlist_reserve';
 export const SENDS_PER_DAY = 5;
-export const CODE_LIMIT_PER_TEN_MINUTES = 5;
-export const GLOBAL_WINDOW_KEY = 'waitlist_code_global:all';
+export const RESERVE_LIMIT_PER_TEN_MINUTES = 5;
+export const GLOBAL_WINDOW_KEY = 'waitlist_reserve_global:all';
 export const DISPOSABLE_DOMAIN = 'throwaway.test.vici.invalid';
 
 export const BYPASS: TurnstileEnv = { enabled: false, secretKey: '', bypass: true };
@@ -63,7 +61,7 @@ export const post = async ({
 		})
 	);
 
-export const requestCode = async ({
+export const reserve = async ({
 	handle,
 	email,
 	ip,
@@ -77,7 +75,7 @@ export const requestCode = async ({
 	extra?: Record<string, unknown>;
 }): Promise<Response> =>
 	await post({
-		path: '/code',
+		path: '/reserve',
 		ip,
 		body: {
 			handle,
@@ -90,13 +88,22 @@ export const requestCode = async ({
 		}
 	});
 
-export const confirm = async ({
+/** Reserves and answers the body of a successful reservation. */
+export const join = async ({
+	handle,
 	email,
-	code
+	extra
 }: {
+	handle: string;
 	email: string;
-	code: string;
-}): Promise<Response> => await post({ path: '/confirm', body: { email, code } });
+	extra?: Record<string, unknown>;
+}): Promise<{ handle: string; statusToken: string }> => {
+	const response = await reserve({ handle, email, extra });
+
+	expect(response.status).toBe(200);
+
+	return (await response.json()) as { handle: string; statusToken: string };
+};
 
 export const errorOf = async (response: Response): Promise<string | undefined> =>
 	((await response.json()) as { error?: string }).error;
@@ -104,7 +111,6 @@ export const errorOf = async (response: Response): Promise<string | undefined> =
 export interface ReservationRow {
 	id: string;
 	handle: string | null;
-	pending_handle: string | null;
 	locale: string;
 	consent_at: Date;
 	privacy_version: string;
@@ -117,7 +123,7 @@ export interface ReservationRow {
 
 export const reservationOf = async (emailKey: string): Promise<ReservationRow | undefined> => {
 	const [row] = await query<ReservationRow>(
-		`select id, handle, pending_handle, locale, consent_at, privacy_version, source,
+		`select id, handle, locale, consent_at, privacy_version, source,
 		   invited_referral_code, invited_challenge_id, confirmed_at, expires_at
 		 from waitlist_reservations where email_key = $1`,
 		[emailKey]
@@ -131,12 +137,6 @@ export interface WaitlistHarness {
 	sent: () => EmailMessage[];
 	clearSent: () => void;
 	useTurnstile: (seam: { config: TurnstileEnv; call?: SiteverifyCall }) => void;
-	/** The six digits of the last code email to `to`. */
-	lastCodeTo: (to: string) => string;
-	join: (params: {
-		handle: string;
-		email: string;
-	}) => Promise<{ handle: string; statusToken: string }>;
 }
 
 /** Installs the seams around every test of the calling `describe`. */
@@ -170,18 +170,6 @@ export const useWaitlistHarness = (): WaitlistHarness => {
 		restoreDomains?.();
 	});
 
-	const lastCodeTo = (to: string): string => {
-		const message = sent.filter((m) => m.to === to).at(-1);
-
-		assertNonNullish(message);
-
-		const code = /\b(\d{6})\b/.exec(message.text)?.[1];
-
-		assertNonNullish(code);
-
-		return code;
-	};
-
 	return {
 		sent: () => sent,
 		clearSent: () => {
@@ -190,18 +178,6 @@ export const useWaitlistHarness = (): WaitlistHarness => {
 		useTurnstile: (seam) => {
 			restoreTurnstile?.();
 			restoreTurnstile = setTurnstileSeam(seam);
-		},
-		lastCodeTo,
-		join: async ({ handle, email }) => {
-			const requested = await requestCode({ handle, email });
-
-			expect(requested.status).toBe(200);
-
-			const confirmed = await confirm({ email, code: lastCodeTo(email) });
-
-			expect(confirmed.status).toBe(200);
-
-			return (await confirmed.json()) as { handle: string; statusToken: string };
 		}
 	};
 };

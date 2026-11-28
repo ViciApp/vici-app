@@ -767,9 +767,9 @@ deferred real-credit path. Decision record:
 A signed-out visitor on `/` gets the landing page; a signed-in session is
 sent on to Flow, and `/about` and `/welcome` redirect to `/`. The first
 view is a deck of up to three curated markets as fullscreen film cards
-(Yes / No / Pass, tap for the rule); a `/?m=` link opens it on the market
-the link names, and a challenge link (`/c/<id>`) opens it on the
-challenged market with the challenger's line (see
+(Yes / No / Pass, tap for the rule); a market's share link opens it on
+that market, and a challenge link (`/c/<id>`) opens it on the challenged
+market with the challenger's line (see
 [Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)). After three calls the last card floats into **Markets**,
 every open market at its live price, also one tap away on the top bar's
 switch. A call on the landing places no order: it is kept on the device
@@ -784,31 +784,48 @@ screens, footer everywhere). In Markets the curated markets keep their
 film stills. Design contract:
 [`design.md` § 6](./frontend/design.md#6-landing-page).
 
-### Handle waitlist: reserve a handle with a verified email
+The landing's Markets is the public markets showcase: a signed-out visitor
+who opens `/markets` or the markets board (`/app`), follows "back to markets"
+from a market page, or follows a market link that names nothing (malformed,
+or a market that is gone) lands there. Signed-in sessions keep the app's own
+board. Every surface shares a market with one link, `/m/<slug~id8>`, with
+`?ref=<code>` when the sharer has a referral code: the landing's Markets, the
+Flow share sheet and the market page's share button. It opens the landing on
+that market as the deck's first card for a signed-out visitor and the market
+page in the app for a signed-in one, and the referral code is kept for the
+sign-up either way. `/?m=<slug~id8>` still works as an alias of it: a
+signed-in session opening it gets the market page too, and Flow shows that
+market first.
+
+### Handle waitlist: reserve a handle from the landing
 
 Spec: [`2026-11-27-feat-handle-waitlist.md`](./spec-driven-development/specs/2026-11-27-feat-handle-waitlist.md) (W1).
 
-A signed-out visitor reserves a handle by giving it, an email, and the
-6-digit code sent to that email. From the confirmation the handle is held
-for that mailbox: nobody else can reserve it or take it in the app (both
-handle probes, onboarding, the handle editor and the profile write read it
-as taken), and it is also held for the ten minutes a code is live. No
-account, session, profile or VXP is created, and nobody plays before
-admission. vici.app starts as a new product, so a mailbox is only a
-waitlist entry: a handle is free only when it is not a reserved name, no
-profile holds it (the team's own accounts) and no other entry holds it,
-the same check the live availability line runs. One handle per mailbox: confirming another one releases
-the first. `name+tag@` and dotted Gmail variants are one mailbox, and
-known disposable-mail domains are refused with their own answer.
+A signed-out visitor reserves a handle by giving it and an email, and it is
+held at once ("@maya is yours") without leaving the landing: no code, no
+link to click. From then on nobody else can reserve it or take it in the app
+(both handle probes, onboarding, the handle editor and the profile write
+read it as taken). No account, session, profile or VXP is created, and
+nobody plays before admission; the claim email at admission is what proves
+the address, and a reservation nobody claims is released then. vici.app
+starts as a new product, so a mailbox is only a waitlist entry: a handle is
+free only when it is not a reserved name, no profile holds it (the team's
+own accounts) and no other entry holds it, the same check the live
+availability line runs. One handle per mailbox, and it changes only from
+the browser that reserved it: a request from anywhere else for an address
+that already holds a handle changes nothing and looks the same on the
+page, and the address is emailed about it instead, at most once a day. `name+tag@` and dotted
+Gmail variants are one mailbox, and known disposable-mail domains are
+refused with their own answer.
 
-The code, the receipt ("@handle is yours, you're on the waitlist") and the
-removal confirmation are written in the language the visitor used. Every
-email carries a link that removes the reservation without signing in; the
-link opens a page, and only its button deletes. A reservation stores the
-address, the handle, the language, when the consent sentence was accepted
-and which privacy policy version it linked; never an IP or the code. An
-unconfirmed one is deleted a day after its last code request, a confirmed
-one is held twelve months.
+A receipt ("@handle is yours, you're on the waitlist"), the notice of an
+attempt on a held address and the removal confirmation are written in the
+language the visitor used. The receipt carries a link that removes the
+reservation without signing in, which is how the owner of an address
+removes a reservation someone else made with it; the link opens a page,
+and only its button deletes. A reservation stores the address, the handle,
+the language, when the consent sentence was accepted and which privacy
+policy version it linked; never an IP. It is held twelve months.
 A returning visitor's handle is read back from the server with a private
 token the browser keeps.
 
@@ -1035,8 +1052,10 @@ this layer adds only the install behaviour. Decision record:
 
 VICI is a static SPA, so its search presence is generated **at deploy
 time** (see [`frontend/seo.md`](./frontend/seo.md)). Search intent lands on
-**existing pages, not new ones**: a specific market → its detail page
-(`/m/{slug}` resolves there), category browsing → the in-app `/app` board.
+**existing pages, not new ones**: a specific market → its crawlable
+`/m/{slug}` page (a signed-out visitor is taken on to the landing with that
+market first, a signed-in one to its detail page), category browsing → the
+markets board (the landing's Markets view when signed out).
 On top of one crawlable page per market, the deploy emits schema.org
 **JSON-LD** (site-wide `Organization` + `WebSite`, plus a per-market
 `WebPage` + `BreadcrumbList`) and a **live-probability sentence** baked into each
