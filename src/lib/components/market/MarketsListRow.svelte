@@ -27,8 +27,8 @@
 	 * Compact inline row in the Markets list. Rendered as a flush
 	 * `card-inline` (hairline-top separator, no card border) so a column
 	 * of rows reads as one list. Header pairs the category tag with
-	 * `vol · closes`; body is the question; footer sits a `ProbBar`
-	 * (shared `ui/ProbBar`) next to the YES %, tinted YES / NO by side.
+	 * `vol · Settles on <date>`; body is the question; footer sits a `ProbBar`
+	 * (shared `ui/ProbBar`) next to the Yes %, tinted Yes / No by side.
 	 */
 	interface Props {
 		market: Market;
@@ -89,7 +89,7 @@
 				: `${vol} ${t({ locale: $localeStore, key: 'market.vol_suffix' })}`} · {settlesOn}
 		</span>
 	</div>
-	<div style="margin-top: 8px; font-weight: 600; line-height: 1.35;" class="t-body">
+	<div style="margin-top: 8px; font-weight: 600; line-height: 1.35;" class="t-body font-headline">
 		{display.title}
 	</div>
 	{#if nonNullish(translation)}
