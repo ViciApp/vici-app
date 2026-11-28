@@ -374,9 +374,9 @@
 					<div class="resrow">
 						<span class="resdot {it.result}" aria-hidden="true"></span>
 						<span class="resq">{it.question}</span>
-						<span class="resv {it.result}"
-							>{it.net > 0 ? '+' : it.net < 0 ? '−' : ''}{formatWholeVxpMagnitude(it.net)}</span
-						>
+						<span class="resv {it.result}">
+							{it.net > 0 ? '+' : it.net < 0 ? '−' : ''}{formatWholeVxpMagnitude(it.net)}
+						</span>
 					</div>
 				{/each}
 			</div>
@@ -413,9 +413,9 @@
 			{#key loadLine}
 				<!-- Ambient loading flavor: hidden from the polite live region so
 				     the 1.1s swaps aren't announced on every cycle. -->
-				<span class="line" aria-hidden="true" onanimationend={onLineEnd}
-					>{t({ locale: $localeStore, key: loadLineKeys[loadLine] })}</span
-				>
+				<span class="line" aria-hidden="true" onanimationend={onLineEnd}>
+					{t({ locale: $localeStore, key: loadLineKeys[loadLine] })}
+				</span>
 			{/key}
 			<button
 				class="enter-cta{ctaReady ? ' ready' : ''}"

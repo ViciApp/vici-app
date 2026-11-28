@@ -50,9 +50,9 @@
 				>
 					!
 				</div>
-				<Button onclick={handleRefresh}
-					>{t({ locale: $localeStore, key: 'authz.access_denied.refresh' })}</Button
-				>
+				<Button onclick={handleRefresh}>
+					{t({ locale: $localeStore, key: 'authz.access_denied.refresh' })}
+				</Button>
 			</div>
 		</div>
 	</div>

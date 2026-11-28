@@ -38,11 +38,11 @@
 		try {
 			await signOut();
 		} catch {
-			// Already signed out / network glitch: push to /signin
+			// Already signed out / network glitch: push to sign-in
 			// regardless so the panel doesn't get stuck.
 		}
 
-		await goto(resolve(PublicPath.SignIn), { replace: true });
+		await goto(resolve(PublicPath.Team), { replace: true });
 	};
 </script>
 
@@ -110,20 +110,22 @@
 				<section class="tweaks-section">
 					<span class="allcaps tweaks-label">Quick jumps</span>
 					<div class="tweaks-jumps">
-						<button onclick={() => jumpTo(resolveAppPath(AppPath.Home))} type="button"
-							>Home (/)</button
-						>
+						<button onclick={() => jumpTo(resolveAppPath(AppPath.Home))} type="button">
+							Home (/)
+						</button>
 						<button onclick={() => jumpTo(resolveAppPath(AppPath.Flow))} type="button">Flow</button>
 						<button onclick={() => jumpTo(resolveAppPath(AppPath.Portfolio))} type="button">
 							Portfolio
 						</button>
-						<button onclick={() => jumpTo(resolveAppPath(AppPath.Profile))} type="button"
-							>Profile</button
-						>
-						<button onclick={() => jumpTo(resolve(PublicPath.SignIn))} type="button">Sign in</button
-						>
-						<button onclick={() => jumpTo(resolve(PublicPath.SignUp))} type="button">Sign up</button
-						>
+						<button onclick={() => jumpTo(resolveAppPath(AppPath.Profile))} type="button">
+							Profile
+						</button>
+						<button onclick={() => jumpTo(resolve(PublicPath.SignIn))} type="button">
+							Sign in
+						</button>
+						<button onclick={() => jumpTo(resolve(PublicPath.SignUp))} type="button">
+							Sign up
+						</button>
 					</div>
 				</section>
 
