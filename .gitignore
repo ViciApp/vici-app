@@ -38,3 +38,10 @@ target
 
 # Backend local-disk upload fallback (dev/test artifacts)
 /backend/uploads/
+
+# Snapshots left by the retired legacy data import hold user data
+/backend/etl-export*/
+
+# Sheets and reports left by the retired account handover hold user emails
+/backend/*.csv
+/backend/cutover-*.jsonl
