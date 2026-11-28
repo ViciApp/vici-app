@@ -13,7 +13,7 @@ before adding any `isWeb2Backend()` branch.
 Two files under `src/lib/web2/`:
 
 - [`backend-mode.ts`](../../../src/lib/web2/backend-mode.ts):
-  `isWeb2Backend()` / `backendMode()` read `VITE_BACKEND`, and
+  `isWeb2Backend()` reads `VITE_BACKEND`, and
   `web2ApiBaseUrl()` reads `VITE_WEB2_API_URL`. Defaults: `web3` mode,
   empty base URL (same-origin relative paths).
 - [`client.ts`](../../../src/lib/web2/client.ts): thin typed fetch client.
@@ -26,10 +26,12 @@ Two files under `src/lib/web2/`:
 
 ## Env vars
 
-| Var                 | Values           | Default | Effect                                                                       |
-| ------------------- | ---------------- | ------- | ---------------------------------------------------------------------------- |
-| `VITE_BACKEND`      | `web3` \| `web2` | `web3`  | Selects the backend for domains that have a dual-mode path. Build-time only. |
-| `VITE_WEB2_API_URL` | origin URL       | empty   | Base of the HTTP API. Empty = same-origin relative (reverse-proxy shape).    |
+| Var                       | Values              | Default | Effect                                                                                                                                                                                                             |
+| ------------------------- | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_BACKEND`            | `web3` \| `web2`    | `web3`  | Selects the backend for domains that have a dual-mode path. Build-time only.                                                                                                                                       |
+| `VITE_WEB2_API_URL`       | origin URL          | empty   | Base of the HTTP API. Empty = same-origin relative (reverse-proxy shape).                                                                                                                                          |
+| `VITE_TURNSTILE_SITE_KEY` | Cloudflare site key | empty   | Public key of the Turnstile widget in front of the anonymous endpoints (`turnstileSiteKey()` in `#lib/env/app.env.ts`). Empty sends an empty token, which the API accepts only outside production.                 |
+| `VITE_LEGACY_SHUTDOWN`    | `true`              | unset   | Legacy (`web3`) build only: the shut-down vici.market, every route shows the moved screen (see "The legacy build after the cutover"). Also read by `juno.config.ts` for the write freeze. Set only at the cutover. |
 
 ## Swapped domains
 
@@ -43,6 +45,14 @@ Two files under `src/lib/web2/`:
 | Leagues + battles + worlds + tournaments        | `leagues.services.ts`, `worlds.services.ts`, `tournament.services.ts`, `storage.services.ts` (league cover), `standings.services.ts` (league slice)                                                                                       | The social competition surfaces. See "Leagues, battles, worlds and tournaments" below.                                     |
 | VXP + referrals + school + account + activities | `vxp-awards.services.ts`, `referral.services.ts`, `school-verification.services.ts`, `account.services.ts`, `activity.services.ts`, `activity-reaction.services.ts`, `profile.services.ts` (own email), `identity.services.ts` (sign-out) | The last app domain set. See "VXP, referrals, school, account lifecycle and activities" below.                             |
 
+## Web2-only domains
+
+Some domains exist only on the HTTP API and have no on-chain path. Their service exposes one availability function that components read; no component branches on the backend itself, and every call throws in a web3 build instead of reaching for a satellite endpoint that does not exist.
+
+| Domain          | Service                 | Gate                         | Why web2-only                                                                                                                                                                       |
+| --------------- | ----------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Challenge links | `challenge.services.ts` | `areChallengeLinksEnabled()` | Issuing a link reads the user's trade history through the custodial engine identity, which only the API holds, and a link funnels into a sign-up the legacy build no longer offers. |
+
 ## The swap pattern (exemplar: analytics flush)
 
 [`analytics.services.ts`](../../../src/lib/services/analytics.services.ts)
@@ -55,7 +65,11 @@ is the reference. The rules it demonstrates:
    at the top of the module. Never `await import()` inside the branch.
 3. **Add a typed wrapper in `client.ts` per endpoint**, typed to the wire
    contract of the HTTP API route. If the wire shape differs from the
-   satellite shape, map it inside the wrapper, not in the service.
+   satellite shape, map it inside the wrapper, not in the service. A money
+   or identity endpoint parses its body with a schema from
+   `#lib/schema/web2-api.schema.ts` through `parsedRequest`: a body that
+   does not match throws `Web2ApiError` `invalid_response` with the 2xx
+   status, so a caller reads the outcome as unknown, never as success.
 4. **Default path is byte-for-byte today's behavior.** The `web3` branch
    must remain the exact pre-seam code; a diff with `VITE_BACKEND` unset
    must change nothing observable.
@@ -111,8 +125,6 @@ per-domain sections:
   In web2 mode `getFollowedLean` returns an empty map (the Flow card and the
   market detail already treat that as "no followed lean") and the market
   page hides the Top predictors section (`areMarketTopPredictorsAvailable`).
-- **Landing proof figure** (`landing-proof.services.ts`): an anonymous
-  public satellite count; works identically from a web2 build.
 - **On-chain sign-in plumbing** (`apple-signin.services.ts` and the Juno
   identity layer): replaced wholesale by the session flow in web2 mode.
 
@@ -151,8 +163,10 @@ derives from `GET /api/v1/me` succeeding, not from an on-chain delegation.
   `(app)` gate reads as signed out (releasing it early bounced every cold
   load of an app route to `/signin`).
 - **Sign-in: `SignInProviderStack.svelte`.** In web2 mode it renders
-  `SignInProviderStackWeb2.svelte`: email one-time code (request then verify
-  via `requestOtp` / `verifyOtp`), Google as a full-page redirect to
+  `SignInProviderStackWeb2.svelte`: email one-time code (request through
+  `requestEmailSignInCode` in `email-sign-in.services.ts`, which solves a
+  Turnstile token for the `email_code` action on every request, then
+  `verifyOtp`, which needs none), Google as a full-page redirect to
   `googleSignInUrl()` (the API drives the OAuth dance and lands back on the
   app root, where `Authn` picks up the session), and Apple + Passkey shown
   disabled ("coming soon") since neither is wired on this transport yet. The
@@ -161,7 +175,11 @@ derives from `GET /api/v1/me` succeeding, not from an on-chain delegation.
   marker: `beta_closed` / `e=beta` render `signin.beta_closed`, and
   `legacy_account_pending` / `e=legacy` render `signin.legacy_pending.*`
   with a link to `LEGACY_APP_URL`. Gate semantics live in
-  [`backend/README.md`](../../../backend/README.md#beta-access-gate).
+  [`backend/README.md`](../../../backend/README.md#beta-access-gate). A
+  refused or unsolvable bot check renders `signin.otp.bot_check_failed`, an
+  API that cannot check it `signin.otp.bot_check_unavailable`, and either
+  rate limit (per network, per inbox) `signin.otp.rate_limited`; see
+  [Email sign-in code](../../../backend/README.md#email-sign-in-code).
 - **Sign-out: the dual-mode `signOut` in `identity.services.ts`.** web2
   revokes the cookie session; on-chain calls Juno `signOut()`.
 
@@ -243,7 +261,7 @@ every would-be new user to the new app. One service gate,
 minus the dev-only e2e opt-in), drives two surfaces:
 
 - **`/signup`** renders `authn/MovedToNewApp.svelte` instead of the
-  onboarding. Every sign-up entry (landing CTAs, the sign-in screen's switch,
+  onboarding. Every sign-up entry (the sign-in screen's switch,
   `/i/{code}`, `/join/{code}`, `/league/{code}`, the `?ref=` share capture)
   already funnels through `/signup` via the pending-onboarding stash, so the
   moved screen's link (`loadNewAppSignupUrl`) re-targets the stashed codes at
@@ -262,6 +280,27 @@ minus the dev-only e2e opt-in), drives two surfaces:
 The satellite enforces the same rule for a modified client
 (`new-profile-gate.services.ts`, see the satellite patterns page). The web2
 build never reaches either branch.
+
+## The legacy build after the cutover
+
+A legacy build made with `VITE_LEGACY_SHUTDOWN=true` is the shut-down
+vici.market: `isLegacyShutDown()` in `new-app-redirect.services.ts`
+(`!isWeb2Backend()` and the flag) makes the root layout render
+`claim/LegacyShutdown.svelte` on every route and skip everything that would
+reach the satellite (`initSatellite`, `Authn`, analytics, the maintenance
+watch). The screen sends every visitor to the new app's landing
+(`newAppLandingUrl`), never to a legacy path such as `/signin`: accounts were
+not carried over and the new app has no public sign-in. It uses
+`location.replace` and keeps a link for a browser
+that blocks it. The redirect lives in the page because the satellite cannot
+issue one for the app's routes, and because an installed app's service
+worker answers a redirected navigation with the cached shell. A tab still
+running the previous bundle cannot see the flag: the cutover stops the
+satellite so its maintenance watch (`maintenance.services.ts`) reloads it
+onto this build. The same
+variable write-freezes the satellite in `juno.config.ts`; `deploy.yml` reads
+it from a repository variable. When and how it is set:
+[`cutover.md`](../../../.agents/workflows/cutover.md).
 
 ## Profiles and social
 
@@ -296,6 +335,22 @@ the on-chain call untouched on the default side:
   `getMyJoinedAtMs` (the Settings "Joined" line) reads the session
   account's `createdAt` in web2 mode, the profile doc's `created_at` on
   the default backend.
+- `handle-availability.services.ts`: `checkHandleAvailabilityPublic`, the
+  signed-out handle probe. The signed-in `/nickname-availability` needs a
+  session, so a visitor before sign-up goes through
+  `/public-nickname-availability` with a Turnstile-backed proof instead
+  (one solve per window, see the "Anonymous handle probe" section of
+  [`backend/README.md`](../../../backend/README.md)). Once the API answers
+  `turnstile_unconfigured` (no secret in production), the probe replays that
+  refusal for the rest of the page without contacting Cloudflare or the API
+  (`latchesPublicProbe` in `handle-probe.utils.ts`); the default backend
+  keeps the satellite's anonymous query. A picker that serves both signed-in
+  users and visitors (the onboarding handle field and its claim-time
+  re-check) probes through
+  `checkHandleAvailability`, which takes the public probe only in web2 mode
+  with no session (`handleProbeRoute` in `handle-probe.utils.ts`) and the
+  session probe otherwise; the handle editor and the post-sign-in drain stay
+  on the session probe, the authoritative re-check.
 - `user-stats.services.ts`: `loadMyUserStats` (the Dash read).
 - `leaderboard.services.ts`: `getLeaderboard`. The API ranks it from
   settled history, never `points` (see the global leaderboard section of

@@ -5,7 +5,7 @@
 // `beta_closed` wire error, on both the OTP flow and the OAuth callback.
 // With `allowNewUsers` it also admits brand-new people and already
 // onboarded web2 accounts while holding legacy accounts back with the
-// distinct `legacy_account_pending` code (OAuth: `/signin?e=legacy`).
+// distinct `legacy_account_pending` code (OAuth: `/team?e=legacy`).
 
 import {
 	afterAll,
@@ -30,6 +30,7 @@ import { app } from '../src/index';
 import { APPLE_STATE_COOKIE, OAUTH_STATE_COOKIE } from '../src/lib/cookie';
 import { signState } from '../src/lib/crypto';
 import { resetRateLimits } from '../src/lib/rate-limit';
+import { setTurnstileSeam } from '../src/lib/turnstile';
 import { ensureMigrated, uniqueEmail, uniquePrincipal } from './helpers/auth';
 import { dbAvailable } from './helpers/setup';
 
@@ -78,7 +79,7 @@ const otpRequest = (email: string): Promise<Response> =>
 		new Request('http://localhost/api/v1/auth/otp/request', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ email })
+			body: JSON.stringify({ email, turnstileToken: '' })
 		})
 	);
 
@@ -272,15 +273,22 @@ describe.if(dbAvailable)('beta gate policy with allowNewUsers', () => {
 });
 
 describe.if(dbAvailable)('beta gate on the OTP flow', () => {
+	let restoreTurnstile: (() => void) | undefined;
+
 	beforeAll(async () => {
 		await ensureMigrated();
 	});
 
 	beforeEach(() => {
 		resetRateLimits();
+		// The gate is under test, not the bot check in front of it.
+		restoreTurnstile = setTurnstileSeam({
+			config: { enabled: false, secretKey: '', bypass: true }
+		});
 	});
 
 	afterEach(async () => {
+		restoreTurnstile?.();
 		await clearGate();
 	});
 
@@ -482,7 +490,7 @@ describe.if(dbAvailable)('beta gate on the Google callback', () => {
 		const res = await callback(uniqueEmail());
 
 		expect(res.status).toBe(302);
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=beta`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=beta`);
 		expect(res.headers.get('set-cookie')).not.toContain('vici_session=');
 	});
 
@@ -524,7 +532,7 @@ describe.if(dbAvailable)('beta gate on the Google callback', () => {
 		const res = await callback(email.toUpperCase());
 
 		expect(res.status).toBe(302);
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=legacy`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=legacy`);
 		expect(res.headers.get('set-cookie')).not.toContain('vici_session=');
 	});
 
@@ -552,7 +560,7 @@ describe.if(dbAvailable)('beta gate on the Google callback', () => {
 
 		const res = await callback(email);
 
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=beta`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=beta`);
 	});
 });
 
@@ -608,7 +616,7 @@ describe.if(dbAvailable)('beta gate: apple callback', () => {
 		const res = await callback(uniqueEmail());
 
 		expect(res.status).toBe(302);
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=beta`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=beta`);
 		expect(res.headers.get('set-cookie')).not.toContain('vici_session=');
 	});
 
@@ -641,7 +649,7 @@ describe.if(dbAvailable)('beta gate: apple callback', () => {
 		const res = await callback(email);
 
 		expect(res.status).toBe(302);
-		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/signin?e=legacy`);
+		expect(res.headers.get('location')).toBe(`${env.publicAppUrl}/team?e=legacy`);
 		expect(res.headers.get('set-cookie')).not.toContain('vici_session=');
 	});
 });

@@ -33,3 +33,20 @@ export const newAppSignupUrl = ({
 
 	return `${origin}/signup`;
 };
+
+/**
+ * The same page on the new app, for a legacy-build route that exists there too
+ * (a challenge link). The shut-down legacy build does not use it: it sends
+ * every visitor to the landing (`newAppLandingUrl`).
+ */
+export const newAppPageUrl = ({
+	origin,
+	pathname,
+	search,
+	hash
+}: {
+	origin: string;
+	pathname: string;
+	search: string;
+	hash: string;
+}): string => `${origin}${pathname}${search}${hash}`;
