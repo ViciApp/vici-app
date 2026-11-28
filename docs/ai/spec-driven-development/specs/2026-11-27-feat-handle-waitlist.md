@@ -86,9 +86,9 @@ Body: `{ handle, email, turnstileToken, statusToken?, privacyVersion, source, lo
 
 In order: shared IP limit; body validation; Turnstile; email shape; disposable domain (section 3, failing closed in production while the list is empty); handle format. Then, in one transaction under the mailbox lock and the handle lock: handle availability through the shared validator (profiles and other waitlist entries); then
 
-1. the mailbox holds no handle: charge the per-mailbox cap and the global breaker, insert the row with the handle, a fresh status token, `consent_at`, `privacy_version`, `source`, `locale` and attribution, and send the receipt (4.2);
+1. the mailbox holds no active handle (none, or one whose hold an account ended, which starts over): charge the per-mailbox cap and the global breaker (all or none: a later window's refusal refunds the earlier one), insert the row with the handle, a fresh status token, `consent_at`, `privacy_version`, `source`, `locale` and attribution, and send the receipt (4.2);
 2. the mailbox holds a handle and the request carries that reservation's status token: charge the limits, replace the handle (the old one is released at once), keep the token, send the receipt;
-3. the mailbox holds a handle and the request does not carry its token: store nothing, and when the handle differs send the attempt notice (4.6), at most `WAITLIST_ATTEMPT_NOTICES_PER_DAY` per mailbox and under the global breaker; past either the notice is skipped, never refused, since a refusal would tell the caller the address holds a handle. Nothing proves the mailbox, so anyone else asking would otherwise take the handle from its holder.
+3. the mailbox holds a handle and the request does not carry its token: store nothing, and when the handle differs send the attempt notice (4.6) to the holder's stored address in the holder's stored language, at most `WAITLIST_ATTEMPT_NOTICES_PER_DAY` per mailbox and under the global breaker; past either the notice is skipped, never refused, since a refusal would tell the caller the address holds a handle. Nothing proves the mailbox, so anyone else asking would otherwise take the handle from its holder.
 
 | Answer                                                                | When                                                                   |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -211,11 +211,11 @@ Open issues were searched on 27 Nov 2026 (six open: #1176, #1142, #1091, #1034, 
 
 Instrument, server-side, with three additions to the taxonomy, each in `src/lib/types/analytics-event.ts`, `src/lib/schema/analytics-event.schema.ts`, and `ANALYTICS_EVENT_NAMES` plus `SERVER_ANALYTICS_EVENT_NAMES` in `backend/src/analytics/taxonomy.ts`:
 
-| Event                     | When                                                                              | Props                                                                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `waitlist_code_requested` | a reservation passed validation and Turnstile (the name predates the single step) | `source` (entry point), `locale`                                                                                                            |
-| `waitlist_joined`         | a confirmation succeeded                                                          | `source` (entry point), `label` (`new` or `handle_changed`), `ok` (arrived through an invite or challenge link), `locale`                   |
-| `waitlist_join_refused`   | a reservation was refused                                                         | `label`, one of `handle_taken`, `handle_invalid`, `email_invalid`, `email_not_accepted`, `bot_check_failed`, `rate_limited`, `mailbox_held` |
+| Event                     | When                                                                                | Props                                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `waitlist_code_requested` | a reservation passed validation and Turnstile (the name predates the single step)   | `source` (entry point), `locale`                                                                                                            |
+| `waitlist_joined`         | a reservation was stored or its handle changed (admission and the claim come later) | `source` (entry point), `label` (`new` or `handle_changed`), `ok` (arrived through an invite or challenge link), `locale`                   |
+| `waitlist_join_refused`   | a reservation was refused                                                           | `label`, one of `handle_taken`, `handle_invalid`, `email_invalid`, `email_not_accepted`, `bot_check_failed`, `rate_limited`, `mailbox_held` |
 
 Captured with `captureServerEvents` and no `userId`. `already_registered` and `legacy_account` are dropped with the account lookup (Decisions). `signed_up` is not emitted: nobody signed up. No email, handle, IP or code is sent.
 

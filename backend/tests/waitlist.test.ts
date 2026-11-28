@@ -201,6 +201,41 @@ describe.if(dbAvailable)('handle waitlist: reserving', () => {
 		});
 	});
 
+	test('the attempt notice goes to the holder in the holder language, never the caller', async () => {
+		const local = `h${randomBytes(5).toString('hex')}`;
+		const holder = `${local}@test.vici.invalid`;
+
+		await join({ handle: uniqueHandle(), email: holder, extra: { locale: 'it' } });
+		clearSent();
+
+		await reserve({ handle: uniqueHandle(), email: `${local}+x@test.vici.invalid`, locale: 'de' });
+
+		expect(sent()).toHaveLength(1);
+		expect(sent()[0]?.to).toBe(holder);
+		expect(sent()[0]?.subject).toBe('Qualcuno ha chiesto uno handle VICI con il tuo indirizzo');
+	});
+
+	test('a hold an account ended starts over for the mailbox', async () => {
+		const email = uniqueEmail();
+
+		await join({ handle: uniqueHandle(), email });
+		await query(`update waitlist_reservations set hold_ended_at = now() where email_key = $1`, [
+			email
+		]);
+
+		const handle = uniqueHandle();
+		const response = await reserve({ handle, email });
+
+		expect(response.status).toBe(200);
+
+		const [row] = await query<{ handle: string; hold_ended_at: Date | null }>(
+			`select handle, hold_ended_at from waitlist_reservations where email_key = $1`,
+			[email]
+		);
+
+		expect(row).toEqual({ handle, hold_ended_at: null });
+	});
+
 	test('asking again for the handle a mailbox already holds sends nothing new', async () => {
 		const email = uniqueEmail();
 		const handle = uniqueHandle();

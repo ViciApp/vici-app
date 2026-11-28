@@ -27,7 +27,7 @@ import { query, tx, type TxQuery } from '../db/client';
 import { constantTimeEqual, peppered, randomToken } from '../lib/crypto';
 import { sendEmail, type EmailMessage } from '../lib/email';
 import { logger } from '../lib/logger';
-import { sharedRateLimit } from '../lib/rate-limit';
+import { refundSharedRateLimit, sharedRateLimit } from '../lib/rate-limit';
 import { DAY_IN_MS, HOUR_IN_MS } from '../lib/time';
 import type { AppLocale } from '../markets/locales';
 import {
@@ -110,16 +110,26 @@ const GLOBAL_EMAIL_WINDOW = {
 	windowMs: HOUR_IN_MS
 };
 
-/** The first exhausted window of `windows`, each charged in turn, or nothing. */
+/**
+ * Charges every window of `windows` or none: each is charged in turn, and when
+ * one is exhausted the ones already charged are refunded, so a refusal spends
+ * no budget. Answers the exhausted window's wait, or nothing when all allowed.
+ */
 const firstExhausted = async (
 	windows: { key: string; limit: number; windowMs: number }[]
 ): Promise<number | undefined> => {
+	const charged: string[] = [];
+
 	for (const { key, limit, windowMs } of windows) {
 		const result = await sharedRateLimit(key, limit, windowMs);
 
 		if (!result.ok) {
+			await Promise.all(charged.map((chargedKey) => refundSharedRateLimit(chargedKey)));
+
 			return result.retryAfterSec;
 		}
+
+		charged.push(key);
 	}
 };
 
@@ -267,13 +277,15 @@ export interface WaitlistReservation {
 
 interface HeldRow {
 	id: string;
+	email: string;
 	handle: string;
+	locale: string;
 	status_token_hash: string | null;
 }
 
 type ReserveStep =
 	| { kind: 'stored'; id: string; outcome: 'new' | 'handle_changed'; statusToken: string }
-	| { kind: 'held'; heldHandle: string };
+	| { kind: 'held'; heldHandle: string; holderEmail: string; holderLocale: string };
 
 const HELD_HANDLE_INDEX = 'waitlist_reservations_held_handle_uniq';
 
@@ -307,16 +319,22 @@ const reserveStep = async ({
 	await lockMailbox({ q, mailboxKey });
 	await assertHandleAvailable({ q, handle, mailboxKey });
 
+	// Only an active hold counts: one an account ended starts over below.
 	const [held] = await q<HeldRow>(
-		`select id, handle, status_token_hash from waitlist_reservations
-		 where email_key = $1 and handle is not null for update`,
+		`select id, email, handle, locale, status_token_hash from waitlist_reservations
+		 where email_key = $1 and handle is not null and hold_ended_at is null for update`,
 		[mailboxKey]
 	);
 
 	// Only the browser that reserved may change a held handle: nothing proves
 	// the mailbox, so anyone else asking would be taking it from its holder.
 	if (nonNullish(held) && !tokenOwnsRow({ row: held, statusToken })) {
-		return { kind: 'held', heldHandle: held.handle };
+		return {
+			kind: 'held',
+			heldHandle: held.handle,
+			holderEmail: held.email,
+			holderLocale: held.locale
+		};
 	}
 
 	await chargeEmail(mailboxKey);
@@ -352,8 +370,13 @@ const reserveStep = async ({
 		     when excluded.invited_referral_code is null and excluded.invited_challenge_id is null
 		     then waitlist_reservations.invited_challenge_id
 		     else excluded.invited_challenge_id end,
-		   confirmed_at = coalesce(waitlist_reservations.confirmed_at, excluded.confirmed_at),
-		   expires_at = coalesce(waitlist_reservations.expires_at, excluded.expires_at)
+		   confirmed_at = case
+		     when waitlist_reservations.hold_ended_at is not null then excluded.confirmed_at
+		     else coalesce(waitlist_reservations.confirmed_at, excluded.confirmed_at) end,
+		   expires_at = case
+		     when waitlist_reservations.hold_ended_at is not null then excluded.expires_at
+		     else coalesce(waitlist_reservations.expires_at, excluded.expires_at) end,
+		   hold_ended_at = null
 		 returning id`,
 		[
 			email,
@@ -413,9 +436,10 @@ export const reserveWaitlistHandle = async (
 	if (step.kind === 'held') {
 		if (step.heldHandle !== request.handle && (await mayNotifyAttempt(mailboxKey))) {
 			await sendQuietly(
+				// The holder's own address and language, never the caller's.
 				waitlistAttemptEmail({
-					to: email,
-					locale: request.locale,
+					to: step.holderEmail,
+					locale: step.holderLocale,
 					tried: request.handle,
 					held: step.heldHandle
 				})

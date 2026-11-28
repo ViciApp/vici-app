@@ -141,6 +141,25 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 		expect((await reserve({ handle: uniqueHandle(), email })).status).toBe(200);
 	});
 
+	test('a refusal by the breaker gives the mailbox its charge back', async () => {
+		const email = uniqueEmail();
+
+		await query(
+			`insert into rate_limit_windows (key, count, reset_at) values ($1, 100000, now() + interval '1 hour')
+			 on conflict (key) do update set count = 100000, reset_at = now() + interval '1 hour'`,
+			[GLOBAL_WINDOW_KEY]
+		);
+
+		expect((await reserve({ handle: uniqueHandle(), email })).status).toBe(429);
+
+		const [window] = await query<{ count: number }>(
+			`select count from rate_limit_windows where key = $1`,
+			[`waitlist_send:${email}`]
+		);
+
+		expect(window?.count ?? 0).toBe(0);
+	});
+
 	test('the global breaker answers 429', async () => {
 		await query(
 			`insert into rate_limit_windows (key, count, reset_at) values ($1, 100000, now() + interval '1 hour')
