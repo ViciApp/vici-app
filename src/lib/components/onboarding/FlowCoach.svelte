@@ -146,14 +146,14 @@
 				<div class="fc-cross">
 					<div class="fc-arm fc-arm-skip fc-secondary">
 						<span class="fc-glyph" aria-hidden="true">↑</span>
-						<span class="fc-label">{tr('flow.coach.skip')}</span>
-						<span class="fc-sub">{tr('flow.coach.skip_sub')}</span>
+						<span class="fc-label">{tr('flow.action.pass')}</span>
+						<span class="fc-sub">{tr('flow.coach.pass_sub')}</span>
 					</div>
 
 					<div class="fc-row">
 						<div class="fc-arm fc-arm-no fc-primary">
 							<span class="fc-glyph" aria-hidden="true">←</span>
-							<span class="fc-label">{tr('flow.coach.no')}</span>
+							<span class="fc-label">{tr('outcome.no')}</span>
 							<span class="fc-sub">{tr('flow.coach.no_sub')}</span>
 						</div>
 
@@ -180,7 +180,7 @@
 
 						<div class="fc-arm fc-arm-yes fc-primary">
 							<span class="fc-glyph" aria-hidden="true">→</span>
-							<span class="fc-label">{tr('flow.coach.yes')}</span>
+							<span class="fc-label">{tr('outcome.yes')}</span>
 							<span class="fc-sub">{tr('flow.coach.yes_sub')}</span>
 						</div>
 					</div>
@@ -288,8 +288,7 @@
 		font-family: var(--font-data);
 		font-size: 15px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 	}
 
 	.fc-sub {
@@ -298,8 +297,8 @@
 		color: var(--text-muted);
 	}
 
-	/* YES / NO are the committing actions: full token color carries the
-	   visual weight; SKIP / TAP stay neutral and de-emphasized. */
+	/* Yes / No are the committing actions: full token color carries the
+	   visual weight; Pass / Tap stay neutral and de-emphasized. */
 	.fc-arm-yes .fc-glyph,
 	.fc-arm-yes .fc-label {
 		color: var(--yes);
