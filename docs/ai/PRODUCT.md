@@ -761,12 +761,12 @@ challenged market with the challenger's line (see
 every open market at its live price, also one tap away on the top bar's
 switch. A call on the landing places no order: it is kept on the device
 (the latest ten, a week at most) for the handle claim. "Claim your
-@handle" lives in the top bar only and opens the capsule (handle, email, code); a Yes /
-No in Markets opens it too, with a line naming the call. The email and
-code steps put the visitor on the handle waitlist (below): the done state
-"Handle claimed. You're on the waitlist." appears only once the server has
-confirmed, and a returning visitor's top bar reads @handle only while the
-server still holds it. A sentence beside the email field links the Privacy
+@handle" lives in the top bar only and opens the capsule (handle, then email); a Yes /
+No in Markets opens it too, with a line naming the call. The email step
+reserves the handle on the waitlist (below) without leaving the page: the
+done state "@handle is yours. You're on the waitlist." appears once the
+server has stored it, and a returning visitor's top bar reads @handle only
+while the server still holds it. A sentence beside the email field links the Privacy
 Policy; the emailed remove link opens `/waitlist/remove`, where one button
 deletes the reservation. When no curated market is open and priced the landing
 opens on Markets alone. An existing account signs in through the "Sign in" link (top bar on wide

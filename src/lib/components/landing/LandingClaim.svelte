@@ -2,7 +2,6 @@
 	import { nonNullish } from '@dfinity/utils';
 	import { tick, untrack } from 'svelte';
 	import LandingClaimTray from '#lib/components/landing/LandingClaimTray.svelte';
-	import { LANDING_CLAIM_CODE_LENGTH } from '#lib/constants/landing-claim.constants.ts';
 	import { checkHandleAvailabilityPublic } from '#lib/services/handle-availability.services.ts';
 	import { LandingClaimFlow } from '#lib/stores/landing-claim-flow.svelte.ts';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
@@ -44,7 +43,6 @@
 	let pill = $state<HTMLFormElement>();
 	let handleInput = $state<HTMLInputElement>();
 	let emailInput = $state<HTMLInputElement>();
-	let codeInput = $state<HTMLInputElement>();
 	let closeButton = $state<HTMLButtonElement>();
 
 	const open = $derived($landingClaimStore.open);
@@ -53,20 +51,17 @@
 		landingClaimLine({
 			step: shownStep,
 			handle: flow.handle,
-			email: flow.email,
 			check: flow.check,
 			notice: flow.notice,
 			ack: flow.typed ? undefined : $landingClaimStore.ack
 		})
 	);
-	const ctaKey = $derived(flow.step === 'code' ? 'landing.claim.cta.claim' : 'signin.email.cta');
+	const ctaKey = $derived(flow.step === 'email' ? 'landing.claim.cta.claim' : 'signin.email.cta');
 
 	const focusField = async () => {
 		await tick();
 
-		const field = { handle: handleInput, email: emailInput, code: codeInput, done: closeButton }[
-			shownStep
-		];
+		const field = { handle: handleInput, email: emailInput, done: closeButton }[shownStep];
 
 		field?.focus({ preventScroll: true });
 	};
@@ -118,15 +113,6 @@
 	// length is clamped after cleaning so a pasted "@name" or "123 456" still fits.
 	const onHandleInput = (event: Event & { currentTarget: HTMLInputElement }) => {
 		event.currentTarget.value = flow.inputHandle(event.currentTarget.value);
-	};
-
-	const onCodeInput = (event: Event & { currentTarget: HTMLInputElement }) => {
-		event.currentTarget.value = flow.inputCode(event.currentTarget.value);
-	};
-
-	const onBack = () => {
-		flow.back();
-		void focusField();
 	};
 
 	const close = () => {
@@ -266,25 +252,6 @@
 				type="email"
 				value={flow.email}
 			/>
-		{:else if shownStep === 'code'}
-			<input
-				bind:this={codeInput}
-				class="lc-input is-pad is-code"
-				aria-describedby={STATUS_ID}
-				aria-label={t({ locale: $localeStore, key: 'signin.otp.aria' })}
-				autocomplete="one-time-code"
-				enterkeyhint="done"
-				inputmode="numeric"
-				oninput={onCodeInput}
-				placeholder={t({
-					locale: $localeStore,
-					key: 'landing.claim.code_placeholder',
-					params: { digits: LANDING_CLAIM_CODE_LENGTH }
-				})}
-				readonly={flow.busy}
-				type="text"
-				value={flow.code}
-			/>
 		{:else}
 			<b class="lc-me">
 				{t({
@@ -310,13 +277,7 @@
 		</button>
 	</form>
 	<div class="lc-tray">
-		<LandingClaimTray
-			busy={flow.busy}
-			{line}
-			onback={onBack}
-			statusId={STATUS_ID}
-			step={shownStep}
-		/>
+		<LandingClaimTray {line} statusId={STATUS_ID} step={shownStep} />
 	</div>
 </div>
 
@@ -402,11 +363,6 @@
 
 	.lc-input.is-pad {
 		padding-left: 16px;
-	}
-
-	.lc-input.is-code {
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.08em;
 	}
 
 	.lc-input::placeholder {

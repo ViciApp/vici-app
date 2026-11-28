@@ -1,6 +1,6 @@
 import { PRIVACY_POLICY_VERSION } from '#lib/constants/legal-docs.constants.ts';
 import type { AppLocale } from '#lib/constants/locale.constants.ts';
-import { TURNSTILE_ACTION_WAITLIST_CODE } from '#lib/constants/turnstile.constants.ts';
+import { TURNSTILE_ACTION_WAITLIST_RESERVE } from '#lib/constants/turnstile.constants.ts';
 import {
 	WAITLIST_STATUS_STORAGE_KEY,
 	type WaitlistSource,
@@ -9,10 +9,9 @@ import {
 import { acquireTurnstileToken } from '#lib/services/turnstile.services.ts';
 import type { LandingClaimError, LandingClaimSubmit } from '#lib/types/landing-claim.ts';
 import {
-	confirmWaitlistCode,
 	readWaitlistStatus,
 	removeWaitlistReservation,
-	requestWaitlistCode,
+	reserveWaitlistHandle,
 	Web2ApiError
 } from '#lib/web2/client.ts';
 import { isNullish } from '@dfinity/utils';
@@ -92,10 +91,12 @@ const clearCache = (): void => {
 };
 
 /**
- * Sends the code for `handle` to `email`, with a fresh bot check, the policy
- * shown, the page's language and the referral code a link left, if any.
+ * Reserves `handle` for `email` at once, with a fresh bot check, the policy
+ * shown, the page's language, the referral code a link left, if any, and
+ * this browser's token for its earlier reservation, so it can change its own
+ * handle. The handle and its status token are kept for the next visit.
  */
-export const requestCode = async ({
+export const reserve = async ({
 	handle,
 	email,
 	source,
@@ -107,11 +108,11 @@ export const requestCode = async ({
 	source: WaitlistSource;
 	locale: AppLocale;
 	referralCode: string | undefined;
-}): Promise<{ ok: true; codeTtlMs: number } | LandingClaimError> => {
+}): Promise<{ handle: string } | LandingClaimError> => {
 	let turnstileToken: string;
 
 	try {
-		turnstileToken = await acquireTurnstileToken({ action: TURNSTILE_ACTION_WAITLIST_CODE });
+		turnstileToken = await acquireTurnstileToken({ action: TURNSTILE_ACTION_WAITLIST_RESERVE });
 	} catch (err: unknown) {
 		console.warn('Waitlist: the bot check could not run', err);
 
@@ -119,36 +120,20 @@ export const requestCode = async ({
 	}
 
 	try {
-		const { codeTtlMs } = await requestWaitlistCode({
+		const { handle: held, statusToken } = await reserveWaitlistHandle({
 			handle,
 			email,
 			turnstileToken,
+			statusToken: readCache()?.statusToken,
 			privacyVersion: PRIVACY_POLICY_VERSION,
 			source,
 			locale,
 			referralCode
 		});
 
-		return { ok: true, codeTtlMs };
-	} catch (err: unknown) {
-		return refused(err);
-	}
-};
+		writeCache({ handle: held, statusToken });
 
-/** Confirms the code; the handle and its status token are kept for the next visit. */
-export const confirm = async ({
-	email,
-	code
-}: {
-	email: string;
-	code: string;
-}): Promise<{ handle: string } | LandingClaimError> => {
-	try {
-		const { handle, statusToken } = await confirmWaitlistCode({ email, code });
-
-		writeCache({ handle, statusToken });
-
-		return { handle };
+		return { handle: held };
 	} catch (err: unknown) {
 		return refused(err);
 	}
@@ -170,7 +155,7 @@ export const removeReservation = async ({
 	await removeWaitlistReservation({ id, token });
 };
 
-/** The handle this browser last confirmed, before the server is asked. */
+/** The handle this browser last reserved, before the server is asked. */
 export const cachedHandle = (): string | undefined => readCache()?.handle;
 
 /**
@@ -207,13 +192,12 @@ const unavailable = (): Promise<LandingClaimError> =>
 	Promise.resolve({ error: WAITLIST_UNAVAILABLE });
 
 /**
- * The capsule's calls on a build without the waitlist (the legacy one): both
- * refuse, the capsule says it could not send the code, and nothing pretends a
- * handle is held.
+ * The capsule's calls on a build without the waitlist (the legacy one): the
+ * reservation refuses, the capsule says it could not reserve, and nothing
+ * pretends a handle is held.
  */
 export const waitlistUnavailable: LandingClaimSubmit = {
-	requestCode: unavailable,
-	confirm: unavailable,
+	reserve: unavailable,
 	cachedHandle: () => undefined,
 	restore: () => Promise.resolve(undefined)
 };

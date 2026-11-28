@@ -13,13 +13,12 @@ import { get } from 'svelte/store';
  */
 export const landingWaitlistSubmit: LandingClaimSubmit = isWeb2Backend()
 	? {
-			requestCode: (params) =>
-				waitlist.requestCode({
+			reserve: (params) =>
+				waitlist.reserve({
 					...params,
 					locale: get(localeStore),
 					referralCode: readPendingReferralCode()
 				}),
-			confirm: waitlist.confirm,
 			cachedHandle: waitlist.cachedHandle,
 			restore: waitlist.restore
 		}

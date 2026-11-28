@@ -10,8 +10,7 @@ interface Deferred<T> {
 	resolve: (value: T) => void;
 }
 
-const CODE_TTL_MS = 600_000;
-const SENT = { ok: true, codeTtlMs: CODE_TTL_MS } as const;
+const HELD = { handle: 'alice' } as const;
 
 const deferred = <T>(): Deferred<T> => {
 	let resolve: (value: T) => void = () => {};
@@ -40,28 +39,17 @@ afterEach(() => {
 
 const setup = () => {
 	const checks: { handle: string; answer: Deferred<PublicHandleAvailability> }[] = [];
-	const codeRequests: {
+	const reservations: {
 		handle: string;
 		email: string;
 		source: WaitlistSource;
-		answer: Deferred<{ ok: true; codeTtlMs: number } | LandingClaimError>;
-	}[] = [];
-	const confirms: {
-		email: string;
-		code: string;
 		answer: Deferred<{ handle: string } | LandingClaimError>;
 	}[] = [];
 
 	const submit: LandingClaimSubmit = {
-		requestCode: ({ handle, email, source }) => {
-			const answer = deferred<{ ok: true; codeTtlMs: number } | LandingClaimError>();
-			codeRequests.push({ handle, email, source, answer });
-
-			return answer.promise;
-		},
-		confirm: ({ email, code }) => {
+		reserve: ({ handle, email, source }) => {
 			const answer = deferred<{ handle: string } | LandingClaimError>();
-			confirms.push({ email, code, answer });
+			reservations.push({ handle, email, source, answer });
 
 			return answer.promise;
 		},
@@ -81,7 +69,7 @@ const setup = () => {
 	});
 	flows.push(flow);
 
-	return { flow, checks, codeRequests, confirms };
+	return { flow, checks, reservations };
 };
 
 // Typed, then pressed before the debounced probe ran: the press asks at once.
@@ -95,7 +83,7 @@ const toEmailStep = async ({ flow, checks }: ReturnType<typeof setup>) => {
 	assert.equal(flow.step, 'email');
 };
 
-const toCodeStep = async ({
+const toDone = async ({
 	ctx,
 	email = 'a@b.co'
 }: {
@@ -106,10 +94,10 @@ const toCodeStep = async ({
 	ctx.flow.inputEmail(email);
 
 	const pressed = ctx.flow.next();
-	ctx.codeRequests[ctx.codeRequests.length - 1].answer.resolve(SENT);
+	ctx.reservations[ctx.reservations.length - 1].answer.resolve(HELD);
 
-	assert.deepEqual(await pressed, { kind: 'advanced' });
-	assert.equal(ctx.flow.step, 'code');
+	assert.deepEqual(await pressed, { kind: 'claimed', handle: 'alice' });
+	assert.equal(ctx.flow.step, 'done');
 };
 
 describe('LandingClaimFlow', () => {
@@ -186,15 +174,15 @@ describe('LandingClaimFlow', () => {
 
 			assert.deepEqual(await ctx.flow.next(), { kind: 'refused' });
 			assert.deepEqual(ctx.flow.notice, { kind: 'refused', refusal: 'email_invalid' });
-			assert.equal(ctx.codeRequests.length, 0);
+			assert.equal(ctx.reservations.length, 0);
 		});
 
-		it('sends the trimmed address for the handle', async () => {
+		it('reserves the handle for the trimmed address and claims it', async () => {
 			const ctx = setup();
 
-			await toCodeStep({ ctx, email: '  a@b.co ' });
+			await toDone({ ctx, email: '  a@b.co ' });
 
-			const [request] = ctx.codeRequests;
+			const [request] = ctx.reservations;
 
 			assert.deepEqual(
 				{ handle: request.handle, email: request.email, source: request.source },
@@ -202,21 +190,21 @@ describe('LandingClaimFlow', () => {
 			);
 		});
 
-		it('ignores a code request whose address was edited meanwhile', async () => {
+		it('ignores a reservation whose address was edited meanwhile', async () => {
 			const ctx = setup();
 
 			await toEmailStep(ctx);
 			ctx.flow.inputEmail('a@b.co');
 			const pressed = ctx.flow.next();
 			ctx.flow.inputEmail('c@d.co');
-			ctx.codeRequests[0].answer.resolve(SENT);
+			ctx.reservations[0].answer.resolve(HELD);
 
 			assert.deepEqual(await pressed, { kind: 'ignored' });
 			assert.equal(ctx.flow.step, 'email');
 			assert.equal(ctx.flow.busy, false);
 		});
 
-		it('ignores a code request that answers after a close and reopen', async () => {
+		it('ignores a reservation that answers after a close and reopen', async () => {
 			const ctx = setup();
 
 			await toEmailStep(ctx);
@@ -224,21 +212,21 @@ describe('LandingClaimFlow', () => {
 			const pressed = ctx.flow.next();
 			ctx.flow.cancel();
 			ctx.flow.reopen();
-			ctx.codeRequests[0].answer.resolve(SENT);
+			ctx.reservations[0].answer.resolve(HELD);
 
 			assert.deepEqual(await pressed, { kind: 'ignored' });
 			assert.equal(ctx.flow.step, 'handle');
 			assert.equal(ctx.flow.email, 'a@b.co');
 		});
 
-		it('ignores a failed code request that answers after a close', async () => {
+		it('ignores a failed reservation that answers after a close', async () => {
 			const ctx = setup();
 
 			await toEmailStep(ctx);
 			ctx.flow.inputEmail('a@b.co');
 			const pressed = ctx.flow.next();
 			ctx.flow.cancel();
-			ctx.codeRequests[0].answer.resolve({ error: 'rate_limited' });
+			ctx.reservations[0].answer.resolve({ error: 'rate_limited' });
 
 			assert.deepEqual(await pressed, { kind: 'ignored' });
 			assert.deepEqual(ctx.flow.notice, { kind: 'none' });
@@ -250,7 +238,7 @@ describe('LandingClaimFlow', () => {
 			await toEmailStep(ctx);
 			ctx.flow.inputEmail('a@b.co');
 			const pressed = ctx.flow.next();
-			ctx.codeRequests[0].answer.resolve({ error: 'handle_taken' });
+			ctx.reservations[0].answer.resolve({ error: 'handle_taken' });
 
 			assert.deepEqual(await pressed, { kind: 'refused' });
 			assert.equal(ctx.flow.step, 'handle');
@@ -264,17 +252,17 @@ describe('LandingClaimFlow', () => {
 			await toEmailStep(ctx);
 			ctx.flow.inputEmail('a@b.co');
 			const pressed = ctx.flow.next();
-			ctx.codeRequests[0].answer.resolve({ error: 'handle_invalid' });
+			ctx.reservations[0].answer.resolve({ error: 'handle_invalid' });
 
 			assert.deepEqual(await pressed, { kind: 'refused' });
 			assert.equal(ctx.flow.step, 'handle');
 			assert.deepEqual(ctx.flow.notice, { kind: 'refused', refusal: 'handle_invalid' });
 		});
 
-		it('reads its own pending hold as free, without a probe', async () => {
+		it('reads the handle it just reserved as free, without a probe', async () => {
 			const ctx = setup();
 
-			await toCodeStep({ ctx });
+			await toDone({ ctx });
 			ctx.flow.reopen();
 			const probes = ctx.checks.length;
 			ctx.flow.inputHandle('alic');
@@ -283,62 +271,6 @@ describe('LandingClaimFlow', () => {
 			assert.deepEqual(ctx.flow.check, { kind: 'free' });
 			assert.deepEqual(await ctx.flow.next(), { kind: 'advanced' });
 			assert.equal(ctx.checks.length, probes);
-		});
-	});
-
-	describe('code step', () => {
-		it('waits for a full code before calling', async () => {
-			const ctx = setup();
-
-			await toCodeStep({ ctx });
-			ctx.flow.inputCode('12-3');
-
-			assert.deepEqual(await ctx.flow.next(), { kind: 'refused' });
-			assert.equal(ctx.confirms.length, 0);
-		});
-
-		it('confirms against the address the code was sent to and claims', async () => {
-			const ctx = setup();
-
-			await toCodeStep({ ctx, email: ' a@b.co ' });
-			// Defensive: the field is locked here, but a stray write never retargets the code.
-			ctx.flow.email = 'c@d.co';
-			ctx.flow.inputCode('123 456');
-			const pressed = ctx.flow.next();
-			ctx.confirms[0].answer.resolve({ handle: 'alice' });
-
-			assert.deepEqual(await pressed, { kind: 'claimed', handle: 'alice' });
-			assert.deepEqual(
-				{ email: ctx.confirms[0].email, code: ctx.confirms[0].code },
-				{ email: 'a@b.co', code: '123456' }
-			);
-			assert.equal(ctx.flow.step, 'done');
-		});
-
-		it('ignores a confirmation that answers after a step back', async () => {
-			const ctx = setup();
-
-			await toCodeStep({ ctx });
-			ctx.flow.inputCode('123456');
-			const pressed = ctx.flow.next();
-			ctx.flow.back();
-			ctx.confirms[0].answer.resolve({ handle: 'alice' });
-
-			assert.deepEqual(await pressed, { kind: 'ignored' });
-			assert.equal(ctx.flow.step, 'email');
-		});
-
-		it('maps a wrong code to its refusal and stays', async () => {
-			const ctx = setup();
-
-			await toCodeStep({ ctx });
-			ctx.flow.inputCode('123456');
-			const pressed = ctx.flow.next();
-			ctx.confirms[0].answer.resolve({ error: 'invalid_code' });
-
-			assert.deepEqual(await pressed, { kind: 'refused' });
-			assert.deepEqual(ctx.flow.notice, { kind: 'refused', refusal: 'invalid_code' });
-			assert.equal(ctx.flow.step, 'code');
 		});
 	});
 });

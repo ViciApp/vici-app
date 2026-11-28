@@ -1,7 +1,4 @@
-import {
-	LANDING_CLAIM_CHECK_DEBOUNCE_MS,
-	LANDING_CLAIM_CODE_LENGTH
-} from '#lib/constants/landing-claim.constants.ts';
+import { LANDING_CLAIM_CHECK_DEBOUNCE_MS } from '#lib/constants/landing-claim.constants.ts';
 import type { WaitlistSource } from '#lib/constants/waitlist.constants.ts';
 import type { PublicHandleAvailability } from '#lib/services/handle-availability.services.ts';
 import type {
@@ -12,34 +9,31 @@ import type {
 } from '#lib/types/landing-claim.ts';
 import { sanitizeHandleInput } from '#lib/utils/handle.utils.ts';
 import {
-	cleanClaimCode,
 	isLikelyEmail,
 	landingClaimRefusalOf,
 	localClaimCheck
 } from '#lib/utils/landing-claim.utils.ts';
-import { nonNullish } from '@dfinity/utils';
 
 /** What one press of the capsule's button led to. */
 export type LandingClaimAdvance =
 	| { kind: 'advanced' }
 	| { kind: 'refused' }
 	| { kind: 'claimed'; handle: string }
-	// A call was already in flight, or the visitor edited, went back or closed before it answered.
+	// A call was already in flight, or the visitor edited or closed before it answered.
 	| { kind: 'ignored' };
 
 /**
- * The claim capsule's steps (handle, email, code) and what each press does,
+ * The claim capsule's steps (handle, then email) and what each press does,
  * apart from the DOM: the handle is probed as it is typed (debounced, stale
- * answers dropped), the email and code go through the page's waitlist
- * calls, and a handle the waitlist finds taken sends the visitor back to it
+ * answers dropped), the email step reserves it through the page's waitlist
+ * call, and a handle the waitlist finds taken sends the visitor back to it
  * with the email kept. A call's answer counts only while nothing has changed
- * since it was made: an edit, a step back or a close drops it.
+ * since it was made: an edit or a close drops it.
  */
 export class LandingClaimFlow {
 	step = $state<LandingClaimStep>('handle');
 	handle = $state('');
 	email = $state('');
-	code = $state('');
 	check = $state<LandingClaimCheck>({ kind: 'idle' });
 	notice = $state<LandingClaimNotice>({ kind: 'none' });
 	// Once the visitor types, the opener's line has been read.
@@ -56,11 +50,9 @@ export class LandingClaimFlow {
 	#probeTimer: ReturnType<typeof setTimeout> | undefined;
 	// Bumped by anything that makes a pending call's answer stale.
 	#opToken = 0;
-	// The address the code went to: the code step confirms against it, whatever the field holds.
-	#sentEmail = '';
-	// The handle a code was sent for: the waitlist holds it for this browser until the code lapses,
-	// so the probe would only report the visitor's own hold as taken.
-	#pendingHold: { handle: string; untilMs: number } | undefined;
+	// The handle this browser just reserved: the probe would only report the visitor's own hold
+	// as taken, so it reads as free here.
+	#reservedHandle: string | undefined;
 
 	constructor({
 		submit,
@@ -93,28 +85,12 @@ export class LandingClaimFlow {
 		this.notice = { kind: 'none' };
 	}
 
-	/** Sets the typed code, digits only. */
-	inputCode(raw: string): string {
-		this.#opToken += 1;
-		this.code = cleanClaimCode(raw);
-		this.notice = { kind: 'none' };
-
-		return this.code;
-	}
-
 	/** Every opening starts at the handle; what was typed stays. */
 	reopen(): void {
 		this.cancel();
 		this.step = 'handle';
 		this.notice = { kind: 'none' };
 		this.typed = this.handle !== '';
-	}
-
-	/** From the code back to the email, to fix it or ask for a new code. */
-	back(): void {
-		this.#opToken += 1;
-		this.notice = { kind: 'none' };
-		this.step = 'email';
 	}
 
 	/** What the step's button does. Ignored while a call is in flight. */
@@ -131,7 +107,7 @@ export class LandingClaimFlow {
 			return await this.#nextFromEmail();
 		}
 
-		return await this.#nextFromCode();
+		return { kind: 'ignored' };
 	}
 
 	/** Drops the pending call's answer, as the capsule closes. */
@@ -161,7 +137,7 @@ export class LandingClaimFlow {
 			return;
 		}
 
-		if (this.#holdsPending(this.handle)) {
+		if (this.handle === this.#reservedHandle) {
 			this.check = { kind: 'free' };
 
 			return;
@@ -170,14 +146,6 @@ export class LandingClaimFlow {
 		const token = this.#probeToken;
 
 		this.#probeTimer = setTimeout(() => void this.#probe(token), LANDING_CLAIM_CHECK_DEBOUNCE_MS);
-	}
-
-	#holdsPending(handle: string): boolean {
-		return (
-			nonNullish(this.#pendingHold) &&
-			this.#pendingHold.handle === handle &&
-			Date.now() < this.#pendingHold.untilMs
-		);
 	}
 
 	async #probe(token: number): Promise<LandingClaimCheck> {
@@ -247,52 +215,14 @@ export class LandingClaimFlow {
 
 		try {
 			const { handle } = this;
-			const res = await this.#submit().requestCode({ handle, email, source: this.#source() });
-
-			if (opToken !== this.#opToken) {
-				return { kind: 'ignored' };
-			}
-
-			if ('ok' in res) {
-				this.#pendingHold = { handle, untilMs: Date.now() + res.codeTtlMs };
-				this.notice = { kind: 'none' };
-				this.#sentEmail = email;
-				this.code = '';
-				this.step = 'code';
-
-				return { kind: 'advanced' };
-			}
-
-			this.#refuse(res.error);
-		} catch (err: unknown) {
-			if (opToken !== this.#opToken) {
-				return { kind: 'ignored' };
-			}
-
-			console.error('Landing claim: code request failed', err);
-			this.notice = { kind: 'refused', refusal: 'failed' };
-		}
-
-		return { kind: 'refused' };
-	}
-
-	async #nextFromCode(): Promise<LandingClaimAdvance> {
-		if (this.code.length !== LANDING_CLAIM_CODE_LENGTH) {
-			return { kind: 'refused' };
-		}
-
-		const opToken = this.#opToken;
-
-		this.notice = { kind: 'busy' };
-
-		try {
-			const res = await this.#submit().confirm({ email: this.#sentEmail, code: this.code });
+			const res = await this.#submit().reserve({ handle, email, source: this.#source() });
 
 			if (opToken !== this.#opToken) {
 				return { kind: 'ignored' };
 			}
 
 			if ('handle' in res) {
+				this.#reservedHandle = res.handle;
 				this.notice = { kind: 'none' };
 				this.step = 'done';
 
@@ -305,7 +235,7 @@ export class LandingClaimFlow {
 				return { kind: 'ignored' };
 			}
 
-			console.error('Landing claim: code confirmation failed', err);
+			console.error('Landing claim: reservation failed', err);
 			this.notice = { kind: 'refused', refusal: 'failed' };
 		}
 
@@ -320,7 +250,6 @@ export class LandingClaimFlow {
 		// The handle went to someone else meanwhile, or the waitlist refuses it: back to it, the
 		// email kept.
 		if (refusal === 'handle_taken' || refusal === 'handle_invalid') {
-			this.#pendingHold = undefined;
 			this.#stopProbe();
 			this.check =
 				refusal === 'handle_taken' ? { kind: 'taken' } : { kind: 'format', issue: 'reserved' };

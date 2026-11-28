@@ -1,8 +1,6 @@
 import { MIN_HANDLE_LENGTH } from '#lib/constants/handle.constants.ts';
-import { LANDING_CLAIM_CODE_LENGTH } from '#lib/constants/landing-claim.constants.ts';
 import type { LandingClaimCheck, LandingClaimNotice } from '#lib/types/landing-claim.ts';
 import {
-	cleanClaimCode,
 	isLikelyEmail,
 	landingClaimLine,
 	landingClaimRefusalOf,
@@ -18,7 +16,6 @@ const line = (overrides: Partial<Parameters<typeof landingClaimLine>[0]> = {}) =
 	landingClaimLine({
 		step: 'handle',
 		handle: 'anna',
-		email: '',
 		check: IDLE,
 		notice: NONE,
 		...overrides
@@ -29,8 +26,6 @@ describe('landingClaimRefusalOf', () => {
 		for (const code of [
 			'handle_taken',
 			'handle_invalid',
-			'invalid_code',
-			'expired_code',
 			'rate_limited',
 			'email_invalid',
 			'email_not_accepted',
@@ -43,6 +38,7 @@ describe('landingClaimRefusalOf', () => {
 	it('reads any other code as a generic failure', () => {
 		assert.equal(landingClaimRefusalOf('internal'), 'failed');
 		assert.equal(landingClaimRefusalOf('unavailable'), 'failed');
+		assert.equal(landingClaimRefusalOf('invalid_code'), 'failed');
 		assert.equal(landingClaimRefusalOf(''), 'failed');
 	});
 });
@@ -57,14 +53,6 @@ describe('isLikelyEmail', () => {
 		for (const email of ['', 'anna', 'anna@', 'anna@example', 'an na@example.com']) {
 			assert.equal(isLikelyEmail(email), false);
 		}
-	});
-});
-
-describe('cleanClaimCode', () => {
-	it('keeps digits only, up to the code length', () => {
-		assert.equal(cleanClaimCode('12 34-56'), '123456');
-		assert.equal(cleanClaimCode('1234567890').length, LANDING_CLAIM_CODE_LENGTH);
-		assert.equal(cleanClaimCode('abc'), '');
 	});
 });
 
@@ -126,24 +114,27 @@ describe('landingClaimLine', () => {
 			params: { handle: 'anna' },
 			tone: 'quiet'
 		});
-		assert.deepEqual(line({ step: 'code', email: ' anna@example.com ' }), {
-			key: 'landing.claim.code_prompt',
-			params: { email: 'anna@example.com', digits: LANDING_CLAIM_CODE_LENGTH },
-			tone: 'quiet'
+		assert.deepEqual(line({ step: 'done' }), {
+			key: 'landing.claim.done',
+			params: { handle: 'anna' },
+			tone: 'yes'
 		});
-		assert.deepEqual(line({ step: 'done' }), { key: 'landing.claim.done', tone: 'yes' });
 	});
 
 	it('lets a notice win over the step line', () => {
 		assert.deepEqual(line({ step: 'email', notice: { kind: 'busy' } }), {
-			key: 'landing.claim.sending',
+			key: 'landing.claim.reserving',
+			params: { handle: 'anna' },
 			tone: 'quiet'
 		});
-		assert.deepEqual(line({ step: 'code', notice: { kind: 'refused', refusal: 'expired_code' } }), {
-			key: 'landing.claim.code_expired',
-			params: { handle: 'anna' },
-			tone: 'no'
-		});
+		assert.deepEqual(
+			line({ step: 'email', notice: { kind: 'refused', refusal: 'email_not_accepted' } }),
+			{
+				key: 'landing.claim.email_not_accepted',
+				params: { handle: 'anna' },
+				tone: 'no'
+			}
+		);
 		assert.deepEqual(
 			line({ step: 'handle', notice: { kind: 'refused', refusal: 'handle_taken' } }),
 			{
@@ -157,12 +148,12 @@ describe('landingClaimLine', () => {
 	it('words a generic failure by the step it happened in', () => {
 		const failed: LandingClaimNotice = { kind: 'refused', refusal: 'failed' };
 
-		assert.deepEqual(line({ step: 'email', notice: failed }), {
-			key: 'landing.claim.send_failed',
+		assert.deepEqual(line({ step: 'handle', notice: failed }), {
+			key: 'landing.claim.check_failed',
 			tone: 'no'
 		});
-		assert.deepEqual(line({ step: 'code', notice: failed }), {
-			key: 'landing.claim.confirm_failed',
+		assert.deepEqual(line({ step: 'email', notice: failed }), {
+			key: 'landing.claim.reserve_failed',
 			tone: 'no'
 		});
 	});

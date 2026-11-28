@@ -2,8 +2,7 @@ import { PRIVACY_POLICY_VERSION } from '#lib/constants/legal-docs.constants.ts';
 import { WAITLIST_STATUS_STORAGE_KEY } from '#lib/constants/waitlist.constants.ts';
 import {
 	cachedHandle,
-	confirm,
-	requestCode,
+	reserve,
 	restore,
 	waitlistErrorCode,
 	waitlistUnavailable
@@ -72,8 +71,6 @@ describe('waitlist.services', () => {
 				[400, 'handle_invalid'],
 				[400, 'email_invalid'],
 				[400, 'email_not_accepted'],
-				[401, 'invalid_code'],
-				[410, 'expired_code'],
 				[429, 'rate_limited']
 			] as const) {
 				assert.equal(waitlistErrorCode(new Web2ApiError({ status, code })), code);
@@ -99,38 +96,69 @@ describe('waitlist.services', () => {
 		});
 	});
 
-	describe('requestCode', () => {
+	describe('reserve and restore', () => {
 		it('sends the handle, the address, the entry point, the policy shown and the language', async () => {
-			answerWith(() => json({ status: 200, body: { ok: true, codeTtlMs: 600_000 } }));
+			answerWith(() => json({ status: 200, body: { handle: 'zeno', statusToken: 'tok' } }));
 
 			assert.deepEqual(
-				await requestCode({
+				await reserve({
 					handle: 'zeno',
 					email: 'zeno@example.com',
 					source: 'footer',
 					locale: 'it',
 					referralCode: 'ABCD1234'
 				}),
-				{ ok: true, codeTtlMs: 600_000 }
+				{ handle: 'zeno' }
 			);
 
 			const [call] = calls;
 
-			assert.match(call.url, /\/api\/v1\/waitlist\/code$/);
+			assert.match(call.url, /\/api\/v1\/waitlist\/reserve$/);
 			assert.equal(call.body.handle, 'zeno');
 			assert.equal(call.body.email, 'zeno@example.com');
 			assert.equal(call.body.source, 'footer');
 			assert.equal(call.body.privacyVersion, PRIVACY_POLICY_VERSION);
 			assert.equal(call.body.locale, 'it');
 			assert.equal(call.body.referralCode, 'ABCD1234');
+			assert.equal(call.body.statusToken, undefined);
 			assert.equal(typeof call.body.turnstileToken, 'string');
 		});
 
-		it('answers the refusal code instead of throwing', async () => {
+		it('keeps the status token, sends it with the next reservation, and restore reads it back', async () => {
+			answerWith(({ url }) =>
+				url.endsWith('/reserve')
+					? json({ status: 200, body: { handle: 'zeno', statusToken: 'tok' } })
+					: json({ status: 200, body: { handle: 'zeno', state: 'waiting' } })
+			);
+
+			await reserve({
+				handle: 'zeno',
+				email: 'zeno@example.com',
+				source: 'nav',
+				locale: 'en',
+				referralCode: undefined
+			});
+
+			assert.equal(cachedHandle(), 'zeno');
+			assert.deepEqual(await restore(), { handle: 'zeno', state: 'waiting' });
+			assert.deepEqual(calls[1].body, { statusToken: 'tok' });
+
+			await reserve({
+				handle: 'zenone',
+				email: 'zeno@example.com',
+				source: 'nav',
+				locale: 'en',
+				referralCode: undefined
+			});
+
+			assert.equal(calls[2].body.statusToken, 'tok');
+		});
+
+		it('answers the refusal code instead of throwing, and keeps nothing', async () => {
 			answerWith(() => json({ status: 403, body: { error: 'turnstile_failed' } }));
 
 			assert.deepEqual(
-				await requestCode({
+				await reserve({
 					handle: 'zeno',
 					email: 'zeno@example.com',
 					source: 'nav',
@@ -139,31 +167,6 @@ describe('waitlist.services', () => {
 				}),
 				{ error: 'bot_check_failed' }
 			);
-		});
-	});
-
-	describe('confirm and restore', () => {
-		it('keeps the status token, and restore reads the reservation back with it', async () => {
-			answerWith(({ url }) =>
-				url.endsWith('/confirm')
-					? json({ status: 200, body: { handle: 'zeno', statusToken: 'tok' } })
-					: json({ status: 200, body: { handle: 'zeno', state: 'waiting' } })
-			);
-
-			assert.deepEqual(await confirm({ email: 'zeno@example.com', code: '123456' }), {
-				handle: 'zeno'
-			});
-			assert.equal(cachedHandle(), 'zeno');
-			assert.deepEqual(await restore(), { handle: 'zeno', state: 'waiting' });
-			assert.deepEqual(calls[1].body, { statusToken: 'tok' });
-		});
-
-		it('keeps nothing on a wrong code', async () => {
-			answerWith(() => json({ status: 401, body: { error: 'invalid_code' } }));
-
-			assert.deepEqual(await confirm({ email: 'zeno@example.com', code: '000000' }), {
-				error: 'invalid_code'
-			});
 			assert.equal(storage.has(WAITLIST_STATUS_STORAGE_KEY), false);
 		});
 
@@ -198,20 +201,15 @@ describe('waitlist.services', () => {
 	});
 
 	describe('waitlistUnavailable', () => {
-		it('refuses both calls with a code the capsule reads as a plain failure', async () => {
-			const sent = await waitlistUnavailable.requestCode({
+		it('refuses the reservation with a code the capsule reads as a plain failure', async () => {
+			const reserved = await waitlistUnavailable.reserve({
 				handle: 'zeno',
 				email: 'zeno@example.com',
 				source: 'nav'
 			});
-			const confirmed = await waitlistUnavailable.confirm({
-				email: 'zeno@example.com',
-				code: '123456'
-			});
 
-			assert.ok('error' in sent && 'error' in confirmed);
-			assert.equal(landingClaimRefusalOf(sent.error), 'failed');
-			assert.equal(landingClaimRefusalOf(confirmed.error), 'failed');
+			assert.ok('error' in reserved);
+			assert.equal(landingClaimRefusalOf(reserved.error), 'failed');
 		});
 
 		it('holds no handle for a returning visitor', async () => {

@@ -332,42 +332,25 @@ export const googleSignInUrl = ({ returnTo }: { returnTo?: string } = {}): strin
 };
 
 /**
- * Ask the waitlist to email a code that holds `handle` for `email` while it
- * lives (`codeTtlMs`). A refusal (`email_invalid`, `email_not_accepted`,
- * `handle_invalid`, `handle_taken`, `turnstile_*`, `rate_limited`) throws
- * {@link Web2ApiError}.
+ * Reserve `handle` for `email` at once: answers the handle now held and the
+ * private token that later reads the reservation back (and lets this browser
+ * change it). Mints no session. A refusal (`email_invalid`,
+ * `email_not_accepted`, `handle_invalid`, `handle_taken`, `turnstile_*`,
+ * `rate_limited`) throws {@link Web2ApiError}.
  */
-export const requestWaitlistCode = async (body: {
+export const reserveWaitlistHandle = async (body: {
 	handle: string;
 	email: string;
 	turnstileToken: string;
+	statusToken?: string;
 	privacyVersion: string;
 	source: WaitlistSource;
 	locale: AppLocale;
 	referralCode?: string;
 	challengeId?: string;
-}): Promise<{ codeTtlMs: number }> => {
-	const { codeTtlMs } = await request<{ ok: true; codeTtlMs: number }>({
-		path: '/api/v1/waitlist/code',
-		method: 'POST',
-		body
-	});
-
-	return { codeTtlMs };
-};
-
-/**
- * Confirm the emailed waitlist code: answers the handle now held and the
- * private token that later reads the reservation back. Mints no session.
- * A wrong code throws {@link Web2ApiError} `invalid_code` (401), a lapsed one
- * `expired_code` (410), a handle lost meanwhile `handle_taken` (409).
- */
-export const confirmWaitlistCode = async (body: {
-	email: string;
-	code: string;
 }): Promise<{ handle: string; statusToken: string }> =>
 	await request<{ handle: string; statusToken: string }>({
-		path: '/api/v1/waitlist/confirm',
+		path: '/api/v1/waitlist/reserve',
 		method: 'POST',
 		body
 	});
