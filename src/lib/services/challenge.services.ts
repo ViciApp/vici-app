@@ -19,9 +19,6 @@ import {
 } from '#lib/web2/client.ts';
 import { isNullish } from '@dfinity/utils';
 
-/** Whether challenge links exist in this build: always, since the API serves them. */
-export const areChallengeLinksEnabled = (): boolean => true;
-
 /** The wire code of a link that cannot be read: unknown, revoked, pruned or its challenger hidden. */
 export const CHALLENGE_NOT_FOUND_CODE = 'challenge_not_found';
 
