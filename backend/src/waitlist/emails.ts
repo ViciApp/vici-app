@@ -7,6 +7,7 @@
 import { isNullish } from '@dfinity/utils';
 import { env } from '../env';
 import { codeLifetimeMinutes, type EmailMessage } from '../lib/email';
+import { escapeHtml } from '../lib/html';
 import { de } from './email-copy/de';
 import { en, type WaitlistEmailCopy } from './email-copy/en';
 import { es } from './email-copy/es';
@@ -45,16 +46,6 @@ export const waitlistRemoveUrl = ({ id, token }: { id: string; token: string }):
 
 	return url.toString();
 };
-
-const HTML_ESCAPES: Record<string, string> = {
-	'&': '&amp;',
-	'<': '&lt;',
-	'>': '&gt;',
-	'"': '&quot;',
-	"'": '&#39;'
-};
-
-const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c] ?? c);
 
 const paragraph = (text: string): string => `<p>${escapeHtml(text)}</p>`;
 
