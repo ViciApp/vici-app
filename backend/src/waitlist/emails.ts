@@ -6,7 +6,7 @@
 
 import { isNullish } from '@dfinity/utils';
 import { env } from '../env';
-import { codeLifetimeMinutes, type EmailMessage } from '../lib/email';
+import type { EmailMessage } from '../lib/email';
 import { escapeHtml } from '../lib/html';
 import { de } from './email-copy/de';
 import { en, type WaitlistEmailCopy } from './email-copy/en';
@@ -66,44 +66,8 @@ const removeFooter = ({
 	html: quiet(link({ href: removeUrl, label: copy.footer.remove }))
 });
 
-/** 4.1: the six-digit code, its lifetime, and that the mail can be ignored. */
-export const waitlistCodeEmail = ({
-	to,
-	locale,
-	handle,
-	code,
-	ttlMs,
-	retentionHours,
-	removeUrl
-}: {
-	to: string;
-	locale: string;
-	handle: string;
-	code: string;
-	ttlMs: number;
-	retentionHours: number;
-	removeUrl: string;
-}): EmailMessage => {
-	const copy = waitlistEmailCopy(locale);
-	const expiry = copy.code.expiry(codeLifetimeMinutes(ttlMs));
-	const ignore = copy.code.ignore(retentionHours);
-	const footer = removeFooter({ copy, removeUrl });
-
-	return {
-		to,
-		subject: copy.code.subject,
-		text: [copy.code.intro(handle), code, expiry, ignore, footer.text].join('\n\n'),
-		html: [
-			paragraph(copy.code.intro(handle)),
-			`<p style="font-size:24px;font-weight:700;letter-spacing:4px">${escapeHtml(code)}</p>`,
-			paragraph(expiry),
-			quiet(paragraph(ignore)),
-			footer.html
-		].join('')
-	};
-};
-
-/** 4.2: the receipt once the handle is held. */
+/** The receipt once the handle is held, with the remove link: how a mailbox
+ * owner removes a reservation someone else made with their address. */
 export const waitlistReceiptEmail = ({
 	to,
 	locale,
@@ -118,7 +82,12 @@ export const waitlistReceiptEmail = ({
 	removeUrl: string;
 }): EmailMessage => {
 	const copy = waitlistEmailCopy(locale);
-	const lines = [copy.receipt.held(handle), copy.receipt.next, copy.receipt.hold(holdMonths)];
+	const lines = [
+		copy.receipt.held(handle),
+		copy.receipt.next,
+		copy.receipt.hold(holdMonths),
+		copy.receipt.notYou
+	];
 	const footer = removeFooter({ copy, removeUrl });
 
 	return {
@@ -129,7 +98,27 @@ export const waitlistReceiptEmail = ({
 	};
 };
 
-/** 4.5: the reservation is gone; sent to the address just deleted. */
+/** A request for a mailbox that already holds a handle changed nothing; the
+ * mailbox is told here instead of on the page. No remove link: the held
+ * handle's own emails carry it. */
+export const waitlistAttemptEmail = ({
+	to,
+	locale,
+	tried,
+	held
+}: {
+	to: string;
+	locale: string;
+	tried: string;
+	held: string;
+}): EmailMessage => {
+	const copy = waitlistEmailCopy(locale);
+	const body = copy.attempt.body(tried, held);
+
+	return { to, subject: copy.attempt.subject, text: body, html: paragraph(body) };
+};
+
+/** The reservation is gone; sent to the address just deleted. */
 export const waitlistRemovedEmail = ({
 	to,
 	locale,

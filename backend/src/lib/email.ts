@@ -74,7 +74,7 @@ export const sendEmail = async (message: EmailMessage): Promise<void> => {
  * lifetime that is not a whole number of minutes is refused rather than
  * rounded, since a rounded figure would promise the user a different lifetime
  * than the one enforced. */
-export const codeLifetimeMinutes = (ttlMs: number): number => {
+const codeLifetimeMinutes = (ttlMs: number): number => {
 	const minutes = ttlMs / MINUTE_IN_MS;
 
 	if (!Number.isInteger(minutes) || minutes <= 0) {

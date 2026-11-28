@@ -1,9 +1,9 @@
-# Spec: Handle waitlist, reserve a handle with a verified email
+# Spec: Handle waitlist, reserve a handle from the landing
 
 This spec follows the workflow defined in
 `docs/ai/spec-driven-development/workflow.md`.
 
-Status: In progress (#1779)
+Status: In progress (#1790)
 
 The waitlist is specified in six parts, each with its own status and its own implementation PR, because one PR per purpose would not hold all of it:
 
@@ -27,7 +27,7 @@ Dependencies outside this set, none on `main` at authoring time:
 
 ## Goal
 
-A signed-out visitor on the landing picks a handle, gives an email, types the 6-digit code sent to that email, and reads "Handle claimed. You're on the waitlist.". From that moment the handle is held for that mailbox: nobody else can reserve it or take it in the app. A receipt arrives by email, in the visitor's language, with a link that removes them. No account, session, profile or VXP is created, and the visitor cannot play until admitted (W2) and until they create the account (W3).
+A signed-out visitor on the landing picks a handle, gives an email, and reads "@handle is yours", all without leaving the page. From that moment the handle is held for that mailbox: nobody else can reserve it or take it in the app. A receipt arrives by email, in the visitor's language, with a link that removes the reservation. No account, session, profile or VXP is created, and the visitor cannot play until admitted (W2) and until they create the account (W3), whose claim email proves the address.
 
 ## Context
 
@@ -48,34 +48,31 @@ A signed-out visitor on the landing picks a handle, gives an email, types the 6-
 
 **`waitlist_reservations`**, one row per mailbox:
 
-| Column                                                               | Holds                                                                                                                               |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `id uuid`                                                            | primary key                                                                                                                         |
-| `email text not null`                                                | the address as typed, trimmed and lowercased (`normalizeEmail`): where mail is sent                                                 |
-| `email_key text not null`                                            | the mailbox key of section 3; **unique**                                                                                            |
-| `handle text`                                                        | the confirmed handle; `check` against the rule's pattern and bounds; null until the first confirmation                              |
-| `pending_handle text`                                                | the handle a code was last requested for, not yet confirmed                                                                         |
-| `code_hash text`, `code_expires_at timestamptz`, `code_attempts int` | the live code (one per row), hashed; its expiry; attempts spent                                                                     |
-| `status_token_hash text`                                             | section 7                                                                                                                           |
-| `locale text not null`                                               | the landing's language when the code was requested, one of `REGISTERED_LOCALE_IDS`: the language of every email to this person      |
-| `consent_at timestamptz not null`, `privacy_version text not null`   | when the email step was submitted next to the privacy sentence (server clock) and which policy version the app displayed            |
-| `source text not null`                                               | which entry point of the landing opened the capsule (`nav`, `markets`, `footer`, `call`); a closed vocabulary enforced by a `check` |
-| `invited_referral_code text`, `invited_challenge_id text`            | the last invite or challenge link the visitor arrived through, at most one set                                                      |
-| `created_at`, `confirmed_at`, `expires_at`                           | row creation; first confirmation; the end of the twelve-month hold (W6 sends the re-confirm email and removes rows past this date)  |
-| `hold_ended_at`, `account_user_id uuid`                              | written by W3 when the account takes the handle or lets it go                                                                       |
+| Column                                                             | Holds                                                                                                                                                                      |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id uuid`                                                          | primary key                                                                                                                                                                |
+| `email text not null`                                              | the address as typed, trimmed and lowercased (`normalizeEmail`): where mail is sent                                                                                        |
+| `email_key text not null`                                          | the mailbox key of section 3; **unique**                                                                                                                                   |
+| `handle text`                                                      | the held handle; `check` against the rule's pattern and bounds                                                                                                             |
+| `status_token_hash text`                                           | section 7                                                                                                                                                                  |
+| `locale text not null`                                             | the landing's language when the handle was reserved: the language of every email to this person                                                                            |
+| `consent_at timestamptz not null`, `privacy_version text not null` | when the reservation was submitted next to the privacy sentence (server clock) and which policy version the app displayed                                                  |
+| `source text not null`                                             | which entry point of the landing opened the capsule (`nav`, `markets`, `footer`, `call`); a closed vocabulary enforced by a `check`                                        |
+| `invited_referral_code text`, `invited_challenge_id text`          | the last invite or challenge link the visitor arrived through, at most one set                                                                                             |
+| `created_at`, `confirmed_at`, `expires_at`                         | row creation; the first reservation (the column keeps its two-step name); the end of the twelve-month hold (W6 sends the re-confirm email and removes rows past this date) |
+| `hold_ended_at`, `account_user_id uuid`                            | written by W3 when the account takes the handle or lets it go                                                                                                              |
 
 W2, W5 and W6 add their own columns in their own migrations.
 
 **The per-mailbox send cap** on mail an anonymous request can cause is a window of the shared limiter's `rate_limit_windows` (`enforceSharedLimit`, keyed by the mailbox key), which prunes itself, so no table of its own.
 
-**Not stored:** IP address, user agent, name, the plaintext code, the plaintext status token.
+**Not stored:** IP address, user agent, name, the plaintext status token.
 
 **Uniqueness.**
 
 - `unique (email_key)`: one reservation, so one handle, per mailbox.
 - `unique (handle) where handle is not null and hold_ended_at is null`: two mailboxes never hold the same handle. A handle that satisfies the rule is its own key, so this index is also the lookalike guard among reservations.
 - **Against profiles** (imported ones included) no index spans two tables. Both writers take one advisory lock on the handle key inside their transaction before checking and writing: `pg_advisory_xact_lock(hashtextextended('handle:' || key, 0))`. The waitlist takes the email lock first (`lockLoginEmails`, on the typed address and on the key), then the handle lock; the profile write takes only the handle lock.
-- **The pending hold.** While a code is live, `pending_handle` counts as taken for everyone else. It is enforced by the check under the handle lock, not by an index, because it depends on the clock.
 
 **One validator.** `checkNicknameAvailability` gains the waitlist clause, so every caller agrees on "taken": the anonymous probe, the signed-in probe, the profile write guard (onboarding and the handle editor end there) and the waitlist itself. A handle is `taken` when a profile holds its key, or a reservation holds it (confirmed, hold not ended), or another mailbox holds it pending with a live code. The function takes an optional `excludeReservationKey` so a reservation never conflicts with itself; W3 uses the same parameter for the owner's exemption. In this part nobody is exempt.
 
@@ -83,38 +80,29 @@ W2, W5 and W6 add their own columns in their own migrations.
 
 A new area: `backend/src/routes/waitlist.ts` (`waitlistRoutes`, prefix `/api/v1/waitlist`, mounted in `backend/src/index.ts`), logic under `backend/src/waitlist/`.
 
-**`POST /api/v1/waitlist/code`** (the adapter's `requestCode`)
+**`POST /api/v1/waitlist/reserve`** (the adapter's `reserve`; replaces the two-step `/code` and `/confirm`, see Decisions)
 
-Body: `{ handle, email, turnstileToken, privacyVersion, source, locale, referralCode?, challengeId? }`, every string length-capped by a named constant.
+Body: `{ handle, email, turnstileToken, statusToken?, privacyVersion, source, locale, referralCode?, challengeId? }`, every string length-capped by a named constant; `statusToken` is the browser's token from an earlier reservation, when it has one.
 
-In order: IP limit; body validation; Turnstile; email shape; disposable domain (section 3, failing closed in production while the list is empty); handle format. Then, in one transaction under the mailbox lock and the handle lock: handle availability through the shared validator (profiles and other waitlist entries); the per-mailbox send cap and the global breaker, charged only now that a code will go out; upsert the row (`pending_handle`, a fresh code replacing any earlier one, attempts reset, `consent_at`, `privacy_version`, `source`, `locale`, attribution) and send the code email.
+In order: shared IP limit; body validation; Turnstile; email shape; disposable domain (section 3, failing closed in production while the list is empty); handle format. Then, in one transaction under the mailbox lock and the handle lock: handle availability through the shared validator (profiles and other waitlist entries); then
+
+1. the mailbox holds no handle: charge the per-mailbox cap and the global breaker, insert the row with the handle, a fresh status token, `consent_at`, `privacy_version`, `source`, `locale` and attribution, and send the receipt (4.2);
+2. the mailbox holds a handle and the request carries that reservation's status token: charge the limits, replace the handle (the old one is released at once), keep the token, send the receipt;
+3. the mailbox holds a handle and the request does not carry its token: store nothing, and when the handle differs charge the limits and send the attempt notice (4.6). Nothing proves the mailbox, so anyone else asking would otherwise take the handle from its holder.
 
 | Answer                                                                | When                                                                   |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `200 { ok: true, codeTtlMs }`                                         | the code was stored and sent                                           |
+| `200 { handle, statusToken }`                                         | outcomes 1 and 2, and outcome 3 with a random token that names nothing |
 | `400 { error: 'email_invalid' }`                                      | empty, no `@`, longer than `MAX_WAITLIST_EMAIL_LENGTH`                 |
 | `400 { error: 'email_not_accepted' }`                                 | a disposable-mail domain                                               |
 | `400 { error: 'handle_invalid' }`                                     | fails the rule or is a reserved name                                   |
-| `409 { error: 'handle_taken' }`                                       | a profile, a reservation or another mailbox's live pending hold has it |
+| `409 { error: 'handle_taken' }`                                       | a profile or another mailbox's reservation holds it                    |
 | `403 { error: 'turnstile_failed' }`                                   | Cloudflare refused the token                                           |
 | `503 { error: 'turnstile_unavailable' }` / `'turnstile_unconfigured'` | as the handle probe answers them                                       |
-| `429 { error: 'rate_limited' }` with `Retry-After`                    | IP limit, the per-mailbox send cap or the global breaker               |
+| `503 { error: 'waitlist_unconfigured' }`                              | production with an empty disposable list                               |
+| `429 { error: 'rate_limited' }` with `Retry-After`                    | the IP limit, the per-mailbox send cap or the global breaker           |
 
-No answer depends on what the server knows about the mailbox beyond the waitlist itself. Delivery failures are logged and do not change the answer, as in `requestOtp`.
-
-**`POST /api/v1/waitlist/confirm`** (the adapter's `confirm`)
-
-Body: `{ email, code }`. IP limit; then one transaction under the email lock: find the row by mailbox key, spend an attempt with the conditional `update ... where code_attempts < $max returning`, compare in constant time, take the handle lock, re-check availability, write.
-
-| Answer                          | When                                                                                                                                                                                              |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `200 { handle, statusToken }`   | the pending handle became the confirmed one (replacing and releasing an earlier one); the code is burnt; `confirmed_at` and `expires_at` set on the first confirmation; the receipt email is sent |
-| `401 { error: 'invalid_code' }` | wrong code, no row for this mailbox, or a row with no live code                                                                                                                                   |
-| `410 { error: 'expired_code' }` | a never-confirmed row whose code has expired or whose attempts are spent: ask for a new one                                                                                                       |
-| `409 { error: 'handle_taken' }` | the handle was lost between request and confirmation (cannot happen while the hold works; kept as the honest answer if it does)                                                                   |
-| `429 { error: 'rate_limited' }` | IP limit                                                                                                                                                                                          |
-
-`expired_code` is answered only for a never-confirmed row, so the route does not reveal whether a mailbox is on the list. A confirmation mints no session and sets no cookie.
+No answer depends on whether the address is on the list: outcome 3 looks like a success on the page, and its token reads `not_found`, so the browser drops it. Delivery failures are logged and do not change the answer, as in `requestOtp`. A reservation mints no session and sets no cookie.
 
 **`POST /api/v1/waitlist/status`**: body `{ statusToken }`; `200 { handle, state }` with `state` `waiting` (W2 adds `admitted`, W3 `joined`) or `404 { error: 'not_found' }`. IP-limited. The token rides the body, never a URL.
 
@@ -122,12 +110,11 @@ Body: `{ email, code }`. IP limit; then one transaction under the email lock: fi
 
 **`DELETE /api/v1/waitlist/admin/reservations`**: admin only (`requireUser`, then `requireAdmin`), body `{ email }`; the same deletion, for removal on report (impersonation) and for requests that arrive by mail. W2 puts a button on it.
 
-**The adapter** (`src/lib/services/waitlist.services.ts`), refined from the two operations the capsule calls:
+**The adapter** (`src/lib/services/waitlist.services.ts`):
 
-- `requestCode({ handle, email, source })` resolves `{ ok: true }` or `{ error }`; the service adds the Turnstile token, the privacy version, the locale and any stashed invite.
-- `confirm({ email, code })` resolves `{ handle }` or `{ error }`; the service keeps the status token.
+- `reserve({ handle, email, source })` resolves `{ handle }` or `{ error }`; the service adds the Turnstile token, the browser's status token when it has one, the privacy version, the locale and any stashed invite, and keeps the status token it is answered.
 - `restore()` resolves `{ handle, state }` or nothing, for a returning visitor.
-- Error codes: `handle_taken`, `handle_invalid`, `email_invalid`, `email_not_accepted`, `invalid_code`, `expired_code`, `rate_limited`, `bot_check_failed` (any Turnstile refusal), `unavailable` (network or 5xx). The capsule needs a line for each.
+- Error codes: `handle_taken`, `handle_invalid`, `email_invalid`, `email_not_accepted`, `rate_limited`, `bot_check_failed` (any Turnstile refusal), `unavailable` (network or 5xx). The capsule needs a line for each.
 
 ### 3. One mailbox, real mailboxes
 
@@ -141,19 +128,20 @@ Every email of the waitlist is written in the person's language, through one mod
 
 | Email                     | Sent when                                        | Part |
 | ------------------------- | ------------------------------------------------ | ---- |
-| 4.1 Code                  | a code is stored                                 | W1   |
-| 4.2 Receipt               | a confirmation succeeds                          | W1   |
+| ~~4.1 Code~~              | dropped with the code step (Decisions)           |      |
+| 4.2 Receipt               | a reservation is stored or its handle changed    | W1   |
 | ~~4.3 Already a member~~  | dropped (Decisions)                              |      |
 | ~~4.4 Legacy account~~    | dropped (Decisions)                              |      |
 | 4.5 Removal confirmation  | a reservation is deleted through the remove link | W1   |
+| 4.6 Attempt notice        | a request for a held mailbox changed nothing     | W1   |
 | Admission, claim reminder |                                                  | W2   |
 | Inviter digest            |                                                  | W5   |
 | Re-confirm                |                                                  | W6   |
 
-- **4.1** The 6-digit code, its lifetime (from the constant), what it does, and that the mail can be ignored. Subject distinct from the sign-in code's.
-- **4.2** "@handle is yours, you're on the waitlist", what happens next, how long the hold lasts.
+- **4.2** "@handle is yours, you're on the waitlist", what happens next, how long the hold lasts, and that a person who did not reserve it can remove it with the link below: how a mailbox owner removes a reservation someone made with their address. Nothing to click to keep it.
 - **4.5** One line confirming the handle was released and the data deleted. Sent to the address just deleted, then nothing is kept.
-- 4.1, 4.2 and every later email to a reservation end with the remove link of section 5.
+- **4.6** Someone asked to reserve @tried with this address, which already holds @held; nothing changed; if it was you, change it from the browser you reserved with, or remove @held with its link and reserve again. No remove link of its own.
+- 4.2 and every later email to a reservation end with the remove link of section 5.
 
 **Delivery of the emails a worker job sends** (admission and claim reminder of W2, the inviter digest of W5, the re-confirm notices of W6). A stamp written before the send loses the email for good when the process dies between the commit and the provider call; a stamp written after it sends twice when the process dies between the call and the commit. So these emails go through one helper, `deliverOnce(key, build)` in `backend/src/waitlist/delivery.ts`, over a table `waitlist_email_deliveries` (`delivery_key text primary key`, `created_at timestamptz not null default now()`, `claimed_at timestamptz not null`, `sent_at timestamptz`):
 
@@ -169,30 +157,28 @@ The key names the email and its cycle, so a retry reuses it and a new cycle gets
 - The link opens a public page, `src/routes/waitlist/remove/+page.svelte`, that states what will be deleted and has one button. Only the button's `POST` deletes: mail scanners that open links cannot remove anyone.
 - Deletion removes the row, releases the handle at once and, in the later parts, takes the stored taps, the challenge links issued from them and the invite counters with it. Once the person has an account (W3) the reservation only carries their admission, and the same link turns off further waitlist mail instead of deleting it; the account is deleted through the app.
 
-### 6. The code, Turnstile and limits
+### 6. Turnstile and limits
 
-- 6 digits from `generateOtp`, stored as `peppered('waitlist\n' + email_key + '\n' + code)`, so a waitlist hash can never equal a sign-in hash; compared with `constantTimeEqual`.
-- `WAITLIST_CODE_TTL_MS`: ten minutes, which is also the pending hold. `WAITLIST_CODE_MAX_ATTEMPTS`: five, spent before the compare. One live code per mailbox: a fresh request replaces it.
-- `WAITLIST_SENDS_PER_DAY`: five code mails per mailbox per 24-hour window, counted in `rate_limit_windows`.
-- Every code request carries a fresh Turnstile token for its own action (`waitlist_code`, a constant mirrored in `src/lib/constants/turnstile.constants.ts` and pinned by the drift suite). Production without `TURNSTILE_SECRET_KEY` refuses, never opens.
-- Named constants at the top of `backend/src/routes/waitlist.ts`, windows from `backend/src/lib/time.ts`:
+- `WAITLIST_SENDS_PER_DAY`: five waitlist mails per mailbox per 24-hour window (receipts and attempt notices), and `WAITLIST_RESERVE_GLOBAL_LIMIT_PER_HOUR` across all callers, both in `rate_limit_windows` and charged only once a request is known to send its email, so a refused handle spends nobody's budget.
+- Every reservation carries a fresh Turnstile token for its own action (`waitlist_reserve`, a constant mirrored in `src/lib/constants/turnstile.constants.ts` and pinned by the drift suite). Production without `TURNSTILE_SECRET_KEY` refuses, never opens.
+- Named constants, windows from `backend/src/lib/time.ts`:
 
 | Constant                                 | Value                              | Keyed by                                                         |
 | ---------------------------------------- | ---------------------------------- | ---------------------------------------------------------------- |
-| `WAITLIST_CODE_LIMIT_PER_TEN_MINUTES`    | 5                                  | IP                                                               |
-| `WAITLIST_CONFIRM_LIMIT_PER_TEN_MINUTES` | 15                                 | IP                                                               |
+| `WAITLIST_RESERVE_LIMIT_PER_TEN_MINUTES` | 5                                  | IP, shared across machines                                       |
 | `WAITLIST_STATUS_LIMIT_PER_TEN_MINUTES`  | 30                                 | IP                                                               |
 | `WAITLIST_REMOVE_LIMIT_PER_TEN_MINUTES`  | 10                                 | IP                                                               |
-| `WAITLIST_CODE_GLOBAL_LIMIT_PER_HOUR`    | 600 (open question 3 may lower it) | all callers: a breaker on the email bill, shared across machines |
+| `WAITLIST_SENDS_PER_DAY`                 | 5                                  | mailbox key, shared                                              |
+| `WAITLIST_RESERVE_GLOBAL_LIMIT_PER_HOUR` | 600 (open question 3 may lower it) | all callers: a breaker on the email bill, shared across machines |
 
 ### 7. Returning visitors
 
-`confirm` returns a random status token, stored hashed. The service keeps it with the handle in `localStorage` (key in `src/lib/constants/waitlist.constants.ts`) as a cache of a server result. On load the capsule calls `restore()`: `not_found` clears the cache, so a removed or lapsed reservation never shows as held. Clearing the browser loses only the cache.
+`reserve` returns a random status token, stored hashed. The service keeps it with the handle in `localStorage` (key in `src/lib/constants/waitlist.constants.ts`) as a cache of a server result. On load the capsule calls `restore()`, which sends only the token, never an address, so it cannot tell anyone whether an address is on the list: `not_found` clears the cache, so a removed or lapsed reservation never shows as held. Clearing the browser loses only the cache.
 
 ### 8. Retention and privacy
 
-- **Never confirmed:** deleted 24 hours after the last code request by a worker job (`waitlist-prune`, hourly, a plain dated `delete`), which also prunes sent `waitlist_email_deliveries` rows.
-- **Confirmed:** held twelve months from the first confirmation (`WAITLIST_HOLD_MONTHS`); W6 asks the person to re-confirm before the end and removes those who do not answer.
+- **Sent deliveries:** the `waitlist-prune` worker job (hourly) deletes sent `waitlist_email_deliveries` rows after a week. There is no unconfirmed state any more.
+- **Held:** twelve months from the first reservation (`WAITLIST_HOLD_MONTHS`); W6 asks the person to re-confirm before the end and removes those who do not answer. A reservation nobody claims at admission is released when the claim window ends (W2/W3).
 - **Account deleted:** `purgeExpiredAccount` deletes the reservation whose `account_user_id` is the purged account.
 - **The consent sentence** sits beside the email field with a link to the Privacy Policy; there is no checkbox. `consent_at` is the server time of the code request and `privacy_version` is `PRIVACY_POLICY_VERSION`, a constant added next to the policy in `legal-docs.constants.ts` and bumped with its "Last updated" line.
 - **The policy text** gains the waitlist: what is collected (email, handle, language, the times above; in later parts the calls tapped on the landing and who invited whom), why, for how long, and that every email carries a removal link. The wording is counsel's (open question 6); the implementation PR carries it.
@@ -201,10 +187,10 @@ The key names the email and its cycle, so a retry reuses it and a new cycle gets
 
 ### 9. The app side
 
-- `src/lib/web2/client.ts`: `requestWaitlistCode`, `confirmWaitlistCode`, `readWaitlistStatus`, `removeWaitlistReservation`.
+- `src/lib/web2/client.ts`: `reserveWaitlistHandle`, `readWaitlistStatus`, `removeWaitlistReservation`.
 - `src/lib/services/waitlist.services.ts`: the adapter the landing injects into the capsule. Web2 build only.
 - `src/routes/waitlist/remove/+page.svelte` and its path in `src/lib/constants/routes.constants.ts` (public).
-- The capsule skips the live probe for the handle whose pending hold this browser owns, so stepping back from the code field does not show the visitor's own handle as taken.
+- The capsule has two steps, handle then email, and the done state "@handle is yours" once the server has answered.
 - i18n keys in every catalog: the capsule's added error lines (`landing.claim.*`), the consent sentence, the removal page (`waitlist.remove.*`).
 
 ### Out of scope
@@ -224,11 +210,11 @@ Open issues were searched on 27 Nov 2026 (six open: #1176, #1142, #1091, #1034, 
 
 Instrument, server-side, with three additions to the taxonomy, each in `src/lib/types/analytics-event.ts`, `src/lib/schema/analytics-event.schema.ts`, and `ANALYTICS_EVENT_NAMES` plus `SERVER_ANALYTICS_EVENT_NAMES` in `backend/src/analytics/taxonomy.ts`:
 
-| Event                     | When                                           | Props                                                                                                                                                       |
-| ------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `waitlist_code_requested` | a code request passed validation and Turnstile | `source` (entry point), `locale`                                                                                                                            |
-| `waitlist_joined`         | a confirmation succeeded                       | `source` (entry point), `label` (`new` or `handle_changed`), `ok` (arrived through an invite or challenge link), `locale`                                   |
-| `waitlist_join_refused`   | a request or confirmation was refused          | `label`, one of `handle_taken`, `handle_invalid`, `email_invalid`, `email_not_accepted`, `bot_check_failed`, `rate_limited`, `invalid_code`, `expired_code` |
+| Event                     | When                                                                              | Props                                                                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `waitlist_code_requested` | a reservation passed validation and Turnstile (the name predates the single step) | `source` (entry point), `locale`                                                                                                            |
+| `waitlist_joined`         | a confirmation succeeded                                                          | `source` (entry point), `label` (`new` or `handle_changed`), `ok` (arrived through an invite or challenge link), `locale`                   |
+| `waitlist_join_refused`   | a reservation was refused                                                         | `label`, one of `handle_taken`, `handle_invalid`, `email_invalid`, `email_not_accepted`, `bot_check_failed`, `rate_limited`, `mailbox_held` |
 
 Captured with `captureServerEvents` and no `userId`. `already_registered` and `legacy_account` are dropped with the account lookup (Decisions). `signed_up` is not emitted: nobody signed up. No email, handle, IP or code is sent.
 
@@ -271,7 +257,7 @@ Client-side steps of the capsule belong to the landing analytics PR and reuse ex
 **Risks**
 
 - **A reservation is a promise.** Once the landing says "Handle claimed", a later collision (the legacy import, R1's rename of existing handles) is a broken promise. Open questions 1 and 2 must be closed before go-live.
-- **A visitor with an account waits for a code that never comes.** That is the price of an identical page; the private email explains, and it must arrive fast.
+- **Nothing proves the address until admission.** Someone can reserve a handle with an address that is not theirs; the receipt's remove link lets its owner undo it, the attempt notice tells a held mailbox about later tries, and the claim at admission releases what nobody claims.
 - **Folding can merge two real mailboxes** on a provider where `+` is not a tag. Rare; the admin delete and the allow-list of the gate are the remedy.
 - **The disposable list goes stale between reviews**, and an over-eager entry refuses a real person. The setting's `allow` fixes one at once.
 - **Mail abuse.** The endpoint sends mail to an address its owner may not have typed. Turnstile, the IP limit, the per-mailbox cap and the global breaker bound it.
@@ -280,18 +266,16 @@ Client-side steps of the capsule belong to the landing analytics PR and reuse ex
 
 ## Acceptance criteria
 
-- [ ] Joining needs a handle that passes the app's rule, an email and the 6-digit code sent to it; the done state appears only after the server has confirmed.
+- [ ] Joining needs a handle that passes the app's rule and an email, all on the landing; the done state appears only after the server has stored the reservation.
 - [ ] No account, session, profile or VXP exists after joining.
 - [ ] Two mailboxes cannot hold the same handle, nor a lookalike of a handle an existing profile holds, from two browsers at the same moment.
 - [ ] A held handle reads as taken in the anonymous probe, the signed-in probe, onboarding and the handle editor, and the profile write refuses it; that includes the ten minutes a code is live.
-- [ ] A mailbox holds one handle; confirming another replaces and releases the first.
+- [ ] A mailbox holds one handle; the browser that reserved it can change it, which releases the first; a request from anywhere else changes nothing, answers the same and emails the mailbox.
 - [ ] `name+tag@`, dotted Gmail variants and `googlemail.com` count as one mailbox; a disposable domain is refused with its own code.
 - [ ] A mailbox is only a waitlist entry: an account or legacy identity with the address neither blocks a reservation nor changes the answer.
-- [ ] A waitlist code cannot sign anyone in, and a sign-in code cannot confirm a reservation.
 - [ ] Every waitlist email is in the language the visitor used, in every live locale, and those sent to a reservation carry a link that removes it without login.
 - [ ] Opening the removal link deletes nothing; pressing its button deletes the reservation and releases the handle.
-- [ ] The row stores the consent time, the policy version and the language, and none of: IP, user agent, plaintext code.
-- [ ] An unconfirmed row is gone 24 hours after its last code request.
+- [ ] The row stores the consent time, the policy version and the language, and none of: IP, user agent.
 - [ ] A returning visitor's cached handle is checked against the server and cleared when the reservation is gone.
 - [ ] `PRODUCT.md`, `backend/README.md` and the reusability pages describe the shipped behaviour; `bun run typecheck && bun test` in `backend/`, `npm run quality`, `npm run check`, `npm test` and `npm run e2e:web2` pass.
 
@@ -312,17 +296,19 @@ Client-side steps of the capsule belong to the landing analytics PR and reuse ex
 
 Owner decisions (27 Nov 2026):
 
+- **Superseding decision, 28 Nov 2026 (founders' feedback): the visitor never leaves the landing.** No 6-digit code and no confirmation link: the capsule takes a handle and an email and the handle is reserved at once ("@maya is yours"). One receipt follows, nothing to click, with the remove link. Ownership of the address is proven later, by the claim email at admission (W2/W3), and an unclaimed reservation is released when the claim window ends. The returning-visitor restore stays server-checked through the browser's private token and never reveals whether an address is on the list. As built: a mailbox that already holds a handle changes only from the browser that reserved it (its status token); a request from anywhere else stores nothing, looks the same on the page, and emails the mailbox (4.6). The decisions below about the code and its hold are struck.
+
 - **Superseding decision, later on 27 Nov 2026: vici.app is a new product.** No legacy users are migrated and sign-in is not publicly reachable. Every path about existing vici.app or legacy accounts is dropped (emails 4.3 and 4.4, the account and legacy lookups, the mailbox-key columns on the identity tables), a mailbox is only a waitlist entry. Profiles still count (the imported accounts are deleted; the remaining team and service profiles keep their handles): a handle is free only when it passes the rule, is not reserved, no profile holds it and no other entry holds it, through the one `checkNicknameAvailability` that the probes, the waitlist and the profile write share. The two decisions below about such mailboxes are struck.
 
-- **Steps and done line.** Handle, email, 6-digit code, done; "Handle claimed. You're on the waitlist.". No account is created and nobody plays before admission.
-- **The handle is held for the ten minutes the code lives.**
-- **One handle per email.** A newly confirmed handle replaces the earlier one, which is released.
+- ~~**Steps and done line.** Handle, email, 6-digit code, done; "Handle claimed. You're on the waitlist.". No account is created and nobody plays before admission.~~ (28 Nov)
+- ~~**The handle is held for the ten minutes the code lives.**~~ (28 Nov)
+- **One handle per email.** A newly reserved handle, from the browser that reserved the first, replaces it, and the first is released.
 - ~~**A mailbox that already has a vici.app account** sees the same page as everyone else and gets a private email: "You already have a VICI account with this address. Sign in here." No reservation.~~
 - ~~**A mailbox with a legacy vici.market account** sees the same page and gets a private email: "Your VICI account moves to vici.app automatically, with your handle. Keep playing on vici.market meanwhile." No reservation.~~
 - **Blocked names** are a server-side list plus admin removal on report; the owner provides brand, product and staff names before go-live.
 - **A reservation lasts 12 months**, then a re-confirm email; no answer releases it (W6).
 - **Consent** is a sentence with the Privacy Policy link, no checkbox; the time and the policy version are stored.
-- **A receipt email** follows the confirmation: "@handle is yours, you're on the waitlist".
+- **A receipt email** follows the reservation: "@handle is yours, you're on the waitlist".
 - **A "remove me" link in every waitlist email**, working without login, deletes the reservation and its data.
 - **Returning visitors are verified against the server** through a private token in the browser.
 - **Aliases fold to one mailbox** (`+tag`, Gmail dots) **and known disposable-mail domains are refused**, from a maintained list.
@@ -334,9 +320,9 @@ Owner decisions (27 Nov 2026):
 
 Author's choices that follow from them (a reviewer may overrule):
 
-- **"The same page" is implemented at the code request**, before anything is proven: the response is identical, no code is sent, and the private email takes its place. Showing the done state to someone who gets no reservation would be a false statement, and deciding after the code would make the confirmation's answer the oracle.
-- **The code lives on the reservation row, not in `otp_codes`.** A row there is a sign-in code; keeping that table untouched makes cross-use impossible by construction and puts the handle and its code in one row.
-- **A fresh Turnstile token per code request**, not the probe's reusable proof: the request that sends mail is the costly act.
+- ~~**"The same page" is implemented at the code request**, before anything is proven: the response is identical, no code is sent, and the private email takes its place. Showing the done state to someone who gets no reservation would be a false statement, and deciding after the code would make the confirmation's answer the oracle.~~ (28 Nov)
+- ~~**The code lives on the reservation row, not in `otp_codes`.** A row there is a sign-in code; keeping that table untouched makes cross-use impossible by construction and puts the handle and its code in one row.~~ (28 Nov)
+- **A fresh Turnstile token per reservation**, not the probe's reusable proof: the request that sends mail is the costly act.
 - **The removal token is derived, not stored**, and the link needs a button press, because mail scanners follow links.
 - **The mailbox key is used wherever the waitlist matches a person** (uniqueness, cap, gate, claim, invite count), so someone who joined as `name+vici@` and signs in as `name@` is recognised.
 - **The disposable list is a reviewed file plus a setting overlay**: a file alone cannot be corrected without a release, a setting alone has no history.
