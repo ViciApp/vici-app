@@ -4,10 +4,8 @@ import {
 	cachedHandle,
 	reserve,
 	restore,
-	waitlistErrorCode,
-	waitlistUnavailable
+	waitlistErrorCode
 } from '#lib/services/waitlist.services.ts';
-import { landingClaimRefusalOf } from '#lib/utils/landing-claim.utils.ts';
 import { Web2ApiError } from '#lib/web2/client.ts';
 import { isNullish } from '@dfinity/utils';
 import assert from 'node:assert/strict';
@@ -197,24 +195,6 @@ describe('waitlist.services', () => {
 
 			assert.equal(await restore(), undefined);
 			assert.equal(calls.length, 0);
-		});
-	});
-
-	describe('waitlistUnavailable', () => {
-		it('refuses the reservation with a code the capsule reads as a plain failure', async () => {
-			const reserved = await waitlistUnavailable.reserve({
-				handle: 'zeno',
-				email: 'zeno@example.com',
-				source: 'nav'
-			});
-
-			assert.ok('error' in reserved);
-			assert.equal(landingClaimRefusalOf(reserved.error), 'failed');
-		});
-
-		it('holds no handle for a returning visitor', async () => {
-			assert.equal(waitlistUnavailable.cachedHandle(), undefined);
-			assert.equal(await waitlistUnavailable.restore(), undefined);
 		});
 	});
 });

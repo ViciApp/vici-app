@@ -13,7 +13,6 @@
 	import LoaderReceivedReactions from '#lib/components/loaders/LoaderReceivedReactions.svelte';
 	import LoaderTradeHistory from '#lib/components/loaders/LoaderTradeHistory.svelte';
 	import PlaygroundVxpAutoDeposit from '#lib/components/wallet/PlaygroundVxpAutoDeposit.svelte';
-	import { areChallengeLinksEnabled } from '#lib/services/challenge.services.ts';
 
 	// Every loader here mounts the moment the authenticated shell does, so the
 	// first page of a session fires all of them at once. To keep the cold-load
@@ -63,7 +62,5 @@
 
 	<LoaderReceivedReactions />
 
-	{#if areChallengeLinksEnabled()}
-		<LoaderChallengeAnswers />
-	{/if}
+	<LoaderChallengeAnswers />
 {/if}

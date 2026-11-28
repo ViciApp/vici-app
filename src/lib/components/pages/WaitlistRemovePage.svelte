@@ -1,19 +1,11 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import Logo from '#lib/components/layout/Logo.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { pageTitle } from '#lib/constants/brand.constants.ts';
-	import { PublicPath } from '#lib/constants/routes.constants.ts';
 	import { removeReservation } from '#lib/services/waitlist.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { isWeb2Backend } from '#lib/web2/backend-mode.ts';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-
-	// The waitlist exists on the web2 build only.
-	const enabled = isWeb2Backend();
 
 	// Opening the link deletes nothing: mail scanners open links, so only the
 	// button's request removes the reservation.
@@ -23,12 +15,6 @@
 	const token = $derived(page.url.searchParams.get('t') ?? '');
 
 	let stage = $state<Stage>('ready');
-
-	onMount(() => {
-		if (!enabled) {
-			void goto(resolve(PublicPath.Landing), { replace: true });
-		}
-	});
 
 	const shownStage = $derived<Stage>(id === '' || token === '' ? 'missing' : stage);
 
@@ -54,40 +40,38 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-{#if enabled}
-	<div class="wr-page">
-		<div class="wr-card">
-			<div class="wr-logo">
-				<Logo />
-			</div>
-
-			<h1 class="wr-title">{t({ locale: $localeStore, key: 'waitlist.remove.title' })}</h1>
-
-			{#if shownStage === 'missing'}
-				<p class="wr-copy">{t({ locale: $localeStore, key: 'waitlist.remove.missing' })}</p>
-			{:else if shownStage === 'done'}
-				<p class="wr-success" role="status">
-					{t({ locale: $localeStore, key: 'waitlist.remove.done' })}
-				</p>
-			{:else}
-				<p class="wr-copy">{t({ locale: $localeStore, key: 'waitlist.remove.body' })}</p>
-				{#if shownStage === 'failed'}
-					<p class="wr-error" role="alert">
-						{t({ locale: $localeStore, key: 'waitlist.remove.failed' })}
-					</p>
-				{/if}
-				<Button
-					onclick={() => void remove()}
-					size="lg"
-					status={shownStage === 'removing' ? 'loading' : 'enabled'}
-					variant="danger"
-				>
-					{t({ locale: $localeStore, key: 'waitlist.remove.cta' })}
-				</Button>
-			{/if}
+<div class="wr-page">
+	<div class="wr-card">
+		<div class="wr-logo">
+			<Logo />
 		</div>
+
+		<h1 class="wr-title">{t({ locale: $localeStore, key: 'waitlist.remove.title' })}</h1>
+
+		{#if shownStage === 'missing'}
+			<p class="wr-copy">{t({ locale: $localeStore, key: 'waitlist.remove.missing' })}</p>
+		{:else if shownStage === 'done'}
+			<p class="wr-success" role="status">
+				{t({ locale: $localeStore, key: 'waitlist.remove.done' })}
+			</p>
+		{:else}
+			<p class="wr-copy">{t({ locale: $localeStore, key: 'waitlist.remove.body' })}</p>
+			{#if shownStage === 'failed'}
+				<p class="wr-error" role="alert">
+					{t({ locale: $localeStore, key: 'waitlist.remove.failed' })}
+				</p>
+			{/if}
+			<Button
+				onclick={() => void remove()}
+				size="lg"
+				status={shownStage === 'removing' ? 'loading' : 'enabled'}
+				variant="danger"
+			>
+				{t({ locale: $localeStore, key: 'waitlist.remove.cta' })}
+			</Button>
+		{/if}
 	</div>
-{/if}
+</div>
 
 <style lang="postcss">
 	.wr-page {

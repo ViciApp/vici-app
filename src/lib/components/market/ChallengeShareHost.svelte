@@ -2,7 +2,6 @@
 	import { nonNullish } from '@dfinity/utils';
 	import ChallengeShareSheet from '#lib/components/market/ChallengeShareSheet.svelte';
 	import { userSignedIn } from '#lib/derived/user.derived.ts';
-	import { areChallengeLinksEnabled } from '#lib/services/challenge.services.ts';
 	import { challengeShareRequest, closeChallengeShare } from '#lib/stores/challenge-share.store.ts';
 
 	// Mounted once in the app shell: `ChallengeShareButton` sits on the back of a Flow card, whose
@@ -10,7 +9,7 @@
 	// own link, so it never renders without a session (the auth reset also closes it).
 </script>
 
-{#if areChallengeLinksEnabled() && $userSignedIn && nonNullish($challengeShareRequest)}
+{#if $userSignedIn && nonNullish($challengeShareRequest)}
 	<ChallengeShareSheet
 		isOpen
 		onClose={closeChallengeShare}

@@ -16,8 +16,8 @@ the code wins; fix the page in your PR (see the
 Vici is a social prediction-market platform on the Internet Computer.
 Users make predictions on binary markets by staking VXP (Vici's ICRC
 ledger token), and compete through leagues, leaderboards, and arena
-battles. The SvelteKit frontend and its TypeScript serverless
-functions run on a Juno satellite; order matching, clearing, and
+battles. The SvelteKit frontend talks to the HTTP API in `backend/`
+(Bun + Postgres, vici.app); order matching, clearing, and
 settlement run on the on-chain risk engine in the separate `icdc-core`
 repo, consumed here via generated Candid bindings (Vici is registered
 there as engine `eng_0`; see
@@ -78,8 +78,8 @@ never restate the numbers anywhere else (docs, specs, comments):
 - [`vxp-onboarding.constants.ts`](../../src/lib/constants/vxp-onboarding.constants.ts):
   registration grant
 
-Implementation invariants and the new-award-type checklist live in
-[`satellite/economy.md`](./satellite/economy.md).
+How the API grants and pays an award lives in
+[`backend/README.md`](../../backend/README.md).
 
 ## Behaviour index
 
@@ -351,7 +351,7 @@ On the web2 API (vici.app) a signed-in user can issue a challenge link for any m
 - **Inviter credit.** A challenge link is a referral channel: a new sign-up redeeming it credits the challenger exactly as an invite link does (the same bonuses in [`referral.constants.ts`](../../src/lib/constants/referral.constants.ts), paid on the referee's first prediction, under the same curve and cap) and makes them friends. A person is credited to one inviter ever, whichever link or code came first. An account past the signup window or already referred is credited to nobody and befriended by nobody; redeeming one's own link is refused.
 - **Answers.** A friend answers a link by making their own call on its market. The server checks the call in the engine (the client sends no side and no price), records one answer per person and link, and makes the two friends. Opening or reading a link never befriends anyone. Each answer is one "Your friend answered" inbox card for the challenger ("@leo called No at 44%. You said Yes at 38%.", or "... on your challenge." when they hold nothing there now), shown for three days and opening the market. A sign-up through the link without a call is credit, never a card.
 - **Limits and retention.** The public read is limited per network address and every write per account; no challenge step asks for a Turnstile check (the sign-up a link leads to is where that sits). A link and its answers are deleted 90 days after its market closed or it was turned off.
-- **Challenge a friend.** In the web build, after a real prediction, "Challenge a friend" sits beside the share control on the back of the Flow card and in the market detail header, whenever the viewer holds a binary position on an open market (any market qualifies). It opens one sheet that issues the link (or reopens the same one), previews from the server's answer exactly what recipients see ("@maya called Yes at 38%. Think they're wrong?" over the market title), and asks "Show my @handle and my call on this link", **on by default**. Turning it off saves to the link before anything is shared and changes the preview to "A friend called ...". The sheet sends through the native share sheet when there is one, otherwise WhatsApp, Telegram and Copy link, and always offers "Turn off this link" (with a confirmation). It says that the link always shows the current position, and that a preview already unfurled in a chat cannot be recalled.
+- **Challenge a friend.** After a real prediction, "Challenge a friend" sits beside the share control on the back of the Flow card and in the market detail header, whenever the viewer holds a binary position on an open market (any market qualifies). It opens one sheet that issues the link (or reopens the same one), previews from the server's answer exactly what recipients see ("@maya called Yes at 38%. Think they're wrong?" over the market title), and asks "Show my @handle and my call on this link", **on by default**. Turning it off saves to the link before anything is shared and changes the preview to "A friend called ...". The sheet sends through the native share sheet when there is one, otherwise WhatsApp, Telegram and Copy link, and always offers "Turn off this link" (with a confirmation). It says that the link always shows the current position, and that a preview already unfurled in a chat cannot be recalled.
 - **The receiving page.** `/c/<id>` is for a signed-out visitor (vici.app has no public sign-in yet) and reads nothing from the URL but the id: what it says is the server's current read of the link, so a query parameter changes nothing. The landing opens with the challenged market as the first card, followed by the curated cards, with no introduction, and a line over the deck: "@maya called Yes at 38%. Think they're wrong?", "@maya now says No at 41%" once the side flipped, "@maya challenged you on this. What's your call?" once the position is closed, and the past tense ("... on this one. It has closed.") once the market closed, which is then not a card (the standard deck shows, with the line). When the deck has no card it can show, Markets opens with the linked market as its lead. "A friend" stands in for the handle without consent. A Yes or No on that card keeps the call and opens the handle claim capsule straight away: the waitlist is the one funnel. An unknown, turned-off or hidden link, or an unreachable API, shows the standard landing. A signed-in session is sent on to Flow, as from `/`. On vici.market the path redirects to vici.app. Opening a link credits nobody and records no answer yet: both need a sign-in.
 - **Analytics.** The server records `challenge_created` and `challenge_answered`; the receiving page records `challenge_opened` (which line, whether a handle showed; never the link id or the handle); the sheet records `market_shared` with `source: challenge`, the channel as `label` and the consent as `ok` (no handle, no link id), on a completed native share or copy and, for WhatsApp and Telegram, on the hand-off to their composer, the last step a web page sees, and opening the inbox card is `notification_opened` with `label: challenge`.
 
@@ -460,10 +460,10 @@ showed the satellite points rank, which could read a phantom #1). Decision
 record:
 [`specs/2026-06-25-impr-leaderboard-integrity.md`](./spec-driven-development/specs/2026-06-25-impr-leaderboard-integrity.md).
 
-The server-side ranking behind the market's "Top predictors here"
-candidates (`GET /api/v1/leaderboard`), the viewer's rank and ranked
+The server-side ranking behind the global leaderboard
+(`GET /api/v1/leaderboard`), the viewer's rank and ranked
 population (`/leaderboard/rank/:userId`: the profile's "Top X%" line and
-the Goat trophy) use the same two guards on the web2 API: every visible
+the Goat trophy) use the same two guards: every visible
 profile with at least the qualify minimum of settled calls, ordered by
 the same shrinkage score over its all-time settled history read from the
 clearing canister (more settled calls, then the account id, break a
@@ -483,16 +483,13 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
   ranked and provisional lists **other people** see; ranks below them
   compress with no gap. They keep their own rank: their `You` row and
   the Arena "Global ranking" card (`ownGlobalStanding`) still resolve,
-  and their top-decile achievement (the satellite's stored ranking,
-  next section) is unaffected. Enforced FE-side by one predicate,
+  and their top-decile achievement is unaffected. Enforced FE-side by one predicate,
   `isShownOnGlobalLeaderboard` (`visibility.utils`), applied to the
-  global leaderboard (`globalStandingsRows`) and to the market detail's
-  "Top predictors here" candidates (`visibleLeaderboard`), **failing
-  closed**: a non-self row appears only once its profile is loaded and
+  global leaderboard (`globalStandingsRows`), **failing closed**: a non-self row appears only once its profile is loaded and
   not opted out, so an opted-out predictor never flashes onto a list
   before their preference is known. The preference is always read from
   the hydrated profile cache (`profilesStore`), never from a leaderboard
-  row: the satellite's leaderboard wire carries no sharing preferences.
+  row: the leaderboard wire carries no sharing preferences.
   Both surfaces hydrate every raw principal (not just visible rows), so
   opted-in rows fill in as profiles land rather than starving; the
   market detail waits for that hydration before it probes, and
@@ -512,23 +509,6 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
 Each toggle emits `privacy_sharing_toggled` (`source: leaderboard |
 worlds`, `label: on | off`). Decision record:
 [`specs/2026-06-28-feat-sharing-opt-out-enforcement.md`](./spec-driven-development/specs/2026-06-28-feat-sharing-opt-out-enforcement.md).
-
-### Satellite: stored global ranking
-
-On the satellite, the market's "Top predictors here" candidates
-(`listLeaderboard`), the viewer's rank and ranked population
-(`getUserRankAndCount`: the profile's "Top X%" line, the Goat trophy and
-the top-decile streak) and the rival (`getMyRival`) read one stored
-ranking, never the client-written `points`: every visible profile with at
-least the qualify minimum of settled calls, ordered by the board's
-shrinkage score over its all-time settled history (`compareRankScore` in
-[`leaderboard-score.utils.ts`](../../src/lib/utils/leaderboard-score.utils.ts)),
-then by principal. A query cannot call the clearing canister, so
-`refreshLeaderboardRanking` computes it in an update and stores it in the
-controllers-only `leaderboard_ranking` collection. The app asks for a
-refresh, fire-and-forget, on every leaderboard and rank load; a ranking
-younger than its TTL is served as is, so a new settlement moves a rank
-within minutes, not at once. Before the first refresh nobody is ranked.
 
 ### Privacy: what survives an account's deletion
 
@@ -853,52 +833,20 @@ token the browser keeps.
 vici.app is a new product and nobody from the public signs in yet. The API admits only the addresses on the team allowlist (the `TEAM_SIGNIN_EMAILS` server secret: exact addresses or whole `@domain`s): any other address gets the same neutral refusal as any closed sign-in (`beta_closed`), before a code is mailed or an account exists, with the email code, Google and Apple alike, and an existing session of an account with no team email reads as signed out. A team member signs in and uses the app and the admin as before. In production the gate cannot be left open by accident: without the secret nobody signs in. Decision record:
 [`specs/2026-11-27-feat-team-only-signin-api.md`](./spec-driven-development/specs/2026-11-27-feat-team-only-signin-api.md).
 
-### Legacy app: new accounts move to vici.app
+### vici.market after the cutover
 
-The legacy build (vici.market) no longer creates accounts. Every sign-up
-entry ("Create account" on the sign-in screen, invite and
-league links, `?ref=` share links) lands on `/signup`, which shows "VICI has
-moved to vici.app" with a link to the new app that keeps any invite or
-referral code, plus a "Sign in" link for existing accounts. A sign-in that
-resolves to an identity with no profile is signed straight back out and shown
-the same message; nothing is written for it. The satellite refuses to create
-a profile too (switchable, see the satellite patterns page). Existing
-accounts sign in and play exactly as before, and the "move your account"
-banner and Settings row stay hidden until the cutover switch
-(`CLAIM_HANDOFF_ENABLED`) is flipped. Until that flip, signed-in users see a
-dismissible notice instead: VICI is moving to vici.app, their account,
-predictions and VXP will be moved for them, keep playing here, and vici.market
-stays available until the end of September 2027. It has no move action and
-gives way to the "move your account" banner at cutover. The new app's own
-sign-up is unchanged.
-
-At the cutover the legacy build is replaced by its shut-down form: every
-vici.market route shows "Meet the new VICI on vici.app" (the site has shut
-down, vici.app is a brand new VICI) and sends the visitor to the vici.app
-landing, whatever page they opened, with a link as a fallback. Legacy
-accounts are not carried over. The satellite accepts no sign-in and no user
-write from then on. How and when:
+vici.market, the retired legacy app, is closed for good: every route says the
+site has shut down and that vici.app is a brand new VICI to sign up on, and
+sends the visitor to the same page there, with a link as a fallback. Nothing
+moves across: vici.app starts with no legacy account. Its satellite accepts no
+user write. How it was switched off:
 [`cutover.md`](../../.agents/workflows/cutover.md).
 
-### Handles: one rule
-
-Every handle picked or changed on vici.app (onboarding, the handle editor,
-the landing claim, the API) is lowercase `a` to `z` and `0` to `9`, 3 to 15
-characters. The field cleans the input as it is typed: capitals become
-lowercase, accents drop to the base letter, a few letters with no accent are
-spelled plainly (`ß` as `ss`, `ø` as `o`, `þ` as `th`), anything else
-disappears, and a line under the field says "Lowercase letters and numbers".
-
-A handle is "taken" when another account holds the same letters and digits
-once case, accents and `.` `_` `-` are ignored, so `antonio.ventilii` and a
-new `antonioventilii` can never coexist. The handles only VICI may use
-(`RESERVED_HANDLES`) are refused by the server too. An account that signs in
-without picking a handle gets its display name cleaned to the rule, or a
-Roman suggestion plus two digits (`seneca42`), never its account id.
-
-A handle that predates the rule keeps saving as long as it is left as it is.
-Tidying it to the rule (`José` to `jose`) is free: it does not use the one
-change every 30 days. vici.market (the satellite) keeps its own wider rule.
+vici.market, the retired legacy app, is closed: every route shows "VICI has
+moved to vici.app" (the account, predictions and VXP are on vici.app) and
+sends the visitor to the same page there, with a link as a fallback. Its
+satellite accepts no user write. How it was switched off:
+[`cutover.md`](../../.agents/workflows/cutover.md).
 
 ### Onboarding: one screen, claim a handle and sign up
 
@@ -1075,9 +1023,8 @@ preview, the Flow card front included, is the **net win** from `vxpNetWin` at
 the execution price, floored by `VXP_P_WIN_FLOOR` and shown as `<1` below one
 VXP; the market detail sheet's "If right" figure is that net win, not the gross
 return. Open positions at any earlier size stay as they are. The client refuses
-a size outside the set on both builds; the web2 API also refuses one, and an
-order whose notional disagrees with its declared size, with
-`invalid_call_size`. On the web3 build nothing on-chain bounds the size yet
-(see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
+a size outside the set; the API also refuses one, and an order whose notional
+disagrees with its declared size, with `invalid_call_size`. Nothing on-chain
+bounds the size yet (see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
 Decision record:
 [`specs/2026-11-26-impr-vxp-call-size-range.md`](./spec-driven-development/specs/2026-11-26-impr-vxp-call-size-range.md).

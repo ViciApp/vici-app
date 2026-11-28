@@ -14,7 +14,6 @@ import {
 	resolvedPositions,
 	resolvedPositionsNotInitialized
 } from '#lib/derived/resolved-positions.derived.ts';
-import { areChallengeLinksEnabled } from '#lib/services/challenge.services.ts';
 import { receivedReactionsStore } from '#lib/stores/activity-reactions.store.ts';
 import { challengeAnswersStore } from '#lib/stores/challenge-answers.store.ts';
 import { friendRequestsStore, friendsRelationsLoadedStore } from '#lib/stores/friends.store.ts';
@@ -32,6 +31,7 @@ import { profilesStore } from '#lib/stores/profiles.store.ts';
 import { userStore } from '#lib/stores/user.store.ts';
 import type { ResolutionItem, ResolutionRevealData } from '#lib/types/flow.ts';
 import type { InboxNotification, InboxNotificationKind } from '#lib/types/inbox.ts';
+import type { KeyedDoc } from '#lib/types/keyed-doc.ts';
 import type { Market } from '#lib/types/market.ts';
 import type { ResolvedPosition } from '#lib/types/position.ts';
 import type { Relation } from '#lib/types/relation.ts';
@@ -54,7 +54,6 @@ import {
 } from '#lib/utils/streak.utils.ts';
 import { browser } from '$app/env';
 import { isNullish, nonNullish } from '@dfinity/utils';
-import type { Doc } from '@junobuild/core';
 import { derived, get as getStore, writable, type Readable } from 'svelte/store';
 
 /**
@@ -68,7 +67,7 @@ const friendRequestInboxStore: Readable<InboxNotification[]> = derived(
 	([$requests, $profiles, $user, $locale]) => {
 		const viewer = $user.user?.owner;
 
-		return $requests.map((doc: Doc<Relation>) => {
+		return $requests.map((doc: KeyedDoc<Relation>) => {
 			const otherPrincipal =
 				doc.data.participants.find((p) => p !== viewer) ?? doc.data.participants[0];
 			const profile = $profiles.get(otherPrincipal);
@@ -963,8 +962,8 @@ export const clearInboxToast = (): void => {
  *   first received-reactions load completes (even if empty), so a cold-start
  *   backlog of likes on the viewer's calls is absorbed into the baseline
  *   instead of replaying as arrival toasts.
- * - `challengeAnswersStore` likewise, where challenge links exist (the web2
- *   build); the on-chain build never loads it, so it does not wait for it.
+ * - `challengeAnswersStore` likewise, for the answers to the viewer's
+ *   challenge links.
  *
  * Leagues are deliberately NOT part of this gate: `refreshMyLeagues()` only
  * runs on Leagues/Battles/LeagueDetail pages, so a session that never visits
@@ -981,10 +980,7 @@ const sourcesHydrated: Readable<boolean> = derived(
 		challengeAnswersStore
 	],
 	([$notInit, $friendsLoaded, $received, $challengeAnswers]) =>
-		!$notInit &&
-		$friendsLoaded &&
-		nonNullish($received) &&
-		(nonNullish($challengeAnswers) || !areChallengeLinksEnabled())
+		!$notInit && $friendsLoaded && nonNullish($received) && nonNullish($challengeAnswers)
 );
 
 /**

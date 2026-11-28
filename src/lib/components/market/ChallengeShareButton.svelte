@@ -3,7 +3,6 @@
 	import { positions } from '#lib/derived/positions.derived.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { userSignedIn } from '#lib/derived/user.derived.ts';
-	import { areChallengeLinksEnabled } from '#lib/services/challenge.services.ts';
 	import { openChallengeShare } from '#lib/stores/challenge-share.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -12,7 +11,7 @@
 
 	/**
 	 * "Challenge a friend": offered after a real prediction, on an open binary market the viewer
-	 * holds a position on, where challenge links exist. Opens the shared challenge share sheet
+	 * holds a position on, for a signed-in viewer. Opens the shared challenge share sheet
 	 * through `ChallengeShareHost`. Renders nothing otherwise.
 	 */
 	interface Props {
@@ -26,9 +25,7 @@
 	const { market, title, variant }: Props = $props();
 
 	const visible = $derived(
-		areChallengeLinksEnabled() &&
-			$userSignedIn &&
-			canChallengeMarket({ market, positions: $positions, nowMs: $minuteTick_ms })
+		$userSignedIn && canChallengeMarket({ market, positions: $positions, nowMs: $minuteTick_ms })
 	);
 
 	const label = $derived(t({ locale: $localeStore, key: 'challenge.action.label' }));
