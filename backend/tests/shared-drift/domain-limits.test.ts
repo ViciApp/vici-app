@@ -68,7 +68,10 @@ import {
 	TOURNAMENT_ROUND_DURATION_MS,
 	TOURNAMENT_ROUNDS
 } from '../../src/tournaments/tournaments';
-import { WAITLIST_CODE_TURNSTILE_ACTION, WAITLIST_SOURCES } from '../../src/waitlist/reservations';
+import {
+	WAITLIST_RESERVE_TURNSTILE_ACTION,
+	WAITLIST_SOURCES
+} from '../../src/waitlist/reservations';
 import { MIN_CALLS_FOR_RANK } from '../../src/worlds/affiliation-stats';
 import { AFFILIATION_LOCK_MS } from '../../src/worlds/affiliations';
 import {
@@ -165,11 +168,11 @@ describe('shared drift: auth', () => {
 });
 
 describe('shared drift: waitlist', () => {
-	test('the Turnstile action of the waitlist code request', () => {
-		expect(WAITLIST_CODE_TURNSTILE_ACTION).toBe(
+	test('the Turnstile action of the waitlist reservation', () => {
+		expect(WAITLIST_RESERVE_TURNSTILE_ACTION).toBe(
 			extractStringConst({
 				source: appSource.turnstile,
-				constName: 'TURNSTILE_ACTION_WAITLIST_CODE'
+				constName: 'TURNSTILE_ACTION_WAITLIST_RESERVE'
 			})
 		);
 	});

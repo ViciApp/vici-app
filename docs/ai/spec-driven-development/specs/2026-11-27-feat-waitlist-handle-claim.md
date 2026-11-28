@@ -156,6 +156,8 @@ Instrument.
 
 Owner decisions (27 Nov 2026):
 
+- **Note from W1, 28 Nov 2026 (founders' feedback): the claim email is the verification.** W1 reserves a handle in one step with no code, so the claim at account creation is what proves the address: the account takes the handle only through the claim email sent to the reserved mailbox, and a reservation nobody claims is released when the claim window ends (`hold_ended_at`). To be specified and built in this part; nothing of it is implemented yet.
+
 - **Any sign-in that proves the same email can take the reserved handle**: the email code, or Google with that verified email.
 - **Onboarding pre-fills the reserved handle and it stays editable.** Picking another one releases the reserved handle.
 - **Invite and challenge credit recorded on the reservation is applied at account creation.**
