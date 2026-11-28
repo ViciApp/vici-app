@@ -35,8 +35,8 @@ and on marketing surfaces with these exact words:
 4. **Coordination.** The VICI token. Governance, not payment.
 
 **The collision that makes the brand:** classical editorial typography
-(Instrument Serif) meets terminal/data mono (JetBrains Mono). Restraint
-in everything else.
+(Instrument Serif) meets a warm grotesk (Hanken Grotesk) that carries
+both the interface and the figures. Restraint in everything else.
 
 ---
 
@@ -260,42 +260,103 @@ recolour them with VICI tokens.
 
 ---
 
-## 5. Typography: Serif. Sans. Mono.
+## 5. Typography: Serif. Sans. Data.
 
 A strict triad. Editorial italic for big moments, warm grotesk for UI,
-tabular mono for every probability, timestamp, address, and VXP value.
-Mixing within a line is on-brand: _"You were"_ early. _"By"_ 4 hours.
+and the same grotesk with tabular figures for every probability,
+timestamp, and VXP value. Mixing within a line is on-brand: _"You were"_
+early. _"By"_ 4 hours.
 
-### 5.1 The three families
+### 5.1 Families and roles
 
 | Role      | Family             | Where it lives in CSS |
 | --------- | ------------------ | --------------------- |
 | Editorial | `Instrument Serif` | `var(--font-serif)`   |
 | UI        | `Hanken Grotesk`   | `var(--font-display)` |
-| Data      | `JetBrains Mono`   | `var(--font-mono)`    |
+| Data      | `Hanken Grotesk`   | `var(--font-data)`    |
+| Code      | `JetBrains Mono`   | `var(--font-mono)`    |
 
-All three are self-hosted under `static/fonts/`; see the `@font-face`
+The data role reads the text face through its own token, so the figures
+can move to another face in one edit. All three families are self-hosted
+under `static/fonts/`; see the `@font-face`
 block at the top of [`src/app.css`](../../../src/app.css).
 
-### 5.2 Type roles
+### 5.2 Headline face
 
-| Role           | Family | Spec               | Helper class               |
-| -------------- | ------ | ------------------ | -------------------------- |
-| Hero (display) | Serif  | 88 / 128 italic    | `.display`                 |
-| Section        | Serif  | 64 / 44            | `.display` (size override) |
-| Pull-quote     | Serif  | 32 / 24            | `.serif-italic`            |
-| Body           | UI     | 16 / 12            | _Tailwind default_         |
-| Eyebrow        | UI     | 11 / 12, allcaps   | `.eyebrow`                 |
-| Allcaps tag    | UI     | 12, wide tracking  | `.allcaps`                 |
-| Body weights   | UI     | 400 → 700          | -                          |
-| Probability    | Data   | tabular, slashed 0 | `.num`                     |
-| Hero numeric   | Data   | 128 / 1            | `.display-num`             |
-| VXP delta      | Data   | `+240 VXP`         | `.num`                     |
-| Volume         | Data   | `2.4M vol`         | `.num`                     |
+The triad sets everything people read in a line; headings get one
+display face on top of it, in the app and on the signed-out landing
+alike.
 
-Every probability, timestamp, principal address, and VXP value uses the
-`.num` class (or one of its display siblings) so digits stay tabular
-and `0` reads slashed.
+| Role     | Family                | Weights                      | Where it lives in CSS  |
+| -------- | --------------------- | ---------------------------- | ---------------------- |
+| Headline | `Bricolage Grotesque` | 500 / 700 / 800, opsz 12..96 | `var(--font-headline)` |
+
+**Where it applies.** Every element that names a screen, a section, a
+sheet or a market:
+
+| Headline role             | Examples                                                       | How it gets the face                                 |
+| ------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| Screen title              | the `ScreenHeader` section title, page `<h1>`s                 | `h1`..`h6` base rule in `src/app.css`                |
+| Section and sheet heading | modal and sheet `<h2>`s, empty-state titles, editor titles     | the base rule, or `var(--font-headline)` when scoped |
+| Market title              | the Flow card question, the market detail title, a markets row | `var(--font-headline)` / the `font-headline` utility |
+| Landing headline          | landing cards, stamps and board titles                         | `var(--font-headline)`                               |
+
+What stays out: eyebrows and allcaps tags (UI), the serif roles of § 5.3
+(an `<h1>` that carries `.serif-italic` or `.display` keeps the serif),
+body copy, people's names and figures (§ 5.1 data role). A heading
+element styled as an eyebrow keeps its class's face, because the base
+rule sits in `@layer base` and any class that names a face wins.
+
+- The file is variable on weight (200..800) and optical size; browsers
+  pick the optical cut from the rendered size, so a 96px heading and a
+  14px supporting line both read as drawn for their size. Use 500 for
+  supporting lines, 600 for in-app titles, 700 / 800 for landing
+  headlines.
+- Its default figures are proportional: a numeral set in the headline
+  face takes `font-variant-numeric: tabular-nums`.
+- The token lives in `@theme` in [`src/app.css`](../../../src/app.css),
+  so Tailwind also generates a `font-headline` utility. The fallback
+  keeps the layout close while the file swaps in: `--font-headline`
+  falls back to Hanken Grotesk.
+- It is a self-hosted Latin-subset woff2 under `static/fonts/`, SIL
+  Open Font License 1.1 like the triad, preloaded in `src/app.html`
+  next to Hanken Grotesk because the first signed-in screen shows a
+  heading.
+
+### 5.3 Type roles
+
+| Role           | Family | Spec              | Helper class               |
+| -------------- | ------ | ----------------- | -------------------------- |
+| Hero (display) | Serif  | 88 / 128 italic   | `.display`                 |
+| Section        | Serif  | 64 / 44           | `.display` (size override) |
+| Pull-quote     | Serif  | 32 / 24           | `.serif-italic`            |
+| Body           | UI     | 16 / 12           | _Tailwind default_         |
+| Eyebrow        | UI     | 11 / 12, allcaps  | `.eyebrow`                 |
+| Allcaps tag    | UI     | 12, wide tracking | `.allcaps`                 |
+| Body weights   | UI     | 400 → 700         | -                          |
+| Probability    | Data   | tabular           | `.num`                     |
+| Hero numeric   | Data   | 128 / 1           | `.display-num`             |
+| VXP delta      | Data   | `+240 VXP`        | `.num`                     |
+| Volume         | Data   | `2.4M vol`        | `.num`                     |
+
+Every probability, timestamp, and VXP value uses the `.num` class (or
+one of its display siblings) so digits stay tabular: columns of figures
+line up and a ticking value does not shift its neighbours. In CSS that
+is `font-family: var(--font-data)` with `font-variant-numeric:
+tabular-nums`; in Tailwind, `font-data tabular-nums`. Hanken Grotesk's
+default digits are already one width; the declaration keeps that true
+when a face with proportional figures (Bricolage Grotesque on a
+headline numeral) sets the number.
+
+**Code** is the one place mono stays: principals, wallet and email
+addresses (shown or typed), links meant to be copied, invite and
+one-time codes, and admin code views use the `.code` class
+(`var(--font-mono)` with a slashed zero). They are read, compared or
+typed one character at a time, where `0` / `O` and `1` / `l` must
+never blur, and nobody adds them up, so they do not follow the figures.
+An input whose own rule sets `font: inherit` outranks the global class,
+so it names `var(--font-mono)` in that rule instead. Never use
+`--font-mono` for a number a person reads as a quantity.
 
 ---
 

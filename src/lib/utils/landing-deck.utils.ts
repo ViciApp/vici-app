@@ -1,8 +1,14 @@
-import { LANDING_DECK_FLIP_3D_MAX_WIDTH } from '#lib/constants/landing.constants.ts';
+import {
+	LANDING_DECK_DEFAULT_WIDE_FOCUS,
+	LANDING_DECK_FLIP_3D_MAX_WIDTH,
+	LANDING_DECK_MEDIA,
+	LANDING_DECK_SERIES
+} from '#lib/constants/landing.constants.ts';
 import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 import type {
 	LandingDeckCard,
 	LandingDeckFilm,
+	LandingDeckMediaCut,
 	LandingDeckSeries,
 	LandingDeckSide
 } from '#lib/types/landing.ts';
@@ -276,26 +282,6 @@ export const deckSparkline = (history: readonly number[]): DeckSparkline | undef
 };
 
 /**
- * The YES price's move over the last 24 hours in whole points: now against
- * the first traded price in that rolling window (the `1d` history period,
- * not the calendar day). `undefined` when nothing traded in it, so the card
- * states no move instead of an invented "flat".
- */
-export const deckMove24h = ({
-	history,
-	yesPercent
-}: {
-	history: readonly number[] | undefined;
-	yesPercent: number;
-}): number | undefined => {
-	if (isNullish(history) || history.length === 0) {
-		return;
-	}
-
-	return yesPercent - Math.round(history[0]);
-};
-
-/**
  * The card for a loaded series, or `undefined` when it cannot be shown
  * honestly: no market, not a Yes/No market, not open, not released yet
  * (the same start gate as every other feed surface), or no crowd price yet.
@@ -308,7 +294,7 @@ export const toLandingDeckCard = ({
 }: {
 	entry: LandingDeckSeries;
 	market: Market | undefined;
-	history?: number[];
+	history?: LandingDeckCard['history'];
 	/** Client clock (ms) the release start is read against. */
 	now: number;
 }): LandingDeckCard | undefined => {
@@ -372,3 +358,45 @@ export const landingDeckSeries = ({
 
 export const hasDeckFilm = (entry: LandingDeckSeries): entry is LandingDeckFilm =>
 	nonNullish(entry.media);
+
+/** The cut of an entry's footage a window shows (upright or wide) and where the picture is anchored in it. */
+export const deckFilmCut = ({
+	entry,
+	viewport
+}: {
+	entry: LandingDeckFilm;
+	viewport: DeckViewport;
+}): { cut: LandingDeckMediaCut; focus: string; wide: boolean } => {
+	const wide = viewport.width > viewport.height;
+
+	return {
+		cut: LANDING_DECK_MEDIA[entry.media][wide ? 'wide' : 'tall'],
+		focus: wide ? (entry.wideFocus ?? LANDING_DECK_DEFAULT_WIDE_FOCUS) : '50% 50%',
+		wide
+	};
+};
+
+/**
+ * The still of a series the deck shows as a film card, in the cut `viewport`
+ * shows, or `undefined` for any other series. For the surfaces beside the
+ * deck that picture the same market.
+ */
+export const curatedDeckStill = ({
+	seriesId,
+	viewport,
+	curated = LANDING_DECK_SERIES
+}: {
+	seriesId: string;
+	viewport: DeckViewport;
+	curated?: readonly LandingDeckSeries[];
+}): { cut: LandingDeckMediaCut; focus: string } | undefined => {
+	const entry = curated.find((candidate) => candidate.seriesId === seriesId);
+
+	if (isNullish(entry) || !hasDeckFilm(entry)) {
+		return;
+	}
+
+	const { cut, focus } = deckFilmCut({ entry, viewport });
+
+	return { cut, focus };
+};

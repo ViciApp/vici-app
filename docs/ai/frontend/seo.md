@@ -11,7 +11,7 @@ layer is generated **at deploy time** instead:
 - [`scripts/build/generate-seo-assets.ts`](../../../scripts/build/generate-seo-assets.ts)
   runs as the second `predeploy` step in
   [`juno.config.ts`](../../../juno.config.ts) and emits into `build/`:
-  - `sitemap.xml`: public statics + one URL per visible market
+  - `sitemap.xml`: the root + one URL per visible market
     (referenced from [`static/robots.txt`](../../../static/robots.txt));
   - ONE per-market copy of the built shell at `m/{slug~id8}/index.html`
     (the keyword-carrying **canonical**, the same param the share sheet
@@ -19,6 +19,48 @@ layer is generated **at deploy time** instead:
     tags and `window.__viciSeriesId` embedded for the `/m/[id]` route.
     The plain-id routes (`/markets/{id}`, `/m/{id}`) deliberately get no
     copies; see the file-count constraint below.
+
+## The web2 shell head
+
+`src/app.html` carries the head of the on-chain deployment: canonical,
+`og:url`, `og:image` and the structured data all name vici.market, and the
+per-market generator above rewrites that same head by pattern. The source
+therefore stays as it is, and the web2 image (vici.app) gets its own head
+in a build step instead:
+
+- [`scripts/build/generate-web2-head.ts`](../../../scripts/build/generate-web2-head.ts)
+  (`npm run seo:web2-head`) runs in [`Dockerfile.web`](../../../Dockerfile.web)
+  right after `npm run build` and rewrites `build/index.html` in place:
+  title and description (the English `seo.landing.*` catalog entries),
+  canonical and `og:url` (`https://vici.app/`), the link-preview headline and
+  image (`LANDING_SHARE_TITLE`, `LANDING_SHARE_IMAGE_*` in
+  [`landing-page.constants.ts`](../../../src/lib/constants/landing-page.constants.ts),
+  the 1200×630 card at `static/branding/landing-share.jpg`), and the origin
+  inside the JSON-LD block.
+- The rewrite itself is the pure `rewriteShellHead` in
+  [`shell-head.utils.ts`](../../../src/lib/utils/shell-head.utils.ts): every
+  tag must match exactly once, or it throws and the image build fails. The
+  tags it names are the same contract the per-market generator relies on.
+- It does nothing unless `VITE_BACKEND` is `web2`, so a bare image build and
+  every on-chain deploy keep the head `app.html` ships.
+- The web2 image serves one shell for every address, so this head is the
+  landing page's everywhere: a link to any vici.app page previews as the
+  landing card. `static/robots.txt` still names the vici.market sitemap;
+  vici.app has no sitemap of its own yet.
+
+A link preview is read without running the app, so a page's
+`<svelte:head>` never reaches it: change the shell, not the page.
+
+## Runtime head include for challenge links
+
+A challenge link (`/c/<id>`) is created at runtime, so no deploy step can write its head. The web2 image fills it per request instead, through an nginx server-side include (SSI):
+
+- [`src/app.html`](../../../src/app.html) keeps every link-preview tag (title, description, canonical, `og:*`, `twitter:*`) together inside an SSI block named `generic_preview`, followed by an include of `/__challenge_head/$challenge_id` that names the block as its stub. SSI directives are HTML comments, so wherever SSI is off (every other path, the on-chain build, local dev) the shell reads as before. New preview tags go inside the block.
+- [`nginx.web.conf`](../../../nginx.web.conf) turns SSI on only in the `/c/<id>` location (the id pattern of [`challenge.constants.ts`](../../../src/lib/constants/challenge.constants.ts), case-insensitive), which serves the shell with `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`. The include goes to an `internal` location that proxies `GET /api/v1/challenges/:id/head` on the API ([`backend/README.md`](../../../backend/README.md)) with sub-second timeouts and a 60 second micro-cache per id, without the visitor's headers. The API origin and the DNS resolver are filled into the config when the container starts (`CHALLENGE_HEAD_UPSTREAM` in [`Dockerfile.web`](../../../Dockerfile.web), the public `https://api.vici.app`).
+- **Failure mode:** a timeout, a 404 (unknown, revoked or hidden link), any other error, or a visitor past the per-client `limit_req` budget gets the generic block: the page always loads, only the preview degrades.
+- The fragment ([`challenge-head.ts`](../../../backend/src/social/challenge-head.ts)) is English, built from a fixed template with every value escaped, carries `robots: noindex, nofollow`, and always uses the landing's generic share card (`landing-share.jpg` on the app origin); the shared-drift suite pins the card and the nginx id pattern to the app constants.
+- `/c/` is deliberately not in `robots.txt`: a preview crawler that honours it would fetch nothing. The header and the meta tag keep the pages out of search instead.
+- Smoke check (Playwright does not run nginx): build the image from `Dockerfile.web`, run it with `CHALLENGE_HEAD_UPSTREAM` pointing at a stub, and check the fragment on `/c/<id>`, the generic head on a stub 404, 500 or timeout, and that `/` is byte-identical to `build/index.html`.
 
 ## Slugged share links
 
@@ -28,12 +70,24 @@ and `marketShareParam` (`slug~id8`). The 8-hex id suffix makes the param
 unique by construction: registry titles are immutable but not
 collision-proof after normalization, and the share sheet (one market in
 hand) and the SEO generator (whole catalog) must produce identical params
-with no coordination. `SharePopover` builds links from the **on-chain EN
-title, never `displayTitle`**: a translated slug would miss the emitted
-page. The `/m/[id]` route resolves incoming params: embedded
-`__viciSeriesId` (guarded for staleness against the param) → bare-id param
-→ catalog match on the `~id8` suffix (covers markets newer than the last
-deploy); unresolvable params land on the markets board.
+with no coordination. `marketShareUrl` is the one share link
+(`/m/{slug~id8}?ref=<code>`), used by every share surface (the landing's
+Markets, the Flow `SharePopover`, `MarketDetailShareButton`), and it is
+built from the **on-chain EN title, never `displayTitle`**: a translated slug
+would miss the emitted page. The `/m/[id]` route waits for the auth
+handshake. A signed-out visitor goes to the landing with the market as the
+deck's lead card (`/?m={param}`, the query string kept); the landing resolves
+the param itself and opens its Markets view when it names nothing. A
+signed-in session resolves the param (embedded `__viciSeriesId`, guarded for
+staleness against the param, then `resolveMarketShareSeriesId`: the
+`marketShareIdPrefix` of either form matched against the catalog, which
+covers markets newer than the last deploy) and opens the detail page;
+unresolvable params land on the markets board. `/?m=` is an alias: a
+signed-in session opening it is handed to `/m/`.
+
+A crawler that runs the page's script follows the same signed-out redirect to
+the landing. The emitted page's `<head>` (title, description, canonical
+`/m/{slug~id8}`, JSON-LD) is what it reads first.
 
 ## Non-obvious constraints
 
@@ -45,6 +99,9 @@ deploy); unresolvable params land on the markets board.
 - **`app.html` head tags are a contract.** The script rewrites them by
   pattern; rename/restructure them only together with the patterns in the
   script (it fails loudly when they drift, see the comment in `app.html`).
+  They also sit inside the `generic_preview` SSI block the challenge-link
+  include replaces (see above): moving one out of it would leak the generic
+  tag into every challenge preview.
 - **The reveal gate is shared, not replicated.** Visibility calls the same
   `isMarketRevealed` from `#lib/utils/market-reveal.utils.ts` that gates the FE
   feed: a series with a future on-chain `start_ns` stays hidden from the

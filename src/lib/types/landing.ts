@@ -1,5 +1,7 @@
 import type { MacroId, MicroId } from '#lib/constants/market-taxonomy.constants.ts';
+import type { ChallengeView } from '#lib/types/challenge.ts';
 import type { Market } from '#lib/types/market.ts';
+import type { MarketPriceSeries } from '#lib/utils/market-price-history.utils.ts';
 
 /** The side a landing visitor calls: lower-case, as the landing callbacks carry it. */
 export type LandingDeckSide = 'yes' | 'no';
@@ -57,13 +59,24 @@ export interface LandingDeckCard {
 	yesEarns: number;
 	noEarns: number;
 	/**
-	 * YES prices over the last 24 hours (whole percent, oldest first); absent
-	 * until the history loads.
+	 * YES prices over the last 24 hours (whole percent, oldest first, placed
+	 * on that window by `xs`); absent until the history loads.
 	 */
-	history?: number[];
+	history?: Pick<MarketPriceSeries, 'yes' | 'xs'>;
 }
 
 /** A call made on the landing deck, handed to the page that mounts it. */
+/**
+ * What the landing opens on when a route has already resolved it from the server (a challenge
+ * link), in place of anything in the URL.
+ */
+export interface LandingOpening {
+	/** The lead card; `undefined` opens the standard deck (a closed market is not a card). */
+	leadSeriesId?: string;
+	/** The link behind it, whose line the page shows over the deck. */
+	challenge?: ChallengeView;
+}
+
 export interface LandingDeckCall {
 	seriesId: string;
 	side: LandingDeckSide;
