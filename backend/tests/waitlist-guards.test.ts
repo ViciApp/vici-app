@@ -3,49 +3,48 @@ import { describe, expect, test } from 'bun:test';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
 import { checkNicknameAvailability } from '../src/profiles/nickname';
-import { pruneWaitlist, waitlistRemoveToken } from '../src/waitlist/reservations';
+import { waitlistRemoveToken } from '../src/waitlist/reservations';
 import { createTestUser, uniqueEmail } from './helpers/auth';
 import { dbAvailable } from './helpers/setup';
 import {
-	CODE_LIMIT_PER_TEN_MINUTES,
 	DISPOSABLE_DOMAIN,
 	ENABLED,
 	GLOBAL_WINDOW_KEY,
+	RESERVE_LIMIT_PER_TEN_MINUTES,
 	SENDS_PER_DAY,
 	TURNSTILE_ACTION,
 	UNCONFIGURED_PROD,
 	answering,
 	errorOf,
+	join,
 	post,
-	requestCode,
 	reservationOf,
+	reserve,
 	uniqueHandle,
 	uniqueIp,
 	useWaitlistHarness
 } from './helpers/waitlist';
 
 // The waitlist's guards and its other routes: input checks, Turnstile, the
-// limits, the stored invite, the status token, removal and the prune.
+// limits, the stored invite, the status token and removal.
 
 describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
-	const { sent, clearSent, useTurnstile, join } = useWaitlistHarness();
+	const { sent, clearSent, useTurnstile } = useWaitlistHarness();
 
 	test('the handle rule, a reserved name and a bad or disposable address', async () => {
 		for (const handle of ['ab', 'Abc123', 'a.bcd', 'admin']) {
-			const response = await requestCode({ handle, email: uniqueEmail() });
+			const response = await reserve({ handle, email: uniqueEmail() });
 
 			expect(response.status).toBe(400);
 			expect(await errorOf(response)).toBe('handle_invalid');
 		}
 
 		for (const email of ['', 'no-at-sign', '@example.com', `${'a'.repeat(250)}@example.com`]) {
-			expect(await errorOf(await requestCode({ handle: uniqueHandle(), email }))).toBe(
-				'email_invalid'
-			);
+			expect(await errorOf(await reserve({ handle: uniqueHandle(), email }))).toBe('email_invalid');
 		}
 
 		for (const domain of [DISPOSABLE_DOMAIN, `mx.${DISPOSABLE_DOMAIN}`]) {
-			const response = await requestCode({ handle: uniqueHandle(), email: `x@${domain}` });
+			const response = await reserve({ handle: uniqueHandle(), email: `x@${domain}` });
 
 			expect(response.status).toBe(400);
 			expect(await errorOf(response)).toBe('email_not_accepted');
@@ -57,56 +56,56 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 	test('each Turnstile verdict', async () => {
 		useTurnstile({ config: ENABLED, call: answering({ success: false }) });
 
-		expect(await errorOf(await requestCode({ handle: uniqueHandle(), email: uniqueEmail() }))).toBe(
+		expect(await errorOf(await reserve({ handle: uniqueHandle(), email: uniqueEmail() }))).toBe(
 			'turnstile_failed'
 		);
 
 		useTurnstile({ config: ENABLED, call: answering({ success: true, action: 'email_code' }) });
 
-		expect(await errorOf(await requestCode({ handle: uniqueHandle(), email: uniqueEmail() }))).toBe(
+		expect(await errorOf(await reserve({ handle: uniqueHandle(), email: uniqueEmail() }))).toBe(
 			'turnstile_failed'
 		);
 
 		useTurnstile({ config: ENABLED, call: () => Promise.reject(new Error('down')) });
 
-		const unavailable = await requestCode({ handle: uniqueHandle(), email: uniqueEmail() });
+		const unavailable = await reserve({ handle: uniqueHandle(), email: uniqueEmail() });
 
 		expect(unavailable.status).toBe(503);
 		expect(await errorOf(unavailable)).toBe('turnstile_unavailable');
 
 		useTurnstile({ config: UNCONFIGURED_PROD });
 
-		expect(await errorOf(await requestCode({ handle: uniqueHandle(), email: uniqueEmail() }))).toBe(
+		expect(await errorOf(await reserve({ handle: uniqueHandle(), email: uniqueEmail() }))).toBe(
 			'turnstile_unconfigured'
 		);
 
 		useTurnstile({ config: ENABLED, call: answering({ success: true, action: TURNSTILE_ACTION }) });
 
-		expect((await requestCode({ handle: uniqueHandle(), email: uniqueEmail() })).status).toBe(200);
+		expect((await reserve({ handle: uniqueHandle(), email: uniqueEmail() })).status).toBe(200);
 		expect(sent()).toHaveLength(1);
 	});
 
 	test('the IP limit answers 429 with Retry-After', async () => {
 		const ip = uniqueIp();
 
-		for (let i = 0; i < CODE_LIMIT_PER_TEN_MINUTES; i++) {
-			await requestCode({ handle: uniqueHandle(), email: uniqueEmail(), ip });
+		for (let i = 0; i < RESERVE_LIMIT_PER_TEN_MINUTES; i++) {
+			await reserve({ handle: uniqueHandle(), email: uniqueEmail(), ip });
 		}
 
-		const limited = await requestCode({ handle: uniqueHandle(), email: uniqueEmail(), ip });
+		const limited = await reserve({ handle: uniqueHandle(), email: uniqueEmail(), ip });
 
 		expect(limited.status).toBe(429);
 		expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
 	});
 
-	test('the send cap counts every mail to one mailbox', async () => {
+	test('the send cap counts every mail to one mailbox, receipt and attempts alike', async () => {
 		const email = uniqueEmail();
 
 		for (let i = 0; i < SENDS_PER_DAY; i++) {
-			expect((await requestCode({ handle: uniqueHandle(), email })).status).toBe(200);
+			expect((await reserve({ handle: uniqueHandle(), email })).status).toBe(200);
 		}
 
-		const capped = await requestCode({ handle: uniqueHandle(), email });
+		const capped = await reserve({ handle: uniqueHandle(), email });
 
 		expect(capped.status).toBe(429);
 		expect(Number(capped.headers.get('retry-after'))).toBeGreaterThan(0);
@@ -120,12 +119,10 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 		await join({ handle, email: uniqueEmail() });
 
 		for (let i = 0; i < SENDS_PER_DAY + 1; i++) {
-			expect(await errorOf(await requestCode({ handle, email, ip: uniqueIp() }))).toBe(
-				'handle_taken'
-			);
+			expect(await errorOf(await reserve({ handle, email, ip: uniqueIp() }))).toBe('handle_taken');
 		}
 
-		expect((await requestCode({ handle: uniqueHandle(), email })).status).toBe(200);
+		expect((await reserve({ handle: uniqueHandle(), email })).status).toBe(200);
 	});
 
 	test('the global breaker answers 429', async () => {
@@ -135,7 +132,7 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 			[GLOBAL_WINDOW_KEY]
 		);
 
-		const response = await requestCode({ handle: uniqueHandle(), email: uniqueEmail() });
+		const response = await reserve({ handle: uniqueHandle(), email: uniqueEmail() });
 
 		expect(response.status).toBe(429);
 		expect(sent()).toHaveLength(0);
@@ -143,31 +140,28 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 
 	test('the stored invite: the latest link wins, a plain or malformed one keeps it', async () => {
 		const email = uniqueEmail();
-
-		await requestCode({ handle: uniqueHandle(), email, extra: { referralCode: 'abcd2345' } });
-
-		expect((await reservationOf(email))?.invited_referral_code).toBe('ABCD2345');
-
-		await requestCode({ handle: uniqueHandle(), email });
-
-		expect((await reservationOf(email))?.invited_referral_code).toBe('ABCD2345');
-
-		await requestCode({
+		const { statusToken } = await join({
 			handle: uniqueHandle(),
 			email,
-			extra: { challengeId: 'ABCDEFGH23456789' }
+			extra: { referralCode: 'abcd2345' }
 		});
+		const again = (extra: Record<string, unknown>): Promise<Response> =>
+			reserve({ handle: uniqueHandle(), email, extra: { statusToken, ...extra } });
+
+		expect((await reservationOf(email))?.invited_referral_code).toBe('ABCD2345');
+
+		await again({});
+
+		expect((await reservationOf(email))?.invited_referral_code).toBe('ABCD2345');
+
+		await again({ challengeId: 'ABCDEFGH23456789' });
 
 		const row = await reservationOf(email);
 
 		expect(row?.invited_referral_code).toBeNull();
 		expect(row?.invited_challenge_id).toBe('ABCDEFGH23456789');
 
-		const malformed = await requestCode({
-			handle: uniqueHandle(),
-			email,
-			extra: { referralCode: 'not a code', challengeId: 'x'.repeat(40) }
-		});
+		const malformed = await again({ referralCode: 'not a code', challengeId: 'x'.repeat(40) });
 
 		expect(malformed.status).toBe(200);
 		expect((await reservationOf(email))?.invited_challenge_id).toBe('ABCDEFGH23456789');
@@ -251,26 +245,5 @@ describe.if(dbAvailable)('handle waitlist: guards and upkeep', () => {
 		expect(await (await remove(admin)).json()).toEqual({ removed: true });
 		expect(await reservationOf(email)).toBeUndefined();
 		expect(await (await remove(admin)).json()).toEqual({ removed: false });
-	});
-
-	test('the prune deletes an unconfirmed row a day after its request, once', async () => {
-		const stale = uniqueEmail();
-		const fresh = uniqueEmail();
-		const confirmed = uniqueEmail();
-
-		await requestCode({ handle: uniqueHandle(), email: stale });
-		await requestCode({ handle: uniqueHandle(), email: fresh });
-		await join({ handle: uniqueHandle(), email: confirmed });
-		await query(
-			`update waitlist_reservations set code_expires_at = now() - interval '1 day'
-			 where email_key = any($1::text[])`,
-			[[stale, confirmed]]
-		);
-
-		expect(await pruneWaitlist()).toBeGreaterThanOrEqual(1);
-		expect(await reservationOf(stale)).toBeUndefined();
-		expect(await reservationOf(fresh)).toBeDefined();
-		expect(await reservationOf(confirmed)).toBeDefined();
-		expect(await pruneWaitlist()).toBe(0);
 	});
 });

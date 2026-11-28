@@ -771,31 +771,35 @@ screens, footer everywhere). In Markets the curated markets keep their
 film stills. Design contract:
 [`design.md` § 6](./frontend/design.md#6-landing-page).
 
-### Handle waitlist: reserve a handle with a verified email
+### Handle waitlist: reserve a handle from the landing
 
 Spec: [`2026-11-27-feat-handle-waitlist.md`](./spec-driven-development/specs/2026-11-27-feat-handle-waitlist.md) (W1).
 
-A signed-out visitor reserves a handle by giving it, an email, and the
-6-digit code sent to that email. From the confirmation the handle is held
-for that mailbox: nobody else can reserve it or take it in the app (both
-handle probes, onboarding, the handle editor and the profile write read it
-as taken), and it is also held for the ten minutes a code is live. No
-account, session, profile or VXP is created, and nobody plays before
-admission. vici.app starts as a new product, so a mailbox is only a
-waitlist entry: a handle is free only when it is not a reserved name, no
-profile holds it (the team's own accounts) and no other entry holds it,
-the same check the live availability line runs. One handle per mailbox: confirming another one releases
-the first. `name+tag@` and dotted Gmail variants are one mailbox, and
-known disposable-mail domains are refused with their own answer.
+A signed-out visitor reserves a handle by giving it and an email, and it is
+held at once ("@maya is yours") without leaving the landing: no code, no
+link to click. From then on nobody else can reserve it or take it in the app
+(both handle probes, onboarding, the handle editor and the profile write
+read it as taken). No account, session, profile or VXP is created, and
+nobody plays before admission; the claim email at admission is what proves
+the address, and a reservation nobody claims is released then. vici.app
+starts as a new product, so a mailbox is only a waitlist entry: a handle is
+free only when it is not a reserved name, no profile holds it (the team's
+own accounts) and no other entry holds it, the same check the live
+availability line runs. One handle per mailbox, and it changes only from
+the browser that reserved it: a request from anywhere else for an address
+that already holds a handle changes nothing and looks the same on the
+page, and the address is emailed about it instead. `name+tag@` and dotted
+Gmail variants are one mailbox, and known disposable-mail domains are
+refused with their own answer.
 
-The code, the receipt ("@handle is yours, you're on the waitlist") and the
-removal confirmation are written in the language the visitor used. Every
-email carries a link that removes the reservation without signing in; the
-link opens a page, and only its button deletes. A reservation stores the
-address, the handle, the language, when the consent sentence was accepted
-and which privacy policy version it linked; never an IP or the code. An
-unconfirmed one is deleted a day after its last code request, a confirmed
-one is held twelve months.
+A receipt ("@handle is yours, you're on the waitlist"), the notice of an
+attempt on a held address and the removal confirmation are written in the
+language the visitor used. The receipt carries a link that removes the
+reservation without signing in, which is how the owner of an address
+removes a reservation someone else made with it; the link opens a page,
+and only its button deletes. A reservation stores the address, the handle,
+the language, when the consent sentence was accepted and which privacy
+policy version it linked; never an IP. It is held twelve months.
 A returning visitor's handle is read back from the server with a private
 token the browser keeps.
 
