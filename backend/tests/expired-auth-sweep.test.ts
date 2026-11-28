@@ -4,7 +4,7 @@
 
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { EXPIRED_AUTH_ROW_RETENTION_MS, sweepExpiredAuthRows } from '../src/auth/expired-sweep';
-import { query } from '../src/db/client';
+import { query, tx } from '../src/db/client';
 import { randomToken } from '../src/lib/crypto';
 import { HOUR_IN_MS } from '../src/lib/time';
 import { createTestUser, ensureMigrated, uniqueEmail } from './helpers/auth';
@@ -129,28 +129,28 @@ describe.if(dbAvailable)('expired auth sweep', () => {
 	});
 
 	test('the sweep finds its batch through the expires_at indexes', async () => {
-		const userId = await seedUser();
-
-		for (let i = 0; i < 200; i += 1) {
-			await seedSession({ userId, expiresInMs: HOUR_IN_MS });
-			await seedCode(HOUR_IN_MS);
-		}
-
-		await query('analyze sessions');
-		await query('analyze otp_codes');
-
 		const cutoff = new Date(Date.now() - EXPIRED_AUTH_ROW_RETENTION_MS);
 
-		for (const [table, index] of [
-			['sessions', 'sessions_expires_at_idx'],
-			['otp_codes', 'otp_codes_expires_at_idx']
-		] as const) {
-			const plan = await query<{ 'QUERY PLAN': string }>(
-				`explain select id from ${table} where expires_at <= $1 limit 5000`,
-				[cutoff]
-			);
+		// With sequential scans priced out, the plan names an index only when one can serve the
+		// `expires_at <=` predicate. Row counts in the shared test database would otherwise decide.
+		const plans = await tx(async (q) => {
+			await q('set local enable_seqscan = off');
 
-			expect(plan.map((row) => row['QUERY PLAN']).join('\n')).toContain(index);
-		}
+			const found: string[] = [];
+
+			for (const table of ['sessions', 'otp_codes']) {
+				const plan = await q<{ 'QUERY PLAN': string }>(
+					`explain select id from ${table} where expires_at <= $1 limit 5000`,
+					[cutoff]
+				);
+
+				found.push(plan.map((row) => row['QUERY PLAN']).join('\n'));
+			}
+
+			return found;
+		});
+
+		expect(plans[0]).toContain('sessions_expires_at_idx');
+		expect(plans[1]).toContain('otp_codes_expires_at_idx');
 	});
 });
