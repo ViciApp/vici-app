@@ -35,9 +35,9 @@ export const newAppSignupUrl = ({
 };
 
 /**
- * The same page on the new app, for the legacy build once it is shut down. The
- * new app serves the same routes, so a bookmark, an installed app's start URL
- * or a shared market link keeps landing where it pointed.
+ * The same page on the new app, for a legacy-build route that exists there too
+ * (a challenge link). The shut-down legacy build does not use it: it sends
+ * every visitor to the landing (`newAppLandingUrl`).
  */
 export const newAppPageUrl = ({
 	origin,
