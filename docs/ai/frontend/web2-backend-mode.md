@@ -26,11 +26,12 @@ Two files under `src/lib/web2/`:
 
 ## Env vars
 
-| Var                       | Values              | Default | Effect                                                                                                                                                                                             |
-| ------------------------- | ------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_BACKEND`            | `web3` \| `web2`    | `web3`  | Selects the backend for domains that have a dual-mode path. Build-time only.                                                                                                                       |
-| `VITE_WEB2_API_URL`       | origin URL          | empty   | Base of the HTTP API. Empty = same-origin relative (reverse-proxy shape).                                                                                                                          |
-| `VITE_TURNSTILE_SITE_KEY` | Cloudflare site key | empty   | Public key of the Turnstile widget in front of the anonymous endpoints (`turnstileSiteKey()` in `#lib/env/app.env.ts`). Empty sends an empty token, which the API accepts only outside production. |
+| Var                       | Values              | Default | Effect                                                                                                                                                                                                             |
+| ------------------------- | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_BACKEND`            | `web3` \| `web2`    | `web3`  | Selects the backend for domains that have a dual-mode path. Build-time only.                                                                                                                                       |
+| `VITE_WEB2_API_URL`       | origin URL          | empty   | Base of the HTTP API. Empty = same-origin relative (reverse-proxy shape).                                                                                                                                          |
+| `VITE_TURNSTILE_SITE_KEY` | Cloudflare site key | empty   | Public key of the Turnstile widget in front of the anonymous endpoints (`turnstileSiteKey()` in `#lib/env/app.env.ts`). Empty sends an empty token, which the API accepts only outside production.                 |
+| `VITE_LEGACY_SHUTDOWN`    | `true`              | unset   | Legacy (`web3`) build only: the shut-down vici.market, every route shows the moved screen (see "The legacy build after the cutover"). Also read by `juno.config.ts` for the write freeze. Set only at the cutover. |
 
 ## Swapped domains
 
@@ -124,8 +125,6 @@ per-domain sections:
   In web2 mode `getFollowedLean` returns an empty map (the Flow card and the
   market detail already treat that as "no followed lean") and the market
   page hides the Top predictors section (`areMarketTopPredictorsAvailable`).
-- **Landing proof figure** (`landing-proof.services.ts`): an anonymous
-  public satellite count; works identically from a web2 build.
 - **On-chain sign-in plumbing** (`apple-signin.services.ts` and the Juno
   identity layer): replaced wholesale by the session flow in web2 mode.
 
@@ -164,8 +163,10 @@ derives from `GET /api/v1/me` succeeding, not from an on-chain delegation.
   `(app)` gate reads as signed out (releasing it early bounced every cold
   load of an app route to `/signin`).
 - **Sign-in: `SignInProviderStack.svelte`.** In web2 mode it renders
-  `SignInProviderStackWeb2.svelte`: email one-time code (request then verify
-  via `requestOtp` / `verifyOtp`), Google as a full-page redirect to
+  `SignInProviderStackWeb2.svelte`: email one-time code (request through
+  `requestEmailSignInCode` in `email-sign-in.services.ts`, which solves a
+  Turnstile token for the `email_code` action on every request, then
+  `verifyOtp`, which needs none), Google as a full-page redirect to
   `googleSignInUrl()` (the API drives the OAuth dance and lands back on the
   app root, where `Authn` picks up the session), and Apple + Passkey shown
   disabled ("coming soon") since neither is wired on this transport yet. The
@@ -174,7 +175,11 @@ derives from `GET /api/v1/me` succeeding, not from an on-chain delegation.
   marker: `beta_closed` / `e=beta` render `signin.beta_closed`, and
   `legacy_account_pending` / `e=legacy` render `signin.legacy_pending.*`
   with a link to `LEGACY_APP_URL`. Gate semantics live in
-  [`backend/README.md`](../../../backend/README.md#beta-access-gate).
+  [`backend/README.md`](../../../backend/README.md#beta-access-gate). A
+  refused or unsolvable bot check renders `signin.otp.bot_check_failed`, an
+  API that cannot check it `signin.otp.bot_check_unavailable`, and either
+  rate limit (per network, per inbox) `signin.otp.rate_limited`; see
+  [Email sign-in code](../../../backend/README.md#email-sign-in-code).
 - **Sign-out: the dual-mode `signOut` in `identity.services.ts`.** web2
   revokes the cookie session; on-chain calls Juno `signOut()`.
 
@@ -256,7 +261,7 @@ every would-be new user to the new app. One service gate,
 minus the dev-only e2e opt-in), drives two surfaces:
 
 - **`/signup`** renders `authn/MovedToNewApp.svelte` instead of the
-  onboarding. Every sign-up entry (landing CTAs, the sign-in screen's switch,
+  onboarding. Every sign-up entry (the sign-in screen's switch,
   `/i/{code}`, `/join/{code}`, `/league/{code}`, the `?ref=` share capture)
   already funnels through `/signup` via the pending-onboarding stash, so the
   moved screen's link (`loadNewAppSignupUrl`) re-targets the stashed codes at
@@ -275,6 +280,27 @@ minus the dev-only e2e opt-in), drives two surfaces:
 The satellite enforces the same rule for a modified client
 (`new-profile-gate.services.ts`, see the satellite patterns page). The web2
 build never reaches either branch.
+
+## The legacy build after the cutover
+
+A legacy build made with `VITE_LEGACY_SHUTDOWN=true` is the shut-down
+vici.market: `isLegacyShutDown()` in `new-app-redirect.services.ts`
+(`!isWeb2Backend()` and the flag) makes the root layout render
+`claim/LegacyShutdown.svelte` on every route and skip everything that would
+reach the satellite (`initSatellite`, `Authn`, analytics, the maintenance
+watch). The screen sends every visitor to the new app's landing
+(`newAppLandingUrl`), never to a legacy path such as `/signin`: accounts were
+not carried over and the new app has no public sign-in. It uses
+`location.replace` and keeps a link for a browser
+that blocks it. The redirect lives in the page because the satellite cannot
+issue one for the app's routes, and because an installed app's service
+worker answers a redirected navigation with the cached shell. A tab still
+running the previous bundle cannot see the flag: the cutover stops the
+satellite so its maintenance watch (`maintenance.services.ts`) reloads it
+onto this build. The same
+variable write-freezes the satellite in `juno.config.ts`; `deploy.yml` reads
+it from a repository variable. When and how it is set:
+[`cutover.md`](../../../.agents/workflows/cutover.md).
 
 ## Profiles and social
 
@@ -314,8 +340,17 @@ the on-chain call untouched on the default side:
   session, so a visitor before sign-up goes through
   `/public-nickname-availability` with a Turnstile-backed proof instead
   (one solve per window, see the "Anonymous handle probe" section of
-  [`backend/README.md`](../../../backend/README.md)); the default backend
-  keeps the satellite's anonymous query.
+  [`backend/README.md`](../../../backend/README.md)). Once the API answers
+  `turnstile_unconfigured` (no secret in production), the probe replays that
+  refusal for the rest of the page without contacting Cloudflare or the API
+  (`latchesPublicProbe` in `handle-probe.utils.ts`); the default backend
+  keeps the satellite's anonymous query. A picker that serves both signed-in
+  users and visitors (the onboarding handle field and its claim-time
+  re-check) probes through
+  `checkHandleAvailability`, which takes the public probe only in web2 mode
+  with no session (`handleProbeRoute` in `handle-probe.utils.ts`) and the
+  session probe otherwise; the handle editor and the post-sign-in drain stay
+  on the session probe, the authoritative re-check.
 - `user-stats.services.ts`: `loadMyUserStats` (the Dash read).
 - `leaderboard.services.ts`: `getLeaderboard`. The API ranks it from
   settled history, never `points` (see the global leaderboard section of
