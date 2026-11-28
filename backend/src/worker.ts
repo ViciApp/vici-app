@@ -27,6 +27,7 @@ import { pruneResolvedResults } from './social/resolved-results';
 import { tournamentDrawTick, tournamentResolveTick } from './tournaments/tournaments';
 import { isVxpTreasuryDisabled, reconcileUnpaidAwards } from './vxp/awards';
 import { backfillStreakUnderpayments, streakBackfillLogLine } from './vxp/streak';
+import { pruneWaitlistDeliveries } from './waitlist/delivery';
 import { freezeClosedMonth } from './worlds/affiliation-stats';
 
 export interface WorkerJob {
@@ -81,6 +82,19 @@ export const jobs: WorkerJob[] = [
 
 			if (pruned > 0) {
 				logger.info(`pruned ${pruned} challenge links past retention`);
+			}
+		},
+		everyNthTick: HOURLY_TICKS
+	},
+	{
+		// Deletes sent waitlist email deliveries past retention; a deleted row
+		// is gone, so a re-run finds nothing more.
+		name: 'waitlist-prune',
+		run: async () => {
+			const deliveries = await pruneWaitlistDeliveries();
+
+			if (deliveries > 0) {
+				logger.info(`pruned ${deliveries} sent waitlist deliveries`);
 			}
 		},
 		everyNthTick: HOURLY_TICKS

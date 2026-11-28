@@ -1,12 +1,14 @@
-// Auth surface: email OTP, Google OAuth (redirect + callback with a signed
-// state cookie), env-gated Apple Sign In, logout, provider discovery, and the
-// session-derived /me read. Sessions live in Postgres behind the HttpOnly
-// vici_session cookie; login always rotates the token.
+// Auth surface: email OTP (the code request behind a bot check), Google OAuth
+// (redirect + callback with a signed state cookie), env-gated Apple Sign In,
+// logout, provider discovery, and the session-derived /me read. Sessions live
+// in Postgres behind the HttpOnly vici_session cookie; login always rotates the
+// token.
 
 import { isNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import * as apple from '../auth/apple';
 import {
+	BETA_CLOSED_ERROR,
 	LEGACY_ACCOUNT_PENDING_ERROR,
 	betaGateVerdict,
 	type BetaGateVerdict
@@ -16,8 +18,9 @@ import { requireUser, unauthenticated } from '../auth/guard';
 import { resolveIdentity } from '../auth/identity';
 import { loadMe } from '../auth/me';
 import { decodeOauthState, encodeOauthState, sanitizeReturnTo } from '../auth/oauth-state';
-import { requestOtp, verifyOtp } from '../auth/otp';
+import { OTP_REQUEST_TURNSTILE_ACTION, otpMailboxKey, requestOtp, verifyOtp } from '../auth/otp';
 import { revokeToken, rotateSession } from '../auth/sessions';
+import { TEAM_SIGNIN_PATH, isTeamEmail } from '../auth/team-gate';
 import { env } from '../env';
 import {
 	APPLE_STATE_COOKIE,
@@ -33,10 +36,19 @@ import {
 } from '../lib/cookie';
 import { constantTimeEqual, randomToken, signState, verifySignedState } from '../lib/crypto';
 import { clientIp, serviceUnavailable, type StatusContext } from '../lib/http';
-import { enforceLimit } from '../lib/rate-limit';
-import { TEN_MINUTES_IN_MS } from '../lib/time';
+import { enforceLimit, enforceSharedLimit } from '../lib/rate-limit';
+import { HOUR_IN_MS, TEN_MINUTES_IN_MS } from '../lib/time';
+import {
+	MAX_TURNSTILE_TOKEN_LENGTH,
+	turnstileRefusal,
+	verifyTurnstileToken
+} from '../lib/turnstile';
 
 const OTP_REQUEST_LIMIT_PER_TEN_MINUTES = 5;
+// Per inbox, across every IP: a person rarely needs more than a resend or two
+// an hour, and a bot that solves challenges from many networks still cannot
+// flood one inbox. Under it, OTP_MAX_LIVE_CODES caps the codes held at once.
+const OTP_REQUEST_MAILBOX_LIMIT_PER_HOUR = 6;
 const OTP_VERIFY_LIMIT_PER_TEN_MINUTES = 15;
 const OAUTH_START_LIMIT_PER_TEN_MINUTES = 20;
 
@@ -73,7 +85,14 @@ const gateRefused = ({
 /** Landing marker for a gated OAuth refusal: a redirect cannot carry the
  * JSON error body, so the sign-in screen reads the reason from `?e=`. */
 const gateRefusedPath = (verdict: Exclude<BetaGateVerdict, 'allowed'>): string =>
-	verdict === LEGACY_ACCOUNT_PENDING_ERROR ? '/signin?e=legacy' : '/signin?e=beta';
+	`${TEAM_SIGNIN_PATH}?e=${verdict === LEGACY_ACCOUNT_PENDING_ERROR ? 'legacy' : 'beta'}`;
+
+/** The gate verdict at a point that has just learned the caller's email. The
+ * team allowlist runs first and refuses with the beta gate's own neutral
+ * `beta_closed`, so an address outside the team reads like any other gated
+ * refusal and never learns whether a legacy account holds it. */
+const signInVerdict = (caller: Parameters<typeof betaGateVerdict>[0]): Promise<BetaGateVerdict> =>
+	isTeamEmail(caller.email) ? betaGateVerdict(caller) : Promise.resolve(BETA_CLOSED_ERROR);
 
 /** Login response: rotate the session (revoking whatever cookie rode in) and
  * answer with the fresh session cookie. */
@@ -140,10 +159,11 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 	.post(
 		'/auth/otp/request',
 		async ({ body, request, set }) => {
+			const ip = clientIp(request);
 			const limited = enforceLimit({
 				set,
 				name: 'otp_request',
-				ip: clientIp(request),
+				ip,
 				limit: OTP_REQUEST_LIMIT_PER_TEN_MINUTES,
 				windowMs: TEN_MINUTES_IN_MS
 			});
@@ -160,12 +180,43 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 				return { error: 'invalid_email' };
 			}
 
+			// Every request sends an email to an address the caller typed, so each
+			// one costs a solve; the code verification needs none, since only the
+			// inbox holder has the code.
+			const refused = turnstileRefusal({
+				set,
+				verdict: await verifyTurnstileToken({
+					token: body.turnstileToken,
+					ip,
+					action: OTP_REQUEST_TURNSTILE_ACTION
+				})
+			});
+
+			if (refused) {
+				return refused;
+			}
+
 			// Checked before any code is issued: a refused address never
 			// receives an email.
-			const verdict = await betaGateVerdict({ email });
+			const verdict = await signInVerdict({ email });
 
 			if (verdict !== 'allowed') {
 				return gateRefused({ set, verdict });
+			}
+
+			// Counted only once the caller has solved a challenge, so nobody can
+			// spend someone else's inbox budget for free. Shared across machines:
+			// a per-machine window would hand an attacker one budget per machine.
+			const mailboxLimited = await enforceSharedLimit({
+				set,
+				name: 'otp_request_mailbox',
+				key: otpMailboxKey(email),
+				limit: OTP_REQUEST_MAILBOX_LIMIT_PER_HOUR,
+				windowMs: HOUR_IN_MS
+			});
+
+			if (mailboxLimited) {
+				return mailboxLimited;
 			}
 
 			await requestOtp(email);
@@ -173,7 +224,12 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 
 			return { ok: true };
 		},
-		{ body: t.Object({ email: t.String() }) }
+		{
+			body: t.Object({
+				email: t.String(),
+				turnstileToken: t.String({ maxLength: MAX_TURNSTILE_TOKEN_LENGTH })
+			})
+		}
 	)
 
 	.post(
@@ -193,7 +249,7 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 
 			// Re-checked here (not only at request time) so a code issued before
 			// the gate flipped on cannot still mint a session.
-			const verdict = await betaGateVerdict({ email: body.email });
+			const verdict = await signInVerdict({ email: body.email });
 
 			if (verdict !== 'allowed') {
 				return gateRefused({ set, verdict });
@@ -261,18 +317,18 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 			isNullish(statePayload) ||
 			!constantTimeEqual(statePayload.state, state)
 		) {
-			return redirectToApp({ path: '/?e=state', clearStateCookie });
+			return redirectToApp({ path: `${TEAM_SIGNIN_PATH}?e=state`, clearStateCookie });
 		}
 
 		const profile = await google.exchangeCode(code);
 
 		if (isNullish(profile) || !profile.emailVerified) {
-			return redirectToApp({ path: '/?e=google', clearStateCookie });
+			return redirectToApp({ path: `${TEAM_SIGNIN_PATH}?e=google`, clearStateCookie });
 		}
 
 		// The redirect flow's counterpart of the 403 gate body: the browser is
 		// mid-navigation, so the refusal rides the landing path.
-		const verdict = await betaGateVerdict({
+		const verdict = await signInVerdict({
 			email: profile.email,
 			identity: { provider: 'google', subject: profile.sub }
 		});
@@ -340,20 +396,20 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 			// `error` field with no code; that is not a CSRF problem, so report it
 			// as an Apple-side failure rather than ?e=state.
 			if (!isNullish(body.error) && body.error !== '') {
-				return redirectToApp({ path: '/?e=apple', clearStateCookie });
+				return redirectToApp({ path: `${TEAM_SIGNIN_PATH}?e=apple`, clearStateCookie });
 			}
 
 			if (code === '' || !stateMatches(cookieValue, state)) {
-				return redirectToApp({ path: '/?e=state', clearStateCookie });
+				return redirectToApp({ path: `${TEAM_SIGNIN_PATH}?e=state`, clearStateCookie });
 			}
 
 			const profile = await apple.exchangeCode(code);
 
 			if (isNullish(profile) || !profile.emailVerified) {
-				return redirectToApp({ path: '/?e=apple', clearStateCookie });
+				return redirectToApp({ path: `${TEAM_SIGNIN_PATH}?e=apple`, clearStateCookie });
 			}
 
-			const verdict = await betaGateVerdict({
+			const verdict = await signInVerdict({
 				email: profile.email,
 				identity: { provider: 'apple', subject: profile.sub }
 			});
