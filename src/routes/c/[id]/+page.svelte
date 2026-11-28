@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import { onMount, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import LandingPage from '#lib/components/pages/LandingPage.svelte';
 	import LoadingSpinner from '#lib/components/ui/LoadingSpinner.svelte';
 	import { NEW_APP_ORIGIN } from '#lib/constants/claim.constants.ts';
@@ -26,12 +26,18 @@
 	// that cannot be read opens the standard landing, never an error screen.
 	// A signed-in session is sent on to Flow, as from `/`.
 
+	const rawId = $derived(page.params.id ?? '');
+
 	// Set once the read settled; its `view` is `undefined` when it found nothing.
 	let result = $state<{ view: ChallengeView | undefined }>();
 	let opening = $state<LandingOpening>();
 	let decided = false;
 
-	onMount(() => {
+	// The page is reused when one link navigates to another: every id starts
+	// from nothing and a read that comes back for a previous id is dropped.
+	$effect(() => {
+		const id = rawId;
+
 		if (!areChallengeLinksEnabled()) {
 			window.location.replace(
 				newAppPageUrl({
@@ -45,9 +51,27 @@
 			return;
 		}
 
-		getChallenge(untrack(() => page.params.id ?? ''))
-			.then((view) => (result = { view }))
-			.catch(() => (result = { view: undefined }));
+		let current = true;
+
+		result = undefined;
+		opening = undefined;
+		decided = false;
+
+		getChallenge(id)
+			.then((view) => {
+				if (current) {
+					result = { view };
+				}
+			})
+			.catch(() => {
+				if (current) {
+					result = { view: undefined };
+				}
+			});
+
+		return () => {
+			current = false;
+		};
 	});
 
 	const trackOpened = ({
@@ -104,7 +128,9 @@
 </svelte:head>
 
 {#if nonNullish(opening)}
-	<LandingPage {opening} />
+	{#key rawId}
+		<LandingPage {opening} />
+	{/key}
 {:else}
 	<div class="bg-background flex min-h-dvh items-center justify-center" aria-hidden="true">
 		<LoadingSpinner size="lg" />
