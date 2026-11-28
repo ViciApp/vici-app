@@ -7,7 +7,10 @@
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { goto } from '$app/navigation';
 
-	/** Wordmark sizes, smallest to largest; each maps to one type step. */
+	/**
+	 * Wordmark sizes, smallest to largest; each maps to one type step. `xs`
+	 * is the floor: below it the brand uses the monogram (brand.md § 3.3).
+	 */
 	type LogoSize = 'xs' | 'sm' | 'md' | 'lg';
 
 	interface Props {
