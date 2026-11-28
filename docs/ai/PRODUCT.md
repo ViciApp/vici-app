@@ -234,6 +234,19 @@ submit time and rejects it if the market has closed, with a distinct
 "market closed" message on both the Flow swipe and the trade modal. This
 is a stopgap ahead of an engine-side expiry gate in icdc-core.
 
+### Market wording: Yes / No / Pass, 24h and Settles
+
+The app and the signed-out landing say the same thing in the same words,
+in every live language. The two sides and the swipe up are **Yes**, **No**
+and **Pass**, in sentence case (never "YES" or "SKIP"), on Flow, the gesture
+coach, the market detail and the trade sheet. A price move is the move over
+the last **24h** ("+4 in 24h"), never "today". When a market settles reads
+**Settles**, never "Closes" or "12d": "Settles in 12 days" (hours under a
+day, months past two months, "Settling now" once the expiry has passed
+and the outcome is not in yet) or "Settles on 31 Dec 2026", always with the
+year, in the reader's date format. Design rules: [`design.md` §
+4.1](./frontend/design.md#41-shared-wording).
+
 ### Market metadata: translated everywhere, with a global preference and a per-item toggle
 
 When a market has a creator/admin-authored translation for the reader's
@@ -799,31 +812,35 @@ the legacy build, where sign-ups have moved to vici.app, invite and league
 links keep leading to `/signup`, whose
 moved screen carries the codes over.
 
-### Handle waitlist: reserve a handle with a verified email
+### Handle waitlist: reserve a handle from the landing
 
 Spec: [`2026-11-27-feat-handle-waitlist.md`](./spec-driven-development/specs/2026-11-27-feat-handle-waitlist.md) (W1).
 
-A signed-out visitor reserves a handle by giving it, an email, and the
-6-digit code sent to that email. From the confirmation the handle is held
-for that mailbox: nobody else can reserve it or take it in the app (both
-handle probes, onboarding, the handle editor and the profile write read it
-as taken), and it is also held for the ten minutes a code is live. No
-account, session, profile or VXP is created, and nobody plays before
-admission. vici.app starts as a new product, so a mailbox is only a
-waitlist entry: a handle is free only when it is not a reserved name, no
-profile holds it (the team's own accounts) and no other entry holds it,
-the same check the live availability line runs. One handle per mailbox: confirming another one releases
-the first. `name+tag@` and dotted Gmail variants are one mailbox, and
-known disposable-mail domains are refused with their own answer.
+A signed-out visitor reserves a handle by giving it and an email, and it is
+held at once ("@maya is yours") without leaving the landing: no code, no
+link to click. From then on nobody else can reserve it or take it in the app
+(both handle probes, onboarding, the handle editor and the profile write
+read it as taken). No account, session, profile or VXP is created, and
+nobody plays before admission; the claim email at admission is what proves
+the address, and a reservation nobody claims is released then. vici.app
+starts as a new product, so a mailbox is only a waitlist entry: a handle is
+free only when it is not a reserved name, no profile holds it (the team's
+own accounts) and no other entry holds it, the same check the live
+availability line runs. One handle per mailbox, and it changes only from
+the browser that reserved it: a request from anywhere else for an address
+that already holds a handle changes nothing and looks the same on the
+page, and the address is emailed about it instead, at most once a day. `name+tag@` and dotted
+Gmail variants are one mailbox, and known disposable-mail domains are
+refused with their own answer.
 
-The code, the receipt ("@handle is yours, you're on the waitlist") and the
-removal confirmation are written in the language the visitor used. Every
-email carries a link that removes the reservation without signing in; the
-link opens a page, and only its button deletes. A reservation stores the
-address, the handle, the language, when the consent sentence was accepted
-and which privacy policy version it linked; never an IP or the code. An
-unconfirmed one is deleted a day after its last code request, a confirmed
-one is held twelve months.
+A receipt ("@handle is yours, you're on the waitlist"), the notice of an
+attempt on a held address and the removal confirmation are written in the
+language the visitor used. The receipt carries a link that removes the
+reservation without signing in, which is how the owner of an address
+removes a reservation someone else made with it; the link opens a page,
+and only its button deletes. A reservation stores the address, the handle,
+the language, when the consent sentence was accepted and which privacy
+policy version it linked; never an IP. It is held twelve months.
 A returning visitor's handle is read back from the server with a private
 token the browser keeps.
 
@@ -928,11 +945,11 @@ provider and whether a team was persisted. Decision record:
 
 The first time an early user meets the prediction card on the Flow deck, a
 non-blocking gesture map overlays the live card: a centered cross showing
-YES (right) / NO (left) / SKIP (up) / tap (detail), with YES-NO weighted as
+Yes (right) / No (left) / Pass (up) / tap (detail), with Yes and No weighted as
 the primary actions. It does not hijack the card: the card underneath stays
 fully readable and swipeable, and only the "Got it" opt-out captures pointer
 events. The coach teaches by doing: it dismisses on the user's first real
-call (a committed YES or NO) with a brief confirmation, or immediately via
+call (a committed Yes or No) with a brief confirmation, or immediately via
 the "Got it" opt-out. It is shown at most once per device
 (`vici.coach-flow-seen`), identity-scoped like the other onboarding flags so
 a new account on the device re-sees it. This is layer 1 of the first-run
