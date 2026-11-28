@@ -12,6 +12,7 @@ import {
 	REFERRAL_SIGNUP_WINDOW_MS
 } from '../../src/account/referrals';
 import { VICI_ORACLE_V1 } from '../../src/admin/engine-sync';
+import { OTP_REQUEST_TURNSTILE_ACTION } from '../../src/auth/otp';
 import { VICI_ENGINE_ID } from '../../src/engine/registry';
 import {
 	BATTLE_AMOUNT_MAX,
@@ -34,9 +35,17 @@ import { DAY_IN_MS, HOUR_IN_MS, MINUTE_IN_MS, MONTH_ANCHOR_RE } from '../../src/
 import { DAILY_HARD_CAP } from '../../src/profiles/flow';
 import {
 	HANDLE_COOLDOWN_DAYS,
+	HANDLE_LETTER_FOLDS,
+	HANDLE_PATTERN,
+	handleUniqueKey,
+	MAX_HANDLE_LENGTH,
 	MAX_NICKNAME_LENGTH,
+	MIN_HANDLE_LENGTH,
 	MIN_NICKNAME_LENGTH,
-	NICKNAME_PATTERN
+	NICKNAME_CHECK_TURNSTILE_ACTION,
+	NICKNAME_PATTERN,
+	NICKNAME_REFUSALS,
+	RESERVED_HANDLE_KEYS
 } from '../../src/profiles/nickname';
 import { MAX_PROFILE_POINTS } from '../../src/profiles/profile-write';
 import { MONTHLY_MIN_CALLS, USER_STATS_RECENT_LIMIT } from '../../src/profiles/stats';
@@ -46,6 +55,11 @@ import {
 	SCHOOL_VERIFIED_PUBLIC_THRESHOLD,
 	SCHOOL_VERIFY_DAILY_CAP
 } from '../../src/school/verification';
+import {
+	CHALLENGE_ID_ALPHABET,
+	CHALLENGE_ID_LENGTH,
+	CHALLENGE_ID_REGEX
+} from '../../src/social/challenges';
 import { FRIEND_REQUEST_REJECTED_COOLDOWN_MS } from '../../src/social/relations';
 import { RESOLVED_RESULTS_RETENTION_MS } from '../../src/social/resolved-results';
 import {
@@ -54,6 +68,10 @@ import {
 	TOURNAMENT_ROUND_DURATION_MS,
 	TOURNAMENT_ROUNDS
 } from '../../src/tournaments/tournaments';
+import {
+	WAITLIST_RESERVE_TURNSTILE_ACTION,
+	WAITLIST_SOURCES
+} from '../../src/waitlist/reservations';
 import { MIN_CALLS_FOR_RANK } from '../../src/worlds/affiliation-stats';
 import { AFFILIATION_LOCK_MS } from '../../src/worlds/affiliations';
 import {
@@ -64,6 +82,7 @@ import {
 	extractRegexLiteral,
 	extractRegExpConstructor,
 	extractStringConst,
+	extractUnionLiterals,
 	importRepoModule,
 	quotedStrings,
 	readRepoSource
@@ -83,6 +102,7 @@ const appSource = {
 	affiliation: readRepoSource('src/lib/types/affiliation.ts'),
 	affiliationStats: readRepoSource('src/lib/types/affiliation-stats.ts'),
 	battle: readRepoSource('src/lib/types/battle.ts'),
+	challenge: readRepoSource('src/lib/constants/challenge.constants.ts'),
 	exitSignal: readRepoSource('src/lib/types/exit-signal.ts'),
 	flowRewards: readRepoSource('src/lib/constants/flow-rewards.constants.ts'),
 	icdc: readRepoSource('src/lib/constants/icdc.constants.ts'),
@@ -90,10 +110,12 @@ const appSource = {
 	monthAnchor: readRepoSource('src/lib/utils/month-anchor.utils.ts'),
 	monthlyStats: readRepoSource('src/lib/types/user-monthly-stats.ts'),
 	profile: readRepoSource('src/lib/constants/profile.constants.ts'),
+	handleUtils: readRepoSource('src/lib/utils/handle.utils.ts'),
 	referral: readRepoSource('src/lib/constants/referral.constants.ts'),
 	relation: readRepoSource('src/lib/constants/relation.constants.ts'),
 	school: readRepoSource('src/lib/types/school.ts'),
 	schoolPicker: readRepoSource('src/lib/constants/school-picker.constants.ts'),
+	turnstile: readRepoSource('src/lib/constants/turnstile.constants.ts'),
 	userStats: readRepoSource('src/lib/types/user-stats.ts')
 };
 
@@ -134,6 +156,41 @@ describe('shared drift: account lifecycle', () => {
 	});
 });
 
+describe('shared drift: auth', () => {
+	test('the Turnstile action of the email sign-in code request', () => {
+		expect(OTP_REQUEST_TURNSTILE_ACTION).toBe(
+			extractStringConst({
+				source: appSource.turnstile,
+				constName: 'TURNSTILE_ACTION_EMAIL_CODE'
+			})
+		);
+	});
+});
+
+describe('shared drift: waitlist', () => {
+	test('the Turnstile action of the waitlist reservation', () => {
+		expect(WAITLIST_RESERVE_TURNSTILE_ACTION).toBe(
+			extractStringConst({
+				source: appSource.turnstile,
+				constName: 'TURNSTILE_ACTION_WAITLIST_RESERVE'
+			})
+		);
+	});
+
+	test('the entry points, in the app and in the migration check', async () => {
+		const app = await importRepoModule<{ WAITLIST_SOURCES: readonly string[] }>(
+			'src/lib/constants/waitlist.constants.ts'
+		);
+		const migration = readRepoSource('backend/src/db/migrations/0030_waitlist_reservations.sql');
+		const check = /source text not null check \(source in \(([^)]*)\)\)/.exec(migration)?.[1] ?? '';
+
+		const sources: string[] = [...WAITLIST_SOURCES];
+
+		expect(sources).toEqual([...app.WAITLIST_SOURCES]);
+		expect(quotedStrings(check)).toEqual(sources);
+	});
+});
+
 describe('shared drift: profiles', () => {
 	test('nickname bounds, handle cooldown and points ceiling', () => {
 		expectPairs({
@@ -154,6 +211,61 @@ describe('shared drift: profiles', () => {
 			source: app.source,
 			flags: app.flags
 		});
+	});
+
+	test('the handle rule, its letter table and the reserved keys', async () => {
+		const app = await importRepoModule<{
+			MIN_HANDLE_LENGTH: number;
+			MAX_HANDLE_LENGTH: number;
+			HANDLE_PATTERN: RegExp;
+			HANDLE_LETTER_FOLDS: ReadonlyArray<readonly [string, string]>;
+			RESERVED_HANDLES: ReadonlySet<string>;
+			handleUniqueKey: (raw: string) => string;
+		}>('src/lib/constants/handle.constants.ts');
+
+		expect({ MIN_HANDLE_LENGTH, MAX_HANDLE_LENGTH }).toEqual({
+			MIN_HANDLE_LENGTH: app.MIN_HANDLE_LENGTH,
+			MAX_HANDLE_LENGTH: app.MAX_HANDLE_LENGTH
+		});
+		expect({ source: HANDLE_PATTERN.source, flags: HANDLE_PATTERN.flags }).toEqual({
+			source: app.HANDLE_PATTERN.source,
+			flags: app.HANDLE_PATTERN.flags
+		});
+		expect(HANDLE_LETTER_FOLDS).toEqual(app.HANDLE_LETTER_FOLDS);
+		expect([...RESERVED_HANDLE_KEYS].sort()).toEqual([...app.RESERVED_HANDLES].sort());
+
+		for (const raw of [
+			'Antonio.Ventilii',
+			'José_María-99',
+			'STRAẞE',
+			'Strøm',
+			'Þór',
+			'İstanbul',
+			'東京tokyo',
+			'Ｆｕｌｌ'
+		]) {
+			expect(handleUniqueKey(raw)).toBe(app.handleUniqueKey(raw));
+		}
+	});
+
+	test('the refusal reasons of a handle', () => {
+		const formatIssues = extractUnionLiterals({
+			source: appSource.handleUtils,
+			typeName: 'HandleFormatIssue'
+		});
+
+		const refusals: string[] = [...NICKNAME_REFUSALS];
+
+		expect(refusals.sort()).toEqual([...formatIssues, 'taken'].sort());
+	});
+
+	test('the Turnstile action of the anonymous handle probe', () => {
+		expect(NICKNAME_CHECK_TURNSTILE_ACTION).toBe(
+			extractStringConst({
+				source: appSource.turnstile,
+				constName: 'TURNSTILE_ACTION_HANDLE_CHECK'
+			})
+		);
 	});
 
 	test('Flow daily hard cap', () => {
@@ -363,6 +475,46 @@ describe('shared drift: referral codes', () => {
 		expect(REFERRAL_EXISTING_USER_REASON).toBe(
 			extractStringConst({ source: appSource.referral, constName: 'REFERRAL_EXISTING_USER_REASON' })
 		);
+	});
+});
+
+describe('shared drift: challenge links', () => {
+	test('id length, alphabet and format', () => {
+		const length = extractIntConst({
+			source: appSource.challenge,
+			constName: 'CHALLENGE_ID_LENGTH'
+		});
+		const alphabet = extractStringConst({
+			source: appSource.challenge,
+			constName: 'CHALLENGE_ID_ALPHABET'
+		});
+
+		expect(CHALLENGE_ID_LENGTH).toBe(length);
+		expect(CHALLENGE_ID_ALPHABET).toBe(alphabet);
+
+		// Same evaluation as the referral code format: the app derives the
+		// pattern from its alphabet and length.
+		const args = extractBlock({
+			source: appSource.challenge,
+			marker: 'export const CHALLENGE_ID_REGEX = new RegExp',
+			open: '(',
+			close: ')'
+		})
+			.trim()
+			.match(/^`([^`]*)`\s*(?:,\s*'([a-z]*)')?\s*,?$/);
+
+		expect(args).not.toBeNull();
+
+		const [, rawTemplate = '', flags = ''] = args ?? [];
+		const appRegex = new RegExp(
+			rawTemplate
+				.replace('${CHALLENGE_ID_ALPHABET}', alphabet)
+				.replace('${CHALLENGE_ID_LENGTH}', String(length)),
+			flags
+		);
+
+		expect(CHALLENGE_ID_REGEX.source).toBe(appRegex.source);
+		expect(CHALLENGE_ID_REGEX.flags).toBe(appRegex.flags);
 	});
 });
 

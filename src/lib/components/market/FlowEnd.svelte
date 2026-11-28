@@ -166,14 +166,21 @@
 
 		const copied = await writeToClipboard(`${text} ${url}`);
 
-		notificationsStore.add({
-			title: t({ locale: $localeStore, key: 'flow.end.copy_toast_title' }),
-			message: copied
-				? t({ locale: $localeStore, key: copiedMessageKey })
-				: t({ locale: $localeStore, key: 'flow.invite.toast_copy_failed' }),
-			type: copied ? 'success' : 'error',
-			duration: 2000
-		});
+		notificationsStore.add(
+			copied
+				? {
+						title: t({ locale: $localeStore, key: 'flow.end.copy_toast_title' }),
+						message: t({ locale: $localeStore, key: copiedMessageKey }),
+						type: 'success',
+						duration: 2000
+					}
+				: {
+						title: t({ locale: $localeStore, key: 'flow.invite.toast_copy_failed' }),
+						message: t({ locale: $localeStore, key: 'common.error.generic' }),
+						type: 'error',
+						duration: 2000
+					}
+		);
 	};
 
 	// Share the day's calls: native share sheet where available, clipboard +
@@ -254,23 +261,23 @@
 	<!-- Stats: stagger in. -->
 	<div class="flow-end-stats">
 		<div class="flow-end-stat flow-end-stat-1">
-			<span class="eyebrow flow-end-stat-label"
-				>{t({ locale: $localeStore, key: 'flow.end.stat_streak' })}</span
-			>
+			<span class="eyebrow flow-end-stat-label">
+				{t({ locale: $localeStore, key: 'flow.end.stat_streak' })}
+			</span>
 			<span class="num flow-end-stat-value flow-end-stat-value-fire">
 				{t({ locale: $localeStore, key: 'flow.end.stat_streak_value', params: { n: streakDay } })}
 			</span>
 		</div>
 		<div class="flow-end-stat flow-end-stat-2">
-			<span class="eyebrow flow-end-stat-label"
-				>{t({ locale: $localeStore, key: 'flow.end.stat_pending' })}</span
-			>
+			<span class="eyebrow flow-end-stat-label">
+				{t({ locale: $localeStore, key: 'flow.end.stat_pending' })}
+			</span>
 			<span class="num flow-end-stat-value">{pendingValue}</span>
 		</div>
 		<div class="flow-end-stat flow-end-stat-3">
-			<span class="eyebrow flow-end-stat-label"
-				>{t({ locale: $localeStore, key: 'flow.end.stat_called' })}</span
-			>
+			<span class="eyebrow flow-end-stat-label">
+				{t({ locale: $localeStore, key: 'flow.end.stat_called' })}
+			</span>
 			<span class="num flow-end-stat-value">
 				<CountUp to={calledVxp} /> VXP
 			</span>
@@ -281,16 +288,16 @@
 
 	<div class="flow-end-actions">
 		{#if canExtend}
-			<Button onclick={onExtend} size="lg"
-				>{t({ locale: $localeStore, key: 'flow.end.push_to_15' })}</Button
-			>
-			<Button onclick={onClose} variant="ghost"
-				>{t({ locale: $localeStore, key: 'flow.end.back_to_dashboard' })}</Button
-			>
+			<Button onclick={onExtend} size="lg">
+				{t({ locale: $localeStore, key: 'flow.end.push_to_15' })}
+			</Button>
+			<Button onclick={onClose} variant="ghost">
+				{t({ locale: $localeStore, key: 'flow.end.back_to_dashboard' })}
+			</Button>
 		{:else}
-			<Button onclick={onClose} size="lg"
-				>{t({ locale: $localeStore, key: 'flow.end.back_to_dashboard' })}</Button
-			>
+			<Button onclick={onClose} size="lg">
+				{t({ locale: $localeStore, key: 'flow.end.back_to_dashboard' })}
+			</Button>
 		{/if}
 	</div>
 
@@ -312,13 +319,13 @@
 	<!-- Growth: subtle text links, kept quiet so they never compete with the
 	     primary action. -->
 	<div class="flow-end-links">
-		<button class="flow-end-link" onclick={shareDay} type="button"
-			>{t({ locale: $localeStore, key: 'flow.end.share_calls' })}</button
-		>
+		<button class="flow-end-link" onclick={shareDay} type="button">
+			{t({ locale: $localeStore, key: 'flow.end.share_calls' })}
+		</button>
 		<span class="flow-end-link-dot" aria-hidden="true">·</span>
-		<button class="flow-end-link" onclick={inviteFriend} type="button"
-			>{t({ locale: $localeStore, key: 'flow.end.invite_friend' })}</button
-		>
+		<button class="flow-end-link" onclick={inviteFriend} type="button">
+			{t({ locale: $localeStore, key: 'flow.end.invite_friend' })}
+		</button>
 	</div>
 </div>
 
@@ -500,7 +507,7 @@
 		border: 0;
 		padding: 4px 2px;
 		color: var(--text-muted);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 0.6875rem;
 		letter-spacing: 0.04em;
 		cursor: pointer;

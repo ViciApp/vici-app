@@ -5,25 +5,23 @@ import { writable } from 'svelte/store';
 export type Theme = 'dark' | 'light' | 'peach';
 
 const THEME_KEY = 'vici-theme';
-export const THEMES: readonly Theme[] = ['dark', 'light', 'peach'] as const;
+const THEMES: readonly Theme[] = ['dark', 'light', 'peach'] as const;
 
 /**
  * Theme-label i18n keys consumed by `AppearancePicker` (settings tile +
- * dropdown dots), the Settings appearance row and the `WelcomeNav` theme
- * control. Centralised so every surface shares the same labelling without
+ * dropdown dots) and the Settings appearance row. Centralised so every surface shares the same labelling without
  * each carrying its own literal map.
  */
-export type ThemeLabelKey = 'ui.theme.dark' | 'ui.theme.light' | 'ui.theme.peach';
+type ThemeLabelKey = 'ui.theme.dark' | 'ui.theme.light' | 'ui.theme.peach';
 
 /**
  * Background / dot hex pairs for theme preview chips. Single source of
- * truth for `AppearancePicker` (settings + dropdown variants) and the
- * `WelcomeNav` theme control. Hex values intentionally diverge from the
+ * truth for `AppearancePicker` (settings + dropdown variants). Hex values intentionally diverge from the
  * runtime `--bg-base` / `--text-base` tokens; these are static preview
  * swatches that must read correctly even when the *opposite* theme is
  * currently active.
  */
-export interface ThemeSwatch {
+interface ThemeSwatch {
 	readonly id: Theme;
 	readonly labelKey: ThemeLabelKey;
 	readonly bg: string;

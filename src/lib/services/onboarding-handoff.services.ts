@@ -20,6 +20,7 @@ import { LEAGUE_INVITE_CODE_REGEX } from '#lib/types/league.ts';
 import type { CallSide } from '#lib/types/market.ts';
 import type { OnboardingPicks } from '#lib/types/onboarding.ts';
 import type { UserProfile } from '#lib/types/profile.ts';
+import { sanitizeHandleInput } from '#lib/utils/handle.utils.ts';
 import { t } from '#lib/utils/i18n.utils.ts';
 import { formatVxpBalance } from '#lib/utils/playground-display.utils.ts';
 import { browser } from '$app/env';
@@ -69,7 +70,7 @@ const MAX_DRAIN_ATTEMPTS = 3;
 
 /** Bounded vocabulary of sign-in providers, for the completion analytics. */
 const ONBOARDING_PROVIDERS = ['apple', 'google', 'email', 'ii', 'passkey', 'dev'] as const;
-export type OnboardingProvider = (typeof ONBOARDING_PROVIDERS)[number];
+type OnboardingProvider = (typeof ONBOARDING_PROVIDERS)[number];
 
 const isOnboardingProvider = (value: unknown): value is OnboardingProvider =>
 	typeof value === 'string' && (ONBOARDING_PROVIDERS as readonly string[]).includes(value);
@@ -97,7 +98,7 @@ const isTerminalReferralReason = (reason: string): boolean =>
  * notification toast; the best-effort referral / league side-flows surface their own toasts
  * from inside the service.
  */
-export type DrainOutcome =
+type DrainOutcome =
 	| { kind: 'noop' }
 	| { kind: 'account_exists'; nickname: string }
 	| { kind: 'applied' }
@@ -119,11 +120,14 @@ const parsePendingOnboarding = (raw: string): PendingOnboarding | undefined => {
 
 	// Tolerate legacy payloads: older clients wrote `handle` as the
 	// only required field. New clients also serialize team + side, but
-	// any combination of {handle, participantId, side} may be null.
-	const handle =
-		'handle' in parsed && typeof parsed.handle === 'string' && parsed.handle.length > 0
-			? parsed.handle
-			: null;
+	// any combination of {handle, participantId, side} may be null. A handle
+	// stashed under an older, wider rule is tidied to the handle rule, not
+	// dropped.
+	const stashedHandle =
+		'handle' in parsed && typeof parsed.handle === 'string'
+			? sanitizeHandleInput(parsed.handle)
+			: '';
+	const handle = stashedHandle.length > 0 ? stashedHandle : null;
 	const participantId =
 		'participantId' in parsed &&
 		typeof parsed.participantId === 'string' &&

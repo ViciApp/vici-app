@@ -37,6 +37,7 @@ export const ANALYTICS_EVENT_NAMES = [
 	'prediction_created',
 	'order_placed',
 	'order_cancelled',
+	'call_size_set',
 	// Resolution & payout
 	'resolution_proposed',
 	'resolution_confirmed',
@@ -47,6 +48,14 @@ export const ANALYTICS_EVENT_NAMES = [
 	'referral_link_copied',
 	'referral_redeemed',
 	'referral_converted',
+	// Challenge links
+	'challenge_created',
+	'challenge_answered',
+	'challenge_opened',
+	// Handle waitlist
+	'waitlist_code_requested',
+	'waitlist_joined',
+	'waitlist_join_refused',
 	// VXP & economy
 	'vxp_awarded',
 	'streak_milestone',
@@ -104,14 +113,19 @@ export const isAnalyticsEventName = (value: string): value is AnalyticsEventName
 
 /**
  * Events the server records itself, from its own state: a payout or award it
- * made, an account or affiliation change it applied, a verification step it
- * ran. The ingest drops one a client sends, so these counts read only what
+ * made, a challenge link it issued or an answer it verified, an account or
+ * affiliation change it applied, a verification step it ran. The ingest drops one a client sends, so these counts read only what
  * the server did.
  */
 export const SERVER_ANALYTICS_EVENT_NAMES = [
 	'payout_settled',
 	'vxp_awarded',
 	'streak_milestone',
+	'challenge_created',
+	'challenge_answered',
+	'waitlist_code_requested',
+	'waitlist_joined',
+	'waitlist_join_refused',
 	'affiliation_set',
 	'affiliation_removed',
 	'school_verify_email_submitted',
