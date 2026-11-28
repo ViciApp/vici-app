@@ -952,7 +952,6 @@ export const frMessages = {
 	'leagues.create.invalid_description': 'La description doit faire 240 caractères au plus.',
 	'leagues.create.invalid_name_too_long': 'Le nom doit faire 40 caractères au plus.',
 	'leagues.create.invalid_name_too_short': 'Le nom doit faire au moins 3 caractères.',
-	'leagues.create.invite_code': "Code d'invitation",
 	'leagues.create.label_color': 'Couleur',
 	'leagues.create.label_emblem': 'Emblème',
 	'leagues.create.label_privacy': 'Confidentialité',

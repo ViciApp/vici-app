@@ -965,7 +965,6 @@ export const deMessages = {
 	'leagues.create.invalid_description': 'Beschreibung darf höchstens 240 Zeichen lang sein.',
 	'leagues.create.invalid_name_too_long': 'Name darf höchstens 40 Zeichen lang sein.',
 	'leagues.create.invalid_name_too_short': 'Name muss mindestens 3 Zeichen lang sein.',
-	'leagues.create.invite_code': 'Einladungscode',
 	'leagues.create.label_color': 'Farbe',
 	'leagues.create.label_emblem': 'Emblem',
 	'leagues.create.label_privacy': 'Sichtbarkeit',

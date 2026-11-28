@@ -954,7 +954,6 @@ export const esMessages = {
 	'leagues.create.invalid_description': 'La descripción debe tener 240 caracteres o menos.',
 	'leagues.create.invalid_name_too_long': 'El nombre debe tener 40 caracteres o menos.',
 	'leagues.create.invalid_name_too_short': 'El nombre debe tener al menos 3 caracteres.',
-	'leagues.create.invite_code': 'Código de invitación',
 	'leagues.create.label_color': 'Color',
 	'leagues.create.label_emblem': 'Emblema',
 	'leagues.create.label_privacy': 'Privacidad',

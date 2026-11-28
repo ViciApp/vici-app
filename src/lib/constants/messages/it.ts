@@ -952,7 +952,6 @@ export const itMessages = {
 	'leagues.create.invalid_description': 'La descrizione deve avere al massimo 240 caratteri.',
 	'leagues.create.invalid_name_too_long': 'Il nome deve avere al massimo 40 caratteri.',
 	'leagues.create.invalid_name_too_short': 'Il nome deve avere almeno 3 caratteri.',
-	'leagues.create.invite_code': "Codice d'invito",
 	'leagues.create.label_color': 'Colore',
 	'leagues.create.label_emblem': 'Emblema',
 	'leagues.create.label_privacy': 'Privacy',

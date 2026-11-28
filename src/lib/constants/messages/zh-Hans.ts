@@ -908,7 +908,6 @@ export const zhHansMessages = {
 	'leagues.create.invalid_description': '描述最长 240 个字符。',
 	'leagues.create.invalid_name_too_long': '名称最长 40 个字符。',
 	'leagues.create.invalid_name_too_short': '名称至少 3 个字符。',
-	'leagues.create.invite_code': '邀请码',
 	'leagues.create.label_color': '颜色',
 	'leagues.create.label_emblem': '徽记',
 	'leagues.create.label_privacy': '隐私',

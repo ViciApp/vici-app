@@ -939,7 +939,6 @@ export const enMessages = {
 	'leagues.create.invalid_description': 'Description must be 240 chars or fewer.',
 	'leagues.create.invalid_name_too_long': 'Name must be 40 chars or fewer.',
 	'leagues.create.invalid_name_too_short': 'Name must be at least 3 chars.',
-	'leagues.create.invite_code': 'Invite code',
 	'leagues.create.label_color': 'Color',
 	'leagues.create.label_description': 'Description (optional)',
 	'leagues.create.label_emblem': 'Emblem',
