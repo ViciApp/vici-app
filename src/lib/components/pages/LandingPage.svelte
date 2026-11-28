@@ -91,6 +91,7 @@
 			const last = $landingCallsStore.at(-1);
 
 			landingClaimStore.open({
+				source: 'link',
 				ack: nonNullish(last) && last.seriesId === seriesId ? callAck(last) : undefined
 			});
 		}
@@ -203,7 +204,10 @@
 		const ack = callAck(call);
 
 		clearTimeout(ackTimer);
-		ackTimer = setTimeout(() => landingClaimStore.open({ ack }), LANDING_MARKETS_ACK_DELAY_MS);
+		ackTimer = setTimeout(
+			() => landingClaimStore.open({ source: 'call', ack }),
+			LANDING_MARKETS_ACK_DELAY_MS
+		);
 	};
 
 	const onMarketsCall = keepAndClaim;
@@ -278,14 +282,14 @@
 					calls={$landingCallsStore}
 					{focusSeriesId}
 					oncall={onMarketsCall}
-					onclaim={() => landingClaimStore.open()}
+					onclaim={() => landingClaimStore.open({ source: 'markets' })}
 					onclose={onMarketsClose}
 					onshare={onShare}
 				>
 					{#snippet footer()}
 						<LandingFooter
 							oncards={deckEmpty ? undefined : () => onView('cards')}
-							onclaim={() => landingClaimStore.open()}
+							onclaim={() => landingClaimStore.open({ source: 'footer' })}
 						/>
 					{/snippet}
 				</LandingMarkets>

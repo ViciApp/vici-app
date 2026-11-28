@@ -64,8 +64,8 @@ export const WAITLIST_RESERVE_TURNSTILE_ACTION = 'waitlist_reserve';
 
 /** The landing entry points that open the capsule (mirrored from
  * src/lib/constants/waitlist.constants.ts, and the `source` check of
- * migration 0030). */
-export const WAITLIST_SOURCES = ['nav', 'markets', 'footer', 'call'] as const;
+ * migration 0033). */
+export const WAITLIST_SOURCES = ['nav', 'markets', 'footer', 'call', 'link'] as const;
 
 export type WaitlistSource = (typeof WAITLIST_SOURCES)[number];
 

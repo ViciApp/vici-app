@@ -143,6 +143,15 @@ text. In product, it ships as a `<span>`
 ([`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte)), not
 as artwork.
 
+- **Every wordmark in the DOM renders `<Logo>`**: the desktop nav, the
+  Flow top bar, sign-in, onboarding, the landing top bar and footer. A
+  surface that needs another size or the fixed reversed colour passes
+  `size` / `tone`; it never draws a second mark.
+- **The PNGs** (`static/branding/vici-wordmark-{black,parchment}.png`)
+  are for surfaces with no DOM font: share cards, OG images, email.
+- **The SVGs** next to them set the mark as a `<text>` element, so as an
+  `<img>` they render in a fallback face. Never use them that way.
+
 ### 3.1 Type-set spec
 
 | Property         | Value                                         |
@@ -179,7 +188,11 @@ The wordmark + V monogram cover every surface VICI wears:
 5. **Product & landing · light**: primary wordmark on parchment.
 6. **Share / OG card**: 1.91:1, dark, with ticker.
 
-Min digital height: 24 px (wordmark) · 16 px (monogram). Min print:
+On screen the wordmark comes only in the size steps of
+[`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte)
+(`xs` to `lg`), never below `xs`: the compact bars (Flow, onboarding)
+and the landing footer set it small, as the landing design does. Where
+even `xs` does not fit, use the V monogram (min 16 px). Min print:
 12 mm (wordmark) · 8 mm (monogram). Clear space = the height of the
 **I** stem on all four sides.
 

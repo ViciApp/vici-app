@@ -2,7 +2,10 @@ import { ApiError, getMyProfile, verifyOtp, type ApiMe } from '#lib/api-client/c
 import {
 	adoptSession,
 	assertSessionOwner,
+	captureSession,
+	clearSession,
 	getSessionUser,
+	loadSession,
 	SessionChangedError,
 	watchSession
 } from '#lib/api-client/session.ts';
@@ -43,6 +46,20 @@ const stubApi = ({
 					: json({ status: 200, body: { user: me } })
 				: json(refuse)
 		);
+};
+
+/** Holds every `/me` read until the spec answers it, in the order it picks. */
+const stubDeferredMe = (): { answer: (args: { index: number; me: ApiMe }) => void } => {
+	const pending: ((response: Response) => void)[] = [];
+
+	globalThis.fetch = (): Promise<Response> =>
+		new Promise((resolve) => {
+			pending.push(resolve);
+		});
+
+	return {
+		answer: ({ index, me }) => pending[index]?.(json({ status: 200, body: { user: me } }))
+	};
 };
 
 const settle = async (): Promise<void> => {
@@ -91,6 +108,85 @@ describe('session', () => {
 		});
 	});
 
+	describe('captureSession', () => {
+		it('holds while the session stays on the account', async () => {
+			const isSameSession = captureSession();
+			stubApi({ me: ACCOUNT_A });
+
+			await loadSession();
+
+			assert.equal(isSameSession(), true);
+		});
+
+		it('breaks once the session moves to another account', () => {
+			const isSameSession = captureSession();
+
+			adoptSession(ACCOUNT_B);
+
+			assert.equal(isSameSession(), false);
+		});
+
+		it('stays broken when the session comes back to the same account', () => {
+			const isSameSession = captureSession();
+
+			adoptSession(ACCOUNT_B);
+			adoptSession(ACCOUNT_A);
+
+			assert.equal(isSameSession(), false);
+		});
+
+		it('breaks once the session signs out', async () => {
+			const isSameSession = captureSession();
+			stubApi({ refuse: { status: 200, body: { ok: true } } });
+
+			await clearSession();
+
+			assert.equal(isSameSession(), false);
+		});
+	});
+
+	describe('session reads answering out of order', () => {
+		it('keeps the newer probe when an older one answers last', async () => {
+			const api = stubDeferredMe();
+
+			const older = loadSession();
+			const newer = loadSession();
+
+			api.answer({ index: 1, me: ACCOUNT_B });
+			api.answer({ index: 0, me: ACCOUNT_A });
+
+			assert.equal((await older)?.id, ACCOUNT_B.id);
+			assert.equal((await newer)?.id, ACCOUNT_B.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
+		});
+
+		it('drops a probe that answers after a sign-in landed', async () => {
+			const api = stubDeferredMe();
+
+			const probe = loadSession();
+
+			adoptSession(ACCOUNT_B);
+			api.answer({ index: 0, me: ACCOUNT_A });
+
+			assert.equal((await probe)?.id, ACCOUNT_B.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
+		});
+
+		it('refuses a write without moving back to an account a newer probe left', async () => {
+			const api = stubDeferredMe();
+
+			const check = assertSessionOwner(ACCOUNT_B.id);
+			const probe = loadSession();
+
+			api.answer({ index: 1, me: ACCOUNT_B });
+			await probe;
+			api.answer({ index: 0, me: ACCOUNT_A });
+
+			await assert.rejects(check, SessionChangedError);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
+		});
+	});
+
 	describe('watchSession', () => {
 		it('signs the tab out when a request is refused as unauthenticated', async () => {
 			stopWatching = watchSession();
@@ -130,6 +226,21 @@ describe('session', () => {
 			await settle();
 
 			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
+		});
+
+		it('signs the tab out when another tab signs out', async () => {
+			stopWatching = watchSession();
+			const isSameSession = captureSession();
+			stubApi({});
+
+			const otherTab = new BroadcastChannel('vici.web2-session');
+			otherTab.postMessage('changed');
+			otherTab.close();
+
+			await settle();
+
+			assert.equal(getSessionUser(), undefined);
+			assert.equal(isSameSession(), false);
 		});
 	});
 });
