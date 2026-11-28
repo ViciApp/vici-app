@@ -11,10 +11,6 @@ export enum AppPath {
 	Album = '/profile/album',
 	Wallet = '/wallet',
 	Admin = '/admin',
-	AdminAccess = '/admin/access',
-	AdminMarkets = '/admin/markets',
-	AdminResolutions = '/admin/resolutions',
-	AdminVxp = '/admin/vxp',
 	AdminHaptics = '/admin/haptics',
 	Dash = '/dash',
 	DashTransactions = '/dash/transactions',
@@ -38,11 +34,11 @@ export const challengePagePath = (id: string): string => `${CHALLENGE_PATH}/${id
 
 /**
  * Public surfaces: accessible without an authenticated session.
- * The (app) layout gate redirects unauthenticated users to
- * `signedOutHomePath()` (the landing where sign-in is team-only, `/signin`
- * on the legacy build) unless they're already on a path in this set.
+ * The (app) layout gate redirects unauthenticated users to the landing
+ * unless they're already on a path in this set.
  *
- * `SignIn` is the legacy build's landing surface for unauthenticated users;
+ * `SignIn` only redirects (to the landing, or Flow when signed in): sign-in
+ * is team-only, at `Team`;
  * `SignUp` hosts the pre-sign-in onboarding flow (). `/auth/...`
  * is the OAuth callback path used by `signInWithGoogle` and friends.
  */

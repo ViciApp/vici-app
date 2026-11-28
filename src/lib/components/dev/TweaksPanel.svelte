@@ -7,7 +7,6 @@
 	import { worldCupActive, worldCupMode } from '#lib/derived/world-cup.derived.ts';
 	import { isDev } from '#lib/env/app.env.ts';
 	import { signOut } from '#lib/services/identity.services.ts';
-	import { signInScreenPath } from '#lib/services/new-app-redirect.services.ts';
 	import { preferencesStore } from '#lib/stores/preferences.store.ts';
 	import { leaderboardQualifyMin } from '#lib/stores/tweaks.store.ts';
 	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
@@ -43,7 +42,7 @@
 			// regardless so the panel doesn't get stuck.
 		}
 
-		await goto(signInScreenPath(), { replace: true });
+		await goto(resolve(PublicPath.Team), { replace: true });
 	};
 </script>
 
