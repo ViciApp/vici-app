@@ -1344,8 +1344,6 @@ export const ptMessages = {
 	'leagues.transfer.submit': 'Passar',
 	'leagues.transfer.submitting': 'A transferir…',
 	'leagues.transfer.title': 'Transferir propriedade',
-	'challenge.side.yes': 'Sim',
-	'challenge.side.no': 'Não',
 	'challenge.line.named': '@{handle} disse {side} a {pct}%. Acha que errou?',
 	'challenge.line.anonymous': 'Um amigo disse {side} a {pct}%. Acha que errou?',
 	'challenge.line.named_changed': '@{handle} agora diz {side} a {pct}%. Acha que errou?',

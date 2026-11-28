@@ -1366,8 +1366,6 @@ export const deMessages = {
 	'leagues.transfer.submit': 'Übergeben',
 	'leagues.transfer.submitting': 'Übertrage…',
 	'leagues.transfer.title': 'Inhaberschaft übertragen',
-	'challenge.side.yes': 'Ja',
-	'challenge.side.no': 'Nein',
 	'challenge.line.named': '@{handle} sagt {side} bei {pct} %. Siehst du das anders?',
 	'challenge.line.anonymous': 'Ein Freund sagt {side} bei {pct} %. Siehst du das anders?',
 	'challenge.line.named_changed': '@{handle} sagt jetzt {side} bei {pct} %. Siehst du das anders?',

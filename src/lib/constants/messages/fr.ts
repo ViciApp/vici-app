@@ -1354,8 +1354,6 @@ export const frMessages = {
 	'leagues.transfer.submit': 'Passer la main',
 	'leagues.transfer.submitting': 'Transfert…',
 	'leagues.transfer.title': 'Transférer la propriété',
-	'challenge.side.yes': 'Oui',
-	'challenge.side.no': 'Non',
 	'challenge.line.named': '@{handle} a dit {side} à {pct} %. Tu n’es pas d’accord ?',
 	'challenge.line.anonymous': 'Un ami a dit {side} à {pct} %. Tu n’es pas d’accord ?',
 	'challenge.line.named_changed':

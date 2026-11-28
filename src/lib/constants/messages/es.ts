@@ -1350,8 +1350,6 @@ export const esMessages = {
 	'leagues.transfer.submit': 'Ceder',
 	'leagues.transfer.submitting': 'Transfiriendo…',
 	'leagues.transfer.title': 'Transferir propiedad',
-	'challenge.side.yes': 'Sí',
-	'challenge.side.no': 'No',
 	'challenge.line.named': '@{handle} dijo {side} al {pct}%. ¿Crees que se equivoca?',
 	'challenge.line.anonymous': 'Un amigo dijo {side} al {pct}%. ¿Crees que se equivoca?',
 	'challenge.line.named_changed': '@{handle} ahora dice {side} al {pct}%. ¿Crees que se equivoca?',

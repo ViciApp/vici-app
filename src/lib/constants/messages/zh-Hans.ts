@@ -1265,8 +1265,6 @@ export const zhHansMessages = {
 	'leagues.transfer.submit': '交出盟主',
 	'leagues.transfer.submitting': '转让中…',
 	'leagues.transfer.title': '转让盟主',
-	'challenge.side.yes': '是',
-	'challenge.side.no': '否',
 	'challenge.line.named': '@{handle} 以 {pct}% 选了{side}。你觉得 TA 错了吗？',
 	'challenge.line.anonymous': '一位朋友以 {pct}% 选了{side}。你觉得 TA 错了吗？',
 	'challenge.line.named_changed': '@{handle} 现在以 {pct}% 选{side}。你觉得 TA 错了吗？',

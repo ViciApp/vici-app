@@ -1326,8 +1326,6 @@ export const enMessages = {
 	'leagues.transfer.submit': 'Hand off',
 	'leagues.transfer.submitting': 'Transferring…',
 	'leagues.transfer.title': 'Transfer ownership',
-	'challenge.side.yes': 'Yes',
-	'challenge.side.no': 'No',
 	'challenge.line.named': '@{handle} called {side} at {pct}%. Think they’re wrong?',
 	'challenge.line.anonymous': 'A friend called {side} at {pct}%. Think they’re wrong?',
 	'challenge.line.named_changed': '@{handle} now says {side} at {pct}%. Think they’re wrong?',

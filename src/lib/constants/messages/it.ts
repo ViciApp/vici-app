@@ -1349,8 +1349,6 @@ export const itMessages = {
 	'leagues.transfer.submit': 'Passa il testimone',
 	'leagues.transfer.submitting': 'Trasferimento…',
 	'leagues.transfer.title': 'Trasferisci proprietà',
-	'challenge.side.yes': 'Sì',
-	'challenge.side.no': 'No',
 	'challenge.line.named': '@{handle} ha detto {side} al {pct}%. Secondo te sbaglia?',
 	'challenge.line.anonymous': 'Un amico ha detto {side} al {pct}%. Secondo te sbaglia?',
 	'challenge.line.named_changed': '@{handle} ora dice {side} al {pct}%. Secondo te sbaglia?',
