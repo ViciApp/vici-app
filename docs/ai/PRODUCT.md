@@ -330,7 +330,7 @@ Decision record:
 
 ### Challenge links: a verified link for one of your calls
 
-On the web2 API (vici.app) a signed-in user can issue a challenge link for any market on which they hold a binary position: a short random id behind `/api/v1/challenges`. No screen issues or opens one yet; the share sheet and the receiving page build on this API. A link pasted into a messenger previews with its own title and description, written in English by the server from the challenger's current call and consent ("@maya called Yes at 38%", "A friend" without consent), over the landing's generic share image; an unknown or turned-off link, or any failure on the way, previews as the generic card and the page still opens. What a link says comes from the engine, never from a request:
+On the web2 API (vici.app) a signed-in user can issue a challenge link for any market on which they hold a binary position: a short random id behind `/api/v1/challenges`. No screen issues one yet; the share sheet builds on this API, and the receiving page `/c/<id>` (below) opens one. A link pasted into a messenger previews with its own title and description, written in English by the server from the challenger's current call and consent ("@maya called Yes at 38%", "A friend" without consent), over the landing's generic share image; an unknown or turned-off link, or any failure on the way, previews as the generic card and the page still opens. What a link says comes from the engine, never from a request:
 
 - **One link per user and market**, showing the challenger's position there now: side, average entry price and when the held position was opened. Every trade refreshes it: a flipped side shows as the new side and is marked as changed, a fully closed position shows no position, and whether the market is still open for predictions (not past expiry, not settled) is read live. Asking again for the same market returns the same link.
 - **Consent per link.** The challenger chooses whether the link shows their handle and avatar with the call. With consent it shows them even when the profile is private or calls are not public; without it the link shows no identity. The owner can change that at any time, or turn the link off: it then reads as not found, and asking again issues a new link.
@@ -338,7 +338,8 @@ On the web2 API (vici.app) a signed-in user can issue a challenge link for any m
 - **Inviter credit.** A challenge link is a referral channel: a new sign-up redeeming it credits the challenger exactly as an invite link does (the same bonuses in [`referral.constants.ts`](../../src/lib/constants/referral.constants.ts), paid on the referee's first prediction, under the same curve and cap) and makes them friends. A person is credited to one inviter ever, whichever link or code came first. An account past the signup window or already referred is credited to nobody and befriended by nobody; redeeming one's own link is refused.
 - **Answers.** A friend answers a link by making their own call on its market. The server checks the call in the engine (the client sends no side and no price), records one answer per person and link, and makes the two friends. Opening or reading a link never befriends anyone. The challenger can list the answers to their links, the source of an inbox card that is not shown yet.
 - **Limits and retention.** The public read is limited per network address and every write per account; no challenge step asks for a Turnstile check (the sign-up a link leads to is where that sits). A link and its answers are deleted 90 days after its market closed or it was turned off.
-- **Analytics.** The server records `challenge_created` and `challenge_answered`.
+- **The receiving page.** `/c/<id>` is for a signed-out visitor (vici.app has no public sign-in yet) and reads nothing from the URL but the id: what it says is the server's current read of the link, so a query parameter changes nothing. The landing opens with the challenged market as the first card, followed by the curated cards, with no introduction, and a line over the deck: "@maya called Yes at 38%. Think they're wrong?", "@maya now says No at 41%" once the side flipped, "@maya challenged you on this. What's your call?" once the position is closed, and the past tense ("... on this one. It has closed.") once the market closed, which is then not a card (the standard deck shows, with the line). When the deck has no card it can show, Markets opens with the linked market as its lead. "A friend" stands in for the handle without consent. A Yes or No on that card keeps the call and opens the handle claim capsule straight away: the waitlist is the one funnel. An unknown, turned-off or hidden link, or an unreachable API, shows the standard landing. A signed-in session is sent on to Flow, as from `/`. On vici.market the path redirects to vici.app. Opening a link credits nobody and records no answer yet: both need a sign-in.
+- **Analytics.** The server records `challenge_created` and `challenge_answered`; the receiving page records `challenge_opened` (which line, whether a handle showed; never the link id or the handle).
 
 Decision record: [`specs/2026-11-26-feat-challenge-links-api.md`](./spec-driven-development/specs/2026-11-26-feat-challenge-links-api.md).
 
@@ -523,7 +524,8 @@ identities and sessions, the VXP award history and onboarding ladder,
 calibration attempts, the stats and monthly stats, resolved results, the
 likes it gave (each liked activity's count goes down), school-email
 submissions, referral code, challenge links (with their answers) and the
-answers it gave to other people's links, affiliations, relations and league
+answers it gave to other people's links, the waitlist reservation its handle
+came from, affiliations, relations and league
 memberships; owned leagues are disbanded or handed to a member. On the
 web2 API an account that still holds funds (in its wallet, as real-money
 collateral or trading gains, or in a withdrawal in progress) cannot be deleted: the app
@@ -753,7 +755,9 @@ A signed-out visitor on `/` gets the landing page; a signed-in session is
 sent on to Flow, and `/about` and `/welcome` redirect to `/`. The first
 view is a deck of up to three curated markets as fullscreen film cards
 (Yes / No / Pass, tap for the rule); a market's share link opens it on
-that market. After three calls the last card floats into **Markets**,
+that market, and a challenge link (`/c/<id>`) opens it on the challenged
+market with the challenger's line (see
+[Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)). After three calls the last card floats into **Markets**,
 every open market at its live price, also one tap away on the top bar's
 switch. A call on the landing places no order: it is kept on the device
 (the latest ten, a week at most) for the handle claim. "Claim your
@@ -779,6 +783,34 @@ page in the app for a signed-in one, and the referral code is kept for the
 sign-up either way. `/?m=<slug~id8>` still works as an alias of it: a
 signed-in session opening it gets the market page too, and Flow shows that
 market first.
+
+### Handle waitlist: reserve a handle with a verified email
+
+Spec: [`2026-11-27-feat-handle-waitlist.md`](./spec-driven-development/specs/2026-11-27-feat-handle-waitlist.md) (W1).
+
+A signed-out visitor reserves a handle by giving it, an email, and the
+6-digit code sent to that email. From the confirmation the handle is held
+for that mailbox: nobody else can reserve it or take it in the app (both
+handle probes, onboarding, the handle editor and the profile write read it
+as taken), and it is also held for the ten minutes a code is live. No
+account, session, profile or VXP is created, and nobody plays before
+admission. vici.app starts as a new product, so a mailbox is only a
+waitlist entry: a handle is free only when it is not a reserved name, no
+profile holds it (the team's own accounts) and no other entry holds it,
+the same check the live availability line runs. One handle per mailbox: confirming another one releases
+the first. `name+tag@` and dotted Gmail variants are one mailbox, and
+known disposable-mail domains are refused with their own answer.
+
+The code, the receipt ("@handle is yours, you're on the waitlist") and the
+removal confirmation are written in the language the visitor used. Every
+email carries a link that removes the reservation without signing in; the
+link opens a page, and only its button deletes. A reservation stores the
+address, the handle, the language, when the consent sentence was accepted
+and which privacy policy version it linked; never an IP or the code. An
+unconfirmed one is deleted a day after its last code request, a confirmed
+one is held twelve months.
+A returning visitor's handle is read back from the server with a private
+token the browser keeps.
 
 ### Sign-in: team only while vici.app is closed
 
@@ -843,7 +875,8 @@ carries a `null` team/side; the first prediction now happens free in the
 app. The screen also links to `/signin` ("Already a member?") and offers a
 "Skip · preview first, sign up later" escape into the signed-out Flow
 preview. This is the only onboarding flow: there is no flag and no
-earlier variant to fall back to.
+earlier variant to fall back to. A handle held on the waitlist, or pending
+behind another visitor's live code, reads as taken here like any other.
 
 The screen reuses, rather than re-implements, the handle machinery (live
 availability probe, session-taken cache, claim-time re-check), the
