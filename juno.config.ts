@@ -214,9 +214,8 @@ export default defineConfig(({ mode }) => ({
 					read: 'public',
 					write: 'public'
 				},
-				// `chats` and `comments` are dormant: nothing in the app reads or
-				// writes them (the ETL export still drains them), so their set
-				// and delete asserts accept only a controller.
+				// `chats` and `comments` are dormant: nothing ever read or wrote
+				// them, so their set and delete asserts accept only a controller.
 				{
 					collection: JunoDatastoreCollection.CHATS,
 					memory: 'stable',
