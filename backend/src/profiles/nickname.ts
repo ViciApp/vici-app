@@ -287,9 +287,8 @@ export const handleRuleRefusal = (
 };
 
 /**
- * Whether a waitlist reservation holds `handle`: confirmed with its hold not
- * ended, or pending behind another mailbox's live code. A handle within the
- * rule is its own key. `excludeReservationKey` is a reservation's own
+ * Whether a waitlist reservation holds `handle`, its hold not ended. A handle
+ * within the rule is its own key. `excludeReservationKey` is a reservation's own
  * mailbox key, so it never conflicts with itself.
  */
 const waitlistHoldsHandle = async ({
@@ -305,10 +304,7 @@ const waitlistHoldsHandle = async ({
 		`select exists (
 		   select 1 from waitlist_reservations
 		   where ($2::text is null or email_key <> $2::text)
-		     and (
-		       (handle = $1 and hold_ended_at is null)
-		       or (pending_handle = $1 and code_expires_at > now())
-		     )
+		     and handle = $1 and hold_ended_at is null
 		 ) as exists`,
 		[handle, excludeReservationKey ?? null]
 	);
@@ -319,9 +315,8 @@ const waitlistHoldsHandle = async ({
 /**
  * The handle validator, shared by the profile write guard, both
  * availability probes and the waitlist, so the UI and the server always
- * agree. A handle is taken when a profile holds its key, when a waitlist
- * reservation holds it (its hold not ended), or when another mailbox holds
- * it pending behind a live code. `excludeUserId` is the editing user, so
+ * agree. A handle is taken when a profile holds its key or a waitlist
+ * reservation holds it (its hold not ended). `excludeUserId` is the editing user, so
  * their own current handle does not count as a conflict;
  * `excludeReservationKey` is a reservation's mailbox key, so a reservation
  * never conflicts with itself.

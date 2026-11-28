@@ -138,6 +138,17 @@ export const sharedRateLimit = async (
 	return { ok: false, retryAfterSec: Math.max(1, Math.ceil(row.retry_after_ms / 1000)) };
 };
 
+/** Gives one hit back to a live shared window: for a caller that charged
+ * several windows and must not keep the earlier charges when a later one
+ * refuses. A window that already reset is left alone. */
+export const refundSharedRateLimit = async (key: string): Promise<void> => {
+	await query(
+		`update rate_limit_windows set count = greatest(count - 1, 0)
+		 where key = $1 and reset_at > now()`,
+		[key]
+	);
+};
+
 /** `enforceLimit` with its windows in Postgres, shared by every API machine
  * (`sharedRateLimit`). Same 429 + Retry-After answer. */
 export const enforceSharedLimit = async ({

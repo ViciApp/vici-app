@@ -2,21 +2,20 @@ import { isNullish } from '@dfinity/utils';
 import type { WaitlistEmailCopy } from './en';
 
 export const es: WaitlistEmailCopy = {
-	code: {
-		subject: 'Tu código de la lista de espera de VICI',
-		intro: (handle) => `Este es tu código para reservar @${handle} en la lista de espera de VICI:`,
-		expiry: (minutes) =>
-			`Vale durante ${minutes} minutos, y mientras tanto el handle queda reservado para ti.`,
-		ignore: (hours) =>
-			`Si no lo has pedido, ignora este correo: sin el código no se reserva nada y la solicitud se borra en ${hours} horas. El enlace de abajo la borra ahora.`
-	},
 	receipt: {
 		subject: (handle) => `@${handle} es tuyo, estás en la lista de espera`,
 		held: (handle) =>
 			`@${handle} queda reservado para ti en la lista de espera de VICI. Nadie más puede quedárselo.`,
 		next: 'Damos acceso desde la lista de espera por tandas. Cuando te toque te escribimos, y creas tu cuenta con esta dirección para conservar el handle.',
 		hold: (months) =>
-			`La reserva dura ${months} meses; antes de que termine te pediremos que confirmes que la sigues queriendo.`
+			`La reserva dura ${months} meses; antes de que termine te pediremos que confirmes que la sigues queriendo.`,
+		notYou:
+			'¿No lo has reservado tú? Puede que alguien haya escrito tu dirección por error: el enlace de abajo borra la reserva, y no se guarda nada más.'
+	},
+	attempt: {
+		subject: 'Alguien ha pedido un handle de VICI con tu dirección',
+		body: (tried, held) =>
+			`Alguien ha intentado reservar @${tried} en la lista de espera de VICI con esta dirección. No ha cambiado nada: @${held} sigue siendo tuyo.`
 	},
 	removed: {
 		subject: 'Ya no estás en la lista de espera de VICI',

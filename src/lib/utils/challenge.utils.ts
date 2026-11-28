@@ -106,7 +106,7 @@ export const challengeLineText = ({
 		params: {
 			...(nonNullish(handle) && { handle }),
 			...(nonNullish(side) && {
-				side: t({ locale, key: side === 'YES' ? 'challenge.side.yes' : 'challenge.side.no' })
+				side: t({ locale, key: side === 'YES' ? 'outcome.yes' : 'outcome.no' })
 			}),
 			...(nonNullish(pct) && { pct })
 		}
