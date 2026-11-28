@@ -90,7 +90,7 @@
 		const lead = untrack(() => opening);
 
 		if (nonNullish(lead)) {
-			leadSeriesId = lead.leadSeriesId;
+			({ leadSeriesId } = lead);
 			deckReady = true;
 		} else {
 			void openLink();
