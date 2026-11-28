@@ -780,17 +780,19 @@ sign-up either way. `/?m=<slug~id8>` still works as an alias of it: a
 signed-in session opening it gets the market page too, and Flow shows that
 market first.
 
-A signed-out visitor has one way in, the claim capsule. A Yes or No on a
-market page, and the market page's call to action ("Claim your @handle"
-where a member sees "Predict in Flow"), open the landing on that market with
-the capsule open; the call is kept with the landing's own calls. Invite
-links (`/i/<code>`, `/join/<code>`) and league links (`/league/<code>`) open
-the capsule too, and the invite, the league and any referral code are kept
-on the device for the claim and for the sign-up that follows admission
-(`readPendingInvite`). A brand-new account that is still in onboarding goes
-to `/signup` instead. There is no Flow without an account: a signed-out
-visit to `/flow`, like any app surface, goes to the landing. On the legacy build, where sign-ups have
-moved to vici.app, invite and league links keep leading to `/signup`, whose
+A signed-out visitor has one way in, the claim capsule. On a live market
+page the call to action is "Claim your @handle" (a member sees "Predict in
+Flow"), which opens the landing on that market with the capsule open. The
+page's own Yes / No bar is off in this build (`MARKET_DETAIL_DIRECT_TRADE_ENABLED`);
+when it is on, a signed-out Yes or No does the same and the call is kept with
+the landing's own calls. Invite links (`/i/<code>`, `/join/<code>`) and league
+links (`/league/<code>`) open the capsule too, and the invite, the league and
+any referral code are kept on the device for the claim and for the sign-up
+that follows admission (`readPendingInvite`). A brand-new account that is
+still in onboarding goes to `/signup` instead. There is no Flow without an
+account: a signed-out visit to `/flow` is gated like any other app surface. On
+the legacy build, where sign-ups have moved to vici.app, invite and league
+links keep leading to `/signup`, whose
 moved screen carries the codes over.
 
 ### Sign-in: team only while vici.app is closed
