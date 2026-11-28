@@ -46,6 +46,7 @@ export const AnalyticsEventNameSchema = j.enum([
 	'prediction_created',
 	'order_placed',
 	'order_cancelled',
+	'call_size_set',
 	// Resolution & payout
 	'resolution_proposed',
 	'resolution_confirmed',
@@ -56,6 +57,14 @@ export const AnalyticsEventNameSchema = j.enum([
 	'referral_link_copied',
 	'referral_redeemed',
 	'referral_converted',
+	// Challenge links
+	'challenge_created',
+	'challenge_answered',
+	'challenge_opened',
+	// Handle waitlist
+	'waitlist_code_requested',
+	'waitlist_joined',
+	'waitlist_join_refused',
 	// VXP & economy
 	'vxp_awarded',
 	'streak_milestone',
@@ -245,7 +254,7 @@ export const GetAnalyticsProfileCreatedArgsSchema = j.strictObject({
 /** One profile-created row: the doc key (principal text) + envelope
  * `created_at` in nanoseconds (as text: nat64 exceeds JS safe-int). No profile
  * body field leaves the satellite. */
-export const ProfileCreatedExportRowSchema = j.strictObject({
+const ProfileCreatedExportRowSchema = j.strictObject({
 	key: j.string(),
 	createdAtNs: j.string()
 });
