@@ -1,8 +1,4 @@
 import { MAX_HANDLE_LENGTH, MIN_HANDLE_LENGTH } from '#lib/constants/handle.constants.ts';
-import {
-	LANDING_CLAIM_CODE_LENGTH,
-	LANDING_CLAIM_HANDLE_STORAGE_KEY
-} from '#lib/constants/landing-claim.constants.ts';
 import type {
 	LandingClaimCheck,
 	LandingClaimNotice,
@@ -22,22 +18,19 @@ export type LandingClaimLine =
 
 const KNOWN_REFUSALS: readonly LandingClaimRefusal[] = [
 	'handle_taken',
-	'invalid_code',
-	'expired_code',
+	'handle_invalid',
 	'rate_limited',
-	'email_invalid'
+	'email_invalid',
+	'email_not_accepted',
+	'bot_check_failed'
 ];
 
 /** The capsule's reading of a waitlist error code; an unknown code is a generic failure. */
 export const landingClaimRefusalOf = (code: string): LandingClaimRefusal =>
 	KNOWN_REFUSALS.find((refusal) => refusal === code) ?? 'failed';
 
-/** Loose shape check before a code is sent: the waitlist validates the address for real. */
+/** Loose shape check before the reservation is sent: the waitlist validates the address for real. */
 export const isLikelyEmail = (email: string): boolean => /^\S+@\S+\.\S+$/.test(email.trim());
-
-/** Digits only, as many as a code has: pasted spaces and dashes fall away. */
-export const cleanClaimCode = (raw: string): string =>
-	raw.replace(/\D/g, '').slice(0, LANDING_CLAIM_CODE_LENGTH);
 
 /** The probe state a typed handle starts in before the network answers. */
 export const localClaimCheck = (handle: string): LandingClaimCheck => {
@@ -99,22 +92,16 @@ const handleLine = ({
 
 const REFUSAL_KEYS: Record<Exclude<LandingClaimRefusal, 'failed'>, MessageKey> = {
 	handle_taken: 'landing.claim.taken_meanwhile',
-	invalid_code: 'landing.claim.code_wrong',
-	expired_code: 'landing.claim.code_expired',
+	handle_invalid: 'landing.claim.handle_refused',
 	rate_limited: 'landing.claim.rate_limited',
-	email_invalid: 'landing.claim.email_invalid'
+	email_invalid: 'landing.claim.email_invalid',
+	email_not_accepted: 'landing.claim.email_not_accepted',
+	bot_check_failed: 'landing.claim.bot_check_failed'
 };
 
 const FAILED_KEYS: Record<LandingClaimStep, MessageKey> = {
 	handle: 'landing.claim.check_failed',
-	email: 'landing.claim.send_failed',
-	code: 'landing.claim.confirm_failed',
-	done: 'landing.claim.done'
-};
-
-const BUSY_KEYS: Record<Exclude<LandingClaimStep, 'handle'>, MessageKey> = {
-	email: 'landing.claim.sending',
-	code: 'landing.claim.confirming',
+	email: 'landing.claim.reserve_failed',
 	done: 'landing.claim.done'
 };
 
@@ -127,26 +114,24 @@ const BUSY_KEYS: Record<Exclude<LandingClaimStep, 'handle'>, MessageKey> = {
 export const landingClaimLine = ({
 	step,
 	handle,
-	email,
 	check,
 	notice,
 	ack
 }: {
 	step: LandingClaimStep;
 	handle: string;
-	email: string;
 	check: LandingClaimCheck;
 	notice: LandingClaimNotice;
 	ack?: string;
 }): LandingClaimLine => {
 	if (step === 'done') {
-		return { key: 'landing.claim.done', tone: 'yes' };
+		return { key: 'landing.claim.done', params: { handle }, tone: 'yes' };
 	}
 
 	if (notice.kind === 'busy') {
 		return step === 'handle'
 			? { key: 'landing.claim.checking', params: { handle }, tone: 'quiet' }
-			: { key: BUSY_KEYS[step], tone: 'quiet' };
+			: { key: 'landing.claim.reserving', params: { handle }, tone: 'quiet' };
 	}
 
 	if (notice.kind === 'refused') {
@@ -161,33 +146,5 @@ export const landingClaimLine = ({
 		return { key: 'landing.claim.email_prompt', params: { handle }, tone: 'quiet' };
 	}
 
-	if (step === 'code') {
-		return {
-			key: 'landing.claim.code_prompt',
-			params: { email: email.trim(), digits: LANDING_CLAIM_CODE_LENGTH },
-			tone: 'quiet'
-		};
-	}
-
 	return handleLine({ handle, check, ack });
-};
-
-/** The handle this browser last put on the waitlist, when storage allows it. */
-export const readClaimedHandle = (): string | undefined => {
-	try {
-		const handle = localStorage.getItem(LANDING_CLAIM_HANDLE_STORAGE_KEY);
-
-		return nonNullish(handle) && handle !== '' ? handle : undefined;
-	} catch {
-		// Blocked storage (private mode, previews): no label, nothing else lost.
-	}
-};
-
-/** Remembers the claimed handle for the top-bar label; a blocked storage only loses the label. */
-export const rememberClaimedHandle = (handle: string): void => {
-	try {
-		localStorage.setItem(LANDING_CLAIM_HANDLE_STORAGE_KEY, handle);
-	} catch {
-		// Display convenience only: the waitlist holds the claim.
-	}
 };
