@@ -457,8 +457,9 @@ record:
 
 The server-side ranking behind the global leaderboard
 (`GET /api/v1/leaderboard`), the viewer's rank and ranked
-population (`/leaderboard/rank/:userId`: the profile's "Top X%" line and
-the Goat trophy) use the same two guards: every visible profile that has
+population (`/leaderboard/rank/:userId`: the profile's "Top X%" line,
+the Portfolio hero's Rank stat, `#N` or `EMPTY_VALUE` while unranked, and the Goat
+trophy) use the same two guards: every visible profile that has
 not opted out (see the sharing opt-outs below) with at least the qualify minimum of settled calls, ordered by
 the same shrinkage score over its all-time settled history read from the
 clearing canister (more settled calls, then the account id, break a

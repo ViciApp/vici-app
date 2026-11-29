@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { EMPTY_VALUE } from '#lib/constants/app.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -8,10 +7,16 @@
 		unrealizedPnlDisplay: string;
 		unrealizedPnlDirection: 'positive' | 'negative' | 'flat';
 		accuracyDisplay: string;
+		rankDisplay: string;
 	}
 
-	let { vxpBalanceDisplay, unrealizedPnlDisplay, unrealizedPnlDirection, accuracyDisplay }: Props =
-		$props();
+	let {
+		vxpBalanceDisplay,
+		unrealizedPnlDisplay,
+		unrealizedPnlDirection,
+		accuracyDisplay,
+		rankDisplay
+	}: Props = $props();
 </script>
 
 <section class="portfolio-hero">
@@ -46,7 +51,7 @@
 		</div>
 		<div class="portfolio-hero-stat">
 			<dt class="eyebrow">{t({ locale: $localeStore, key: 'portfolio.stat.rank' })}</dt>
-			<dd class="num">{EMPTY_VALUE}</dd>
+			<dd class="num">{rankDisplay}</dd>
 		</div>
 	</dl>
 </section>

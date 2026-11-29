@@ -3,11 +3,12 @@
 	import type { Snippet } from 'svelte';
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
+	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { formatSettlesOn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 
 	interface Props {
@@ -34,8 +35,9 @@
 	}: Props = $props();
 
 	const settlesLabel = $derived.by(() => {
-		const settles = formatSettlesOn({
+		const settles = formatSettlesCountdown({
 			expiryMs: Number(card.market.expiryDate),
+			nowMs: $minuteTick_ms,
 			locale: $localeStore
 		});
 
