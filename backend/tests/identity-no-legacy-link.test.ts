@@ -46,8 +46,8 @@ describe.if(dbAvailable)('legacy migration storage', () => {
 	test('the import and adoption tables and the provisional flag are gone', async () => {
 		expect(
 			await query<{ name: string | null }>(
-				`select to_regclass(t)::text as name
-				 from unnest(array['legacy_auth_identities', 'legacy_adoption_conflicts', 'etl_cursors']) as t`
+				`select to_regclass(t.relname)::text as name
+				 from unnest(array['legacy_auth_identities', 'legacy_adoption_conflicts', 'etl_cursors']) as t(relname)`
 			)
 		).toEqual([{ name: null }, { name: null }, { name: null }]);
 		expect(
