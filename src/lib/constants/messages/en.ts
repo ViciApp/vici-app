@@ -1609,6 +1609,7 @@ export const enMessages = {
 	'portfolio.section.see_all': 'All',
 	'portfolio.stat.accuracy_7d': '7d accuracy',
 	'portfolio.stat.rank': 'Rank',
+	'portfolio.stat.rank_value': '#{rank}',
 	'portfolio.stat.unrealized_pnl': 'Unrealized P&L',
 	'portfolio.title': 'Portfolio',
 	'portfolio.unknown_market': 'Unknown Market',

@@ -1612,6 +1612,7 @@ export const esMessages = {
 	'portfolio.section.see_all': 'Todo',
 	'portfolio.stat.accuracy_7d': 'Precisión 7d',
 	'portfolio.stat.rank': 'Rango',
+	'portfolio.stat.rank_value': '#{rank}',
 	'portfolio.stat.unrealized_pnl': 'P&L no realizado',
 	'portfolio.title': 'Portafolio',
 	'portfolio.unknown_market': 'Mercado desconocido',

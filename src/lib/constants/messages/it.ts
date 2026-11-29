@@ -1610,6 +1610,7 @@ export const itMessages = {
 	'portfolio.section.see_all': 'Tutti',
 	'portfolio.stat.accuracy_7d': 'Accuratezza 7g',
 	'portfolio.stat.rank': 'Posizione',
+	'portfolio.stat.rank_value': '#{rank}',
 	'portfolio.stat.unrealized_pnl': 'P&L non realizzato',
 	'portfolio.title': 'Portafoglio',
 	'portfolio.unknown_market': 'Mercato sconosciuto',

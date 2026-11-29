@@ -1635,6 +1635,7 @@ export const deMessages = {
 	'portfolio.section.see_all': 'Alle',
 	'portfolio.stat.accuracy_7d': 'Treffer 7T',
 	'portfolio.stat.rank': 'Rang',
+	'portfolio.stat.rank_value': '#{rank}',
 	'portfolio.stat.unrealized_pnl': 'Nicht realisiert',
 	'portfolio.title': 'Portfolio',
 	'portfolio.unknown_market': 'Unbekannter Markt',
