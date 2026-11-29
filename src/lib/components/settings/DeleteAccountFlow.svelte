@@ -18,7 +18,7 @@
 	} from '#lib/services/account.services.ts';
 	import { track } from '#lib/services/analytics.services.ts';
 	import { listLeagueMembers, listMyLeagues } from '#lib/services/leagues.services.ts';
-	import { cancelLimitOrder, getUserOrders } from '#lib/services/order.services.ts';
+	import { getUserOrders } from '#lib/services/order.services.ts';
 	import { getPositions } from '#lib/services/position.services.ts';
 	import { loadProfilesByPrincipals } from '#lib/services/profile.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -40,8 +40,8 @@
 	 * `deleting` beat is folded into `confirm`'s spinner: there is no
 	 * separate sheet for the in-flight moment. Owned non-empty leagues
 	 * must be resolved (transferred or disbanded) before the confirm
-	 * step unlocks; open orders are cancelled client-side once the delete
-	 * commits, because the API's account delete leaves them open.
+	 * step unlocks; the API's account delete cancels the open orders once
+	 * it commits, so closing the tab cannot leave one open.
 	 */
 	interface Props {
 		isOpen: boolean;
@@ -322,8 +322,8 @@
 	};
 
 	/**
-	 * The delete sequence. Call `deleteMyAccount`, then cancel every open
-	 * order (the account delete leaves them open). Map the structured
+	 * The delete sequence. Call `deleteMyAccount`, which also cancels every
+	 * open order once the soft-delete commits. Map the structured
 	 * refusal reasons to inline copy; on `owns_non_empty_league` bounce
 	 * back to the leagues step so the user can resolve them. On success
 	 * advance to `gone`.
@@ -338,12 +338,10 @@
 		errorKey = null;
 		errorParams = undefined;
 
-		// Call `deleteMyAccount` FIRST. The API applies league resolution
-		// + the owner-leagues guard BEFORE the soft-delete, so a refusal
+		// The API applies league resolution + the owner-leagues guard BEFORE
+		// the soft-delete and cancels open orders only AFTER it, so a refusal
 		// (`owns_non_empty_league` / `league_resolution_failed`) leaves the
-		// account fully intact. We must not cancel the user's open orders
-		// until the delete has actually committed; otherwise a transient
-		// refusal would irreversibly wipe orders without deleting anything.
+		// account and its orders fully intact.
 		let result: Awaited<ReturnType<typeof deleteMyAccount>>;
 
 		try {
@@ -387,18 +385,6 @@
 			inFlight = false;
 
 			return;
-		}
-
-		// Soft-delete committed. Now cancel open orders client-side (the API's
-		// account delete leaves them open). A cancel failure here can't undo
-		// the delete; the account is recoverable for 30 days and any open
-		// trades settle at expiry regardless, so we still proceed to `gone`.
-		try {
-			for (const order of openOrders) {
-				await cancelLimitOrder(order.order_id);
-			}
-		} catch (err: unknown) {
-			console.error('DeleteAccountFlow: order cancel after delete failed', err);
 		}
 
 		step = 'gone';

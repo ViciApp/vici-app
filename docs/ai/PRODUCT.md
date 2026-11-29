@@ -531,7 +531,13 @@ came from, affiliations, relations and league
 memberships; owned leagues are disbanded or handed to a member. On the
 API an account that still holds funds (in its wallet, as real-money
 collateral or trading gains, or in a withdrawal in progress) cannot be deleted: the app
-asks the user to withdraw first. An account that receives funds during the
+asks the user to withdraw first. Once the delete commits, the API cancels every
+open order the account still has on a book, in the same request, so closing the
+tab cannot leave one open; a cancel that fails is logged and that order rests until
+its market settles (a repeated delete retries it). Until it recovers, the
+account places no new order (the order routes answer `account_deleted`), and
+an order that lands while the delete runs is cancelled too. A recovery does
+not bring the orders back. An account that receives funds during the
 recovery window is not purged while it holds them, and signing back in
 after the window restores it so the funds can be withdrawn. Like the
 global leaderboard, the monthly awards board lists no soft-deleted,
