@@ -1,28 +1,25 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import type { Snippet } from 'svelte';
+	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
-	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import type { DeckTrend } from '#lib/utils/landing-deck.utils.ts';
 	import { formatSettlesOn } from '#lib/utils/market-settle.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
-	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
 
 	interface Props {
 		card: LandingDeckCard;
 		/** Question and settlement clause in the reader's language. */
 		title: string;
 		resolution: string;
-		/** The 24-hour move, already worded; absent when nothing traded in it. */
-		moveLabel?: string;
-		trend?: DeckTrend;
 		/** The back is the face showing: it is exposed to assistive tech and its controls take focus. */
 		shown?: boolean;
 		backChart?: Snippet<[{ seriesId: string }]>;
+		/** "Challenge a friend": its own row above the rule; left out without it. */
+		onchallenge?: () => void;
 		onflip?: () => void;
 	}
 
@@ -30,10 +27,9 @@
 		card,
 		title,
 		resolution,
-		moveLabel,
-		trend = 'flat',
 		shown = false,
 		backChart,
+		onchallenge,
 		onflip = () => {}
 	}: Props = $props();
 
@@ -73,9 +69,6 @@
 				<span class="says">{t({ locale: $localeStore, key: 'landing.deck.back.crowd_says' })}</span>
 				<b>{formatProbability(card.yesPercent / 100)}</b>
 				<span>{t({ locale: $localeStore, key: 'outcome.yes' })}</span>
-				{#if nonNullish(moveLabel)}
-					<em class={trend}>{moveLabel}</em>
-				{/if}
 			</p>
 			{#if nonNullish(backChart)}
 				<!-- A press inside the chart reads the chart: the card neither
@@ -87,17 +80,12 @@
 		</div>
 		<div class="facts">
 			<LandingFriendsLine seriesId={card.entry.seriesId} variant="back" />
-			<p class="returns">
-				{t({
-					locale: $localeStore,
-					key: 'landing.deck.back.returns',
-					params: {
-						size: VXP_DEFAULT_CALL_SIZE,
-						yes: formatWholeVxpMagnitude(card.yesEarns),
-						no: formatWholeVxpMagnitude(card.noEarns)
-					}
-				})}
-			</p>
+			{#if nonNullish(onchallenge)}
+				<!-- A press here sends the challenge: the card neither drags nor flips. -->
+				<div class="challenge" data-landing-deck-no-gesture>
+					<LandingChallengeButton onclick={onchallenge} />
+				</div>
+			{/if}
 			<dl>
 				<div>
 					<dt>{t({ locale: $localeStore, key: 'landing.deck.back.rule' })}</dt>
@@ -229,21 +217,6 @@
 		flex-basis: 100%;
 	}
 
-	.price em {
-		margin-left: auto;
-		font: 700 14px/1.2 var(--font-display);
-		font-style: normal;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.price em.up {
-		color: var(--film-yes);
-	}
-
-	.price em.down {
-		color: var(--film-no);
-	}
-
 	/* The chart gives up height first, so the back always clears the top bar. */
 	.in .chart {
 		position: relative;
@@ -256,13 +229,8 @@
 		pointer-events: auto;
 	}
 
-	.returns {
-		margin: 0;
-		padding: 12px 14px;
-		border-radius: 12px;
-		background: color-mix(in srgb, var(--film-fg) 8%, transparent);
-		font: 500 15px/1.4 var(--font-display);
-		font-variant-numeric: tabular-nums;
+	:global(.landing-deck-card.is-back) .challenge {
+		pointer-events: auto;
 	}
 
 	dl {
@@ -389,11 +357,6 @@
 		.in .chart {
 			flex: 0 1 clamp(170px, 36vh, 340px);
 			min-height: 90px;
-		}
-
-		.returns {
-			padding: 16px 18px;
-			font-size: 16px;
 		}
 
 		dl {

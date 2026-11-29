@@ -6,9 +6,11 @@
 		variant?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 		size?: 'xs' | 'sm' | 'md';
 		title?: string;
+		/** Capitals with wide tracking (the default); `false` keeps the label's own case. */
+		caps?: boolean;
 	}
 
-	const { children, variant = 'default', size = 'md', title }: Props = $props();
+	const { children, variant = 'default', size = 'md', title, caps = true }: Props = $props();
 
 	const variants: Record<NonNullable<Props['variant']>, string> = {
 		default: 'border-border bg-foreground/6 text-muted-foreground',
@@ -27,10 +29,11 @@
 </script>
 
 <span
-	style="letter-spacing: 0.08em;"
-	class="shadow-inset-hi inline-flex shrink-0 items-center gap-1 rounded-full border text-center leading-none font-bold uppercase transition-colors {variants[
+	style:letter-spacing={caps ? '0.08em' : undefined}
+	class="shadow-inset-hi inline-flex shrink-0 items-center gap-1 rounded-full border text-center leading-none font-bold transition-colors {variants[
 		variant
 	]} {sizes[size]}"
+	class:uppercase={caps}
 	{title}
 >
 	{@render children()}
