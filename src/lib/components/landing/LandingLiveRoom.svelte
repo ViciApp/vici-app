@@ -5,6 +5,7 @@
 	import LandingLiveChart from '#lib/components/landing/LandingLiveChart.svelte';
 	import LandingLiveDot from '#lib/components/landing/LandingLiveDot.svelte';
 	import LandingLiveFeed from '#lib/components/landing/LandingLiveFeed.svelte';
+	import LandingLiveFootage from '#lib/components/landing/LandingLiveFootage.svelte';
 	import LandingLiveMoment from '#lib/components/landing/LandingLiveMoment.svelte';
 	import LandingLiveRecap from '#lib/components/landing/LandingLiveRecap.svelte';
 	import LandingLiveReceipts from '#lib/components/landing/LandingLiveReceipts.svelte';
@@ -147,6 +148,9 @@
 
 	<div class="llr-scroll">
 		<div class="llr-c1">
+			{#if nonNullish(config.footage)}
+				<LandingLiveFootage footage={config.footage} running={!replay.done} />
+			{/if}
 			<div class="llr-sb">
 				<span class="llr-kind">{t({ locale: $localeStore, key: config.kind })}</span>
 				<span class="llr-team">{config.home}</span>
