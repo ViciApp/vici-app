@@ -1330,7 +1330,7 @@ export const frMessages = {
 	'market.micro.africa': 'Afrique',
 	'market.micro.global-elections': 'Élections mondiales',
 	'market.micro.foreign-policy': 'Politique étrangère',
-	'market.micro.world-other': 'Autre monde',
+	'market.micro.world-other': 'Autres actualités du monde',
 	'market.micro.fed-rates': 'Fed et taux',
 	'market.micro.inflation': 'Inflation',
 	'market.micro.growth-recession': 'Croissance et récession',
@@ -1434,7 +1434,7 @@ export const frMessages = {
 	'market.vol_suffix': 'vol',
 	'markets.beyond.eyebrow': 'Au-delà de la Coupe',
 	'markets.beyond.locked_copy':
-		'Garde ta précision à {pct}% ou plus pour débloquer les autres marchés. Il te manque {remaining}%. Continue tes prédictions dans Flow.',
+		'Garde ta précision à {pct}% ou plus pour débloquer les autres marchés. Continue tes prédictions dans Flow.',
 	'markets.beyond.ready': '{count} marchés prêts',
 	'markets.beyond.unlock_at': 'Débloquer à {pct}%',
 	'markets.beyond.unlocked_copy':
@@ -1451,7 +1451,7 @@ export const frMessages = {
 	'markets.wc_recap.accuracy': 'Précision',
 	'markets.wc_recap.calls': 'Prédictions faites',
 	'markets.wc_recap.cta': 'Voir tous les marchés',
-	'markets.wc_recap.eyebrow': 'Ta {event}',
+	'markets.wc_recap.eyebrow': '{event}',
 	'markets.wc_recap.line':
 		'Tous les marchés de la Coupe du monde sont réglés. Les autres sont ouverts.',
 	'motion.badge.centurion': 'Centurion',

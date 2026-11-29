@@ -1319,7 +1319,7 @@ export const ptMessages = {
 	'market.micro.africa': 'África',
 	'market.micro.global-elections': 'Eleições globais',
 	'market.micro.foreign-policy': 'Política externa',
-	'market.micro.world-other': 'Outro mundo',
+	'market.micro.world-other': 'Outras notícias do mundo',
 	'market.micro.fed-rates': 'Fed e taxas',
 	'market.micro.inflation': 'Inflação',
 	'market.micro.growth-recession': 'Crescimento e recessão',
@@ -1423,7 +1423,7 @@ export const ptMessages = {
 	'market.vol_suffix': 'vol',
 	'markets.beyond.eyebrow': 'Além do campeonato',
 	'markets.beyond.locked_copy':
-		'Mantém a tua precisão em {pct}% ou mais para desbloquear os outros mercados. Faltam-te {remaining}%. Continua a fazer previsões no Flow.',
+		'Mantém a tua precisão em {pct}% ou mais para desbloquear os outros mercados. Continua a fazer previsões no Flow.',
 	'markets.beyond.ready': '{count} mercados prontos',
 	'markets.beyond.unlock_at': 'Desbloqueia em {pct}%',
 	'markets.beyond.unlocked_copy': 'Desbloqueaste estes mercados. Abrem depois do Mundial.',
@@ -1439,7 +1439,7 @@ export const ptMessages = {
 	'markets.wc_recap.accuracy': 'Precisão',
 	'markets.wc_recap.calls': 'Previsões feitas',
 	'markets.wc_recap.cta': 'Ver todos os mercados',
-	'markets.wc_recap.eyebrow': 'O teu {event}',
+	'markets.wc_recap.eyebrow': '{event}',
 	'markets.wc_recap.line':
 		'Todos os mercados do Mundial foram resolvidos. Os outros já estão abertos.',
 	'motion.badge.centurion': 'Centurião',

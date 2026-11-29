@@ -1163,7 +1163,7 @@ export const ptBRMessages = {
 	'market.vol_suffix': 'vol',
 	'markets.beyond.eyebrow': 'Além da Copa',
 	'markets.beyond.locked_copy':
-		'Mantenha sua precisão em {pct}% ou mais para desbloquear os outros mercados. Faltam {remaining}%. Continue fazendo previsões no Flow.',
+		'Mantenha sua precisão em {pct}% ou mais para desbloquear os outros mercados. Continue fazendo previsões no Flow.',
 	'markets.beyond.ready': '{count} mercados prontos',
 	'markets.beyond.unlock_at': 'Desbloqueie em {pct}%',
 	'markets.beyond.unlocked_copy': 'Você desbloqueou estes mercados. Eles abrem depois da Copa.',
@@ -1179,7 +1179,7 @@ export const ptBRMessages = {
 	'markets.wc_recap.accuracy': 'Precisão',
 	'markets.wc_recap.calls': 'Previsões feitas',
 	'markets.wc_recap.cta': 'Ver todos os mercados',
-	'markets.wc_recap.eyebrow': 'Sua {event}',
+	'markets.wc_recap.eyebrow': '{event}',
 	'markets.wc_recap.line':
 		'Todos os mercados da Copa foram resolvidos. Os outros já estão abertos.',
 	'motion.badge.centurion': 'Centurião',
