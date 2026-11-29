@@ -7,6 +7,7 @@
 	import { formatRelativeAgoFromNs } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import {
+		formatPriceChartStart,
 		isEvenOddsTick,
 		nearestPointIndex,
 		PRICE_CHART_HEIGHT,
@@ -117,7 +118,7 @@
 
 	const startLabel = $derived(
 		nonNullish(windowStartMs)
-			? new Date(windowStartMs).toLocaleDateString($localeStore, { day: 'numeric', month: 'short' })
+			? formatPriceChartStart({ windowStartMs, locale: $localeStore })
 			: undefined
 	);
 
