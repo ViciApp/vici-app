@@ -1,8 +1,9 @@
 -- `gaming` became a macro (Gaming, with `video-games` and `esports`), so the
 -- micro a market used to carry for video games is now `video-games`. Stored
 -- tags keep their order (the first micro is the primary one); a market that
--- already carries `video-games` just loses `gaming`. The tag index is derived
--- from these tags and is rebuilt by the admin corrective after this runs.
+-- already carries `video-games` just loses `gaming`. A malformed row whose
+-- tags are not an array is left alone, as the tag index repair path does. The
+-- tag index is rebuilt by the release step right after the migrations.
 update market_metadata
 set tags = (
   select coalesce(jsonb_agg(to_jsonb(tag) order by first_ord), '[]'::jsonb)
@@ -15,4 +16,4 @@ set tags = (
     group by tag
   ) deduped
 )
-where tags ? 'gaming';
+where jsonb_typeof(tags) = 'array' and tags ? 'gaming';
