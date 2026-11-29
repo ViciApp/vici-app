@@ -48,7 +48,10 @@ on:
           - coming-soon
           - app
 
-# One deploy at a time per environment, in order; never cancel one mid-flight.
+# One deploy at a time per environment; never cancel one mid-flight. GitHub
+# keeps one pending run per group, so tags cut while a deploy runs collapse
+# into the newest: a release holds every earlier one (code and migrations),
+# so staging lands on the latest tag without shipping each one in between.
 concurrency:
   group: deploy-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
