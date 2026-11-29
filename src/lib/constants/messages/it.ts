@@ -2270,6 +2270,7 @@ export const itMessages = {
 	'landing.markets.call_no': 'Prevedi No: {title}',
 	'landing.markets.call_yes': 'Prevedi Sì: {title}',
 	'landing.markets.categories': 'Categorie',
+	'landing.markets.categories_more': 'Altre categorie',
 	'market.chart.even': '{pct} · pari',
 	'market.chart.event_down': 'Ha spinto il Sì in giù',
 	'market.chart.event_up': 'Ha spinto il Sì in su',
