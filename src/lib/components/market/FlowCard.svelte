@@ -27,6 +27,7 @@
 	import { haptic } from '#lib/utils/haptics.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
+	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
 	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
 	import {
@@ -164,6 +165,7 @@
 		category ?? resolveFlowArtCategory({ tags: [], seed: market.id })
 	);
 	const catColor = $derived(tagColor(resolvedCategory));
+	const catLabel = $derived(categoryLabel({ category: resolvedCategory, locale: $localeStore }));
 
 	// Both faces are always rendered; a 3D `rotateY(180deg)` on the
 	// flipper element swaps which face is visible. `.flow-face` has
@@ -598,7 +600,7 @@
 					<div class="flow-head-row">
 						<div class="flow-head-tags">
 							<span style:color={catColor} class="flow-cat-tag small-label">
-								{resolvedCategory}
+								{catLabel}
 								{#if wcSuffixKey}
 									<span class="flow-cat-live">
 										· {t({ locale: $localeStore, key: wcSuffixKey })}
