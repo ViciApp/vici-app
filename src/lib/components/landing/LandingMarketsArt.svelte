@@ -42,7 +42,15 @@
 		/>
 	</picture>
 {:else}
-	<MarketArtwork bleed category={view.artOf(market)} fill seed={market.id} {size} {title} />
+	<MarketArtwork
+		bleed
+		category={view.artOf(market)}
+		cover={market.coverUrl}
+		fill
+		seed={market.id}
+		{size}
+		{title}
+	/>
 {/if}
 
 <style lang="postcss">
