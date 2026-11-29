@@ -140,7 +140,7 @@
 	let demoTimers: ReturnType<typeof setTimeout>[] = [];
 	let statusTimer: ReturnType<typeof setTimeout> | undefined;
 	let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
-	// What the deck does once the cover over it lifts.
+	// What follows the deal, run once nothing lies over the deck.
 	let onUncover: (() => void) | undefined;
 	// Read once: a deck mounted under the cover times its introduction from the
 	// cover, even when the cover lifts before the first card is up.
@@ -299,7 +299,7 @@
 
 	// What follows the deal: the introduction after `attract_ms`, or, for a
 	// returning visitor, a short hint and the idle nudge.
-	const begin = (attract_ms: number): void => {
+	const begin = (): void => {
 		if (introduce && !reducedMotion) {
 			demo = true;
 			later({ run: rock, ms: attract_ms });
@@ -331,13 +331,7 @@
 		started = true;
 		setUnderProgress(0);
 
-		if (held) {
-			onUncover = () => begin(attract_ms);
-
-			return;
-		}
-
-		begin(attract_ms);
+		onUncover = begin;
 	};
 
 	const leave = ({
@@ -537,7 +531,7 @@
 	});
 
 	$effect(() => {
-		if (!held) {
+		if (started && !held) {
 			untrack(() => onUncover?.());
 			onUncover = undefined;
 		}
