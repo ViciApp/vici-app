@@ -100,9 +100,7 @@ both the interface and the figures. Restraint in everything else.
 
 ### 2.3 Canonical strings
 
-Kept word for word (older lines such as "Nothing here. Yet.", "Fresh
-start." and "Bold." are not canon: each screen that still shows one gets it
-rewritten in its area's pass):
+Kept word for word:
 
 - `Call it.` and `Have an opinion? Call it.`: the brand line and the
   footer tagline.
@@ -461,7 +459,7 @@ loop and the rest stay off-stage. Archivist is held in v2 reserve.
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | **VICI**                 | Your guide. First launch, daily check-in, level-ups. _"Welcome back. 12 markets close today."_                       | `--char-vici` (#B7B0E8)         | [`ViciChar.svelte`](../../../src/lib/components/characters/ViciChar.svelte)                                                                 |
 | **Oracle**               | Seer of outcomes. Resolution, weekly review, accuracy reports. _"You called it. The crowd was 18 h late."_           | `--char-oracle` (laurel)        | [`OracleChar.svelte`](../../../src/lib/components/characters/OracleChar.svelte)                                                             |
-| **Trickster**            | Loves the contrarian. Appears only when you predict against the crowd. _"Only 18% agree. Bold."_                     | `--char-trickster` (warm coral) | [`TricksterChar.svelte`](../../../src/lib/components/characters/TricksterChar.svelte)                                                       |
+| **Trickster**            | Loves the contrarian. Appears only when you predict against the crowd. _"Only 18% are on the other side."_           | `--char-trickster` (warm coral) | [`TricksterChar.svelte`](../../../src/lib/components/characters/TricksterChar.svelte)                                                       |
 | **Flame**                | Fuel of streaks. _"Twelve days. Don't break."_ Five stages: spark · ember · flame · blaze · inferno. **Never dark.** | `--char-flame`                  | [`FlameChar.svelte`](../../../src/lib/components/characters/FlameChar.svelte) + [`streak.utils.ts`](../../../src/lib/utils/streak.utils.ts) |
 | Archivist _(v2 reserve)_ | -                                                                                                                    | `--char-archivist`              | -                                                                                                                                           |
 
