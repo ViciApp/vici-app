@@ -1,5 +1,6 @@
 import {
 	LANDING_LIVE_EVENTS,
+	LANDING_LIVE_EXPANDED_KEY,
 	LANDING_LIVE_STEP_MS
 } from '#lib/constants/landing-live.constants.ts';
 import type { MacroId } from '#lib/constants/market-taxonomy.constants.ts';
@@ -14,6 +15,7 @@ import {
 	callLandingLiveMoment,
 	startLandingLive
 } from '#lib/utils/landing-live.utils.ts';
+import { get as getStored, set as setStored } from '#lib/utils/storage.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { getContext, setContext } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
@@ -32,6 +34,8 @@ export class LandingLiveRooms {
 		Object.fromEntries(LANDING_LIVE_EVENTS.map((config) => [config.id, startLandingLive(config)]))
 	);
 	readonly #running = new SvelteSet<string>();
+	// The result card plays its reveal once per replay.
+	readonly #recapShown = new SvelteSet<string>();
 	/** Markets shows the live events only (the Live chip is on). */
 	only = $state(false);
 	/** What Markets is filtered by, as the live events follow it: the category bar's choice and whether a search is typed. */
@@ -39,6 +43,11 @@ export class LandingLiveRooms {
 	searching = $state(false);
 	/** The event whose room is open. */
 	selectedId: string | undefined = $state(undefined);
+	/**
+	 * The room fills the board (two columns on wide screens). The choice is
+	 * remembered and applies to the next room opened.
+	 */
+	expanded = $state(getStored<boolean>({ key: LANDING_LIVE_EXPANDED_KEY }) === true);
 
 	/** `onclaim` opens the claim with a line of the live rooms' own. */
 	constructor({ onclaim }: { onclaim: (ack: string) => void }) {
@@ -82,6 +91,20 @@ export class LandingLiveRooms {
 		}
 	}
 
+	/** A room is open and fills the board. */
+	get expandedOpen(): boolean {
+		return this.expanded && nonNullish(this.selectedId);
+	}
+
+	close(): void {
+		this.selectedId = undefined;
+	}
+
+	setExpanded(expanded: boolean): void {
+		this.expanded = expanded;
+		setStored({ key: LANDING_LIVE_EXPANDED_KEY, value: expanded });
+	}
+
 	config(id: string): LandingLiveEventConfig | undefined {
 		return this.events.find((config) => config.id === id);
 	}
@@ -100,15 +123,26 @@ export class LandingLiveRooms {
 
 		if (this.#states[id].done) {
 			this.#states[id] = startLandingLive(config);
+			this.#recapShown.delete(id);
 		}
 
 		this.#running.add(id);
+	}
+
+	/** Whether the result card is yet to play its reveal; asking marks it played. */
+	takeRecapReveal(id: string): boolean {
+		const fresh = !this.#recapShown.has(id);
+
+		this.#recapShown.add(id);
+
+		return fresh;
 	}
 
 	replay(id: string): void {
 		const config = this.config(id);
 
 		if (nonNullish(config)) {
+			this.#recapShown.delete(id);
 			this.#states[id] = startLandingLive(config);
 			this.#running.add(id);
 		}

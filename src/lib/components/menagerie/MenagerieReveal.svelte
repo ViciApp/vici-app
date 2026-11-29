@@ -465,7 +465,6 @@
 	.mr-eyebrow {
 		font-family: var(--font-data);
 		font-size: 11px;
-		letter-spacing: 0.22em;
 		font-weight: 600;
 	}
 
@@ -484,8 +483,6 @@
 		margin-top: 8px;
 		font-family: var(--font-data);
 		font-size: 11px;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 	}
 
 	.mr-tier-dot {

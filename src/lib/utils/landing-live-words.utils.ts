@@ -115,3 +115,29 @@ export const landingLiveUpcomingWords = ({
 		remindAck: t({ locale, key: 'landing.live.remind_ack', params: { event: name } })
 	};
 };
+
+/** When a call was made, as the room says it back: "In minute 64." or "In round 18." */
+export const landingLiveWhen = ({
+	config,
+	at,
+	locale
+}: {
+	config: LandingLiveEventConfig;
+	at: number;
+	locale: AppLocale;
+}): string =>
+	config.unit === 'minute'
+		? t({ locale, key: 'landing.live.when_minute', params: { minute: Math.floor(at) } })
+		: t({
+				locale,
+				key: 'landing.live.when_round',
+				params: { round: Math.min(config.to, Math.floor(at) + 1) }
+			});
+
+/** VXP won or lost, signed: "+72", "−50", "0". */
+export const landingLivePoints = (points: number): string =>
+	`${points > 0 ? '+' : points < 0 ? '−' : ''}${Math.abs(points)}`;
+
+/** A squad member by name: "You" or "@ella". */
+export const landingLiveWho = ({ who, locale }: { who: string; locale: AppLocale }): string =>
+	who === 'you' ? t({ locale, key: 'landing.live.you' }) : `@${who}`;

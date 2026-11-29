@@ -202,8 +202,6 @@
 		font-size: 9px;
 		font-weight: 700;
 		line-height: 1;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		border: 1px solid rgba(226, 184, 66, 0.3);
 		transition:
 			background-color 180ms ease,
@@ -223,7 +221,7 @@
 		box-shadow: 0 0 6px rgba(226, 184, 66, 0.5);
 	}
 
-	/* Keep the uppercase data-face label optically centered: collapse its
+	/* Keep the data-face label optically centered: collapse its
 	   line-box to the glyph height so `align-items: center` on the pill
 	   centers the text against the dot rather than its baseline. */
 	.flow-deck-label {

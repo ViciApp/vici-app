@@ -298,7 +298,6 @@ html[data-ios-bottom-bar] {
 	--tracking-snug: -0.01em;
 	--tracking-normal: 0;
 	--tracking-wide: 0.04em;
-	--tracking-allcaps: 0.12em;
 
 	/* Radii: the standard scale. Buttons 4, cards 12. Pills (999) are
 	 * rare. Don't deviate. Each `--r-NN` token is literal to its name:
@@ -933,31 +932,18 @@ html[data-app='1'] body {
 	font-family: var(--font-display);
 	font-size: 0.75rem;
 	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: 0.12em;
 	color: var(--text-muted);
 }
 
-/* An eyebrow that holds a side word ("Resolves Yes if") keeps its own case:
- * Yes / No never read in capitals. */
-.eyebrow.eyebrow-keep-case {
-	text-transform: none;
-	letter-spacing: 0.02em;
-}
-
 /* Compact eyebrow used in dense tables, order-book columns, position
- * pills, etc. 10px / wide tracking, same intent as `.eyebrow` but at
- * a step smaller. Drop-in replacement for the Tailwind blob
- * `text-[10px] font-bold tracking-widest uppercase` repeated across
- * 14+ market and order-book components. Color is inherited so the
- * call site keeps its own `text-yes`, `text-muted-foreground`, etc.
+ * pills, etc.: same intent as `.eyebrow` but a step smaller. Color is
+ * inherited so the call site keeps its own `text-yes`,
+ * `text-muted-foreground`, etc.
  */
 .eyebrow-xs {
 	font-family: var(--font-display);
 	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
 }
 
 .serif-italic {
@@ -1004,14 +990,13 @@ html[data-app='1'] body {
 	color: var(--text-base);
 }
 
-/* All-caps tag style. Alias for `.eyebrow` when the call-site reads
- * better as "allcaps" (ticker chips, status pills, MARKET·47d badges). */
-.allcaps {
+/* Small label: ticker chips, status pills, row metadata. A step lighter
+ * than `.eyebrow`; like every small label it keeps the catalog's sentence
+ * case and normal tracking. */
+.small-label {
 	font-family: var(--font-display);
 	font-size: var(--t-12);
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: var(--tracking-allcaps);
 	color: var(--text-muted);
 }
 
@@ -1946,17 +1931,8 @@ html[data-app='1'] body {
 	border-radius: 4px;
 	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 	background: color-mix(in srgb, var(--text-base) 8%, transparent);
 	color: var(--text-muted);
-}
-
-/* Yes / No are written in sentence case, never shouted. */
-.tag.yes,
-.tag.no {
-	text-transform: none;
-	letter-spacing: 0.02em;
 }
 
 .tag.yes {
@@ -2048,8 +2024,6 @@ a.card-inline:hover {
 	font-family: var(--font-sans);
 	font-size: var(--t-eyebrow);
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.22em;
 	color: var(--text-muted);
 	margin: 0;
 }
@@ -2126,8 +2100,6 @@ a.card-inline:hover {
 	font-family: var(--font-data);
 	font-size: var(--t-eyebrow);
 	font-weight: 500;
-	text-transform: uppercase;
-	letter-spacing: 0.16em;
 	color: var(--text-muted);
 	text-decoration: none;
 	background: transparent;
@@ -2217,8 +2189,6 @@ a.title-action::after {
 .signin-eyebrow {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	margin-top: 28px;
 	margin-bottom: 8px;
@@ -2255,8 +2225,8 @@ a.title-action::after {
 	z-index: 20;
 	display: inline-flex;
 	/* Center every part on a common line: the side label, the larger amount
-	   number and the small "IN PLAY"/bonus run at different sizes, so baseline
-	   alignment left the small caps sitting low against the number. */
+	   number and the small "In play"/bonus run at different sizes, so baseline
+	   alignment left the small labels sitting low against the number. */
 	align-items: center;
 	gap: 4px;
 	padding: 5px 11px;
@@ -2276,8 +2246,6 @@ a.title-action::after {
 }
 .xp-toast-side {
 	font-size: 9px;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
 	font-weight: 700;
 	opacity: 0.9;
 	padding-right: 6px;
@@ -2286,15 +2254,12 @@ a.title-action::after {
 }
 .xp-toast small {
 	font-size: 9px;
-	letter-spacing: 0.14em;
 	opacity: 0.8;
 }
 .xp-toast em {
 	font-style: normal;
 	font-size: 9px;
-	letter-spacing: 0.14em;
 	opacity: 0.85;
-	text-transform: uppercase;
 	padding-left: 6px;
 	border-left: 1px solid rgba(14, 13, 11, 0.25);
 	margin-left: 2px;
@@ -2355,7 +2320,6 @@ a.title-action::after {
 }
 .swipe-hint .eyebrow {
 	font-size: var(--text-micro);
-	letter-spacing: 0.14em;
 	font-weight: 700;
 }
 .swipe-hint .eyebrow.no {
@@ -2417,8 +2381,6 @@ a.title-action::after {
 
 .t-eyebrow {
 	font-size: 10px;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 }
 
 .fw-600 {
@@ -2678,8 +2640,6 @@ a.title-action::after {
 .share-pop-eyebrow {
 	font-family: var(--font-data);
 	font-size: var(--text-micro);
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 }
 .share-pop-preview {
@@ -2742,8 +2702,6 @@ a.title-action::after {
 	align-items: center;
 	font-family: var(--font-data);
 	font-size: var(--text-micro);
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	gap: 8px;
 	margin: 2px 0;
@@ -3234,8 +3192,6 @@ a.title-action::after {
 .flow-loading .eyebrow-mute {
 	font-family: var(--font-data);
 	font-size: 9px;
-	letter-spacing: 0.24em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 }
 .flow-loading .line {
@@ -3324,8 +3280,6 @@ a.title-action::after {
 .flow-loading .resmore {
 	font-family: var(--font-data);
 	font-size: 11px;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	margin-top: 2px;
 }
@@ -3410,8 +3364,6 @@ a.title-action::after {
 	font-family: var(--font-data);
 	font-size: 13px;
 	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	border: 1px solid var(--border-strong);
 	background: transparent;
 	color: var(--text-muted);
@@ -3627,7 +3579,6 @@ a.title-action::after {
 	font-family: var(--font-data);
 	font-size: 9px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
 	padding: 2px 5px;
 	border-radius: 5px;
 }
@@ -3873,11 +3824,9 @@ a.title-action::after {
 .ob-avail {
 	font-family: var(--font-data);
 	font-size: 11px;
-	letter-spacing: 0.08em;
 	padding: 6px 12px;
 	border-radius: 6px;
 	margin-bottom: 14px;
-	text-transform: uppercase;
 }
 .ob-avail.ok {
 	color: var(--yes);
@@ -3968,7 +3917,6 @@ a.title-action::after {
 .ob-summary-meta {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.06em;
 	color: var(--text-muted);
 	margin-top: 2px;
 }
@@ -4013,8 +3961,6 @@ a.title-action::after {
 .ob-lock {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	margin: 2px 0 12px;
 	flex-shrink: 0;
@@ -4054,7 +4000,6 @@ a.title-action::after {
 	margin-top: 16px;
 	font-family: var(--font-data);
 	font-size: 9.5px;
-	letter-spacing: 0.06em;
 	color: var(--text-muted);
 	flex-shrink: 0;
 }
@@ -4077,8 +4022,6 @@ a.title-action::after {
 .share-chan-label {
 	font-family: var(--font-data);
 	font-size: 9.5px;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	font-weight: 600;
 }
@@ -4171,8 +4114,6 @@ a.title-action::after {
 .db-lbl {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 }
 .db-big {
@@ -4365,8 +4306,6 @@ a.title-action::after {
 .db-wallet .db-k {
 	font-family: var(--font-data);
 	font-size: 9.5px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -4396,8 +4335,6 @@ a.title-action::after {
 .db-stat .db-kk {
 	font-family: var(--font-data);
 	font-size: 9px;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -4475,8 +4412,6 @@ a.title-action::after {
 .db-sec-label {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 }
 .db-seg {
@@ -4585,7 +4520,6 @@ a.title-action::after {
 	font-family: var(--font-data);
 	font-size: 9.5px;
 	font-weight: 600;
-	letter-spacing: 0.08em;
 	padding: 2px 5px;
 	border-radius: 3px;
 }
@@ -4692,8 +4626,6 @@ a.title-action::after {
 .db-sheet-title {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 }
 .db-sheet-bal {
@@ -4799,8 +4731,6 @@ a.title-action::after {
 	cursor: pointer;
 	font-family: var(--font-data);
 	font-size: 9.5px;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	padding: 4px 2px;
 	transition: color 140ms var(--ease-vici);

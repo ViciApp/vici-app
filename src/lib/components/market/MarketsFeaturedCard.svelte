@@ -80,7 +80,7 @@
 	<div class="row between">
 		{#if tag}
 			<span style:color={tagColor(tag)} class="tag">
-				{categoryLabel({ category: tag, variant: 'short', locale: $localeStore })}
+				{categoryLabel({ category: tag, locale: $localeStore })}
 			</span>
 		{:else}
 			<span class="tag">&nbsp;</span>

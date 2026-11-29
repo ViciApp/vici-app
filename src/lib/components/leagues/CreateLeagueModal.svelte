@@ -104,7 +104,7 @@
 		t({
 			locale: $localeStore,
 			key: 'leagues.create.preview_meta',
-			params: { privacy: privacyLabel(privacy).toUpperCase() }
+			params: { privacy: privacyLabel(privacy) }
 		})
 	);
 
@@ -184,13 +184,13 @@
 					{#if trimmedDescription}
 						<span class="league-preview-desc num">{trimmedDescription}</span>
 					{/if}
-					<span class="league-preview-meta num allcaps">{previewMeta}</span>
+					<span class="league-preview-meta num small-label">{previewMeta}</span>
 				</span>
 			</div>
 		{/if}
 
 		<label class="league-field">
-			<span class="league-field-label allcaps">
+			<span class="league-field-label small-label">
 				{t({ locale: $localeStore, key: 'leagues.create.label_name' })}
 			</span>
 			<input
@@ -206,7 +206,7 @@
 		</label>
 
 		<label class="league-field">
-			<span class="league-field-label allcaps">
+			<span class="league-field-label small-label">
 				{t({ locale: $localeStore, key: 'leagues.create.label_description' })}
 			</span>
 			<input
@@ -223,7 +223,7 @@
 		</label>
 
 		<fieldset class="league-field">
-			<legend id="league-privacy-label" class="league-field-label allcaps">
+			<legend id="league-privacy-label" class="league-field-label small-label">
 				{t({ locale: $localeStore, key: 'leagues.create.label_privacy' })}
 			</legend>
 			<div class="league-vis-list" aria-labelledby="league-privacy-label" role="radiogroup">
@@ -247,7 +247,7 @@
 		</fieldset>
 
 		<fieldset class="league-field">
-			<legend class="league-field-label allcaps">
+			<legend class="league-field-label small-label">
 				{t({ locale: $localeStore, key: 'leagues.create.label_emblem' })}
 			</legend>
 			<div class="league-emblem-grid">
@@ -268,7 +268,7 @@
 		</fieldset>
 
 		<fieldset class="league-field">
-			<legend class="league-field-label allcaps">
+			<legend class="league-field-label small-label">
 				{t({ locale: $localeStore, key: 'leagues.create.label_color' })}
 			</legend>
 			<div class="league-color-row">
@@ -418,7 +418,6 @@
 
 	.league-preview-meta {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 

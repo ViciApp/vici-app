@@ -90,7 +90,7 @@
 
 	const tagLabel = (tag: string): string => {
 		if (isMacroId(tag)) {
-			return categoryLabel({ category: tag, variant: 'full', locale: $localeStore });
+			return categoryLabel({ category: tag, locale: $localeStore });
 		}
 
 		return t({ locale: $localeStore, key: 'portfolio.allocation.other' });
