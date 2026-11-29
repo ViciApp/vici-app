@@ -291,11 +291,11 @@
 		-->
 		<div class="tournament-hero-head">
 			{#if nonNullish(currentRound)}
-				<span class="tournament-round-tag allcaps">
+				<span class="tournament-round-tag small-label">
 					{t({ locale: $localeStore, key: roundLabelKey(currentRound) })}
 				</span>
 				{#if nonNullish(daysLeft)}
-					<span class="tournament-days-left num allcaps">
+					<span class="tournament-days-left num small-label">
 						{t({
 							locale: $localeStore,
 							key: 'tournament.days_left',
@@ -304,7 +304,7 @@
 					</span>
 				{/if}
 			{:else}
-				<span class="allcaps tournament-tag">
+				<span class="small-label tournament-tag">
 					{t({ locale: $localeStore, key: 'tournament.eyebrow' })}
 				</span>
 			{/if}
@@ -323,7 +323,7 @@
 
 	{#if nonNullish(prizeClaim)}
 		<aside class="tournament-prize-claim">
-			<p class="tournament-prize-claim-eyebrow allcaps">
+			<p class="tournament-prize-claim-eyebrow small-label">
 				{t({ locale: $localeStore, key: 'tournament.prize_claim_eyebrow' })}
 			</p>
 			<p class="tournament-prize-claim-body">
@@ -404,7 +404,7 @@
 												{match.winnerLeagueId} →
 											</span>
 										{:else if isLive}
-											<span class="tournament-match-live allcaps">
+											<span class="tournament-match-live small-label">
 												{t({
 													locale: $localeStore,
 													key: 'tournament.match.live',
@@ -412,7 +412,7 @@
 												})}
 											</span>
 										{:else}
-											<span class="tournament-match-upcoming allcaps">
+											<span class="tournament-match-upcoming small-label">
 												{t({
 													locale: $localeStore,
 													key: 'tournament.match.upcoming',
@@ -450,7 +450,7 @@
 								key: `tournament.prize.place_${tier.place}`
 							})}
 						</span>
-						<span class="num allcaps tournament-prize-sticker">
+						<span class="num small-label tournament-prize-sticker">
 							{t({ locale: $localeStore, key: 'tournament.prize.sticker_sub' })}
 						</span>
 					</div>
@@ -486,7 +486,6 @@
 
 	.tournament-tag {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		padding: 0.15rem 0.55rem;
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, #b49cff 18%, transparent);
@@ -545,8 +544,6 @@
 
 	.tournament-round-eyebrow {
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -606,7 +603,6 @@
 		gap: 0.4rem;
 		padding-top: 0.2rem;
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 	}
 
@@ -651,7 +647,6 @@
 		border-radius: var(--r-pill);
 		font-size: 0.65rem;
 		font-weight: 700;
-		letter-spacing: 0.08em;
 		color: #b49cff;
 		background: color-mix(in srgb, #b49cff 18%, transparent);
 		border: 1px solid color-mix(in srgb, #b49cff 30%, transparent);
@@ -660,7 +655,6 @@
 	.tournament-days-left {
 		font-size: var(--t-11);
 		color: var(--text-muted);
-		letter-spacing: 0.08em;
 	}
 
 	.tournament-prizes {
@@ -737,7 +731,6 @@
 
 	.tournament-prize-sticker {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 
@@ -761,7 +754,6 @@
 		margin: 0;
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
 		color: color-mix(in srgb, #f4c544 70%, var(--text-base));
 	}
 

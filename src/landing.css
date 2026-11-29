@@ -66,8 +66,6 @@
 	letter-spacing: 0;
 }
 .lp-root .eyebrow {
-	text-transform: uppercase;
-	letter-spacing: 0.12em;
 	font-size: 11px;
 	font-weight: 700;
 	color: var(--fg-mute);
@@ -111,8 +109,6 @@
 	border-radius: 4px;
 	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 	background: rgba(242, 236, 220, 0.06);
 	color: var(--fg-mute);
 }
@@ -154,8 +150,6 @@
 }
 .lp-root .t-eyebrow {
 	font-size: 11px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
 	font-weight: 700;
 }
 .lp-root .t-micro {
@@ -631,8 +625,6 @@
 .flow-probs-label {
 	font-family: var(--font-data);
 	font-size: 11px;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
 	font-weight: 700;
 }
 .flow-probs-label.no {
@@ -672,7 +664,6 @@
 	gap: 8px;
 	font-family: var(--font-data);
 	font-size: 10.5px;
-	letter-spacing: 0.06em;
 }
 .flow-probs-action.no {
 	justify-content: flex-start;
@@ -697,15 +688,12 @@
 .flow-probs-payout-unit {
 	font-weight: 500;
 	font-size: 9.5px;
-	letter-spacing: 0.08em;
 	opacity: 0.7;
 	margin-left: 2px;
 }
 .flow-probs-role {
 	font-family: var(--font-data);
 	font-size: 9px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
 	color: var(--fg-mute);
 	font-weight: 600;
 }
@@ -787,8 +775,6 @@
 }
 .lp-flow-caption {
 	font-size: 10px;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
 	text-align: center;
 	font-weight: 700;
 	opacity: 0.55;
@@ -833,7 +819,6 @@
 }
 .lp-cta-micro {
 	font-size: 11px;
-	letter-spacing: 0.08em;
 	color: var(--fg-mute);
 	margin: 0;
 }
@@ -1330,8 +1315,6 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 	gap: 10px;
 	font-family: var(--font-data);
 	font-size: 10.5px;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 	color: var(--fg-mute);
 }
 .lp-trust svg {
@@ -1348,7 +1331,6 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 	background: linear-gradient(180deg, rgba(226, 184, 66, 0.08), transparent 80%);
 	border-color: rgba(226, 184, 66, 0.2);
 	font-size: 11px;
-	letter-spacing: 0.1em;
 }
 .lp-trust-hero svg {
 	width: 14px;
@@ -1358,8 +1340,6 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 	margin: 20px 24px 4px;
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
 	color: var(--fg-mute);
 }
 
@@ -1386,7 +1366,6 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 .lp-menu-links a .ix {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.08em;
 	color: var(--fg-faint);
 	font-weight: 700;
 	min-width: 18px;
@@ -1422,8 +1401,6 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 .lp-appearance-lbl {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
 	color: var(--fg-mute);
 }
 .lp-appearance-dots {
@@ -1620,8 +1597,6 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	border-radius: 6px;
 	font-size: 12px;
 	font-family: var(--font-data);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 	transform: translateY(-200%);
 	transition: transform 180ms;
 	z-index: 70;
@@ -1936,8 +1911,6 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	font-family: var(--font-data);
 	font-size: 11px;
 	font-weight: 600;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
 	color: var(--fg-mute);
 	display: inline-flex;
 	align-items: center;
@@ -2423,8 +2396,6 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	font-family: var(--font-data);
 	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
 	color: var(--accent);
 	animation: lpc-rise-in 0.4s ease both 0.28s;
 }
@@ -2549,8 +2520,6 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	z-index: 2;
 	font-family: var(--font-data);
 	font-size: 10.5px;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
 	color: var(--fg-faint);
 }
 .lpc-payoff.climbed .lpc-celebrate-char,
@@ -2651,7 +2620,6 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	font-family: var(--font-data);
 	font-size: 9.5px;
 	font-weight: 800;
-	letter-spacing: 0.06em;
 	color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 16%, transparent);
 	border-radius: 999px;
@@ -3071,8 +3039,6 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	font-family: var(--font-data);
 	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
 	color: var(--fg-faint);
 	margin-bottom: 3px;
 }

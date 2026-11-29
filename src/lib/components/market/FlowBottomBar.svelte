@@ -176,7 +176,6 @@
 	.flow-amount-unit {
 		font-size: var(--t-10);
 		font-weight: 900;
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 
@@ -240,9 +239,7 @@
 		gap: 8px;
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.14em;
 		color: var(--text-muted);
-		text-transform: uppercase;
 		margin-top: 0.25rem;
 	}
 	.flow-kbd kbd {

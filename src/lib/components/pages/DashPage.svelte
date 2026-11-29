@@ -109,7 +109,7 @@
 		const micro = primaryMicro($marketTags[market.id] ?? []);
 
 		return nonNullish(micro)
-			? categoryLabel({ category: micro, variant: 'full', locale: $localeStore })
+			? categoryLabel({ category: micro, locale: $localeStore })
 			: t({ locale: $localeStore, key: 'dash.build.category_fallback' });
 	};
 

@@ -100,7 +100,7 @@
 				role="tab"
 				type="button"
 			>
-				{categoryLabel({ category: macro, variant: 'full', locale: $localeStore })}
+				{categoryLabel({ category: macro, locale: $localeStore })}
 			</button>
 		{/each}
 	</div>
@@ -132,7 +132,7 @@
 					role="tab"
 					type="button"
 				>
-					{categoryLabel({ category: micro, variant: 'full', locale: $localeStore })}
+					{categoryLabel({ category: micro, locale: $localeStore })}
 				</button>
 			{/each}
 		</div>

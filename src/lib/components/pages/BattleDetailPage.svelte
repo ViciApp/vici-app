@@ -493,11 +493,11 @@
 	{:else}
 		<section class="battle-detail-faceoff" data-state={battle.state}>
 			<header class="battle-detail-faceoff-head">
-				<span class="allcaps battle-detail-eyebrow" data-state={battle.state}>
+				<span class="small-label battle-detail-eyebrow" data-state={battle.state}>
 					{t({ locale: $localeStore, key: stateLabelKey(battle.state) })}
 				</span>
 				{#if battle.state === 'in_flight' && !isFinalizing}
-					<span class="num allcaps battle-detail-window">
+					<span class="num small-label battle-detail-window">
 						{t({
 							locale: $localeStore,
 							key: 'battle.detail.day_of',
@@ -505,11 +505,11 @@
 						})}
 					</span>
 				{:else if battle.state === 'proposed'}
-					<span class="num allcaps battle-detail-window">
+					<span class="num small-label battle-detail-window">
 						{t({ locale: $localeStore, key: 'battle.detail.awaiting_acceptance' })}
 					</span>
 				{:else}
-					<span class="num allcaps battle-detail-window">
+					<span class="num small-label battle-detail-window">
 						{formatDate(battle.kickoffMs)} → {formatDate(battle.settleMs)}
 					</span>
 				{/if}
@@ -548,13 +548,13 @@
 			</div>
 
 			{#if isLive}
-				<p class="allcaps battle-detail-live-note">
+				<p class="small-label battle-detail-live-note">
 					{t({ locale: $localeStore, key: 'battle.detail.live_provisional' })}
 				</p>
 			{/if}
 
 			{#if battle.state === 'resolved' && battle.winner === 'draw'}
-				<p class="allcaps battle-detail-winner">
+				<p class="small-label battle-detail-winner">
 					{(battle.callsA ?? 0) === 0 && (battle.callsB ?? 0) === 0
 						? t({ locale: $localeStore, key: 'leagues.battle.winner_void' })
 						: t({ locale: $localeStore, key: 'leagues.battle.winner_draw' })}
@@ -569,11 +569,11 @@
 		<section class="battle-detail-meta">
 			<div class="battle-detail-meta-row">
 				<span class="eyebrow">{t({ locale: $localeStore, key: 'battle.detail.kind_label' })}</span>
-				<span class="num allcaps">{battle.kind}</span>
+				<span class="num small-label">{battle.kind}</span>
 			</div>
 			<div class="battle-detail-meta-row">
 				<span class="eyebrow">{t({ locale: $localeStore, key: 'battle.detail.scope_label' })}</span>
-				<span class="num allcaps">
+				<span class="num small-label">
 					{battleScopeLabel({ scope: battle.scope, locale: $localeStore })}
 				</span>
 			</div>
@@ -741,7 +741,6 @@
 
 	.battle-detail-eyebrow {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		padding: 0.1rem 0.5rem;
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--text-muted) 18%, transparent);
@@ -843,7 +842,6 @@
 	.battle-detail-winner {
 		margin: 0;
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
 		text-align: center;
 		color: var(--text-muted);
 	}
@@ -851,7 +849,6 @@
 	.battle-detail-live-note {
 		margin: 0;
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		text-align: center;
 		color: var(--laurel);
 	}

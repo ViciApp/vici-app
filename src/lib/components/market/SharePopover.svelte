@@ -606,8 +606,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -692,8 +690,6 @@
 		margin-bottom: -4px;
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		color: var(--fg-faint);
 	}
 

@@ -314,7 +314,7 @@ sheet or a market:
 | Market title              | the Flow card question, the market detail title, a markets row | `var(--font-headline)` / the `font-headline` utility |
 | Landing headline          | landing cards, stamps and board titles                         | `var(--font-headline)`                               |
 
-What stays out: eyebrows and allcaps tags (UI), the serif roles of § 5.3
+What stays out: eyebrows and small labels (UI), the serif roles of § 5.3
 (an `<h1>` that carries `.serif-italic` or `.display` keeps the serif),
 body copy, people's names and figures (§ 5.1 data role). A heading
 element styled as an eyebrow keeps its class's face, because the base
@@ -344,8 +344,8 @@ rule sits in `@layer base` and any class that names a face wins.
 | Section        | Serif  | 64 / 44           | `.display` (size override) |
 | Pull-quote     | Serif  | 32 / 24           | `.serif-italic`            |
 | Body           | UI     | 16 / 12           | _Tailwind default_         |
-| Eyebrow        | UI     | 11 / 12, allcaps  | `.eyebrow`                 |
-| Allcaps tag    | UI     | 12, wide tracking | `.allcaps`                 |
+| Eyebrow        | UI     | 11 / 12, sentence | `.eyebrow`                 |
+| Small label    | UI     | 12, sentence      | `.small-label`             |
 | Body weights   | UI     | 400 → 700         | -                          |
 | Probability    | Data   | tabular           | `.num`                     |
 | Hero numeric   | Data   | 128 / 1           | `.display-num`             |

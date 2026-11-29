@@ -399,8 +399,6 @@
 		margin-bottom: -0.375rem;
 		font-family: var(--font-mono);
 		font-size: var(--t-10);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		color: var(--fg-faint);
 	}
 

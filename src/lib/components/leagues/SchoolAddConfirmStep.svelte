@@ -30,7 +30,7 @@
 	{tr('worlds.picker.school.add_dedupe_hint')}
 </p>
 
-<label class="affil-picker-input-label num allcaps" for="sp-add-name">
+<label class="affil-picker-input-label num small-label" for="sp-add-name">
 	{tr('worlds.picker.school.name_label')}
 </label>
 <input
@@ -44,7 +44,7 @@
 
 {#if dupeMatches.length > 0 && trimmedLength >= 2}
 	<div class="affil-picker-dupe">
-		<p class="affil-picker-dupe-title num allcaps">{tr('worlds.picker.school.dupe_title')}</p>
+		<p class="affil-picker-dupe-title num small-label">{tr('worlds.picker.school.dupe_title')}</p>
 		{#each dupeMatches as dupe (dupe.id)}
 			<button class="affil-picker-dupe-row" onclick={() => onUseDupe(dupe)} type="button">
 				<span class="affil-picker-glyph affil-picker-glyph-sm" aria-hidden="true">
@@ -56,7 +56,7 @@
 						{dupe.country ?? ''} · @{dupe.domains?.[0] ?? ''}
 					</span>
 				</span>
-				<span class="affil-picker-dupe-use num allcaps">{tr('worlds.picker.school.use')}</span>
+				<span class="affil-picker-dupe-use num small-label">{tr('worlds.picker.school.use')}</span>
 			</button>
 		{/each}
 	</div>
@@ -74,7 +74,6 @@
 
 	.affil-picker-input-label {
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 	}
 
@@ -137,7 +136,6 @@
 
 	.affil-picker-dupe-title {
 		font-size: var(--t-10);
-		letter-spacing: 0.12em;
 		color: var(--laurel);
 	}
 
@@ -176,7 +174,6 @@
 
 	.affil-picker-dupe-use {
 		font-size: var(--t-10);
-		letter-spacing: 0.08em;
 		color: var(--laurel);
 	}
 </style>

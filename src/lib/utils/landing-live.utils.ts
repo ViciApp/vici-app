@@ -11,6 +11,7 @@ import type {
 	LandingLiveFeedItem,
 	LandingLiveMoment,
 	LandingLiveReceipt,
+	LandingLiveScore,
 	LandingLiveSide,
 	LandingLiveStanding,
 	LandingLiveState,
@@ -492,3 +493,17 @@ export const landingLiveBestCall = ({
 /** Whether the viewer took part at all: a main call or any Moment. */
 export const landingLivePlayed = (state: LandingLiveState): boolean =>
 	nonNullish(state.call) || Object.keys(state.momentCalls).length > 0;
+
+/** The score at a point of the event's clock, from the script. */
+export const landingLiveScoreAt = ({
+	config,
+	at
+}: {
+	config: LandingLiveEventConfig;
+	at: number;
+}): LandingLiveScore =>
+	config.script.reduce<LandingLiveScore>(
+		(score, step) =>
+			step.at <= at && 'score' in step && nonNullish(step.score) ? step.score : score,
+		config.score
+	);

@@ -835,7 +835,7 @@
 							<button class="affil-picker-cta" onclick={openAddConfirm} type="button">
 								{tr('worlds.picker.school.empty_add_cta', { name: query.trim() })}
 							</button>
-							<p class="affil-picker-empty-add-foot num allcaps">
+							<p class="affil-picker-empty-add-foot num small-label">
 								{tr('worlds.picker.school.verified_by_email')}
 							</p>
 						</li>
@@ -915,7 +915,7 @@
 									{/if}
 								</span>
 								{#if isJoined}
-									<span class="num allcaps affil-picker-joined">
+									<span class="num small-label affil-picker-joined">
 										{tr('worlds.picker.already_joined')}
 									</span>
 								{/if}
@@ -931,7 +931,7 @@
 									<span class="affil-picker-add-cta-title">
 										{tr('worlds.picker.school.add_cta_title')}
 									</span>
-									<span class="affil-picker-add-cta-sub num allcaps">
+									<span class="affil-picker-add-cta-sub num small-label">
 										{tr('worlds.picker.school.verified_by_email')}
 									</span>
 								</span>
@@ -1199,8 +1199,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--laurel);
 	}
 
@@ -1303,7 +1301,6 @@
 		padding: 0.1rem 0.4rem;
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.08em;
 		border-radius: var(--r-pill);
 		white-space: nowrap;
 	}
@@ -1361,7 +1358,6 @@
 	.affil-picker-empty-add-foot {
 		margin: 0;
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 	}
 

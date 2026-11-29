@@ -1208,7 +1208,7 @@
 					{/if}
 				</div>
 				<div class="league-detail-identity-body">
-					<span class="num allcaps league-detail-identity-eyebrow">
+					<span class="num small-label league-detail-identity-eyebrow">
 						{t({
 							locale: $localeStore,
 							key: 'leagues.detail.rank_eyebrow',
@@ -1267,7 +1267,7 @@
 								</span>
 							{/each}
 						</span>
-						<span class="num allcaps league-detail-overlap-count">
+						<span class="num small-label league-detail-overlap-count">
 							{t({
 								locale: $localeStore,
 								key:
@@ -1320,7 +1320,7 @@
 			<div class="league-detail-leaderboard">
 				<div class="league-detail-lb-tabs" role="tablist">
 					<button
-						class="league-detail-lb-tab allcaps"
+						class="league-detail-lb-tab small-label"
 						class:is-active={leaderboardTab === 'week'}
 						aria-selected={leaderboardTab === 'week'}
 						onclick={() => (leaderboardTab = 'week')}
@@ -1330,7 +1330,7 @@
 						{t({ locale: $localeStore, key: 'leagues.detail.lb_tab_week' })}
 					</button>
 					<button
-						class="league-detail-lb-tab allcaps"
+						class="league-detail-lb-tab small-label"
 						class:is-active={leaderboardTab === 'all'}
 						aria-selected={leaderboardTab === 'all'}
 						onclick={() => (leaderboardTab = 'all')}
@@ -1373,7 +1373,7 @@
 										<YouBadge size="xs" />
 									{/if}
 								</span>
-								<span class="league-detail-lb-streak num allcaps">
+								<span class="league-detail-lb-streak num small-label">
 									{t({
 										locale: $localeStore,
 										key: 'leagues.detail.lb_streak',
@@ -1412,7 +1412,7 @@
 							<LeagueRoleBadge role={youMember.role} />
 							<YouBadge size="xs" />
 						</span>
-						<span class="league-detail-lb-streak num allcaps">
+						<span class="league-detail-lb-streak num small-label">
 							{t({
 								locale: $localeStore,
 								key: 'leagues.detail.lb_streak',
@@ -1455,7 +1455,7 @@
 		{#snippet battleCard(battle: BattleDoc)}
 			<div class="league-detail-battle-card" data-state={battle.state}>
 				<div class="league-detail-battle-tags">
-					<span class="league-detail-battle-tag allcaps" data-state={battle.state}>
+					<span class="league-detail-battle-tag small-label" data-state={battle.state}>
 						{t({ locale: $localeStore, key: stateLabelKeyOf(battle) })}
 					</span>
 				</div>
@@ -1533,7 +1533,7 @@
 
 				{#if battle.state === 'in_flight' || battle.state === 'accepted'}
 					<button
-						class="league-detail-battle-view allcaps"
+						class="league-detail-battle-view small-label"
 						onclick={() => goToBattle(battle.id)}
 						type="button"
 					>
@@ -1624,7 +1624,7 @@
 								</span>
 								<span class="league-detail-activity-when num">{formatDate(row.ts)}</span>
 							</div>
-							<span class="league-detail-activity-state allcaps" data-state={row.state}>
+							<span class="league-detail-activity-state small-label" data-state={row.state}>
 								{t({ locale: $localeStore, key: row.stateKey })}
 							</span>
 						</li>
@@ -2030,7 +2030,6 @@
 
 	.league-detail-identity-eyebrow {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 
@@ -2111,7 +2110,6 @@
 
 	.league-detail-overlap-count {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 
@@ -2173,7 +2171,6 @@
 		z-index: 2;
 		font-size: 0.55rem;
 		font-weight: 700;
-		letter-spacing: 0.1em;
 		color: var(--accent);
 		opacity: 0.78;
 	}
@@ -2308,7 +2305,6 @@
 	.league-detail-section-side {
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
@@ -2335,7 +2331,6 @@
 
 	.league-detail-battle-tag {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		padding: 0.1rem 0.4rem;
 		border-radius: var(--r-pill);
 		color: var(--text-muted);
@@ -2423,7 +2418,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.1em;
 		color: var(--laurel);
 		background: none;
 		border: none;
@@ -2526,7 +2520,6 @@
 		font: inherit;
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 		background: transparent;
 		border: 0;
@@ -2633,7 +2626,6 @@
 
 	.league-detail-lb-streak {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 		white-space: nowrap;
 	}
@@ -2869,7 +2861,6 @@
 	.league-detail-activity-state {
 		flex-shrink: 0;
 		font-size: 0.55rem;
-		letter-spacing: var(--tracking-allcaps);
 		padding: 0.1rem 0.4rem;
 		border-radius: var(--r-pill);
 		color: var(--text-muted);
