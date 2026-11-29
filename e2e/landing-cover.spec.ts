@@ -21,7 +21,7 @@ test.describe('landing title cover', () => {
 		const cover = page.getByTestId(TestId.LandingCover);
 
 		await expect(cover).toBeVisible();
-		await expect(cover).toContainText(enMessages['landing.cover.ask'].replace('\n', ' '));
+		await expect(cover).toContainText(enMessages['landing.cover.ask'].replaceAll('\n', ' '));
 
 		await cover.click();
 
@@ -38,6 +38,24 @@ test.describe('landing title cover', () => {
 		await page.goto('/?intro');
 
 		await expect(cover).toBeVisible();
+	});
+
+	test('keeps the top bar inert behind it, and a key skips it without moving focus', async ({
+		page
+	}) => {
+		await page.goto('/');
+
+		const cover = page.getByTestId(TestId.LandingCover);
+		const bar = page.locator('.lp-top');
+
+		await expect(cover).toBeVisible();
+		await expect(bar).toHaveAttribute('inert', '');
+
+		await page.keyboard.press('Tab');
+
+		await expect(cover).toHaveCount(0);
+		expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+		await expect(bar).not.toHaveAttribute('inert', /.*/);
 	});
 
 	test('lifts by itself', async ({ page }) => {

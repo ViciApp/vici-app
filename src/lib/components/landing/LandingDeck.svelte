@@ -142,6 +142,11 @@
 	let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
 	// What the deck does once the cover over it lifts.
 	let onUncover: (() => void) | undefined;
+	// Read once: a deck mounted under the cover times its introduction from the
+	// cover, even when the cover lifts before the first card is up.
+	const attract_ms = untrack(() => held)
+		? LANDING_DECK_ATTRACT_AFTER_COVER_MS
+		: LANDING_DECK_ATTRACT_START_MS;
 
 	const table = new LandingDeckTable({
 		onchange: (next) => (items = next),
@@ -327,12 +332,12 @@
 		setUnderProgress(0);
 
 		if (held) {
-			onUncover = () => begin(LANDING_DECK_ATTRACT_AFTER_COVER_MS);
+			onUncover = () => begin(attract_ms);
 
 			return;
 		}
 
-		begin(LANDING_DECK_ATTRACT_START_MS);
+		begin(attract_ms);
 	};
 
 	const leave = ({
@@ -559,7 +564,7 @@
 <section
 	class="landing-deck"
 	aria-label={t({ locale: $localeStore, key: 'landing.deck.region_aria' })}
-	inert={!active}
+	inert={!active || held}
 >
 	<div bind:this={stage} class="stage">
 		{#if !started && (!feed.ready || feed.cards.length > 0)}
