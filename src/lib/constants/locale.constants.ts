@@ -29,9 +29,8 @@ export const DEFAULT_LOCALE: AppLocale = 'en';
  *
  * - `live`: the catalog is populated and kept fully aligned to `en`
  *   (enforced by `check:i18n`).
- * - `soon`: registered for fallback resolution and the picker (browser
- *   auto-detect targets only `live` locales), but the catalog is
- *   absent or only partial. Missing keys resolve through the `fallback`
+ * - `soon`: registered for fallback resolution and the picker, but the
+ *   catalog is absent or only partial. Missing keys resolve through the `fallback`
  *   chain to `en`, so the UI always renders real copy, never a raw key.
  */
 type LocaleTier = 'live' | 'soon';
@@ -323,16 +322,14 @@ export const LOCALE_REGISTRY: readonly LocaleEntry[] = [
 /**
  * The flat list of locales with a populated catalog (`tier: 'live'`), carrying
  * a compact `{ id, label, short }` shape. It is the allowlist for the live,
- * fully-translated set: it scopes the primary-subtag fallback in browser
- * auto-detection (see `detectBrowserLocale`: the exact-tag tier matches any
- * registered locale via `REGISTERED_LOCALE_IDS`), and the market-translation
- * surfaces gate their per-locale fields against it.
+ * fully-translated set: the market-translation surfaces gate their per-locale
+ * fields against it.
  *
  * The `hidden` flag (a language's neutral base) is deliberately ignored here:
  * grouping by language/region is the picker's concern, handled by
  * `localeLanguageGroups`, which reads the full registry.
  *
- * `soon` locales are registered in `LOCALE_REGISTRY` for detection fallback and
+ * `soon` locales are registered in `LOCALE_REGISTRY` for the fallback chain and
  * the picker, but stay out of this list until their catalogs land.
  */
 export const SUPPORTED_LOCALES: readonly {
@@ -345,14 +342,7 @@ export const SUPPORTED_LOCALES: readonly {
 	short
 }));
 
-/**
- * Every registered locale id, in registry order: `live` and `soon` alike.
- *
- * Browser detection uses this for its exact-tag match so a regional catalog
- * (`pt-BR`, `es-MX`, …) is caught on a first visit even while it is `soon`,
- * instead of fuzzy-collapsing onto its `live` base. The looser primary-subtag
- * fallback stays scoped to `SUPPORTED_LOCALES` (see `detectBrowserLocale`).
- */
+/** Every registered locale id, in registry order: `live` and `soon` alike. */
 export const REGISTERED_LOCALE_IDS: readonly AppLocale[] = LOCALE_REGISTRY.map(({ id }) => id);
 
 const REGISTERED_LOCALE_ID_SET: ReadonlySet<string> = new Set(REGISTERED_LOCALE_IDS);
@@ -464,4 +454,12 @@ export const localeFallbackChain = (locale: AppLocale): readonly AppLocale[] => 
 	return chain;
 };
 
+// The inline boot script in `src/app.html` cannot import, so it spells both
+// keys out again: change them there too.
 export const LOCALE_STORAGE_KEY = 'vici.locale.v1';
+
+/**
+ * Marks the stored locale as one the person picked. A stored locale without it
+ * is a seed from the retired browser detection, not a choice, and is dropped.
+ */
+export const LOCALE_EXPLICIT_KEY = 'vici.locale.explicit.v1';
