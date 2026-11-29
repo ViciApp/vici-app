@@ -2444,7 +2444,8 @@ export const deMessages = {
 	'landing.live.share.call': 'Ich lag richtig in der Live-Vorschau von VICI. Probier es aus.',
 	'landing.live.recap.head': '{end} · {home} {score} {away}',
 	'landing.live.recap.won': 'Du hast das Spiel gewonnen.',
-	'landing.live.recap.watched': 'Dieses hast du zugeschaut. Sag das nächste vorher.',
+	'landing.live.recap.watched':
+		'Hier hast du nur zugeschaut. Sag beim nächsten vorher, wie es ausgeht.',
 	'landing.live.recap.behind_2': 'Platz 2 von 4, {gap} VXP hinter {name}.',
 	'landing.live.recap.behind_3': 'Platz 3 von 4, {gap} VXP hinter {name}.',
 	'landing.live.recap.best_mine': 'Deine beste Vorhersage: {side} bei {pct}%.',

@@ -169,7 +169,7 @@
 		</div>
 
 		<div class="llr-c2">
-			<div class="llr-rc" aria-live="polite">
+			<div class="llr-rc">
 				{#if replay.done}
 					<LandingLiveRecap
 						{config}
@@ -179,7 +179,9 @@
 						takeReveal={() => rooms.takeRecapReveal(config.id)}
 					/>
 				{:else}
-					<LandingLiveReceipts {config} onclaim={waitlist} {replay} />
+					<div class="llr-receipts" aria-live="polite">
+						<LandingLiveReceipts {config} onclaim={waitlist} {replay} />
+					</div>
 				{/if}
 			</div>
 			{#if nonNullish(moment)}
@@ -379,8 +381,14 @@
 		order: 2;
 	}
 
-	.llr-rc:empty {
+	.llr-rc:empty,
+	.llr-rc:has(> .llr-receipts:empty) {
 		display: none;
+	}
+
+	.llr-receipts {
+		display: grid;
+		gap: 10px;
 	}
 
 	.llr-c2 > :global(.llm) {
