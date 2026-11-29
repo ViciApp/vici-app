@@ -234,7 +234,10 @@
 		...[lead?.id, selectedId, ...moverCandidates.map(({ id }) => id)]
 			.filter(nonNullish)
 			.map((seriesId) => ({ seriesId, period: '7d' as const })),
-		...(nonNullish(lead) ? [{ seriesId: lead.id, period: '30d' as const }] : [])
+		// Only the front page draws the lead's month.
+		...(nonNullish(lead) && layout === 'front'
+			? [{ seriesId: lead.id, period: '30d' as const }]
+			: [])
 	]);
 
 	// The table always shows a detail, the lead's until a market is picked;

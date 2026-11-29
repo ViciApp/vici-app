@@ -1,7 +1,9 @@
 /**
  * The two ways the landing Markets view lays out: the front page or the
- * table. A wide screen opens on the table, a phone always shows the front
- * page; a layout the visitor picked wins, and nothing switches on resize.
+ * table. A wide screen opens on the table, a phone on the front page; a
+ * layout the visitor picked wins. The default is decided once, when Markets
+ * opens; under 900px the front page shows whatever was picked, since the
+ * table needs the width of its side panel.
  */
 export const LANDING_MARKETS_LAYOUTS = ['front', 'table'] as const;
 

@@ -17,9 +17,9 @@
 	/**
 	 * Market detail, in the order a visitor decides: the question and its
 	 * price, the price history to drag through, the 24h move, the activity
-	 * behind the price, how and when it settles, the full rule, then Yes / No
-	 * with the call size in a bar fixed under the scrolling body. It fills
-	 * `LandingMarketsPanel`, the one detail container.
+	 * behind the price, the full rule, then Yes / No with the call size in a
+	 * bar fixed under the scrolling body. It fills `LandingMarketsPanel`, the
+	 * one detail container.
 	 */
 	interface Props {
 		market: Market;
