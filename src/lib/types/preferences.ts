@@ -31,10 +31,11 @@ interface DefaultAmountPrefs {
  * no sharing slice).
  *
  * `leaderboardOptIn` and `worldsOptIn` are opt-out flags (default `true`,
- * matching the always-shown behaviour). `leaderboardOptIn` is enforced
- * client-side by `isShownOnGlobalLeaderboard` on every ranked list other
- * people see; `worldsOptIn` is enforced at read time by the Worlds
- * aggregators. See `docs/ai/PRODUCT.md` (Privacy: leaderboard & Worlds
+ * matching the always-shown behaviour). `leaderboardOptIn` is enforced by
+ * the API's leaderboard and rank reads and, client-side, by
+ * `isShownOnGlobalLeaderboard` on every ranked list other people see;
+ * `worldsOptIn` is enforced at read time by the API's Worlds standings.
+ * See `docs/ai/PRODUCT.md` (Privacy: leaderboard & Worlds
  * sharing opt-outs).
  */
 export interface SharingPrefs {

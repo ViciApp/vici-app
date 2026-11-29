@@ -85,7 +85,6 @@ const TERMINAL_REFERRAL_REASONS = [
 	'already redeemed',
 	'Unknown referral code',
 	'cannot redeem your own',
-	'cannot use your own',
 	'Create your profile'
 ];
 
@@ -340,9 +339,9 @@ const terminalLeagueReason = (
 
 /**
  * Post-signin auto-join of the pre-auth league invite (stashed by `/league/[code]` when the
- * user was signed-out). Idempotent: "already a member" is a silent no-op.
+ * user was signed-out). Idempotent: the API join returns an existing membership unchanged.
  *
- * @returns `true` when the invite is resolved (joined, already a member) or has terminally
+ * @returns `true` when the invite is resolved (joined, or already a member) or has terminally
  *   failed (malformed / unknown code): the caller should clear the slot. `false` when the call
  *   failed transiently (network / replica) and the caller should keep the code for a bounded
  *   retry, so a blip during the drain doesn't silently drop the join.
@@ -374,11 +373,6 @@ const joinPendingLeagueIfAny = async ({
 		return true;
 	} catch (err: unknown) {
 		const message = err instanceof Error ? err.message : '';
-
-		// Already a member is a no-op success, nothing to surface.
-		if (message === 'Already a member of this league.') {
-			return true;
-		}
 
 		// Deterministic rejection: retrying can't help, so tell the user which kind it was
 		// (the invitee otherwise lands in the app believing they joined).
