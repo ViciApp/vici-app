@@ -2164,6 +2164,7 @@ export const zhHansMessages = {
 	'landing.markets.call_no': '预测“否”：{title}',
 	'landing.markets.call_yes': '预测“是”：{title}',
 	'landing.markets.categories': '分类',
+	'landing.markets.categories_more': '更多类别',
 	'market.chart.even': '{pct} · 持平',
 	'market.chart.event_down': '压低了“是”',
 	'market.chart.event_up': '推高了“是”',

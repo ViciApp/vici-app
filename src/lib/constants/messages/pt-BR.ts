@@ -1972,6 +1972,7 @@ export const ptBRMessages = {
 	'landing.markets.call_no': 'Prever Não: {title}',
 	'landing.markets.call_yes': 'Prever Sim: {title}',
 	'landing.markets.categories': 'Categorias',
+	'landing.markets.categories_more': 'Mais categorias',
 	'market.chart.even': '{pct} · empate',
 	'market.chart.event_down': 'Fez o Sim cair',
 	'market.chart.event_up': 'Fez o Sim subir',
