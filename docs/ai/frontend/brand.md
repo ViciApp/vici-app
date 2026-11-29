@@ -81,7 +81,7 @@ both the interface and the figures. Restraint in everything else.
 
    | en          | it         | es          | fr         | de               | pt / pt-BR | zh-Hans |
    | ----------- | ---------- | ----------- | ---------- | ---------------- | ---------- | ------- |
-   | call (noun) | previsione | predicción  | prédiction | Call             | previsão   | 预测    |
+   | call (noun) | previsione | predicción  | prédiction | Vorhersage       | previsão   | 预测    |
    | settles     | si chiude  | se resuelve | se règle   | wird abgerechnet | se resolve | 结算    |
    | accuracy    | precisione | precisión   | précision  | Genauigkeit      | precisão   | 准确率  |
    | balance     | saldo      | saldo       | solde      | Guthaben         | saldo      | 余额    |

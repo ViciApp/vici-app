@@ -924,7 +924,7 @@ export const frMessages = {
 	'invite.friend_failed_title': 'Impossible d’ajouter l’ami',
 	'invite.generic_error_body': 'Impossible d’ouvrir cette invitation. Réessaie plus tard.',
 	'invite.generic_error_title': 'Invitation indisponible',
-	'invite.invalid_body': 'Ce lien d’invitation ne semble pas valide. Demande-en un nouveau.',
+	'invite.invalid_body': 'Ce lien d’invitation ne semble pas valide. Demandes-en un nouveau.',
 	'invite.invalid_title': 'Lien d’invitation invalide',
 	'invite.resolving': 'Ouverture de l’invitation…',
 	'invite.self_body': 'Tu ne peux pas utiliser ton propre lien d’invitation.',
@@ -968,7 +968,7 @@ export const frMessages = {
 	'league_invite.error_body': 'Réessaie dans un instant.',
 	'league_invite.error_title': 'Impossible de rejoindre',
 	'league_invite.invalid_body':
-		'Ce lien d’invitation à la ligue ne semble pas valide. Demande-en un nouveau.',
+		'Ce lien d’invitation à la ligue ne semble pas valide. Demandes-en un nouveau.',
 	'league_invite.invalid_title': 'Lien d’invitation invalide',
 	'league_invite.joined_body': 'C’est fait. Tu apparais maintenant dans son classement.',
 	'league_invite.joined_title': 'Bienvenue dans {name}',
@@ -1964,7 +1964,7 @@ export const frMessages = {
 	'arena.friends.add.sheet_title': 'Ajouter un ami',
 	'arena.friends.empty.quote': 'Pas encore d’amis.',
 	'arena.friends.empty.sub':
-		'Ajoute-en un avec son handle ou invite quelqu’un. Vous recevez {amount} VXP chacun après sa première prédiction.',
+		'Ajoutes-en un avec son handle ou invite quelqu’un. Vous recevez {amount} VXP chacun après sa première prédiction.',
 	'arena.friends.empty.add_first': 'Ajoute ton premier ami',
 	'arena.friends.empty.invite_now': 'Envoyer une invitation',
 	'arena.friends.error.accept_failed': 'Impossible d’accepter la demande. Réessaie.',
