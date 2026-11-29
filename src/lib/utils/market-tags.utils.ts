@@ -5,6 +5,7 @@ import {
 	macroLabelKey,
 	microLabelKey
 } from '#lib/constants/market-taxonomy.constants.ts';
+import type { FlowArtCategory } from '#lib/utils/flow-art.utils.ts';
 import { t } from '#lib/utils/i18n.utils.ts';
 
 /**
@@ -23,8 +24,8 @@ import { t } from '#lib/utils/i18n.utils.ts';
  * taxonomy label, in the catalog's own (sentence) case, so a compact chip and a
  * detail header read the same word. `category` may be a macro id OR a micro id:
  * the matching taxonomy label key (`macroLabelKey` / `microLabelKey`) is picked,
- * so a caller can pass either a top-level bucket or a subcategory chip. An id
- * outside the taxonomy (a legacy free tag) reads as itself.
+ * so a caller can pass either a top-level bucket or a subcategory chip, or the
+ * `wc` artwork category. Any other id (a legacy free tag) reads as itself.
  */
 export const categoryLabel = ({
 	category,
@@ -33,6 +34,12 @@ export const categoryLabel = ({
 	category: string;
 	locale: AppLocale;
 }): string => {
+	// The `wc` artwork category is the World Cup tentpole, resolved from the
+	// `world-cup` tag, so it reads as that micro's label.
+	if (category === ('wc' satisfies FlowArtCategory)) {
+		return t({ locale, key: microLabelKey('world-cup') });
+	}
+
 	if (isMacroId(category)) {
 		return t({ locale, key: macroLabelKey(category) });
 	}

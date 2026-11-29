@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { Copy, Image as ImageIcon } from '@lucide/svelte/icons';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import IconFacebook from '#lib/components/icons/IconFacebook.svelte';
 	import IconInstagram from '#lib/components/icons/IconInstagram.svelte';
 	import IconSnapchat from '#lib/components/icons/IconSnapchat.svelte';
@@ -163,39 +163,52 @@
 	let preview = $state<string | undefined>(undefined);
 	let busy = $state(false);
 
-	// Render the preview once per market; the card is deterministic given
-	// the market + prior call, so a single render covers the popover's life.
-	onMount(() => {
+	// Render the preview once per market and again when the locale changes:
+	// every word on the card comes from the active catalog. Live price ticks
+	// don't re-render it (untracked), and a render the next one superseded is
+	// dropped.
+	$effect(() => {
+		const locale = $localeStore;
 		let alive = true;
 
-		void (async () => {
-			// The share card draws the Yes percentage prominently; without a
-			// known probability we skip the preview entirely rather than render
-			// a fabricated 50%. Link-sharing stays available below.
-			if (isNullish(yesPct)) {
-				return;
-			}
-
-			try {
-				const result = await renderPredictionCard({
-					market: {
-						id: market.id,
-						question: shareTitle,
-						yesPercent: yesPct,
-						category: cardCategory
-					},
-					priorCall,
-					identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined },
-					locale: $localeStore
-				});
-
-				if (alive && nonNullish(result)) {
-					preview = result.dataUrl;
+		untrack(() => {
+			void (async () => {
+				// The share card draws the Yes percentage prominently; without a
+				// known probability we skip the preview entirely rather than render
+				// a fabricated 50%. Link-sharing stays available below.
+				if (isNullish(yesPct)) {
+					return;
 				}
-			} catch {
-				// Preview is decorative: leave the placeholder on failure.
-			}
-		})();
+
+				try {
+					const result = await renderPredictionCard({
+						market: {
+							id: market.id,
+							question: shareTitle,
+							yesPercent: yesPct,
+							category: cardCategory
+						},
+						priorCall,
+						identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined },
+						locale
+					});
+
+					if (alive && nonNullish(result)) {
+						preview = result.dataUrl;
+					}
+				} catch {
+					// Preview is decorative: leave the placeholder on failure.
+				}
+			})();
+		});
+
+		return () => {
+			alive = false;
+		};
+	});
+
+	onMount(() => {
+		let alive = true;
 
 		void (async () => {
 			try {

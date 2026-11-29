@@ -239,7 +239,7 @@ export const ptMessages = {
 	'flow.share.card.consensus': 'Consenso',
 	'flow.share.card.yes_pct': '{pct}% sim',
 	'flow.share.card.no_pct': '{pct}% não',
-	'flow.share.card.accuracy': '{pct}% precisão',
+	'flow.share.card.accuracy': '{pct}% de precisão',
 	'flow.share.share_card': 'Partilhar card',
 	'flow.share.save_card': 'Guardar card',
 	'flow.share.preparing': 'A preparar…',

@@ -229,7 +229,7 @@ export const ptBRMessages = {
 	'flow.share.card.consensus': 'Consenso',
 	'flow.share.card.yes_pct': '{pct}% sim',
 	'flow.share.card.no_pct': '{pct}% não',
-	'flow.share.card.accuracy': '{pct}% precisão',
+	'flow.share.card.accuracy': '{pct}% de precisão',
 	'flow.share.share_card': 'Compartilhar card',
 	'flow.share.save_card': 'Salvar card',
 	'flow.share.preparing': 'Preparando…',

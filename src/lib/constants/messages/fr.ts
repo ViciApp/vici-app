@@ -236,7 +236,7 @@ export const frMessages = {
 	'flow.share.card.consensus': 'Consensus',
 	'flow.share.card.yes_pct': '{pct}% oui',
 	'flow.share.card.no_pct': '{pct}% non',
-	'flow.share.card.accuracy': '{pct}% précision',
+	'flow.share.card.accuracy': '{pct}% de précision',
 	'flow.share.share_card': 'Partager la carte',
 	'flow.share.save_card': 'Enregistrer la carte',
 	'flow.share.preparing': 'Préparation…',
