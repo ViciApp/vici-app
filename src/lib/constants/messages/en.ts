@@ -783,6 +783,8 @@ export const enMessages = {
 	'flow.call_size.warning.wont_finish':
 		'This leaves too little to finish your flow. Try a smaller size.',
 	'flow.streak_combo': 'Streak ×{count}',
+	'coming_soon.contact': 'Write to us at',
+	'coming_soon.title': 'Coming soon',
 	'footer.privacy': 'Privacy',
 	'footer.terms': 'Terms',
 	'friends.add.error.empty': 'Enter a principal ID first.',

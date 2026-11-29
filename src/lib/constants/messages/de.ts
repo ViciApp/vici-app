@@ -804,6 +804,8 @@ export const deMessages = {
 	'flow.call_size.warning.wont_finish':
 		'So bleibt zu wenig, um deinen Flow zu beenden. Versuch es kleiner.',
 	'flow.streak_combo': 'Streak ×{count}',
+	'coming_soon.contact': 'Schreib uns an',
+	'coming_soon.title': 'Bald verfügbar',
 	'footer.privacy': 'Datenschutz',
 	'footer.terms': 'AGB',
 	'friends.add.error.empty': 'Gib zuerst eine Principal-ID ein.',

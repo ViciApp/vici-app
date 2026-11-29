@@ -10,6 +10,7 @@ export default ts.config(
 	{
 		ignores: [
 			'build/',
+			'build-coming-soon/',
 			'.svelte-kit/',
 			'dist/',
 			'static/',

@@ -751,6 +751,8 @@ export const zhHansMessages = {
 	'flow.call_size.warning.unaffordable': '超过你的可用 VXP。余额已投入预测中，请调低金额。',
 	'flow.call_size.warning.wont_finish': '这样剩下的不够完成这轮 flow。试试更小的金额。',
 	'flow.streak_combo': '连胜 ×{count}',
+	'coming_soon.contact': '联系我们：',
+	'coming_soon.title': '即将推出',
 	'footer.privacy': '隐私',
 	'footer.terms': '条款',
 	'friends.add.error.empty': '请先输入 Principal ID。',

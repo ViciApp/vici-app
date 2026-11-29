@@ -692,6 +692,8 @@ export const ptBRMessages = {
 	'flow.session_xp_subtitle': '+{xp} VXP nesta sessão',
 	'flow.stage_ended': '{stage} encerrado.',
 	'flow.streak_combo': 'Sequência ×{count}',
+	'coming_soon.contact': 'Escreva para a gente em',
+	'coming_soon.title': 'Em breve',
 	'footer.privacy': 'Privacidade',
 	'footer.terms': 'Termos',
 	'friends.add.error.empty': 'Insira primeiro um Principal ID.',

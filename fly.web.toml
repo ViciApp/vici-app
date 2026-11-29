@@ -1,12 +1,16 @@
-# VICI SPA (static, nginx) on Fly.io, served at vici.app. Sibling to the
-# backend app (vici-app-backend, api.vici.app); see Dockerfile.web. Deployed by
-# the manual workflow .github/workflows/fly-deploy.yml.
+# VICI web (static, nginx) on Fly.io, served at vici.app: the SPA or the
+# coming-soon page (WEB_MODE below). Sibling to the backend app
+# (vici-app-backend, api.vici.app); see Dockerfile.web. Deployed by the manual
+# workflow .github/workflows/fly-deploy.yml.
 app = "vici-app-web"
 primary_region = "ams"
 
 [build]
   dockerfile = "Dockerfile.web"
   [build.args]
+    # What vici.app serves: `coming-soon` (one static page, the Terms and the
+    # Privacy Policy) or `app` (the SPA). See Dockerfile.web.
+    WEB_MODE = "coming-soon"
     VITE_API_URL = "https://api.vici.app"
     # Public Cloudflare Turnstile site key for the bot check on the anonymous
     # endpoints (the backend holds the matching TURNSTILE_SECRET_KEY). The

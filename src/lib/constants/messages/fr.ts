@@ -795,6 +795,8 @@ export const frMessages = {
 	'flow.call_size.warning.wont_finish':
 		'Il resterait trop peu pour finir ton flow. Essaie un montant plus petit.',
 	'flow.streak_combo': 'Série ×{count}',
+	'coming_soon.contact': 'Écris-nous à',
+	'coming_soon.title': 'Bientôt disponible',
 	'footer.privacy': 'Vie privée',
 	'footer.terms': 'Conditions',
 	'friends.add.error.empty': 'Saisis d’abord un Principal ID.',
