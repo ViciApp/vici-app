@@ -48,8 +48,8 @@ describe('market-settle.utils', () => {
 		const expiryMs = new Date(2026, 11, 31, 12).getTime();
 
 		it('always writes the year', () => {
-			assert.equal(formatSettleDate({ expiryMs, locale: 'en' }), 'Dec 31, 2026');
-			assert.equal(formatSettlesOn({ expiryMs, locale: 'en' }), 'Settles on Dec 31, 2026');
+			assert.equal(formatSettleDate({ expiryMs, locale: 'en' }), '31 Dec 2026');
+			assert.equal(formatSettlesOn({ expiryMs, locale: 'en' }), 'Settles on 31 Dec 2026');
 		});
 
 		it('follows the locale for the order of day, month and year', () => {

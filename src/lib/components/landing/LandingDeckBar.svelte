@@ -1,28 +1,22 @@
 <script lang="ts">
-	import { LANDING_DECK_CALLS_TO_DONE } from '#lib/constants/landing.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckSide } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { deckProgress } from '#lib/utils/landing-deck.utils.ts';
 
 	interface Props {
 		/** Calls made so far in this visit. */
 		calls: number;
+		/** Cards dealt with (called or passed) so far in this visit. */
+		dealt: number;
 		disabled?: boolean;
 		oncall?: (side: LandingDeckSide) => void;
 		onpass?: () => void;
 	}
 
-	const { calls, disabled = false, oncall = () => {}, onpass = () => {} }: Props = $props();
+	const { calls, dealt, disabled = false, oncall = () => {}, onpass = () => {} }: Props = $props();
 
-	const progress = $derived(
-		calls < LANDING_DECK_CALLS_TO_DONE
-			? t({
-					locale: $localeStore,
-					key: 'landing.deck.progress',
-					params: { current: calls + 1, total: LANDING_DECK_CALLS_TO_DONE }
-				})
-			: t({ locale: $localeStore, key: 'landing.deck.progress_done', params: { count: calls } })
-	);
+	const progress = $derived(t({ locale: $localeStore, ...deckProgress({ dealt, calls }) }));
 </script>
 
 <div class="bar" data-landing-cover-wait>

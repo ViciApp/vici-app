@@ -8,6 +8,7 @@ import type { ChallengeAnswerItem, ChallengeView } from '#lib/types/challenge.ts
 import type { InboxNotification } from '#lib/types/inbox.ts';
 import type { CallSide, Market } from '#lib/types/market.ts';
 import type { Position } from '#lib/types/position.ts';
+import { callSideLabel } from '#lib/utils/call-side.utils.ts';
 import { formatRelativeAgoFromNs } from '#lib/utils/format.utils.ts';
 import { t, type MessageKey } from '#lib/utils/i18n.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
@@ -26,14 +27,6 @@ export const parseChallengeId = (raw: string): string | undefined => {
 /** The one share URL of a challenge link: the server-issued id on the challenge page, nothing else. */
 export const challengeUrl = ({ origin, id }: { origin: string; id: string }): string =>
 	`${origin}${challengePagePath(id)}`;
-
-const SIDE_KEYS: Record<CallSide, MessageKey> = {
-	YES: 'outcome.yes',
-	NO: 'outcome.no'
-};
-
-const sideLabel = ({ side, locale }: { side: CallSide; locale: AppLocale }): string =>
-	t({ locale, key: SIDE_KEYS[side] });
 
 /** A side-framed entry price in basis points as the whole percentage the copy shows. */
 const bpsToPct = (bps: number): number => Math.round(bps / 100);
@@ -127,7 +120,7 @@ export const challengeLineText = ({
 		key,
 		params: {
 			...(nonNullish(handle) && { handle }),
-			...(nonNullish(side) && { side: sideLabel({ side, locale }) }),
+			...(nonNullish(side) && { side: callSideLabel({ side, locale }) }),
 			...(nonNullish(pct) && { pct })
 		}
 	});
@@ -195,7 +188,7 @@ export const challengeAnswerCards = ({
 		.map((item) => {
 			const theirs = {
 				handle: item.answerer.handle,
-				side: sideLabel({ side: item.side, locale }),
+				side: callSideLabel({ side: item.side, locale }),
 				pct: bpsToPct(item.entryPriceBps)
 			};
 			const mine = item.myPosition;
@@ -210,7 +203,7 @@ export const challengeAnswerCards = ({
 							key: 'inbox.challenge_answer.body',
 							params: {
 								...theirs,
-								mySide: sideLabel({ side: mine.side, locale }),
+								mySide: callSideLabel({ side: mine.side, locale }),
 								myPct: bpsToPct(mine.entryPriceBps)
 							}
 						})
