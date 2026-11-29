@@ -1,19 +1,19 @@
-import { getMyProfile, verifyOtp, Web2ApiError, type Web2Me } from '#lib/web2/client.ts';
+import { ApiError, getMyProfile, verifyOtp, type ApiMe } from '#lib/api-client/client.ts';
 import {
-	adoptWeb2Session,
-	assertWeb2SessionOwner,
-	captureWeb2Session,
-	clearWeb2Session,
-	getWeb2User,
-	loadWeb2Session,
-	watchWeb2Session,
-	Web2SessionChangedError
-} from '#lib/web2/session.ts';
+	adoptSession,
+	assertSessionOwner,
+	captureSession,
+	clearSession,
+	getSessionUser,
+	loadSession,
+	SessionChangedError,
+	watchSession
+} from '#lib/api-client/session.ts';
 import { isNullish } from '@dfinity/utils';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-const meOf = (id: string): Web2Me => ({
+const meOf = (id: string): ApiMe => ({
 	id,
 	role: 'user',
 	displayName: null,
@@ -35,7 +35,7 @@ const stubApi = ({
 	me,
 	refuse = { status: 401, body: { error: 'unauthenticated' } }
 }: {
-	me?: Web2Me;
+	me?: ApiMe;
 	refuse?: { status: number; body: unknown };
 }): void => {
 	globalThis.fetch = (...[url]: Parameters<typeof fetch>): Promise<Response> =>
@@ -49,7 +49,7 @@ const stubApi = ({
 };
 
 /** Holds every `/me` read until the spec answers it, in the order it picks. */
-const stubDeferredMe = (): { answer: (args: { index: number; me: Web2Me }) => void } => {
+const stubDeferredMe = (): { answer: (args: { index: number; me: ApiMe }) => void } => {
 	const pending: ((response: Response) => void)[] = [];
 
 	globalThis.fetch = (): Promise<Response> =>
@@ -68,7 +68,7 @@ const settle = async (): Promise<void> => {
 	}
 };
 
-describe('web2 session', () => {
+describe('session', () => {
 	const originalFetch = globalThis.fetch;
 	let stopWatching: (() => void) | undefined;
 
@@ -80,7 +80,7 @@ describe('web2 session', () => {
 				removeEventListener: () => undefined
 			}
 		});
-		adoptWeb2Session(ACCOUNT_A);
+		adoptSession(ACCOUNT_A);
 	});
 
 	afterEach(() => {
@@ -90,56 +90,56 @@ describe('web2 session', () => {
 		Reflect.deleteProperty(globalThis, 'document');
 	});
 
-	describe('assertWeb2SessionOwner', () => {
+	describe('assertSessionOwner', () => {
 		it('lets a write through while the cookie belongs to the same account', async () => {
 			stubApi({ me: ACCOUNT_A });
 
-			await assertWeb2SessionOwner(ACCOUNT_A.id);
+			await assertSessionOwner(ACCOUNT_A.id);
 
-			assert.equal(getWeb2User()?.id, ACCOUNT_A.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_A.id);
 		});
 
 		it('refuses the write and moves to the cookie account after a sign-in in another tab', async () => {
 			stubApi({ me: ACCOUNT_B });
 
-			await assert.rejects(assertWeb2SessionOwner(ACCOUNT_A.id), Web2SessionChangedError);
+			await assert.rejects(assertSessionOwner(ACCOUNT_A.id), SessionChangedError);
 
-			assert.equal(getWeb2User()?.id, ACCOUNT_B.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
 		});
 	});
 
-	describe('captureWeb2Session', () => {
+	describe('captureSession', () => {
 		it('holds while the session stays on the account', async () => {
-			const isSameSession = captureWeb2Session();
+			const isSameSession = captureSession();
 			stubApi({ me: ACCOUNT_A });
 
-			await loadWeb2Session();
+			await loadSession();
 
 			assert.equal(isSameSession(), true);
 		});
 
 		it('breaks once the session moves to another account', () => {
-			const isSameSession = captureWeb2Session();
+			const isSameSession = captureSession();
 
-			adoptWeb2Session(ACCOUNT_B);
+			adoptSession(ACCOUNT_B);
 
 			assert.equal(isSameSession(), false);
 		});
 
 		it('stays broken when the session comes back to the same account', () => {
-			const isSameSession = captureWeb2Session();
+			const isSameSession = captureSession();
 
-			adoptWeb2Session(ACCOUNT_B);
-			adoptWeb2Session(ACCOUNT_A);
+			adoptSession(ACCOUNT_B);
+			adoptSession(ACCOUNT_A);
 
 			assert.equal(isSameSession(), false);
 		});
 
 		it('breaks once the session signs out', async () => {
-			const isSameSession = captureWeb2Session();
+			const isSameSession = captureSession();
 			stubApi({ refuse: { status: 200, body: { ok: true } } });
 
-			await clearWeb2Session();
+			await clearSession();
 
 			assert.equal(isSameSession(), false);
 		});
@@ -149,74 +149,74 @@ describe('web2 session', () => {
 		it('keeps the newer probe when an older one answers last', async () => {
 			const api = stubDeferredMe();
 
-			const older = loadWeb2Session();
-			const newer = loadWeb2Session();
+			const older = loadSession();
+			const newer = loadSession();
 
 			api.answer({ index: 1, me: ACCOUNT_B });
 			api.answer({ index: 0, me: ACCOUNT_A });
 
 			assert.equal((await older)?.id, ACCOUNT_B.id);
 			assert.equal((await newer)?.id, ACCOUNT_B.id);
-			assert.equal(getWeb2User()?.id, ACCOUNT_B.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
 		});
 
 		it('drops a probe that answers after a sign-in landed', async () => {
 			const api = stubDeferredMe();
 
-			const probe = loadWeb2Session();
+			const probe = loadSession();
 
-			adoptWeb2Session(ACCOUNT_B);
+			adoptSession(ACCOUNT_B);
 			api.answer({ index: 0, me: ACCOUNT_A });
 
 			assert.equal((await probe)?.id, ACCOUNT_B.id);
-			assert.equal(getWeb2User()?.id, ACCOUNT_B.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
 		});
 
 		it('refuses a write without moving back to an account a newer probe left', async () => {
 			const api = stubDeferredMe();
 
-			const check = assertWeb2SessionOwner(ACCOUNT_B.id);
-			const probe = loadWeb2Session();
+			const check = assertSessionOwner(ACCOUNT_B.id);
+			const probe = loadSession();
 
 			api.answer({ index: 1, me: ACCOUNT_B });
 			await probe;
 			api.answer({ index: 0, me: ACCOUNT_A });
 
-			await assert.rejects(check, Web2SessionChangedError);
-			assert.equal(getWeb2User()?.id, ACCOUNT_B.id);
+			await assert.rejects(check, SessionChangedError);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
 		});
 	});
 
-	describe('watchWeb2Session', () => {
+	describe('watchSession', () => {
 		it('signs the tab out when a request is refused as unauthenticated', async () => {
-			stopWatching = watchWeb2Session();
+			stopWatching = watchSession();
 			stubApi({});
 
-			await assert.rejects(getMyProfile(), Web2ApiError);
+			await assert.rejects(getMyProfile(), ApiError);
 
-			assert.equal(getWeb2User(), undefined);
+			assert.equal(getSessionUser(), undefined);
 		});
 
 		it('keeps the session on any other refusal', async () => {
-			stopWatching = watchWeb2Session();
+			stopWatching = watchSession();
 			stubApi({ me: ACCOUNT_A, refuse: { status: 401, body: { error: 'invalid_code' } } });
 
-			await assert.rejects(verifyOtp({ email: 'a@example.com', code: '000000' }), Web2ApiError);
+			await assert.rejects(verifyOtp({ email: 'a@example.com', code: '000000' }), ApiError);
 
-			assert.equal(getWeb2User()?.id, ACCOUNT_A.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_A.id);
 		});
 
 		it('leaves the session alone once stopped', async () => {
-			watchWeb2Session()();
+			watchSession()();
 			stubApi({});
 
-			await assert.rejects(getMyProfile(), Web2ApiError);
+			await assert.rejects(getMyProfile(), ApiError);
 
-			assert.equal(getWeb2User()?.id, ACCOUNT_A.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_A.id);
 		});
 
 		it('moves to the cookie account when another tab changes it', async () => {
-			stopWatching = watchWeb2Session();
+			stopWatching = watchSession();
 			stubApi({ me: ACCOUNT_B });
 
 			const otherTab = new BroadcastChannel('vici.web2-session');
@@ -225,12 +225,12 @@ describe('web2 session', () => {
 
 			await settle();
 
-			assert.equal(getWeb2User()?.id, ACCOUNT_B.id);
+			assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
 		});
 
 		it('signs the tab out when another tab signs out', async () => {
-			stopWatching = watchWeb2Session();
-			const isSameSession = captureWeb2Session();
+			stopWatching = watchSession();
+			const isSameSession = captureSession();
 			stubApi({});
 
 			const otherTab = new BroadcastChannel('vici.web2-session');
@@ -239,7 +239,7 @@ describe('web2 session', () => {
 
 			await settle();
 
-			assert.equal(getWeb2User(), undefined);
+			assert.equal(getSessionUser(), undefined);
 			assert.equal(isSameSession(), false);
 		});
 	});

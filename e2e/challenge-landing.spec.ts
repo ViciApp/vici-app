@@ -1,7 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
 import { E2E_LIVE_SERIES } from '../backend/e2e/fixtures';
 import { LANDING_DECK_SERIES } from '../src/lib/constants/landing.constants';
-import { Web2AppPage, uniqueEmail, uniqueHandle } from './pages/web2-app.page';
+import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { apiUrl, expect, test, type E2eBackend, type MeBody } from './support/fixtures';
 
 /**
@@ -33,7 +33,7 @@ const newChallenger = async ({
 	const page = await (await browser.newContext()).newPage();
 	const handle = uniqueHandle();
 
-	await new Web2AppPage(page).signUp({ email: uniqueEmail('maya'), handle, backend });
+	await new AppPage(page).signUp({ email: uniqueEmail('maya'), handle, backend });
 
 	const me = (await (await page.request.get(apiUrl('/api/v1/me'))).json()) as MeBody;
 

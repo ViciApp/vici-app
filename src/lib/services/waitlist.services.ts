@@ -1,3 +1,9 @@
+import {
+	ApiError,
+	readWaitlistStatus,
+	removeWaitlistReservation,
+	reserveWaitlistHandle
+} from '#lib/api-client/client.ts';
 import { PRIVACY_POLICY_VERSION } from '#lib/constants/legal-docs.constants.ts';
 import type { AppLocale } from '#lib/constants/locale.constants.ts';
 import { TURNSTILE_ACTION_WAITLIST_RESERVE } from '#lib/constants/turnstile.constants.ts';
@@ -8,16 +14,10 @@ import {
 } from '#lib/constants/waitlist.constants.ts';
 import { acquireTurnstileToken } from '#lib/services/turnstile.services.ts';
 import type { LandingClaimError } from '#lib/types/landing-claim.ts';
-import {
-	readWaitlistStatus,
-	removeWaitlistReservation,
-	reserveWaitlistHandle,
-	Web2ApiError
-} from '#lib/web2/client.ts';
 import { isNullish } from '@dfinity/utils';
 
 /**
- * The landing's waitlist, over the web2 API. Every expected refusal resolves
+ * The landing's waitlist, over the API. Every expected refusal resolves
  * an `{ error }` with the adapter's code instead of throwing:
  * the API's own codes pass through, any Turnstile refusal (or a bot check
  * that could not run in the page) reads as `bot_check_failed`, and a network
@@ -36,7 +36,7 @@ const SERVER_ERROR_STATUS = 500;
 
 /** The adapter's code for a failed waitlist call. */
 export const waitlistErrorCode = (err: unknown): string => {
-	if (!(err instanceof Web2ApiError)) {
+	if (!(err instanceof ApiError)) {
 		return WAITLIST_UNAVAILABLE;
 	}
 
@@ -178,7 +178,7 @@ export const restore = async (): Promise<{ handle: string; state: WaitlistState 
 
 		return status;
 	} catch (err: unknown) {
-		if (err instanceof Web2ApiError && err.code === 'not_found') {
+		if (err instanceof ApiError && err.code === 'not_found') {
 			clearCache();
 
 			return;

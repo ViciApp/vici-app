@@ -1,3 +1,4 @@
+import { ApiError } from '#lib/api-client/client.ts';
 import { PRIVACY_POLICY_VERSION } from '#lib/constants/legal-docs.constants.ts';
 import { WAITLIST_STATUS_STORAGE_KEY } from '#lib/constants/waitlist.constants.ts';
 import {
@@ -6,7 +7,6 @@ import {
 	restore,
 	waitlistErrorCode
 } from '#lib/services/waitlist.services.ts';
-import { Web2ApiError } from '#lib/web2/client.ts';
 import { isNullish } from '@dfinity/utils';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
@@ -71,7 +71,7 @@ describe('waitlist.services', () => {
 				[400, 'email_not_accepted'],
 				[429, 'rate_limited']
 			] as const) {
-				assert.equal(waitlistErrorCode(new Web2ApiError({ status, code })), code);
+				assert.equal(waitlistErrorCode(new ApiError({ status, code })), code);
 			}
 		});
 
@@ -81,13 +81,13 @@ describe('waitlist.services', () => {
 				[503, 'turnstile_unavailable'],
 				[503, 'turnstile_unconfigured']
 			] as const) {
-				assert.equal(waitlistErrorCode(new Web2ApiError({ status, code })), 'bot_check_failed');
+				assert.equal(waitlistErrorCode(new ApiError({ status, code })), 'bot_check_failed');
 			}
 		});
 
 		it('reads a server error or a network failure as unavailable', () => {
 			assert.equal(
-				waitlistErrorCode(new Web2ApiError({ status: 500, code: 'internal' })),
+				waitlistErrorCode(new ApiError({ status: 500, code: 'internal' })),
 				'unavailable'
 			);
 			assert.equal(waitlistErrorCode(new TypeError('fetch failed')), 'unavailable');

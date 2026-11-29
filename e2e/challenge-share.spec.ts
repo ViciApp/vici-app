@@ -1,9 +1,9 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { E2E_LIVE_SERIES } from '../backend/e2e/fixtures';
 import { enMessages } from '../src/lib/constants/messages/en';
-import { Web2AppPage, uniqueEmail, uniqueHandle } from './pages/web2-app.page';
+import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { E2eBackend, type MeBody, apiUrl, expect, test } from './support/fixtures';
-import { E2E_WEB2_API_URL } from './support/urls';
+import { E2E_API_URL } from './support/urls';
 
 /** A fresh request context on the API with its own cookie jar. */
 type NewApiContext = () => Promise<APIRequestContext>;
@@ -129,9 +129,8 @@ test.describe('challenge share', () => {
 		});
 		await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
-		const newApi: NewApiContext = () =>
-			playwright.request.newContext({ baseURL: E2E_WEB2_API_URL });
-		const app = new Web2AppPage(page);
+		const newApi: NewApiContext = () => playwright.request.newContext({ baseURL: E2E_API_URL });
+		const app = new AppPage(page);
 		const handle = uniqueHandle();
 
 		await app.signUp({ email: uniqueEmail('challenge'), handle, backend });
