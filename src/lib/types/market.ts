@@ -128,9 +128,6 @@ export interface MarketActivity {
 	 * of `totalVolume`, read fresh instead of trusting the list's fail-open
 	 * zero). */
 	totalVolume: bigint;
-	/** Notional traded in the last 24 hours, in the market token's base units
-	 * (the scale of `totalVolume`). */
-	volume24h: bigint;
-	/** Accounts holding a call on the market now. */
-	callers: number;
+	/** Trades the market has filled since it opened. */
+	predictions: bigint;
 }
