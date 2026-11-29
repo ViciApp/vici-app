@@ -121,7 +121,7 @@ PUT /api/v1/admin/settings/beta_gate
 
 ### Legacy principals
 
-vici.app is a new product: no legacy account or data is migrated, and a person who used the legacy app signs up like anyone else. `legacy_principals` still maps the on-chain principals some team and service accounts used on the legacy app to their user ids, and stays read for them: market curation (`isCreatorOrAdmin`, a series created under a linked principal), settled history (`settlementPrincipalsByUser`, resolved results), profile search by principal and `GET /auth/me` (`legacyPrincipals`). Nothing writes it at sign-in any more.
+vici.app is a new product: no legacy account or data is migrated, and a person who used the legacy app signs up like anyone else. `legacy_principals` still maps the on-chain principals some team and service accounts used on the legacy app to their user ids, and stays read for them: market curation (`isCreatorOrAdmin`, a series created under a linked principal), settled history (`settlementPrincipalsByUser`, resolved results), profile search by principal and `GET /auth/me` (`legacyPrincipals`). Nothing writes it any more. The rest of what the legacy migration stored (the identity export, the adoption conflicts, the import cursors and the provisional-account flag on `users`) is dropped by migration `0034_drop_legacy_migration_leftovers.sql`.
 
 ## Custody
 
