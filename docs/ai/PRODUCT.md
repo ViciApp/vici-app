@@ -832,10 +832,10 @@ The new-user flow is a single screen (`Onboarding`, in
 `src/lib/components/onboarding/`): the user claims a handle (live
 availability check with a Roman-pool suggestion as the empty-field
 placeholder) and signs up with any enabled provider on one surface,
-anchored by the "1,500 VXP starter pack" reward chip. Team selection is
+anchored by the "1,500 VXP to start" reward chip. Team selection is
 deferred to the post-signup Profile, so the onboarding handoff always
 carries a `null` team/side; the first prediction now happens free in the
-app. The screen also links to `/signin` ("Already a member?"), and a
+app. The screen also links to `/signin` ("Already have an account?"), and a
 signed-in new user can "Skip for now" into Flow, the handle still claimed.
 This is the only onboarding flow: there is no flag and no
 earlier variant to fall back to. A handle held on the waitlist, or pending
