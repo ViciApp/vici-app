@@ -63,8 +63,16 @@ test.describe('markets', () => {
 
 		// The outcome is the price, so the chart draws its line (and the window
 		// buttons) even though the market never traded.
-		await expect(
-			app.marketChart.getByRole('group', { name: enMessages['market.chart.ranges'] })
-		).toBeVisible();
+		const ranges = app.marketChart.getByRole('group', { name: enMessages['market.chart.ranges'] });
+
+		await expect(ranges.getByRole('button')).toHaveCount(3);
+
+		for (const key of [
+			'market.chart.range.week',
+			'market.chart.range.month',
+			'market.chart.range.all'
+		] as const) {
+			await expect(ranges.getByRole('button', { name: enMessages[key] })).toBeVisible();
+		}
 	});
 });
