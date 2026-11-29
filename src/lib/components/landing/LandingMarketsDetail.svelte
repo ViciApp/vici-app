@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsCallBar from '#lib/components/landing/LandingMarketsCallBar.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
@@ -69,6 +70,8 @@
 			</p>
 		</div>
 	{/if}
+
+	<LandingFriendsLine seriesId={market.id} variant="panel" yesPercent={percents?.yes} />
 
 	<PriceChart
 		livePercent={percents?.yes}

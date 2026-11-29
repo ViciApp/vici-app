@@ -2215,6 +2215,10 @@ export const zhHansMessages = {
 	'landing.markets.moving_now': '正在变动',
 	'landing.markets.note.called': '这是预览。领取你的 @handle，VICI 开放后继续预测。',
 	'landing.markets.pending': '以 {amount} VXP 预测“{side}” {pct}%。如果你猜对，将赢得 {earns} VXP',
+	'landing.friends.line': '@{handle} 和另外 {count} 人',
+	'landing.friends.short': '@{handle} +{count}',
+	'landing.friends.short_then': '@{handle} +{count} · {after}',
+	'landing.friends.called': '预测了“{side}”',
 	'landing.markets.share.label': '分享这个问题',
 	'landing.markets.share.text': '{question} 大家认为是 {pct}%。你怎么看？'
 } as const;

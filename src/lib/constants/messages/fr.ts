@@ -2334,6 +2334,10 @@ export const frMessages = {
 		'C’est l’aperçu. Réservez votre @handle pour continuer à prédire à l’ouverture de VICI.',
 	'landing.markets.pending':
 		'{side} à {pct} % avec {amount} VXP. Si vous avez raison, vous gagnez {earns} VXP',
+	'landing.friends.line': '@{handle} et {count} autres',
+	'landing.friends.short': '@{handle} +{count}',
+	'landing.friends.short_then': '@{handle} +{count} · {after}',
+	'landing.friends.called': 'ont prédit {side}',
 	'landing.markets.share.label': 'Partager cette question',
 	'landing.markets.share.text':
 		'{question} La communauté dit {pct} %. Et vous, quelle est votre prédiction ?'

@@ -2358,6 +2358,10 @@ export const deMessages = {
 		'Das ist die Vorschau. Sichere dir deinen @handle, um weiter vorherzusagen, wenn VICI startet.',
 	'landing.markets.pending':
 		'{side} bei {pct}% mit {amount} VXP. Liegst du richtig, bekommst du {earns} VXP',
+	'landing.friends.line': '@{handle} und {count} weitere',
+	'landing.friends.short': '@{handle} +{count}',
+	'landing.friends.short_then': '@{handle} +{count} · {after}',
+	'landing.friends.called': 'haben {side} vorhergesagt',
 	'landing.markets.share.label': 'Diese Frage teilen',
 	'landing.markets.share.text': '{question} Die Community sagt {pct}%. Was sagst du?'
 } as const;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import CountUp from '#lib/components/ui/CountUp.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
@@ -75,6 +76,7 @@
 			{/if}
 		</span>
 		<h2 class="question">{title}</h2>
+		<LandingFriendsLine seriesId={card.entry.seriesId} variant="front" />
 		<!-- A pointer tap anywhere on the card already flips it and never
 		     reaches this button as a click of its own; `detail` is 0 only for
 		     a keyboard or assistive-tech activation, the one path that needs

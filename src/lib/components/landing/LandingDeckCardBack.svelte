@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import type { Snippet } from 'svelte';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
@@ -85,6 +86,7 @@
 			{/if}
 		</div>
 		<div class="facts">
+			<LandingFriendsLine seriesId={card.entry.seriesId} variant="back" />
 			<p class="returns">
 				{t({
 					locale: $localeStore,

@@ -2297,6 +2297,10 @@ export const enMessages = {
 		"That's the preview. Claim your @handle to keep calling when VICI opens.",
 	'landing.markets.pending':
 		"{side} at {pct}% with {amount} VXP. If you're right, you earn {earns} VXP",
+	'landing.friends.line': '@{handle} and {count} others',
+	'landing.friends.short': '@{handle} +{count}',
+	'landing.friends.short_then': '@{handle} +{count} · {after}',
+	'landing.friends.called': 'called {side}',
 	'landing.markets.share.label': 'Share this question',
 	'landing.markets.share.text': "{question} The crowd says {pct}%. What's your call?"
 } as const;

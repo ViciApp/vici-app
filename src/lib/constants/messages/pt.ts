@@ -2320,6 +2320,10 @@ export const ptMessages = {
 	'landing.markets.note.called':
 		'Isto é a pré-visualização. Reserva o teu @handle para continuares a prever quando o VICI abrir.',
 	'landing.markets.pending': '{side} a {pct}% com {amount} VXP. Se acertares, ganhas {earns} VXP',
+	'landing.friends.line': '@{handle} e mais {count}',
+	'landing.friends.short': '@{handle} +{count}',
+	'landing.friends.short_then': '@{handle} +{count} · {after}',
+	'landing.friends.called': 'previram {side}',
 	'landing.markets.share.label': 'Partilhar esta pergunta',
 	'landing.markets.share.text': '{question} A comunidade diz {pct}%. Qual é a tua previsão?'
 } as const;

@@ -126,6 +126,23 @@ html[data-ios-bottom-bar] {
 	--film-cta: #f0c14b;
 	--film-cta-hover: #f6d067;
 
+	/* Sample friends on the landing: one muted ring per portrait, so the
+	 * seven people tell apart at 18px and stay quieter than Yes, No and the
+	 * gold call to action; four tones for a letter disc (anyone without a
+	 * portrait), clear of red, green and gold. */
+	--friend-ring-1: oklch(0.78 0.085 25);
+	--friend-ring-2: oklch(0.78 0.085 75);
+	--friend-ring-3: oklch(0.78 0.085 145);
+	--friend-ring-4: oklch(0.78 0.085 195);
+	--friend-ring-5: oklch(0.78 0.085 255);
+	--friend-ring-6: oklch(0.78 0.085 305);
+	--friend-ring-7: oklch(0.78 0.085 350);
+	--friend-tone-violet: oklch(0.72 0.15 300);
+	--friend-tone-blue: oklch(0.72 0.13 250);
+	--friend-tone-pink: oklch(0.74 0.15 350);
+	--friend-tone-sand: oklch(0.89 0.03 85);
+	--friend-tone-stone: #cfc8ba;
+
 	/* Brand role aliases: name the laurel ramp by its identity role so
 	 * call-sites can read `--brand` instead of the raw `--laurel`. */
 	--brand: var(--laurel);

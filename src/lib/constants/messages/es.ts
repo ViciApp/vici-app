@@ -2328,6 +2328,10 @@ export const esMessages = {
 	'landing.markets.note.called':
 		'Esto es la vista previa. Reserva tu @handle para seguir prediciendo cuando VICI abra.',
 	'landing.markets.pending': '{side} al {pct}% con {amount} VXP. Si aciertas, ganas {earns} VXP',
+	'landing.friends.line': '@{handle} y {count} más',
+	'landing.friends.short': '@{handle} +{count}',
+	'landing.friends.short_then': '@{handle} +{count} · {after}',
+	'landing.friends.called': 'predijeron {side}',
 	'landing.markets.share.label': 'Compartir esta pregunta',
 	'landing.markets.share.text': '{question} La comunidad dice {pct}%. ¿Cuál es tu predicción?'
 } as const;
