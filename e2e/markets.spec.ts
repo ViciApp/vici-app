@@ -36,11 +36,15 @@ test.describe('markets', () => {
 		await expect(page).toHaveURL(new RegExp(`/markets/${first.seriesId}$`));
 		await expect(app.appMain.getByText(first.title).first()).toBeVisible();
 		await expect(app.appMain.getByText(first.description).first()).toBeVisible();
-		await expect(
-			app.appMain.getByRole('region', { name: enMessages['market.detail.chart.eyebrow'] })
-		).toBeVisible();
 
 		await app.waitForLoaded();
+
+		// The unreachable book reads as empty: both sides show the no-liquidity
+		// dash, and with no live price and no trade the chart says so.
+		await expect(app.appMain.getByLabel(enMessages['market.probability.no_liquidity'])).toHaveCount(
+			2
+		);
+		await expect(app.marketChart.getByText(enMessages['market.chart.no_trades'])).toBeVisible();
 	});
 
 	test('a settled market shows its outcome', async ({ page }) => {
@@ -53,6 +57,14 @@ test.describe('markets', () => {
 			app.appMain.getByText(
 				`${enMessages['market.detail.settled.resolved_prefix']} ${E2E_SETTLED_SERIES.settledOutcome}`
 			)
+		).toBeVisible();
+
+		await app.waitForLoaded();
+
+		// The outcome is the price, so the chart draws its line (and the window
+		// buttons) even though the market never traded.
+		await expect(
+			app.marketChart.getByRole('group', { name: enMessages['market.chart.ranges'] })
 		).toBeVisible();
 	});
 });
