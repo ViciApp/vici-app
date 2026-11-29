@@ -121,6 +121,33 @@ export const formatToken = ({
 	return `${showPlusSign && +res > 0 ? '+' : ''}${formatted}`;
 };
 
+// Below this a figure reads in full; from it on, compact (`12.3K`).
+const COMPACT_AMOUNT_FROM = 10_000;
+
+/**
+ * A whole-token amount read at a glance (a market's volume): grouped in full
+ * below ten thousand, compact from there (`12.3K`, `1.2M`), in the viewer's
+ * locale. Fractions of a token are dropped.
+ */
+export const formatCompactTokenAmount = ({
+	value,
+	decimals,
+	locale
+}: {
+	value: bigint;
+	decimals: number;
+	locale: string;
+}): string => {
+	const whole = Number(value / BigInt(10) ** BigInt(decimals));
+
+	return new Intl.NumberFormat(
+		locale,
+		whole >= COMPACT_AMOUNT_FROM
+			? { notation: 'compact', maximumFractionDigits: 1 }
+			: { maximumFractionDigits: 0 }
+	).format(whole);
+};
+
 export const formatQuantity = ({
 	value,
 	decimals = 0

@@ -652,6 +652,88 @@ export const listSeriesTradeHistory = ({
 		}
 	});
 
+const TRADE_HISTORY_PAGE_SIZE = BigInt(1_000);
+
+/** Every executed trade on a series, oldest first, read page by page off the
+ * engine's cursor. */
+export const listAllSeriesTrades = async (
+	seriesId: string
+): Promise<ClearingDid.SeriesTradePoint[]> => {
+	const trades: ClearingDid.SeriesTradePoint[] = [];
+	let startAfter: bigint | undefined;
+
+	for (;;) {
+		const page = await listSeriesTradeHistory({
+			seriesId,
+			startAfter,
+			limit: TRADE_HISTORY_PAGE_SIZE
+		});
+
+		trades.push(...page.items);
+
+		const next = fromNullable(page.next_cursor);
+
+		if (isNullish(next)) {
+			return trades;
+		}
+
+		startAfter = next;
+	}
+};
+
+const USD_DECIMALS_KEY = 'clearing:usd-decimals';
+
+/** The decimals of clearing's USD base units, the scale its traded volumes
+ * are in. Fixed for the life of the canister, so read once. */
+export const getUsdDecimals = async (): Promise<number> => {
+	const known = getRetained<number>(USD_DECIMALS_KEY);
+
+	if (nonNullish(known)) {
+		return known;
+	}
+
+	const actor = await readerClearing();
+	const decimals = await actor.get_usd_decimals();
+
+	retain({ key: USD_DECIMALS_KEY, value: decimals });
+
+	return decimals;
+};
+
+/** The most principals clearing scans in one `aggregate_lean` read; it
+ * truncates a longer list. */
+const AGGREGATE_LEAN_MAX_PRINCIPALS = 10_000;
+
+/** How many of `principals` hold a non-flat position on the series. Each
+ * principal is counted once however many outcomes it holds, and a set past
+ * clearing's cap is read in chunks, so distinct principals sum exactly. */
+export const countSeriesHolders = async ({
+	seriesId,
+	principals
+}: {
+	seriesId: string;
+	principals: readonly Principal[];
+}): Promise<number> => {
+	const unique = [...new Map(principals.map((p) => [p.toText(), p])).values()];
+
+	if (unique.length === 0) {
+		return 0;
+	}
+
+	const actor = await readerClearing();
+	const chunks: Principal[][] = [];
+
+	for (let start = 0; start < unique.length; start += AGGREGATE_LEAN_MAX_PRINCIPALS) {
+		chunks.push(unique.slice(start, start + AGGREGATE_LEAN_MAX_PRINCIPALS));
+	}
+
+	const leans = await Promise.all(
+		chunks.map((chunk) => actor.aggregate_lean({ series_id: seriesId, principals: chunk }))
+	);
+
+	return leans.reduce((sum, { total }) => sum + Number(total), 0);
+};
+
 export const listSeriesTradedVolumes = async (
 	seriesIds: string[]
 ): Promise<ClearingDid.SeriesTradedVolume[]> => {
