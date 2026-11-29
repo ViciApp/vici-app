@@ -12,7 +12,7 @@ The one-time switch from the legacy Juno app at vici.market to the app at vici.a
 - **Gone from `main`:** the legacy frontend, the moved screen, the satellite functions, `deploy.yml` and `publish.yml`. `juno.config.ts` stays, with the write freeze and the sign-in lock, so step 2 runs from `main`.
 
 > [!CAUTION]
-> Every step acts on the production satellite, and nothing here runs from CI. Never run `juno hosting deploy` from `main`: the hosting predeploy in `juno.config.ts` (`npm run build`) now builds the vici.app frontend, so it would replace the moved screen with a copy of vici.app on vici.market.
+> Every step acts on the production satellite, and nothing here runs from CI. `juno hosting deploy` from `main` is refused: `npm run build` here makes the vici.app frontend, which would replace the moved screen, so the hosting predeploy in `juno.config.ts` runs `scripts/refuse-hosting-deploy.mjs`, which exits before anything is uploaded. To change the moved screen, follow [Changing the moved screen](#changing-the-moved-screen).
 
 ## What applies the shutdown
 

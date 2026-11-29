@@ -842,8 +842,10 @@ vici.market, the retired legacy app, is closed for good: every route says the
 site has shut down and that vici.app is a brand new VICI, and sends the
 visitor to the vici.app landing, whatever page they opened, with a link as a
 fallback. Nobody signs in on vici.market. Nothing moves across: vici.app
-starts with no legacy account. Once the shutdown config is applied, its
-satellite accepts no user sign-in, read or write. How it is switched off:
+starts with no legacy account. Its satellite accepts no user sign-in, and
+refuses every user read and write on its collections; a few custom
+satellite endpoints still answer a direct call (the runbook's known gap).
+How it is switched off:
 [`cutover.md`](../../.agents/workflows/cutover.md).
 
 ### Onboarding: one screen, claim a handle and sign up
