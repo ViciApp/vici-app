@@ -41,7 +41,6 @@
 	);
 </script>
 
-<!-- Yes / No read in sentence case, like every other side word. -->
-<Badge caps={false} {variant}>
+<Badge {variant}>
 	{displayLabel}
 </Badge>

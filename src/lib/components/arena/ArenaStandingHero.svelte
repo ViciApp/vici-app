@@ -749,8 +749,6 @@
 		display: block;
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -836,8 +834,6 @@
 	.ar-live-rank-pre {
 		font-size: 22px;
 		font-weight: 700;
-		letter-spacing: 0.01em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		margin-right: 9px;
 	}

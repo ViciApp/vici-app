@@ -46,7 +46,7 @@
 
 <div class="affil-picker-summary">
 	<span class="affil-picker-summary-body">
-		<span class="affil-picker-summary-eyebrow num allcaps">
+		<span class="affil-picker-summary-eyebrow num small-label">
 			{tr('worlds.picker.school.adding')}
 		</span>
 		<span class="affil-picker-summary-name">{name}</span>
@@ -62,7 +62,7 @@
 	{tr('worlds.picker.school.add_explainer')}
 </p>
 
-<label class="affil-picker-input-label num allcaps" for="sp-add-email">
+<label class="affil-picker-input-label num small-label" for="sp-add-email">
 	{tr('worlds.picker.school.email_label')}
 </label>
 <input
@@ -125,7 +125,6 @@
 
 	.affil-picker-summary-eyebrow {
 		font-size: var(--t-10);
-		letter-spacing: 0.12em;
 		color: var(--text-muted);
 	}
 
@@ -152,7 +151,6 @@
 
 	.affil-picker-input-label {
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 	}
 

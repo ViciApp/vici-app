@@ -17,7 +17,7 @@
 
 {#if resolutionCondition.length > 0}
 	<section class="flow-back-block flow-resolution">
-		<p class="eyebrow eyebrow-keep-case flow-back-label">
+		<p class="eyebrow flow-back-label">
 			{t({ locale: $localeStore, key: 'card.back.resolves_if' })}
 		</p>
 		<p class="flow-back-copy">{resolutionCondition}</p>

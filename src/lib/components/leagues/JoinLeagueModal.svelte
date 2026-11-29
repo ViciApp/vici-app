@@ -207,14 +207,14 @@
 		{#if pasteHint}
 			<button class="league-paste-hint" onclick={usePasteHint} type="button">
 				<span class="code acc">{pasteHint}</span>
-				<span class="mute allcaps">
+				<span class="mute small-label">
 					{t({ locale: $localeStore, key: 'leagues.join.paste_hint' })}
 				</span>
 			</button>
 		{/if}
 
 		<label class="league-field">
-			<span class="league-field-label allcaps">
+			<span class="league-field-label small-label">
 				{t({ locale: $localeStore, key: 'leagues.join.label_code' })}
 			</span>
 			<input

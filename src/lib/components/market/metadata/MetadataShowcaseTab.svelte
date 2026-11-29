@@ -99,7 +99,7 @@
 	};
 
 	const microLabel = (micro: MicroId): string =>
-		categoryLabel({ category: micro, variant: 'full', locale: $localeStore });
+		categoryLabel({ category: micro, locale: $localeStore });
 </script>
 
 <div class="market-metadata-grid">
@@ -179,7 +179,7 @@
 					onclick={() => (activeMacro = macro)}
 					type="button"
 				>
-					{categoryLabel({ category: macro, variant: 'full', locale: $localeStore })}
+					{categoryLabel({ category: macro, locale: $localeStore })}
 				</button>
 			{/each}
 		</div>
@@ -248,8 +248,6 @@
 		color: var(--text-muted);
 		font-size: var(--t-12);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-metadata-grid input,
@@ -281,8 +279,6 @@
 		color: var(--text-base);
 		font-size: var(--t-14);
 		font-weight: 600;
-		letter-spacing: normal;
-		text-transform: none;
 	}
 
 	.market-metadata-toggle-help {
@@ -290,8 +286,6 @@
 		color: var(--text-muted);
 		font-size: var(--t-12);
 		font-weight: 400;
-		letter-spacing: normal;
-		text-transform: none;
 		margin-top: 0.15rem;
 	}
 
@@ -304,8 +298,6 @@
 		color: var(--text-muted);
 		font-size: var(--t-12);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-metadata-tags-help {
@@ -330,8 +322,6 @@
 	.market-metadata-tag-primary {
 		font-size: var(--t-10, 10px);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		opacity: 0.8;
 		margin-right: 0.3rem;
 	}
@@ -346,8 +336,6 @@
 		color: var(--text-muted);
 		font-size: var(--t-12);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-metadata-freetags input {
