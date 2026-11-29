@@ -856,7 +856,7 @@ export const ptMessages = {
 		'Uma previsão usa VXP ao preço do momento. Uma previsão certa rende mais quanto menos provável era. Uma errada perde o que puseste. A tua precisão e a tua posição atualizam-se quando as tuas previsões se resolvem.',
 	'info.doc.faq.b4': 'O que são os VXP?',
 	'info.doc.faq.b5':
-		'Os VXP são dinheiro de jogo. Usa-los para fazer previsões, e uma previsão certa dá-te mais. Não têm valor monetário e não podem ser trocados.',
+		'Os VXP são dinheiro de jogo. Usa-os para fazer previsões, e uma previsão certa dá-te mais. Não têm valor monetário e não podem ser trocados.',
 	'info.doc.faq.b6': 'Isto é dinheiro a sério?',
 	'info.doc.faq.b7':
 		'Não. O VICI é gratuito. Não há depósitos, levantamentos nem prémios em dinheiro.',
