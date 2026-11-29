@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -30,6 +31,13 @@
 			onready?.(input);
 		}
 	});
+
+	// From the query itself, so a search cleared by Escape brings them back too.
+	$effect(() => {
+		const typed = query;
+
+		untrack(() => live?.search(typed));
+	});
 </script>
 
 <div class="lmq" class:is-aside={$landingClaimStore.open} inert={$landingClaimStore.open}>
@@ -40,10 +48,7 @@
 		bind:this={input}
 		id="{uid}-q"
 		autocomplete="off"
-		oninput={(event) => {
-			onquery(event.currentTarget.value);
-			live?.search(event.currentTarget.value);
-		}}
+		oninput={(event) => onquery(event.currentTarget.value)}
 		placeholder={t({ locale: $localeStore, key: 'landing.markets.search.label' })}
 		spellcheck="false"
 		type="search"

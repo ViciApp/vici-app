@@ -57,8 +57,14 @@ export class LandingLiveRooms {
 
 	/** Pressing an event's tile or row: its room opens, or closes if it is the open one. */
 	select(id: string): void {
+		if (this.selectedId === id) {
+			this.selectedId = undefined;
+
+			return;
+		}
+
 		this.open(id);
-		this.selectedId = this.selectedId === id ? undefined : id;
+		this.selectedId = id;
 	}
 
 	/** A category picked in the bar: back from the live list, the rail shows its events. */

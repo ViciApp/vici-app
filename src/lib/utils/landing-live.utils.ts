@@ -337,7 +337,7 @@ export const callLandingLive = ({
 	return draft;
 };
 
-/** The viewer's call on the open Moment; refused once it has locked or been called. */
+/** The viewer's call on the open Moment; refused once it has locked or been called, while paused and after the end. */
 export const callLandingLiveMoment = ({
 	config,
 	state,
@@ -349,7 +349,13 @@ export const callLandingLiveMoment = ({
 }): LandingLiveState => {
 	const moment = currentLandingLiveMoment({ config, state });
 
-	if (isNullish(moment) || state.at >= moment.close || nonNullish(state.momentCalls[moment.id])) {
+	if (
+		state.done ||
+		state.paused ||
+		isNullish(moment) ||
+		state.at >= moment.close ||
+		nonNullish(state.momentCalls[moment.id])
+	) {
 		return state;
 	}
 
