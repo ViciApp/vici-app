@@ -88,3 +88,9 @@ export const LANDING_SHARE_IMAGE_TYPE = 'image/jpeg';
 export const LANDING_SHARE_IMAGE_WIDTH = 1200;
 export const LANDING_SHARE_IMAGE_HEIGHT = 630;
 export const LANDING_SHARE_TITLE = 'VICI. Call it.';
+
+/** How long a copy button reads "Copied" before it reads its label again. */
+export const LANDING_COPIED_MS = 1600;
+
+/** The investor data room; it asks for its access code itself. */
+export const LANDING_DATA_ROOM_URL = 'https://deck.vici.app';
