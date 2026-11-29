@@ -451,7 +451,7 @@ Rules:
   day. A gap of two or more fully-missed days (`dayDelta >= 3`) resets to
   SPARK 1 on the next swipe. No freezes beyond this single grace day.
 - Break choreography: `low-thud` haptic + single banner naming the
-  stage that ended ("BLAZE ended. Fresh start."). No celebration, no
+  stage that ended ("Blaze ended. Your streak starts again today."). No celebration, no
   consolation.
 - Flame appears in the Flow header + home screen only; never on
   every screen.
@@ -477,12 +477,12 @@ is no lifetime-call gate; sizing is offered from the first call.
 
 ### 7.6 Negative-state choreography
 
-| State                                    | Haptic           | Visual                                                   |
-| ---------------------------------------- | ---------------- | -------------------------------------------------------- |
-| Wrong call (resolution event, Portfolio) | `low-thud` (TBD) | Dim, no character                                        |
-| Streak break                             | `low-thud`       | "X ended. Fresh start." banner, fresh SPARK              |
-| Pass                                     | `soft-tick`      | Card flies up; session combo unchanged (pass is neutral) |
-| Empty deck                               | none             | VICI in `thinking` mood + "Nothing here. Yet."           |
+| State                                    | Haptic           | Visual                                                         |
+| ---------------------------------------- | ---------------- | -------------------------------------------------------------- |
+| Wrong call (resolution event, Portfolio) | `low-thud` (TBD) | Dim, no character                                              |
+| Streak break                             | `low-thud`       | "X ended. Your streak starts again today." banner, fresh SPARK |
+| Pass                                     | `soft-tick`      | Card flies up; session combo unchanged (pass is neutral)       |
+| Empty deck                               | none             | VICI in `thinking` mood + "No cards right now."                |
 
 ### 7.7 Character beats: priority resolver
 
@@ -584,7 +584,7 @@ Everything sits under one `role="status"` region. In deck mode:
   cycle while the fetch is in flight.
 
 The surface auto-enters once the deck is ready and a short dwell has
-elapsed (`DECK_DWELL_MS`); the "Enter Flow" CTA is an optional
+elapsed (`DECK_DWELL_MS`); the "Start" CTA is an optional
 tap-to-skip. When calls settled since the last visit, the "while you
 were away" digest takes over instead and waits for the user, with a
 safety-net auto-enter (`SAFETY_AUTO_ENTER_MS`).
