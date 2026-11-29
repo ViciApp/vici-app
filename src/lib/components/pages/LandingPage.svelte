@@ -263,13 +263,16 @@
 <div bind:this={root} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
-	<LandingNav
-		canSwitch={!deckEmpty}
-		nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
-		onview={onView}
-		submit={landingWaitlistSubmit}
-		{view}
-	/>
+	<!-- Under the title cover the bar can be neither focused nor pressed. -->
+	<div class="lp-top" inert={covered}>
+		<LandingNav
+			canSwitch={!deckEmpty}
+			nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
+			onview={onView}
+			submit={landingWaitlistSubmit}
+			{view}
+		/>
+	</div>
 
 	<main>
 		{#if deckReady && !deckEmpty}
@@ -339,6 +342,10 @@
 		--bg-base: var(--ink);
 		--color-success: var(--yes);
 		--color-destructive: var(--no);
+	}
+
+	.lp-top {
+		display: contents;
 	}
 
 	.lp-markets {

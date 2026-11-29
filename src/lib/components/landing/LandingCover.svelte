@@ -111,10 +111,16 @@
 		skip();
 	};
 
-	// Keys skip the cover and go no further: the deck's own shortcuts wait.
+	// Keys skip the cover and go no further: the deck's shortcuts wait, and
+	// Tab, Space or an arrow neither moves focus nor scrolls behind it. A key
+	// with a modifier keeps its browser shortcut.
 	const onkeydowncapture = (event: KeyboardEvent): void => {
 		if (!covering) {
 			return;
+		}
+
+		if (!event.altKey && !event.ctrlKey && !event.metaKey) {
+			event.preventDefault();
 		}
 
 		event.stopPropagation();
