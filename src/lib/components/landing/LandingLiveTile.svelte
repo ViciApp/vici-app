@@ -70,7 +70,9 @@
 	<span class="llt-row">
 		<span class="llt-px">
 			<b>{price}</b>
-			<i>{t({ locale: $localeStore, key: config.tileLabel })}</i>
+			<i>
+				{t({ locale: $localeStore, key: config.tileLabel.key, params: config.tileLabel.params })}
+			</i>
 		</span>
 		<span class="llt-faces">
 			{#each LANDING_LIVE_SQUAD as handle (handle)}
