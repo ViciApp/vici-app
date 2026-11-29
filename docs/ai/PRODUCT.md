@@ -967,7 +967,7 @@ never in the rendered product UI, which continues to say "Social Markets".
 
 A signed-out visitor who lands on a **live** market page gets "Claim your
 @handle", which opens the landing's claim capsule on that market (see the
-landing section above); signed-in members see "Predict in Flow". Decision
+landing section above); signed-in members see "Make a call". Decision
 record:
 [`specs/2026-07-14-impr-seo-rich-snippets-topic-pages.md`](./spec-driven-development/specs/2026-07-14-impr-seo-rich-snippets-topic-pages.md).
 
