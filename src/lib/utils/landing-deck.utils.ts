@@ -354,22 +354,18 @@ export const deckSparkline = (history: readonly number[]): DeckSparkline | undef
 };
 
 /**
- * The card for a loaded series, or `undefined` when it cannot be shown
- * honestly: no market, not a Yes/No market, not open, not released yet
- * (the same start gate as every other feed surface), or no crowd price yet.
+ * The whole-percent Yes price of a market the deck can show as a card, or
+ * `undefined` when it cannot be shown honestly: no market, not a Yes/No
+ * market, not open, not released yet (the same start gate as every other
+ * feed surface), or no crowd price yet.
  */
-export const toLandingDeckCard = ({
-	entry,
+const deckCardYesPercent = ({
 	market,
-	history,
 	now
 }: {
-	entry: LandingDeckSeries;
 	market: Market | undefined;
-	history?: LandingDeckCard['history'];
-	/** Client clock (ms) the release start is read against. */
 	now: number;
-}): LandingDeckCard | undefined => {
+}): number | undefined => {
 	if (
 		isNullish(market) ||
 		market.payoffType !== 'Binary' ||
@@ -382,7 +378,27 @@ export const toLandingDeckCard = ({
 
 	const yesPercent = Math.round(market.yesProbability * 100);
 
-	if (!Number.isFinite(yesPercent) || yesPercent < 0 || yesPercent > 100) {
+	return Number.isFinite(yesPercent) && yesPercent >= 0 && yesPercent <= 100
+		? yesPercent
+		: undefined;
+};
+
+/** The card for a loaded series, or `undefined` when the deck cannot show it (see `deckCardYesPercent`). */
+export const toLandingDeckCard = ({
+	entry,
+	market,
+	history,
+	now
+}: {
+	entry: LandingDeckSeries;
+	market: Market | undefined;
+	history?: LandingDeckCard['history'];
+	/** Client clock (ms) the release start is read against. */
+	now: number;
+}): LandingDeckCard | undefined => {
+	const yesPercent = deckCardYesPercent({ market, now });
+
+	if (isNullish(market) || isNullish(yesPercent)) {
 		return;
 	}
 
@@ -448,14 +464,27 @@ export const deckFilmCut = ({
 	};
 };
 
-/** Whether the deck has a card for this series (one of the curated ones). */
-export const hasDeckCard = ({
+/** Whether the series is one of the deck's curated ones (it may still have no card, see `hasDeckCard`). */
+export const isDeckSeries = ({
 	seriesId,
 	curated = LANDING_DECK_SERIES
 }: {
 	seriesId: string | undefined;
 	curated?: readonly LandingDeckSeries[];
 }): boolean => curated.some((entry) => entry.seriesId === seriesId);
+
+/** Whether the deck shows a card for this loaded market now: a curated series that passes the card's gates. */
+export const hasDeckCard = ({
+	market,
+	now,
+	curated = LANDING_DECK_SERIES
+}: {
+	market: Market;
+	/** Client clock (ms) the release start is read against. */
+	now: number;
+	curated?: readonly LandingDeckSeries[];
+}): boolean =>
+	isDeckSeries({ seriesId: market.id, curated }) && nonNullish(deckCardYesPercent({ market, now }));
 
 /**
  * The still of a series the deck shows as a film card, in the cut `viewport`

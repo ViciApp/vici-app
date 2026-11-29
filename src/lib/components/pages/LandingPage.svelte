@@ -31,7 +31,7 @@
 	import type { LandingOpening } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
-	import { hasDeckCard } from '#lib/utils/landing-deck.utils.ts';
+	import { isDeckSeries } from '#lib/utils/landing-deck.utils.ts';
 	import {
 		landLandingCard,
 		landLandingCardOnPhone,
@@ -122,7 +122,7 @@
 	const openLink = async (): Promise<void> => {
 		const { market, marketMalformed, view: linkView, claim } = parseLandingLink(page.url.search);
 		const seriesId = isNullish(market) ? undefined : await resolveMarketShareSeriesId(market.param);
-		const deckCard = hasDeckCard({ seriesId });
+		const deckCard = isDeckSeries({ seriesId });
 
 		leadSeriesId = deckCard ? seriesId : undefined;
 		deckReady = true;
@@ -233,6 +233,10 @@
 		if (next === view) {
 			return;
 		}
+
+		// The visitor's own switch wins over a rise still pending after a pass.
+		clearTimeout(riseTimer);
+		deckHandedOver = false;
 
 		if (next === 'cards') {
 			view = 'cards';

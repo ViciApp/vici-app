@@ -61,7 +61,7 @@
 	</div>
 
 	<!-- The social row: "Challenge a friend", on the markets the deck has a card for. -->
-	{#if hasDeckCard({ seriesId: market.id })}
+	{#if hasDeckCard({ market, now: nowMs })}
 		<div class="lmd-soc">
 			<LandingChallengeButton onclick={() => view.onchallenge(market)} />
 		</div>
