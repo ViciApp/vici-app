@@ -474,10 +474,12 @@ const enrichMarketsWithVolume = async ({ markets }: { markets: Market[] }): Prom
 };
 
 /**
- * The market's last-24-hours volume and callers, the volume rescaled to the
- * token precision like {@link enrichMarketsWithVolume}, so it formats next to
- * `totalVolume`. Fails open: `undefined` when the read fails, so a detail view
- * simply leaves the figures out.
+ * The market's cumulative and last-24-hours volume and its callers, the
+ * volumes rescaled to the token precision like {@link enrichMarketsWithVolume}.
+ * The cumulative volume is read here too, since the list keeps a fail-open
+ * zero when its own read fails. Fails open: `undefined` when either read
+ * fails, so a detail view leaves the figures out rather than show one it does
+ * not have.
  */
 export const getMarketActivity = async ({
 	seriesId,
@@ -487,9 +489,18 @@ export const getMarketActivity = async ({
 	tokenDecimals: number;
 }): Promise<MarketActivity | undefined> => {
 	try {
-		const { volume24h, callers } = await getEngineSeriesActivityApi(seriesId);
+		const [{ volume24h, callers }, volumes] = await Promise.all([
+			getEngineSeriesActivityApi(seriesId),
+			listEngineSeriesVolumesApi([seriesId])
+		]);
+		const total = volumes.find(({ series_id }) => series_id === seriesId);
+
+		if (isNullish(total)) {
+			return;
+		}
 
 		return {
+			totalVolume: scaleVolumeToTokenBase({ usdBaseVolume: total.volume, tokenDecimals }),
 			volume24h: scaleVolumeToTokenBase({ usdBaseVolume: volume24h, tokenDecimals }),
 			callers
 		};

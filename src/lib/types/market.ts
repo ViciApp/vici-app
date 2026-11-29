@@ -122,8 +122,12 @@ export interface Market {
 	forkedFrom?: MarketId;
 }
 
-/** The activity behind a market's price, beside its cumulative `totalVolume`. */
+/** The activity behind a market's price, every figure from a read that answered. */
 export interface MarketActivity {
+	/** Cumulative traded notional, in the market token's base units (the scale
+	 * of `totalVolume`, read fresh instead of trusting the list's fail-open
+	 * zero). */
+	totalVolume: bigint;
 	/** Notional traded in the last 24 hours, in the market token's base units
 	 * (the scale of `totalVolume`). */
 	volume24h: bigint;

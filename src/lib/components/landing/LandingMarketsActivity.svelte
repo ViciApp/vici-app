@@ -53,7 +53,7 @@
 	<dl class="lma">
 		<div>
 			<dt>{t({ locale: $localeStore, key: 'landing.markets.detail.volume' })}</dt>
-			<dd>{vxp(market.totalVolume)}</dd>
+			<dd>{vxp(activity.totalVolume)}</dd>
 		</div>
 		<div>
 			<dt>{t({ locale: $localeStore, key: 'landing.markets.detail.volume_24h' })}</dt>
