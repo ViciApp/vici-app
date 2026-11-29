@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
-	import CountUp from '#lib/components/ui/CountUp.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
@@ -23,8 +22,6 @@
 		trend?: DeckTrend;
 		/** The front is covered by the back: hidden from assistive tech, out of the tab order. */
 		covered?: boolean;
-		/** Count the prices up from zero, for the first card of the visit. */
-		countUp_ms?: number;
 		onflip?: () => void;
 	}
 
@@ -34,7 +31,6 @@
 		moveLabel,
 		trend = 'flat',
 		covered = false,
-		countUp_ms,
 		onflip = () => {}
 	}: Props = $props();
 
@@ -96,13 +92,7 @@
 	<div class="prices">
 		{#each [{ side: 'no', percent: 100 - card.yesPercent }, { side: 'yes', percent: card.yesPercent }] as { side, percent } (side)}
 			<div class={side}>
-				<b>
-					{#if nonNullish(countUp_ms)}
-						<CountUp duration_ms={countUp_ms} to={percent} />%
-					{:else}
-						{formatProbability(percent / 100)}
-					{/if}
-				</b>
+				<b>{formatProbability(percent / 100)}</b>
 				<span>
 					{t({
 						locale: $localeStore,

@@ -81,6 +81,15 @@ export const LANDING_FLOAT_SETTLE = {
 export const LANDING_MARKETS_REVEAL_LEAD_MS = 140;
 export const LANDING_MARKETS_REVEAL_MS = 1100;
 
+/**
+ * The last card passed, not called: no card floats. Markets rises in from
+ * `LANDING_MARKETS_RISE_PX` below, following the swipe, `RISE_DELAY` after
+ * the pass.
+ */
+export const LANDING_MARKETS_RISE_DELAY_MS = 240;
+export const LANDING_MARKETS_RISE_MS = 480;
+export const LANDING_MARKETS_RISE_PX = 56;
+
 /** How long a lifted card waits for Markets to show its lead before it gives up and fades. */
 export const LANDING_FLOAT_WAIT_MS = 1500;
 export const LANDING_FLOAT_MISS_FADE_MS = 200;
