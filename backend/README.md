@@ -260,8 +260,10 @@ fly apps create vici-app-web-staging --org vici && fly certs add staging.vici.ap
 
 Deploys:
 
-- **Staging, automatic.** Every `v*` release tag runs `.github/workflows/deploy-staging.yml`: the API and `vici-app-web-staging`. Re-run one with `gh workflow run deploy-staging.yml --ref vX.Y.Z`; its first job fails the run on any other ref, because the API deploy runs the migrations against the production database.
-- **vici.app, by hand only.** `gh workflow run deploy-production.yml -f tag=vX.Y.Z -f mode=coming-soon` (or `-f mode=app`) deploys `vici-app-web` from that tag and nothing else.
+One workflow, `.github/workflows/deploy.yml`, ships both environments:
+
+- **Staging, automatic.** Every `v*` release tag ships the API and `vici-app-web-staging`. Re-run one with `gh workflow run deploy.yml -f environment=staging -f tag=vX.Y.Z`. Only an existing `vX.Y.Z` tag ships, because the API deploy runs the migrations against the production database.
+- **vici.app, by hand only.** `gh workflow run deploy.yml -f environment=production -f tag=vX.Y.Z -f mode=coming-soon` (or `-f mode=app`) deploys `vici-app-web` from that tag and nothing else.
 
 They need the repo secrets `FLY_API_TOKEN_BACKEND`, `FLY_API_TOKEN_WEB` and `FLY_API_TOKEN_WEB_STAGING`, one `fly tokens create deploy` token per app. Break-glass only, when the workflows cannot run (GitHub Actions down): from a clean checkout of the same release tag (`git checkout vX.Y.Z`, no local changes), `flyctl deploy --remote-only --build-arg BUN_VERSION="$(cat .bun-version)"` from `backend/`, and `flyctl deploy --config fly.web.toml --remote-only --build-arg NODE_VERSION="$(cat .node-version)"` from the repo root (add `--app vici-app-web-staging --build-arg WEB_MODE=staging` for staging; without `WEB_MODE` vici.app gets the coming-soon page). Never deploy a branch or a dirty tree: the API deploy runs its migrations against production. Ignored files (`node_modules`, `.env*`, build output) survive `git checkout`, so each build context has a `.dockerignore` (`backend/` for the API, the repo root for the web image) that keeps them, and everything the image does not run, out of the upload. The API image has no `tests/`: the test suite runs from a checkout, never on a deployed machine.
 

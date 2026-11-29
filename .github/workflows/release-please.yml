@@ -5,8 +5,8 @@ name: Release Please
 # On every push to `main`, release-please maintains a standing "release PR"
 # that bumps the version and regenerates CHANGELOG.md from the commits since
 # the last release. Merging that PR cuts a `vX.Y.Z` tag + GitHub Release,
-# which `deploy-staging.yml` ships to staging on its own and
-# `deploy-production.yml` ships to vici.app when dispatched by hand.
+# which `deploy.yml` ships to staging on its own and to vici.app when
+# dispatched by hand with environment=production.
 #
 # BUMP POLICY: `versioning: always-bump-patch` (release-please-config.json): so
 # EVERY release is a patch by default, regardless of commit type. `feat:` does
@@ -56,6 +56,6 @@ jobs:
           manifest-file: .release-please-manifest.json
           # Pinned to main, not github.ref_name: workflow_dispatch can run from
           # any branch, and a dynamic target would let a dispatch on a non-main
-          # branch cut a v* tag there, which deploy-staging.yml ships.
+          # branch cut a v* tag there, which deploy.yml ships.
           # Releases only ever come off main.
           target-branch: main

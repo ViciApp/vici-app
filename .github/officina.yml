@@ -35,8 +35,8 @@ pull_request:
   copilot_review: true
 
 # What a merge into main deploys: nothing. A person merges the release-please PR to cut a `v*` tag,
-# which deploy-staging.yml ships to staging.vici.app; vici.app takes it only when Antonio starts
-# deploy-production.yml by hand.
+# which deploy.yml ships to staging.vici.app; vici.app takes it only when Antonio dispatches
+# deploy.yml with environment=production.
 release:
   on_merge: nothing
 

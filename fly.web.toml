@@ -2,8 +2,8 @@
 # coming-soon page, WEB_MODE below) and vici-app-web-staging at
 # staging.vici.app (WEB_MODE=staging). Sibling to the backend app
 # (vici-app-backend, api.vici.app); see Dockerfile.web. Every release tag ships
-# to staging (.github/workflows/deploy-staging.yml, which passes --app and the
-# mode); vici.app ships only by hand (deploy-production.yml).
+# to staging (.github/workflows/deploy.yml, which passes --app and the mode);
+# vici.app ships only by hand (the same workflow, environment=production).
 app = "vici-app-web"
 primary_region = "ams"
 
@@ -11,7 +11,7 @@ primary_region = "ams"
   dockerfile = "Dockerfile.web"
   [build.args]
     # What vici.app serves when nothing overrides it: `coming-soon` (one static
-    # page, the Terms and the Privacy Policy). deploy-production.yml passes the
+    # page, the Terms and the Privacy Policy). deploy.yml passes the
     # mode Antonio picks. See Dockerfile.web.
     WEB_MODE = "coming-soon"
     VITE_API_URL = "https://api.vici.app"

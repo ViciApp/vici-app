@@ -53,8 +53,8 @@ current head is ignored, because it was about code that is no longer there.
 
 Nothing. Merging into `main` deploys nothing (`release.on_merge: nothing` in the config): a
 release is a `v*` tag, cut when a person merges the release-please pull request: the tag ships
-to staging.vici.app on its own (`deploy-staging.yml`), and to vici.app only when Antonio starts
-`deploy-production.yml` by hand. Officina
+to staging.vici.app on its own (`deploy.yml`), and to vici.app only when Antonio dispatches
+`deploy.yml` with `environment=production`. Officina
 never touches the release pull request.
 
 ## Lanes
