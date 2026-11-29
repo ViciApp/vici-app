@@ -678,7 +678,7 @@ chip, auth provider stack, escapes, legal fine print.
   already passes the handle validator, so the settled one is directly
   claimable.
 - **Reward chip.** The starter-pack VXP and the event title are derived
-  (`newUserVxpAmountMilestone1BaseUnits` and the `featuredEvent` store),
+  (`NEW_USER_VXP_TOTAL_BASE_UNITS` and the `featuredEvent` store),
   never hardcoded.
 - **Auth.** `SignInProviderStack` locks the record (passkey / OAuth);
   "Already have an account? Sign in" routes to sign-in. A signed-in new user can
