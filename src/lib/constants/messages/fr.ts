@@ -1852,8 +1852,6 @@ export const frMessages = {
 	'settings.haptics': 'Haptique',
 	'settings.haptics.sub': 'Ton téléphone vibre légèrement quand tu choisis Oui ou Non.',
 	'settings.help': 'Aide',
-	'settings.help.faq': 'Questions fréquentes',
-	'settings.help.resolution': 'Comment les marchés se règlent',
 	'settings.help.support': 'Contacter le support',
 	'settings.identity.fallback': 'prédicteur',
 	'settings.identity.joined': 'Rejoint en {date}',
@@ -1865,7 +1863,6 @@ export const frMessages = {
 	'settings.legal.cookies': 'Politique de cookies',
 	'settings.legal.imprint': 'Mentions légales',
 	'settings.legal.privacy': 'Politique de confidentialité',
-	'settings.legal.rules': 'Règles de résolution',
 	'settings.legal.terms': 'Conditions de service',
 	'settings.market_language': 'Afficher les marchés dans ta langue',
 	'settings.market_language.sub':

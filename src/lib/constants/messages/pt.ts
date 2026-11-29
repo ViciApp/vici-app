@@ -1840,8 +1840,6 @@ export const ptMessages = {
 	'settings.haptics': 'Háptica',
 	'settings.haptics.sub': 'O telemóvel vibra levemente quando escolhes Sim ou Não.',
 	'settings.help': 'Ajuda',
-	'settings.help.faq': 'Perguntas frequentes',
-	'settings.help.resolution': 'Como os mercados se resolvem',
 	'settings.help.support': 'Contactar o suporte',
 	'settings.identity.fallback': 'previsor',
 	'settings.identity.joined': 'Entraste em {date}',
@@ -1853,7 +1851,6 @@ export const ptMessages = {
 	'settings.legal.cookies': 'Política de cookies',
 	'settings.legal.imprint': 'Aviso legal',
 	'settings.legal.privacy': 'Política de privacidade',
-	'settings.legal.rules': 'Regras de resolução',
 	'settings.legal.terms': 'Termos de serviço',
 	'settings.market_language': 'Mostrar os mercados no teu idioma',
 	'settings.market_language.sub':

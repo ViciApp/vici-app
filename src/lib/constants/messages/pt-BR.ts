@@ -1556,8 +1556,6 @@ export const ptBRMessages = {
 	'settings.market_language': 'Mostrar os mercados no seu idioma',
 	'settings.market_language.sub':
 		'Os títulos e detalhes dos mercados aparecem no seu idioma quando há tradução. Desative para ver sempre o original.',
-	'settings.help.faq': 'Perguntas frequentes',
-	'settings.help.resolution': 'Como os mercados se resolvem',
 	'settings.help.support': 'Contatar suporte',
 	'settings.identity.fallback': 'previsor',
 	'settings.identity.joined': 'Entrou em {date}',
@@ -1569,7 +1567,6 @@ export const ptBRMessages = {
 	'settings.legal.cookies': 'Política de cookies',
 	'settings.legal.imprint': 'Aviso legal',
 	'settings.legal.privacy': 'Política de privacidade',
-	'settings.legal.rules': 'Regras de resolução',
 	'settings.legal.terms': 'Termos de serviço',
 	'settings.notifications': 'Notificações',
 	'settings.notifications.sub': '{count} de {total} ativas · diariamente às 19h',

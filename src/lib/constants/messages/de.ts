@@ -1872,8 +1872,6 @@ export const deMessages = {
 	'settings.haptics': 'Haptik',
 	'settings.haptics.sub': 'Dein Handy vibriert kurz, wenn du Ja oder Nein wählst.',
 	'settings.help': 'Hilfe',
-	'settings.help.faq': 'Häufige Fragen',
-	'settings.help.resolution': 'So werden Märkte abgerechnet',
 	'settings.help.support': 'Support kontaktieren',
 	'settings.identity.fallback': 'Predictor',
 	'settings.identity.joined': 'Beigetreten {date}',
@@ -1885,7 +1883,6 @@ export const deMessages = {
 	'settings.legal.cookies': 'Cookie-Richtlinie',
 	'settings.legal.imprint': 'Impressum',
 	'settings.legal.privacy': 'Datenschutzerklärung',
-	'settings.legal.rules': 'Auflösungsregeln',
 	'settings.legal.terms': 'Nutzungsbedingungen',
 	'settings.market_language': 'Märkte in deiner Sprache anzeigen',
 	'settings.market_language.sub':

@@ -1848,8 +1848,6 @@ export const esMessages = {
 	'settings.haptics': 'Háptica',
 	'settings.haptics.sub': 'El teléfono vibra suavemente cuando eliges Sí o No.',
 	'settings.help': 'Ayuda',
-	'settings.help.faq': 'Preguntas frecuentes',
-	'settings.help.resolution': 'Cómo se resuelven los mercados',
 	'settings.help.support': 'Contactar a soporte',
 	'settings.identity.fallback': 'predictor',
 	'settings.identity.joined': 'Se unió en {date}',
@@ -1861,7 +1859,6 @@ export const esMessages = {
 	'settings.legal.cookies': 'Política de cookies',
 	'settings.legal.imprint': 'Aviso legal',
 	'settings.legal.privacy': 'Política de privacidad',
-	'settings.legal.rules': 'Reglas de resolución',
 	'settings.legal.terms': 'Términos de servicio',
 	'settings.market_language': 'Mostrar los mercados en tu idioma',
 	'settings.market_language.sub':

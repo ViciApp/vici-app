@@ -1843,8 +1843,6 @@ export const itMessages = {
 	'settings.haptics': 'Aptica',
 	'settings.haptics.sub': 'Il telefono vibra leggermente quando scegli Sì o No.',
 	'settings.help': 'Aiuto',
-	'settings.help.faq': 'Domande frequenti',
-	'settings.help.resolution': 'Come si chiudono i mercati',
 	'settings.help.support': 'Contatta il supporto',
 	'settings.identity.fallback': 'previsore',
 	'settings.identity.joined': 'Iscritto da {date}',
@@ -1856,7 +1854,6 @@ export const itMessages = {
 	'settings.legal.cookies': 'Cookie policy',
 	'settings.legal.imprint': 'Note legali',
 	'settings.legal.privacy': 'Informativa privacy',
-	'settings.legal.rules': 'Regole di risoluzione',
 	'settings.legal.terms': 'Termini di servizio',
 	'settings.market_language': 'Mostra i mercati nella tua lingua',
 	'settings.market_language.sub':

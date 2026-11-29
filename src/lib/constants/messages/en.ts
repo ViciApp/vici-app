@@ -1846,8 +1846,6 @@ export const enMessages = {
 	'settings.haptics': 'Haptics',
 	'settings.haptics.sub': 'Your phone taps lightly when you pick Yes or No.',
 	'settings.help': 'Help',
-	'settings.help.faq': 'Common questions',
-	'settings.help.resolution': 'How markets settle',
 	'settings.help.support': 'Contact support',
 	'settings.identity.fallback': 'predictor',
 	'settings.identity.joined': 'Joined {date}',
@@ -1859,7 +1857,6 @@ export const enMessages = {
 	'settings.legal.cookies': 'Cookie Policy',
 	'settings.legal.imprint': 'Legal notice',
 	'settings.legal.privacy': 'Privacy policy',
-	'settings.legal.rules': 'Resolution rules',
 	'settings.legal.terms': 'Terms of service',
 	'settings.market_language': 'Show markets in your language',
 	'settings.market_language.sub':
