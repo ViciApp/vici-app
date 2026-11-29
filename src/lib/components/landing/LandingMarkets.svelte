@@ -352,7 +352,8 @@
 			return;
 		}
 
-		if (event.key === '/' && !isTypingTarget(event.target)) {
+		// The open sheet is modal: the search behind it waits until it closes.
+		if (event.key === '/' && !isTypingTarget(event.target) && !(phone.current && detailOpen)) {
 			event.preventDefault();
 			searchInput?.focus();
 
