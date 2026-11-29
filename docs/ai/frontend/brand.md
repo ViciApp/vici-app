@@ -283,11 +283,13 @@ the canonical picker is
 ### 4.4 Extended palettes (in product, off-book)
 
 These extend the brand for surfaces the source book doesn't cover.
-Live in [`src/app.css`](../../../src/app.css):
+Live in [`src/app.css`](../../../src/app.css) unless noted:
 
-- **Category tags** (`--cat-macro`, `--cat-crypto`, …): used to tint
-  market category chips and FlowArt seeds. Not foundation; can be
-  retuned per category without touching brand.
+- **Category accents**: one color per taxonomy macro, in `MACRO_COLORS`
+  in [`market-taxonomy.constants.ts`](../../../src/lib/constants/market-taxonomy.constants.ts),
+  read through `macroColor` / `microColor` to tint market category chips
+  and the Flow card. Not foundation; can be retuned per category without
+  touching brand.
 - **Character accents** (`--char-vici`, `--char-oracle`, …): see §6.
 - **Generative artwork palettes** in
   [`flow-art.utils.ts`](../../../src/lib/utils/flow-art.utils.ts):

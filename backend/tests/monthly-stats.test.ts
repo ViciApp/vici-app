@@ -40,11 +40,11 @@ describe.if(dbAvailable)('user stats guard', () => {
 
 		const stats = await upsertUserStats({
 			userId,
-			categoryStats: { sports: { calls: 10, wins: 6 } },
+			categoryStats: { sport: { calls: 10, wins: 6 } },
 			recentSettlements: [
 				{
 					marketId: 'srs_1',
-					tag: 'sports',
+					tag: 'sport',
 					win: true,
 					settledAtMs: 1,
 					vxp: 12.5,
@@ -54,12 +54,12 @@ describe.if(dbAvailable)('user stats guard', () => {
 			computedAtMs: Date.now()
 		});
 
-		expect(stats.categoryStats.sports?.wins).toBe(6);
+		expect(stats.categoryStats.sport?.wins).toBe(6);
 
 		expect(
 			upsertUserStats({
 				userId,
-				categoryStats: { sports: { calls: 5, wins: 6 } },
+				categoryStats: { sport: { calls: 5, wins: 6 } },
 				recentSettlements: [],
 				computedAtMs: Date.now()
 			})
@@ -84,7 +84,7 @@ describe.if(dbAvailable)('user stats guard', () => {
 			expect(
 				upsertUserStats({
 					userId,
-					categoryStats: { sports: { calls, wins: 0 } },
+					categoryStats: { sport: { calls, wins: 0 } },
 					recentSettlements: [],
 					computedAtMs: Date.now()
 				})
@@ -94,7 +94,7 @@ describe.if(dbAvailable)('user stats guard', () => {
 		expect(
 			upsertUserStats({
 				userId,
-				categoryStats: { sports: { calls: 1, wins: Number.NaN } },
+				categoryStats: { sport: { calls: 1, wins: Number.NaN } },
 				recentSettlements: [],
 				computedAtMs: Date.now()
 			})

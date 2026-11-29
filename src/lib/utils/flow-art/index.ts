@@ -1,6 +1,6 @@
 // Flow Mode generative artwork: public entry point.
 //
-// Six per-category visual languages (macro / crypto / sports /
+// Six per-category visual languages (economics / crypto / sport /
 // politics / tech / culture) plus the WC editorial system, × three
 // states (neutral / won / lost) × theme. Same
 // `(category, seed, state, theme)` tuple always renders the identical
@@ -19,9 +19,9 @@ import {
 } from '#lib/constants/market-taxonomy.constants.ts';
 import { renderCrypto } from '#lib/utils/flow-art/renderers/crypto.ts';
 import { renderCulture } from '#lib/utils/flow-art/renderers/culture.ts';
-import { renderMacro } from '#lib/utils/flow-art/renderers/macro.ts';
+import { renderEconomics } from '#lib/utils/flow-art/renderers/economics.ts';
 import { renderPolitics } from '#lib/utils/flow-art/renderers/politics.ts';
-import { renderSports } from '#lib/utils/flow-art/renderers/sports.ts';
+import { renderSport } from '#lib/utils/flow-art/renderers/sport.ts';
 import { renderTech } from '#lib/utils/flow-art/renderers/tech.ts';
 import { hashStr, makeRng } from '#lib/utils/flow-art/rng.ts';
 import { bgRect, frameInset, svgClose, svgOpen, svgOpenWC } from '#lib/utils/flow-art/svg.ts';
@@ -37,9 +37,9 @@ import { renderWC } from '#lib/utils/flow-art/wc/render.ts';
 import { nonNullish } from '@dfinity/utils';
 
 const RENDERERS: Record<FlowArtBucket, (args: RenderArgs) => string> = {
-	macro: renderMacro,
+	economics: renderEconomics,
 	crypto: renderCrypto,
-	sports: renderSports,
+	sport: renderSport,
 	politics: renderPolitics,
 	tech: renderTech,
 	culture: renderCulture
@@ -68,7 +68,7 @@ export const renderFlowArt = ({
 }: FlowArtRenderOptions): string => {
 	const bucket = artBucket(category);
 	const renderer = bucket === 'wc' ? renderWC : RENDERERS[bucket];
-	const categoryPalettes = PAL[bucket] ?? PAL.macro;
+	const categoryPalettes = PAL[bucket] ?? PAL.economics;
 	const themePalettes = categoryPalettes[theme] ?? categoryPalettes.dark;
 	const pal = themePalettes[state] ?? themePalettes.neutral;
 	const seedKey = `${category}::${seed}::${state}::${theme}`;
