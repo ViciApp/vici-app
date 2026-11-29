@@ -146,7 +146,7 @@ export const frMessages = {
 	'battles.your_school': 'Alma Mater · {name}',
 	'achievement.bold_caller.description': 'La meilleure précision sur les outsiders du mois',
 	'achievement.bold_caller.detail':
-		'Termine le mois avec la meilleure précision parmi les joueurs qui choisissent les outsiders. Plus de la moitié de tes prédictions vont sur un camp à qui la foule donne moins de 40%. Il est attribué à la fin du mois et partagé en cas d’égalité.',
+		'Termine le mois avec la meilleure précision parmi les joueurs qui choisissent les outsiders. Plus de la moitié de tes prédictions vont sur un camp auquel la foule donne moins de 40%. Il est attribué à la fin du mois et partagé en cas d’égalité.',
 	'achievement.bold_caller.name': 'Voix audacieuse',
 	'achievement.contrarian.name': 'À contre-courant',
 	'achievement.first_call.description': 'Fais ta première prédiction',
@@ -495,7 +495,7 @@ export const frMessages = {
 	'menagerie.octopus.name': 'Pieuvre',
 	'menagerie.octopus.oracle': 'La surprise géante',
 	'menagerie.octopus.rule':
-		'Réussis une prédiction à qui la foule donnait 25% ou moins, puis 20%, 15% et 10%.',
+		'Réussis une prédiction à laquelle la foule donnait 25% ou moins, puis 20%, 15% et 10%.',
 	'menagerie.owl.concept': 'Précision',
 	'menagerie.owl.label.gold': '78%',
 	'menagerie.owl.label.irid': '82%',
@@ -520,7 +520,7 @@ export const frMessages = {
 	'menagerie.raven.name': 'Corbeau',
 	'menagerie.raven.oracle': 'À contre-courant',
 	'menagerie.raven.rule':
-		'Réussis 3, puis 10, puis 25 prédictions à qui la foule donnait moins de 30%.',
+		'Réussis 3, puis 10, puis 25 prédictions auxquelles la foule donnait moins de 30%.',
 	'menagerie.reveal.aria': '{name} débloqué',
 	'menagerie.reveal.dismiss': 'Fermer',
 	'menagerie.reveal.hint': 'Touche n’importe où pour continuer',
