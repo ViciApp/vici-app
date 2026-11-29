@@ -710,8 +710,6 @@
 
 	.wallet-activity-row-when {
 		font-size: var(--text-eyebrow, 11px);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

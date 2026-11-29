@@ -19,43 +19,20 @@ import { t } from '#lib/utils/i18n.utils.ts';
  */
 
 /**
- * Variant of a category rendering:
- *
- * - `short` → the bare uppercased category id (`crypto` → `CRYPTO`,
- *   `bitcoin` → `BITCOIN`). Used on compact preview chips (market-list
- *   cards / rows) where space is tight and the accent colour carries most
- *   of the meaning.
- * - `full` → the localized category label via the taxonomy label keys
- *   (`crypto` → "Crypto", `bitcoin` → "Bitcoin"). Used on detail / full
- *   surfaces (FlowCard back, market-detail header). Any uppercasing there
- *   is left to CSS so the localized casing is preserved where the design
- *   doesn't shout.
- */
-type CategoryLabelVariant = 'short' | 'full';
-
-/**
- * Single source of truth for rendering a market category label. `category`
- * may be a macro id OR a micro id: the localized `full` form picks the
- * matching taxonomy label key (`macroLabelKey` / `microLabelKey`), so a
- * caller can pass either a top-level bucket or a subcategory chip.
- *
- * `locale` is only consulted for the `full` variant (the `short` form is
- * locale-independent), but it's required so call sites pass the active
- * `$localeStore` uniformly regardless of variant.
+ * Single source of truth for rendering a market category label: the localized
+ * taxonomy label, in the catalog's own (sentence) case, so a compact chip and a
+ * detail header read the same word. `category` may be a macro id OR a micro id:
+ * the matching taxonomy label key (`macroLabelKey` / `microLabelKey`) is picked,
+ * so a caller can pass either a top-level bucket or a subcategory chip. An id
+ * outside the taxonomy (a legacy free tag) reads as itself.
  */
 export const categoryLabel = ({
 	category,
-	variant,
 	locale
 }: {
 	category: string;
-	variant: CategoryLabelVariant;
 	locale: AppLocale;
 }): string => {
-	if (variant === 'short') {
-		return category.toUpperCase();
-	}
-
 	if (isMacroId(category)) {
 		return t({ locale, key: macroLabelKey(category) });
 	}
@@ -64,5 +41,5 @@ export const categoryLabel = ({
 		return t({ locale, key: microLabelKey(category) });
 	}
 
-	return category.toUpperCase();
+	return category;
 };

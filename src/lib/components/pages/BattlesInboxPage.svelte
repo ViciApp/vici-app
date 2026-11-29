@@ -436,10 +436,10 @@
 			aria-label={t({ locale: $localeStore, key: 'battles.section.incoming' })}
 		>
 			<header class="battles-section-head">
-				<span class="battles-eyebrow allcaps">
+				<span class="battles-eyebrow small-label">
 					{t({ locale: $localeStore, key: 'battles.section.incoming' })}
 				</span>
-				<span class="battles-section-head-meta num allcaps">{incomingChallenges.length}</span>
+				<span class="battles-section-head-meta num small-label">{incomingChallenges.length}</span>
 			</header>
 
 			{#each incomingChallenges as { battle, league } (battle.id)}
@@ -466,7 +466,7 @@
 					{#if nonNullish(battle.trashTalk) && battle.trashTalk.length > 0}
 						<p class="battles-card-trash serif-italic">“{battle.trashTalk}”</p>
 					{/if}
-					<span class="battles-see-all allcaps">
+					<span class="battles-see-all small-label">
 						{t({ locale: $localeStore, key: 'battles.incoming.cta' })} →
 					</span>
 				</button>
@@ -484,7 +484,7 @@
 			<span class="battles-start-row-label">
 				{t({ locale: $localeStore, key: 'battles.start_row.label' })}
 			</span>
-			<span class="num allcaps battles-start-row-cta">
+			<span class="num small-label battles-start-row-cta">
 				{t({ locale: $localeStore, key: 'battles.start_row.cta' })} →
 			</span>
 		</button>
@@ -509,10 +509,10 @@
 				aria-label={t({ locale: $localeStore, key: 'battles.section.live' })}
 			>
 				<header class="battles-section-head">
-					<span class="battles-eyebrow allcaps">
+					<span class="battles-eyebrow small-label">
 						{t({ locale: $localeStore, key: 'battles.section.live' })}
 					</span>
-					<span class="battles-section-head-meta num allcaps">{activeBattles.length}</span>
+					<span class="battles-section-head-meta num small-label">{activeBattles.length}</span>
 				</header>
 
 				{#each activeBattles as battle (battle.id)}
@@ -572,10 +572,10 @@
 				aria-label={t({ locale: $localeStore, key: 'battles.section.tournament' })}
 			>
 				<header class="battles-section-head">
-					<span class="battles-eyebrow allcaps">
+					<span class="battles-eyebrow small-label">
 						{t({ locale: $localeStore, key: 'battles.section.tournament' })}
 					</span>
-					<span class="battles-section-head-meta num allcaps">
+					<span class="battles-section-head-meta num small-label">
 						{t({ locale: $localeStore, key: 'battles.tournament.meta' })}
 					</span>
 				</header>
@@ -640,7 +640,7 @@
 						</div>
 					{/if}
 
-					<span class="battles-see-all allcaps">
+					<span class="battles-see-all small-label">
 						{t({ locale: $localeStore, key: 'battles.tournament.open_bracket' })}
 					</span>
 				</button>
@@ -657,7 +657,7 @@
 					{t({ locale: $localeStore, key: 'battles.leagues_link.sub' })}
 				</span>
 			</span>
-			<span class="battles-leagues-link-cta allcaps">
+			<span class="battles-leagues-link-cta small-label">
 				{t({ locale: $localeStore, key: 'battles.leagues_link.cta' })} →
 			</span>
 		</button>
@@ -736,7 +736,6 @@
 	.battles-start-row-cta {
 		flex-shrink: 0;
 		font-size: var(--t-10);
-		letter-spacing: 0.14em;
 		color: var(--text-muted);
 	}
 
@@ -758,13 +757,11 @@
 	.battles-eyebrow {
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.16em;
 		color: var(--text-muted);
 	}
 
 	.battles-section-head-meta {
 		font-size: var(--t-10);
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 
@@ -818,8 +815,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		border-radius: var(--r-4, 0.25rem);
 	}
 
@@ -964,8 +959,6 @@
 	.battles-your-pct.is-tournament {
 		color: #b49cff;
 		font-size: var(--t-11);
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 	}
 
 	/* ─── see-all ───────────────────────────────────────────── */
@@ -975,8 +968,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		color: var(--laurel);
 	}
 
@@ -1059,7 +1050,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.14em;
 		color: var(--laurel);
 	}
 </style>

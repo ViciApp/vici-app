@@ -27,8 +27,6 @@
 		margin: 0;
 		font-size: var(--t-11);
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

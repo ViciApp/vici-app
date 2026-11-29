@@ -49,7 +49,6 @@
 			params: {
 				category: categoryLabel({
 					category: card.entry.category,
-					variant: 'full',
 					locale: $localeStore
 				}),
 				settles

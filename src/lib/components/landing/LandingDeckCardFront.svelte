@@ -36,7 +36,7 @@
 
 	const category = $derived(
 		nonNullish(card.entry.category)
-			? categoryLabel({ category: card.entry.category, variant: 'full', locale: $localeStore })
+			? categoryLabel({ category: card.entry.category, locale: $localeStore })
 			: undefined
 	);
 	const sparkline = $derived(

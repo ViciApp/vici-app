@@ -57,8 +57,8 @@ export interface FeaturedEvent {
 	 *  `title` when omitted. */
 	shortTitle?: string;
 	/** Title formatted for the onboarding countdown eyebrow, e.g.
-	 *  "FIFA World Cup 2026" (event name first, year last). Rendered
-	 *  uppercase by the eyebrow. Falls back to `title` when omitted. */
+	 *  "FIFA World Cup 2026" (event name first, year last). Falls back
+	 *  to `title` when omitted. */
 	badgeTitle?: string;
 	/** Brand-forward title for high-intent reward surfaces (e.g. the
 	 *  onboarding starter-pack line), e.g. "FIFA World Cup"; the full

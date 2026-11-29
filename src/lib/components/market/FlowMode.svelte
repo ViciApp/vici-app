@@ -1302,16 +1302,15 @@
 	});
 
 	// Top bar deck-scope label: when the featured event is active the
-	// deck is filtered to it (e.g. "WORLD CUP"); otherwise fall back
+	// deck is filtered to it (e.g. "World Cup"); otherwise fall back
 	// to a neutral all-markets label. Prefers `shortTitle` over
-	// `title` so the chip stays narrow (a full "2026 FIFA WORLD CUP"
-	// crowds the streak chip out of the row). Uppercased to match
-	// the chip's allcaps tracking.
+	// `title` so the chip stays narrow (a full "2026 FIFA World Cup"
+	// crowds the streak chip out of the row).
 	const topBarCategoryLabel = $derived.by(() => {
 		if ($featuredEventActive) {
 			const e = $featuredEvent;
 
-			return (e.shortTitle ?? e.title).toUpperCase();
+			return e.shortTitle ?? e.title;
 		}
 
 		return t({ locale: $localeStore, key: 'flow.deck.all_markets' });

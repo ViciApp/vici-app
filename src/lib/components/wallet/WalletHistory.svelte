@@ -59,9 +59,7 @@
 	{:else}
 		<table class="w-full text-left text-sm">
 			<thead>
-				<tr
-					class="border-border text-muted-foreground bg-foreground/5 border-b text-[10px] tracking-widest uppercase"
-				>
+				<tr class="border-border text-muted-foreground bg-foreground/5 border-b text-[10px]">
 					<th class="px-4 py-3 font-bold">
 						{t({ locale: $localeStore, key: 'wallet.history.col.date' })}
 					</th>
@@ -98,14 +96,14 @@
 								{type}
 								{#if source === 'clearing'}
 									<span
-										class="border-border bg-foreground/5 text-muted-foreground rounded-md border px-1.5 py-0.5 text-[9px] font-black tracking-widest uppercase"
+										class="border-border bg-foreground/5 text-muted-foreground rounded-md border px-1.5 py-0.5 text-[9px] font-black"
 									>
 										{t({ locale: $localeStore, key: 'wallet.history.source.clearing' })}
 									</span>
 								{/if}
 							</span>
 						</td>
-						<td class="text-foreground px-4 py-3 uppercase">{token.symbol}</td>
+						<td class="text-foreground px-4 py-3">{token.symbol}</td>
 						<td class="text-foreground num px-4 py-3 font-bold">
 							{formatToken({ value: amount, unitName: token.decimals })}
 						</td>

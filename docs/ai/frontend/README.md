@@ -52,9 +52,9 @@ Non-obvious points the codebase will not tell you:
   `#lib/constants/app.constants` and bare `return;`.
 - Pure-logic specs run on Node's built-in runner (`npm test`); there is no
   component-test runner yet. [`testing.md`](./testing.md) is the contract.
-- The crawler-facing surface (sitemap + per-market meta pages) is generated
-  at deploy time, not at runtime; see [`seo.md`](./seo.md) before touching
-  `src/app.html` head tags, `robots.txt`, or the hosting `predeploy` chain.
+- The crawler-facing head is the static shell's, filled at image build time,
+  not at runtime; see [`seo.md`](./seo.md) before touching `src/app.html`
+  head tags, `robots.txt`, or the shell head step in `Dockerfile.web`.
 - The one backend is the repo's HTTP API (`backend/`); the browser holds no
   signing identity. Read [`api-client.md`](./api-client.md)
   before adding an API call.
