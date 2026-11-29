@@ -601,7 +601,7 @@ export const frMessages = {
 	'card.predicting_count': '{count} prédisent',
 	'card.momentum_delta': "+{count} aujourd'hui",
 	'card.tap_depth': 'TAP POUR DÉTAIL',
-	'card.you_called_eyebrow': 'TON APPEL',
+	'card.you_called_eyebrow': 'Ton appel',
 	'card.your_accuracy_line': 'Ta précision en {category} : {pct}% · {calls} calls',
 	'common.error.generic': 'Une erreur est survenue. Veuillez réessayer.',
 	'companion.oracle.called_it': 'Bien vu.',

@@ -600,7 +600,7 @@ export const ptMessages = {
 	'card.predicting_count': '{count} preveem',
 	'card.momentum_delta': '+{count} hoje',
 	'card.tap_depth': 'TOCA PARA DETALHES',
-	'card.you_called_eyebrow': 'A TUA CHAMADA',
+	'card.you_called_eyebrow': 'A tua chamada',
 	'card.your_accuracy_line': 'A tua precisão em {category}: {pct}% · {calls} calls',
 	'common.error.generic': 'Algo correu mal. Tenta novamente.',
 	'companion.oracle.called_it': 'Acertaste em cheio.',

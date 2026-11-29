@@ -601,7 +601,7 @@ export const itMessages = {
 	'card.predicting_count': '{count} predicono',
 	'card.momentum_delta': '+{count} oggi',
 	'card.tap_depth': 'TOCCA PER DETTAGLI',
-	'card.you_called_eyebrow': 'LA TUA CHIAMATA',
+	'card.you_called_eyebrow': 'La tua chiamata',
 	'card.your_accuracy_line': 'La tua accuratezza in {category}: {pct}% · {calls} call',
 	'common.error.generic': 'Qualcosa è andato storto. Riprova.',
 	'companion.oracle.called_it': 'Ci hai visto giusto.',

@@ -589,7 +589,7 @@ export const enMessages = {
 	'card.prior_call_drift': '{when} · consensus {drift} pts since',
 	'card.size_label': 'SIZE',
 	'card.swipe_to_call': 'SWIPE TO CALL',
-	'card.you_called_eyebrow': 'YOUR CALL',
+	'card.you_called_eyebrow': 'Your call',
 	'card.your_accuracy_line': 'Your {category} accuracy: {pct}% · {calls} calls',
 	'card.predicting_count': '{count} predicting',
 	'card.momentum_delta': '+{count} today',
