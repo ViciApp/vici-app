@@ -1,4 +1,5 @@
 import {
+	LANDING_DECK_CARDS_TO_DONE,
 	LANDING_DECK_DEFAULT_WIDE_FOCUS,
 	LANDING_DECK_FLIP_3D_MAX_WIDTH,
 	LANDING_DECK_MEDIA,
@@ -78,7 +79,37 @@ export const deckPassThreshold = (height: number): number => Math.min(height * 0
 
 const deckPassStampTravel = (height: number): number => Math.min(height * 0.22, 180);
 
-/** How far the attract demo rocks the card: always past the stamp threshold. */
+/** The bar's counter, as a catalog key and its params. */
+export type DeckProgress =
+	| { key: 'landing.deck.progress'; params: { current: number; total: number } }
+	| {
+			key: 'landing.deck.progress_done' | 'landing.deck.progress_done_one';
+			params: { count: number };
+	  }
+	| { key: 'landing.deck.progress_none' };
+
+/**
+ * The bar's counter: the card in hand out of the deck's three, counting
+ * passes too, then the calls made once all three are dealt with.
+ */
+export const deckProgress = ({ dealt, calls }: { dealt: number; calls: number }): DeckProgress => {
+	if (dealt < LANDING_DECK_CARDS_TO_DONE) {
+		return {
+			key: 'landing.deck.progress',
+			params: { current: dealt + 1, total: LANDING_DECK_CARDS_TO_DONE }
+		};
+	}
+
+	if (calls === 0) {
+		return { key: 'landing.deck.progress_none' };
+	}
+
+	return {
+		key: calls === 1 ? 'landing.deck.progress_done_one' : 'landing.deck.progress_done',
+		params: { count: calls }
+	};
+};
+
 /** What a key press can do on the deck. */
 export type DeckShortcut = 'yes' | 'no' | 'pass' | 'flip';
 
@@ -119,6 +150,7 @@ export const deckShortcut = (
 	return shortcut;
 };
 
+/** How far the attract demo rocks the card: always past the stamp threshold. */
 export const deckAttractAmplitude = (width: number): number =>
 	Math.max(deckStampThreshold(width) * 1.08, Math.min(width * 0.24, 230));
 
