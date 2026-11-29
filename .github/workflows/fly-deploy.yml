@@ -4,7 +4,7 @@ name: Fly Deploy
 # (`gh workflow run fly-deploy.yml --ref vX.Y.Z`). Not `deploy.yml`: every
 # tag cut before the legacy app was removed holds its Juno deploy at that
 # path, and a dispatch names a ref, so that name would run the Juno deploy.
-# Each FLY_API_TOKEN_WEB2_* secret is a `fly tokens create deploy` token
+# Each FLY_API_TOKEN_* secret is a `fly tokens create deploy` token
 # scoped to ONE app (least privilege).
 # The secrets keep the names they were created with; renaming one means
 # re-creating it in the repo settings and here in the same change.
@@ -55,7 +55,7 @@ jobs:
       - name: Deploy backend to Fly
         working-directory: backend
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_WEB2_BACKEND }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_BACKEND }}
         # The image's Bun version is the pin in backend/.bun-version, the one
         # Backend Checks tests against.
         run: flyctl deploy --remote-only --build-arg BUN_VERSION="$(cat .bun-version)"
@@ -77,5 +77,5 @@ jobs:
       # version is the pin in .node-version, the one CI builds and tests with.
       - name: Deploy web to Fly
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_WEB2_WEB }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_WEB }}
         run: flyctl deploy --config fly.web.toml --remote-only --build-arg NODE_VERSION="$(cat .node-version)"
