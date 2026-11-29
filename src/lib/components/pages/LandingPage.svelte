@@ -13,6 +13,9 @@
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
 		LANDING_MARKETS_ACK_DELAY_MS,
+		LANDING_MARKETS_RISE_DELAY_MS,
+		LANDING_MARKETS_RISE_MS,
+		LANDING_MARKETS_RISE_PX,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
@@ -24,6 +27,7 @@
 	import type { LandingView } from '#lib/types/landing-claim.ts';
 	import type { LandingOpening } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
 	import { landLandingCard, liftLandingCard } from '#lib/utils/landing-float.utils.ts';
 	import { landingCoverPlays } from '#lib/utils/landing-page.utils.ts';
 	import { parseLandingLink } from '#lib/utils/landing-share.utils.ts';
@@ -83,9 +87,13 @@
 	let marketsMounted = $state(false);
 	let focusSeriesId = $state<string>();
 	let shared = $state(false);
+	// The deck is done and Markets is about to rise: the card under the passed
+	// one takes no input in between.
+	let deckHandedOver = $state(false);
 
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;
+	let riseTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const challenge = $derived(opening?.challenge);
 
@@ -133,6 +141,7 @@
 		return () => {
 			clearTimeout(sharedTimer);
 			clearTimeout(ackTimer);
+			clearTimeout(riseTimer);
 		};
 	});
 
@@ -197,7 +206,38 @@
 		marketsMounted = true;
 	};
 
-	const onDeckDone = ({ seriesId }: { seriesId: string }): void => {
+	// A passed card has flown off: Markets rises in after it, with no card.
+	const riseIntoMarkets = (): void => {
+		deckHandedOver = false;
+
+		if (view !== 'cards') {
+			return;
+		}
+
+		void openMarkets();
+
+		if (!prefersReducedMotion()) {
+			marketsLayer?.animate(
+				[
+					{ transform: `translate3d(0, ${LANDING_MARKETS_RISE_PX}px, 0)`, opacity: 0 },
+					{ transform: 'none', opacity: 1 }
+				],
+				{ duration: LANDING_MARKETS_RISE_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+			);
+		}
+	};
+
+	const onDeckDone = ({ seriesId, exit }: { seriesId: string; exit: DeckExit }): void => {
+		if (exit === 'pass') {
+			deckHandedOver = true;
+			riseTimer = setTimeout(
+				riseIntoMarkets,
+				prefersReducedMotion() ? 0 : LANDING_MARKETS_RISE_DELAY_MS
+			);
+
+			return;
+		}
+
 		void openMarkets({
 			seriesId,
 			source: root?.querySelector<HTMLElement>(`[data-landing-deck-card="${CSS.escape(seriesId)}"]`)
@@ -245,6 +285,14 @@
 		);
 	};
 
+	// A signed-out visitor has no call on the server to challenge from yet: the
+	// handle comes first.
+	const onChallenge = (): void =>
+		landingClaimStore.open({
+			source: 'call',
+			ack: t({ locale: $localeStore, key: 'landing.page.challenge_ack' })
+		});
+
 	// The answer to a challenge goes straight to the claim, with the call kept
 	// for it; every other card plays on as the deck does.
 	const onDeckCall = (call: LandingCall): void => {
@@ -289,11 +337,12 @@
 	<main>
 		{#if deckReady && !deckEmpty}
 			<LandingDeck
-				active={view === 'cards'}
+				active={view === 'cards' && !deckHandedOver}
 				{attract}
 				held={covered}
 				{leadSeriesId}
 				oncall={onDeckCall}
+				onchallenge={onChallenge}
 				ondone={onDeckDone}
 				onempty={onDeckEmpty}
 				onengage={() => setStored({ key: LANDING_DECK_SEEN_STORAGE_KEY, value: true })}

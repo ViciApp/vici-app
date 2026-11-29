@@ -17,6 +17,7 @@
 	import type { MarketTranslation } from '#lib/types/market-translation.ts';
 	import type { FlowAction, Market } from '#lib/types/market.ts';
 	import { isViciXp } from '#lib/utils/balance-domain.utils.ts';
+	import { callSideLabel } from '#lib/utils/call-side.utils.ts';
 	import { resolveFlowArtCategory, type FlowArtCategory } from '#lib/utils/flow-art.utils.ts';
 	import {
 		consensusPercent,
@@ -630,10 +631,7 @@
 							<span class="flow-whynow-dot" aria-hidden="true"></span>
 							{t({ locale: $localeStore, key: 'card.you_called_eyebrow' })}
 							<strong>
-								{t({
-									locale: $localeStore,
-									key: priorCall.side === 'YES' ? 'outcome.yes' : 'outcome.no'
-								})}
+								{callSideLabel({ side: priorCall.side, locale: $localeStore })}
 							</strong>
 							· {priorCall.when}
 						</p>

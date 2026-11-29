@@ -751,7 +751,7 @@ view is a deck of up to three curated markets as fullscreen film cards
 (Yes / No / Pass, tap for the rule); a market's share link opens it on
 that market, and a challenge link (`/c/<id>`) opens it on the challenged
 market with the challenger's line (see
-[Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)). After three calls the last card floats into **Markets**,
+[Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)). Once three cards are dealt with (called or passed), **Markets** opens: a called last card floats into it, after a pass it rises from below. It is
 every open market at its live price, also one tap away on the top bar's
 switch. A call on the landing places no order: it is kept on the device
 (the latest ten, a week at most) for the handle claim. "Claim your

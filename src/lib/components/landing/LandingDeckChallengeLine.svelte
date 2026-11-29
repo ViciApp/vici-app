@@ -51,9 +51,7 @@
 		display: block;
 		margin-bottom: 3px;
 		color: var(--film-accent);
-		font: 600 11px/1.2 var(--font-display);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font: 600 13px/1.2 var(--font-display);
 	}
 
 	.line {
