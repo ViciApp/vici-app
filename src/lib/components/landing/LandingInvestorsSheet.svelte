@@ -25,10 +25,13 @@
 	let copied = $state(false);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
-	// The button says "Copied" either way: a refused clipboard leaves the
+	// Only a write that landed says "Copied". A refused clipboard leaves the
 	// address on screen, selectable in one tap.
 	const copy = async (): Promise<void> => {
-		await writeToClipboard(FOUNDERS_EMAIL);
+		if (!(await writeToClipboard(FOUNDERS_EMAIL))) {
+			return;
+		}
+
 		copied = true;
 		clearTimeout(copiedTimer);
 		copiedTimer = setTimeout(() => (copied = false), LANDING_COPIED_MS);
@@ -44,7 +47,7 @@
 >
 	<p class="lis-p">{t({ locale: $localeStore, key: 'landing.investors.body' })}</p>
 	<div class="lis-act">
-		<a class="lis-btn" href={LANDING_DATA_ROOM_URL} rel="noopener" target="_blank">
+		<a class="lis-btn" href={LANDING_DATA_ROOM_URL} rel="noopener noreferrer" target="_blank">
 			{t({ locale: $localeStore, key: 'landing.investors.open' })}
 		</a>
 	</div>
