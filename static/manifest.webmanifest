@@ -1,7 +1,7 @@
 {
 	"name": "VICI",
 	"short_name": "VICI",
-	"description": "Forecast outcomes, build a reputation, and earn XP.",
+	"description": "VICI is a social prediction market. Call what happens next at a live price, with play money, from anywhere.",
 	"start_url": "/welcome",
 	"scope": "/",
 	"display": "standalone",
