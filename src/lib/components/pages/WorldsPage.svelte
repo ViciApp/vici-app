@@ -30,6 +30,7 @@
 		compareAffiliationByMonth,
 		formatAccuracyPercent
 	} from '#lib/utils/affiliation-stats.utils.ts';
+	import { formatMonthName } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { previousMonthAnchor } from '#lib/utils/month-anchor.utils.ts';
 	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
@@ -248,11 +249,7 @@
 		void goto(detailPath(id));
 	};
 
-	const currentMonthName = $derived.by(() => {
-		const fmt = new Intl.DateTimeFormat($localeStore, { month: 'long' });
-
-		return fmt.format(new Date());
-	});
+	const currentMonthName = $derived(formatMonthName({ locale: $localeStore }));
 
 	const eventDaysLeft = $derived($daysToFinal);
 </script>
@@ -262,7 +259,6 @@
 
 	{#if podiumClaim}
 		<WorldsPodiumClaim
-			awardsCreated={podiumClaim.awardsCreated}
 			monthAnchor={podiumClaim.monthAnchor}
 			onDismiss={() => (podiumClaim = null)}
 		/>
@@ -456,11 +452,11 @@
 			{#if sortedForScope.length > TOP_N}
 				<button class="worlds-see-all" onclick={() => (expanded = !expanded)} type="button">
 					{#if expanded}
-						{t({ locale: $localeStore, key: 'worlds.show_top' })}
+						{t({ locale: $localeStore, key: 'worlds.show_top', params: { count: TOP_N } })}
 					{:else}
 						{t({
 							locale: $localeStore,
-							key: 'worlds.see_all',
+							key: 'worlds.battle.see_all_schools',
 							params: { count: sortedForScope.length }
 						})}
 					{/if}

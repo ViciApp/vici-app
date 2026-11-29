@@ -13,7 +13,7 @@
 	<h4>{t({ locale: $localeStore, key: 'worlds.affil_prompt.title' })}</h4>
 	<p>{t({ locale: $localeStore, key: 'worlds.affil_prompt.body' })}</p>
 	<button class="worlds-affil-prompt-cta" onclick={onPick} type="button">
-		{t({ locale: $localeStore, key: 'worlds.cta.pick_university' })}
+		{t({ locale: $localeStore, key: 'worlds.picker.title_university' })}
 	</button>
 </div>
 
