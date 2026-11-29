@@ -56,6 +56,32 @@ export const LANDING_FLOAT_LAND_FADE_MS = 120;
 export const LANDING_FLOAT_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 /**
+ * On a phone the lead's picture is nearly screen-wide, so the flight is
+ * mostly a crop: it takes longer, pulls back first (to `scale` with rounded
+ * corners, by `offset` of the flight), and the picture settles from
+ * `scale` as the card lands.
+ */
+export const LANDING_FLOAT_PHONE_MS = 820;
+export const LANDING_FLOAT_PULL = {
+	offset: 0.18,
+	scale: 0.94,
+	radiusPx: 28,
+	easing: 'cubic-bezier(0.3, 0, 0.2, 1)'
+} as const;
+export const LANDING_FLOAT_SETTLE = {
+	scale: 1.03,
+	durationMs: 320,
+	easing: 'cubic-bezier(0.23, 1, 0.32, 1)'
+} as const;
+
+/**
+ * Meanwhile Markets holds its content back: it starts rising in this long
+ * before the card lands, and the rise is over this long after it starts.
+ */
+export const LANDING_MARKETS_REVEAL_LEAD_MS = 140;
+export const LANDING_MARKETS_REVEAL_MS = 1100;
+
+/**
  * The last card passed, not called: no card floats. Markets rises in from
  * `LANDING_MARKETS_RISE_PX` below, following the swipe, `RISE_DELAY` after
  * the pass.

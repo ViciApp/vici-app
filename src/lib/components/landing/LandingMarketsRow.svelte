@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
-	import type { Snippet } from 'svelte';
 	import LandingMarketsArt from '#lib/components/landing/LandingMarketsArt.svelte';
 	import LandingMarketsRowAct from '#lib/components/landing/LandingMarketsRowAct.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
@@ -13,9 +12,10 @@
 
 	/**
 	 * One market in the Markets list: one decision per row. Art, the
-	 * question with when it settles (and the visitor's call once made), the
-	 * price, the row's call. The row opens the market: in place on the front
-	 * page (`expansion`), in the side panel in the table (`controls`).
+	 * question with when it settles (and the visitor's deck call once made),
+	 * the price, the row's call. The row opens the market in the detail
+	 * panel or sheet (`controls`); it never opens in place. On phones the
+	 * picture spans both lines and Yes / No sit under the question.
 	 */
 	interface Props {
 		market: Market;
@@ -24,11 +24,9 @@
 		/** Position in the list, for the staggered entrance. */
 		index: number;
 		selected: boolean;
-		/** Id of what the row opens: its own expansion or the side panel. */
+		/** Id of the detail panel the row opens. */
 		controls: string;
 		onselect: () => void;
-		/** Front page: the market's detail, shown under the row while it is open. */
-		expansion?: Snippet;
 		table?: boolean;
 	}
 
@@ -40,7 +38,6 @@
 		selected,
 		controls,
 		onselect,
-		expansion,
 		table = false
 	}: Props = $props();
 
@@ -53,65 +50,60 @@
 	const settlesIn = $derived(
 		formatSettlesIn({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
-	const expanded = $derived(selected && !table && nonNullish(expansion));
 </script>
 
 <li
 	style:--lmr-i={Math.min(index, STAGGER_LIMIT)}
 	class="lmr"
-	class:is-expanded={expanded}
 	class:is-selected={selected}
 	class:is-table={table}
 >
-	<div class="lmr-head">
-		<button
-			class="lmr-open"
-			aria-controls={controls}
-			aria-current={selected && table ? 'true' : undefined}
-			aria-expanded={table ? undefined : expanded}
-			data-series-id={market.id}
-			onclick={onselect}
-			type="button"
-		>
-			<span class="lmr-art" aria-hidden="true">
-				<LandingMarketsArt {market} size={96} {title} {view} />
-			</span>
-			<span class="lmr-text">
-				<b>{title}</b>
-				{#if nonNullish(called)}
-					<em>
-						{t({
-							locale: $localeStore,
-							key: 'landing.markets.called.at',
-							params: {
-								side: t({ locale: $localeStore, key: SIDE_LABEL_KEYS[called.side] }),
-								pct: called.pricePercent
-							}
-						})}
-					</em>
-				{/if}
-				<small>{settlesIn}</small>
-			</span>
-			<span class="lmr-price">
-				{#if nonNullish(percents)}
-					{percents.yes}%
-				{:else}
-					<MarketProbabilitySkeleton variant={market.priceLoaded ? 'empty' : 'loading'} />
-				{/if}
-			</span>
-		</button>
-		<LandingMarketsRowAct {market} {title} {view} />
-	</div>
-	{#if expanded}
-		<div id={controls} class="lmr-expansion">
-			{@render expansion?.()}
-		</div>
-	{/if}
+	<span class="lmr-art" aria-hidden="true">
+		<LandingMarketsArt {market} size={152} {title} {view} />
+	</span>
+	<button
+		class="lmr-open"
+		aria-controls={controls}
+		aria-current={selected ? 'true' : undefined}
+		data-series-id={market.id}
+		onclick={onselect}
+		type="button"
+	>
+		<span class="lmr-text">
+			<b>{title}</b>
+			{#if nonNullish(called)}
+				<em>
+					{t({
+						locale: $localeStore,
+						key: 'landing.markets.called.at',
+						params: {
+							side: t({ locale: $localeStore, key: SIDE_LABEL_KEYS[called.side] }),
+							pct: called.pricePercent
+						}
+					})}
+				</em>
+			{/if}
+			<small>{settlesIn}</small>
+		</span>
+		<span class="lmr-price">
+			{#if nonNullish(percents)}
+				{percents.yes}%
+			{:else}
+				<MarketProbabilitySkeleton variant={market.priceLoaded ? 'empty' : 'loading'} />
+			{/if}
+		</span>
+	</button>
+	<LandingMarketsRowAct {market} {title} {view} />
 </li>
 
 <style lang="postcss">
 	.lmr {
 		position: relative;
+		display: grid;
+		grid-template-columns: 44px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 14px;
+		padding: 10px 12px;
 		border-radius: 18px;
 		animation: lmr-in 420ms var(--ease-vici) both;
 		animation-delay: calc(var(--lmr-i) * 30ms);
@@ -137,34 +129,15 @@
 		box-shadow: none;
 	}
 
-	/* Open in place: the row and its detail read as one pane. */
-	.lmr.is-expanded {
-		box-shadow:
-			inset 0 1px 0 color-mix(in srgb, var(--parchment) 24%, transparent),
-			inset 1px 0 0 color-mix(in srgb, var(--parchment) 8%, transparent),
-			inset -1px 0 0 color-mix(in srgb, var(--parchment) 8%, transparent),
-			inset 0 -1px 0 color-mix(in srgb, var(--parchment) 8%, transparent);
-	}
-
 	@media (hover: hover) and (pointer: fine) {
-		.lmr:not(.is-selected) .lmr-head:hover {
-			border-radius: 18px;
+		.lmr:not(.is-selected):hover {
 			background: var(--lm-pane-a);
 		}
 	}
 
-	.lmr-head {
-		position: relative;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 14px;
-		padding: 10px 12px;
-	}
-
 	.lmr-open {
 		display: grid;
-		grid-template-columns: 44px minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 14px;
 		min-width: 0;
@@ -177,7 +150,7 @@
 		cursor: pointer;
 	}
 
-	/* The whole row head is the target; the call buttons sit above it. */
+	/* The whole row is the target; the call buttons sit above it. */
 	.lmr-open::after {
 		content: '';
 		position: absolute;
@@ -203,6 +176,7 @@
 		border-radius: 13px;
 		background: linear-gradient(140deg, var(--ink-elevated), var(--ink-raised));
 		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent);
+		pointer-events: none;
 	}
 
 	.lmr-art :global(.market-artwork) {
@@ -249,36 +223,42 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.lmr-expansion {
-		position: relative;
-		z-index: 1;
-	}
-
 	@media (min-width: 901px) {
 		.lmr.is-table {
 			margin-left: -10px;
 		}
 	}
 
-	/* Phones: the price beside the question, the call on its own line. */
+	/* Phones: the picture spans both lines, the price beside the question,
+	   Yes / No under it. */
 	@media (max-width: 900px) {
-		.lmr-head {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 8px;
+		.lmr {
+			grid-template-areas:
+				'art open'
+				'art act';
+			grid-template-columns: 76px minmax(0, 1fr);
+			align-items: start;
+			gap: 8px 12px;
 			padding: 12px 10px;
 		}
 
+		.lmr-art {
+			grid-area: art;
+			align-self: stretch;
+			width: 76px;
+			height: auto;
+			min-height: 76px;
+			border-radius: 14px;
+		}
+
 		.lmr-open {
+			grid-area: open;
 			align-items: start;
-			gap: 8px 12px;
+			gap: 12px;
 		}
 
-		.lmr-head > :global(.lmra) {
-			padding-left: 56px;
-		}
-
-		.lmr.is-selected:not(.is-expanded) {
-			box-shadow: none;
+		.lmr > :global(.lmra) {
+			grid-area: act;
 		}
 	}
 
