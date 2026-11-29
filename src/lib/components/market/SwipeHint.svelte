@@ -109,13 +109,6 @@
 		opacity: 0.6;
 	}
 
-	/* The rail names Yes / No / Pass in sentence case, so its eyebrows keep
-	   their size and weight but not the eyebrow's uppercase. */
-	.swipe-hint .eyebrow {
-		text-transform: none;
-		letter-spacing: 0.04em;
-	}
-
 	.swipe-hint-dot {
 		width: 4px;
 		height: 4px;

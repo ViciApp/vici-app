@@ -513,8 +513,6 @@
 		text-align: center;
 		font-family: var(--font-data);
 		font-size: 11px;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 		color: var(--yes);
 		background: color-mix(in srgb, var(--yes) 12%, transparent);
 		border: 1px solid color-mix(in srgb, var(--yes) 30%, transparent);

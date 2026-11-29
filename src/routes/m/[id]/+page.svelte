@@ -1,11 +1,10 @@
 <script lang="ts">
-	import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
+	import { isNullish } from '@dfinity/utils';
 	import LoadingSpinner from '#lib/components/ui/LoadingSpinner.svelte';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { authBusy, userSignedIn } from '#lib/derived/user.derived.ts';
 	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { setPinnedFlowMarket } from '#lib/utils/flow-pin.utils.ts';
-	import { marketShareIdPrefix } from '#lib/utils/market-slug.utils.ts';
 	import { landingHref, resolveAppPath } from '#lib/utils/nav.utils.ts';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
@@ -30,27 +29,8 @@
 	// and each new link must be routed.
 	let routedFor: string | undefined;
 
-	// Resolution order:
-	//  1. The id embedded by the deploy-time SEO page (`window.__viciSeriesId`,
-	//     see `scripts/build/generate-seo-assets.ts`), but only when it is
-	//     consistent with the param: a client-side navigation can reach this
-	//     route with a stale embedded id from whichever prerendered page the
-	//     session entered on.
-	//  2. The id prefix the param carries, matched against the catalog
-	//     (a market newer than the last deploy, or a bare-id link).
-	const resolveSeriesId = async (): Promise<string | undefined> => {
-		const prefix = marketShareIdPrefix(param);
-		const { __viciSeriesId: embedded } = window as Window & { __viciSeriesId?: string };
-
-		if (notEmptyString(embedded) && nonNullish(prefix) && embedded.startsWith(prefix)) {
-			return embedded;
-		}
-
-		return await resolveMarketShareSeriesId(param);
-	};
-
 	const openSignedIn = async (): Promise<void> => {
-		const seriesId = await resolveSeriesId();
+		const seriesId = await resolveMarketShareSeriesId(param);
 		const { search } = page.url;
 
 		if (isNullish(seriesId)) {

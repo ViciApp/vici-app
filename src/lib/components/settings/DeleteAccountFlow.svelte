@@ -1187,8 +1187,6 @@
 	.del-league-meta {
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1250,8 +1248,6 @@
 
 	.del-league-select-label {
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1351,8 +1347,6 @@
 	.del-confirm-label {
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1412,8 +1406,6 @@
 		margin: 0;
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1479,8 +1471,6 @@
 		margin-bottom: 0.5rem;
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: 0.2em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

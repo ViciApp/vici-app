@@ -21,8 +21,6 @@
 		border-radius: var(--r-pill);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		background: color-mix(in srgb, var(--no) 10%, transparent);
 		color: var(--no);
 	}

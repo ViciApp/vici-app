@@ -906,8 +906,6 @@
 		color: #f2ecdc;
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	/* Top scrim keeps the floating controls legible over any backdrop. */
@@ -1022,8 +1020,6 @@
 		color: var(--text-muted);
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 		white-space: nowrap;
 	}
 
@@ -1041,8 +1037,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-12);
 		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		white-space: nowrap;
 		cursor: pointer;
 		transition: border-color var(--d-hover, 140ms) var(--ease-vici, ease);
@@ -1112,15 +1106,12 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.profile-affiliations-count {
 		color: var(--text-muted);
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 	}
 
 	.profile-affiliations-grid {
@@ -1212,8 +1203,6 @@
 		font-family: var(--font-data);
 		font-size: 0.6rem;
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.affil-slot-value {
@@ -1257,7 +1246,6 @@
 		border-radius: var(--r-pill);
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.08em;
 		white-space: nowrap;
 	}
 
@@ -1313,8 +1301,6 @@
 		font-family: var(--font-data);
 		font-size: 0.65rem;
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		cursor: pointer;
 	}
 
@@ -1364,7 +1350,6 @@
 		color: var(--color-primary);
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.06em;
 	}
 
 	.profile-menagerie-concept.is-locked {
@@ -1407,8 +1392,6 @@
 		color: var(--text-base);
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 		transform: translateX(-50%);
 		animation: profile-toast-rise var(--d-state, 200ms) ease-out both;
