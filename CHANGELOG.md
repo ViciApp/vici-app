@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.8.73](https://github.com/ViciApp/vici-app/compare/v1.8.72...v1.8.73) (2026-11-29)
+
+
+### Features
+
+* **landing:** taglines count the days left, worded as the landing design ([#1866](https://github.com/ViciApp/vici-app/issues/1866)) ([8e75131](https://github.com/ViciApp/vici-app/commit/8e7513147a42211fd0049894c4d348b85047ad45))
+* **market:** a market shows its cover picture from the registry banner ([#1861](https://github.com/ViciApp/vici-app/issues/1861)) ([710865e](https://github.com/ViciApp/vici-app/commit/710865e306d394fc3468f976b21bb1b1bbb370af))
+* **markets:** the landing's category labels across the app, with Gaming and Art ([#1863](https://github.com/ViciApp/vici-app/issues/1863)) ([d485766](https://github.com/ViciApp/vici-app/commit/d4857667c3f592a31e8b5b85d0647c0104a40580))
+
+
+### Bug Fixes
+
+* **backend:** account delete cancels open orders on the server ([#1862](https://github.com/ViciApp/vici-app/issues/1862)) ([f901c8e](https://github.com/ViciApp/vici-app/commit/f901c8e061af1530db67c226c28bfd6b72576475))
+* **backend:** leaderboard and rank reads honour the leaderboard opt-out ([#1858](https://github.com/ViciApp/vici-app/issues/1858)) ([5f740a0](https://github.com/ViciApp/vici-app/commit/5f740a0bcd9659758334ba20bba80aec8d613304))
+* **copy:** help, inbox and the rest in the v3 voice ([#1873](https://github.com/ViciApp/vici-app/issues/1873)) ([da819fc](https://github.com/ViciApp/vici-app/commit/da819fca317b5e7a5f4a7c5b8853985a1a69d239))
+* **copy:** leagues, battles, invites and challenges in the v3 voice ([#1874](https://github.com/ViciApp/vici-app/issues/1874)) ([4c65d1a](https://github.com/ViciApp/vici-app/commit/4c65d1aa44ee281cd75e6da8e74105f3c3c6a1f2))
+* **copy:** market in the v3 voice ([#1868](https://github.com/ViciApp/vici-app/issues/1868)) ([9f883e7](https://github.com/ViciApp/vici-app/commit/9f883e7bcd523e5ac4f974ae348e17afe8acc5c6))
+* **copy:** profile, achievements and menagerie in the v3 voice ([#1869](https://github.com/ViciApp/vici-app/issues/1869)) ([f21959c](https://github.com/ViciApp/vici-app/commit/f21959cc324403ee98d925600504cdbbcaf94fc8))
+* **copy:** settings and account in the v3 voice ([#1867](https://github.com/ViciApp/vici-app/issues/1867)) ([0d35e85](https://github.com/ViciApp/vici-app/commit/0d35e85be1c9772c3230ea9aa1b2f49f4b2e253e))
+* **copy:** wallet and onboarding in the v3 voice ([#1872](https://github.com/ViciApp/vici-app/issues/1872)) ([ddcf23f](https://github.com/ViciApp/vici-app/commit/ddcf23fa98195382fe44ff4a9235e7b3fc42eccc))
+* **copy:** worlds, arena, leaderboard and tournament in the v3 voice ([#1875](https://github.com/ViciApp/vici-app/issues/1875)) ([c3a716c](https://github.com/ViciApp/vici-app/commit/c3a716c880484d21edd68223c0dee6fbcb807054))
+* **portfolio:** show the viewer's global rank in the hero ([#1860](https://github.com/ViciApp/vici-app/issues/1860)) ([db01d4b](https://github.com/ViciApp/vici-app/commit/db01d4ba0e7f412dd3b92b6487d4c4ff44b99a4e))
+
+
+### Documentation
+
+* **brand:** the v3 voice for the whole app, Dash first ([#1864](https://github.com/ViciApp/vici-app/issues/1864)) ([e1e835b](https://github.com/ViciApp/vici-app/commit/e1e835bb0432a6884f5c1f9ecd8a06047012bd2d))
+
+
+### Code Refactoring
+
+* **frontend:** drop the types and helpers only the retired satellite read ([#1859](https://github.com/ViciApp/vici-app/issues/1859)) ([d6f386a](https://github.com/ViciApp/vici-app/commit/d6f386a4a2973ac4efd3fe2ef7a1fb5d2e37130c))
+* **market:** macro ids economics and sport, matching their labels ([#1870](https://github.com/ViciApp/vici-app/issues/1870)) ([1df6254](https://github.com/ViciApp/vici-app/commit/1df625442c3c69a8402b9ca010f25d0b389e600b))
+
 ## [1.8.72](https://github.com/ViciApp/vici-app/compare/v1.8.71...v1.8.72) (2026-11-29)
 
 
