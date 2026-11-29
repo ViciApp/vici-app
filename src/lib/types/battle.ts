@@ -38,7 +38,7 @@ export type BattleWinner = 'A' | 'B' | 'draw';
 /**
  * Which calls count toward a battle's scoreline. `'all'` counts every
  * settled call regardless of category; any {@link MacroId} narrows the
- * battle to a single macro category (e.g. `'sports'`, `'economy'`). Picked
+ * battle to a single macro category (e.g. `'sport'`, `'economics'`). Picked
  * once at proposal time and frozen alongside the other identity fields.
  */
 export type BattleScope = 'all' | MacroId;

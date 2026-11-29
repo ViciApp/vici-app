@@ -35,7 +35,7 @@
 	 * the monthly award's `MONTHLY_MIN_CALLS` is month-scoped, both wrong here).
 	 *
 	 * Locked categories = the taxonomy macro board. World Cup lives under the
-	 * `sports` macro with a `world-cup` free tag; the board's WC focus surfaces
+	 * `sport` macro with a `world-cup` free tag; the board's WC focus surfaces
 	 * only markets carrying that free tag, and this gate previews the full macro
 	 * board that unlocking opens.
 	 */

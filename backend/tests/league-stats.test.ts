@@ -208,26 +208,26 @@ describe.if(dbAvailable)('category fanout', () => {
 		// First stats write seeds the buckets from the full categoryStats.
 		await upsertUserStats({
 			userId,
-			categoryStats: { sports: { calls: 5, wins: 3 } },
+			categoryStats: { sport: { calls: 5, wins: 3 } },
 			recentSettlements: [],
 			computedAtMs: Date.now()
 		});
 
 		let stats = await getLeagueStats(leagueId);
 
-		expect(leagueStatsBucket({ stats, scope: 'sports' })).toEqual({ calls: 5, wins: 3 });
+		expect(leagueStatsBucket({ stats, scope: 'sport' })).toEqual({ calls: 5, wins: 3 });
 
 		// Growth: 5->8 calls, 3->4 wins adds (3, 1).
 		await upsertUserStats({
 			userId,
-			categoryStats: { sports: { calls: 8, wins: 4 } },
+			categoryStats: { sport: { calls: 8, wins: 4 } },
 			recentSettlements: [],
 			computedAtMs: Date.now()
 		});
 
 		stats = await getLeagueStats(leagueId);
 
-		expect(leagueStatsBucket({ stats, scope: 'sports' })).toEqual({ calls: 8, wins: 4 });
+		expect(leagueStatsBucket({ stats, scope: 'sport' })).toEqual({ calls: 8, wins: 4 });
 
 		// The aggregate counters stay owned by the profile fanout.
 		expect(stats?.totalCalls).toBe(0);
@@ -245,7 +245,7 @@ describe.if(dbAvailable)('category fanout', () => {
 
 		for (const userId of [first, second]) {
 			await upsertMyProfile({ userId, body: { nickname: uniqueNickname() } });
-			await writeCategoryStats({ userId, categoryStats: { sports: { calls: 1, wins: 0 } } });
+			await writeCategoryStats({ userId, categoryStats: { sport: { calls: 1, wins: 0 } } });
 		}
 
 		// Both saves run into the league row a transaction on another
@@ -256,8 +256,8 @@ describe.if(dbAvailable)('category fanout', () => {
 		await holder.q(`select 1 from league_stats where league_id = $1 for update`, [leagueId]);
 
 		const saves = Promise.all([
-			writeCategoryStats({ userId: first, categoryStats: { sports: { calls: 3, wins: 1 } } }),
-			writeCategoryStats({ userId: second, categoryStats: { sports: { calls: 4, wins: 2 } } })
+			writeCategoryStats({ userId: first, categoryStats: { sport: { calls: 3, wins: 1 } } }),
+			writeCategoryStats({ userId: second, categoryStats: { sport: { calls: 4, wins: 2 } } })
 		]);
 
 		try {
@@ -268,7 +268,7 @@ describe.if(dbAvailable)('category fanout', () => {
 
 		await saves;
 
-		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sports' })).toEqual({
+		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sport' })).toEqual({
 			calls: 7,
 			wins: 3
 		});
@@ -286,7 +286,7 @@ describe.if(dbAvailable)('category fanout', () => {
 
 		await upsertMyProfile({ userId: seeder, body: { nickname: uniqueNickname() } });
 		await upsertMyProfile({ userId: member, body: { nickname: uniqueNickname() } });
-		await writeCategoryStats({ userId: seeder, categoryStats: { sports: { calls: 1, wins: 0 } } });
+		await writeCategoryStats({ userId: seeder, categoryStats: { sport: { calls: 1, wins: 0 } } });
 
 		// The member has no user_stats row yet; both saves are held on the
 		// league row until both are waiting, so they start from the same state.
@@ -295,8 +295,8 @@ describe.if(dbAvailable)('category fanout', () => {
 		await holder.q(`select 1 from league_stats where league_id = $1 for update`, [leagueId]);
 
 		const saves = Promise.all([
-			writeCategoryStats({ userId: member, categoryStats: { sports: { calls: 5, wins: 3 } } }),
-			writeCategoryStats({ userId: member, categoryStats: { sports: { calls: 4, wins: 2 } } })
+			writeCategoryStats({ userId: member, categoryStats: { sport: { calls: 5, wins: 3 } } }),
+			writeCategoryStats({ userId: member, categoryStats: { sport: { calls: 4, wins: 2 } } })
 		]);
 
 		try {
@@ -307,11 +307,11 @@ describe.if(dbAvailable)('category fanout', () => {
 
 		await saves;
 
-		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sports' })).toEqual({
+		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sport' })).toEqual({
 			calls: 6,
 			wins: 3
 		});
-		expect((await getUserStats({ userId: member }))?.categoryStats.sports).toEqual({
+		expect((await getUserStats({ userId: member }))?.categoryStats.sport).toEqual({
 			calls: 5,
 			wins: 3
 		});
@@ -323,14 +323,14 @@ describe.if(dbAvailable)('category fanout', () => {
 		await upsertMyProfile({ userId, body: { nickname: uniqueNickname() } });
 
 		for (const calls of [0, 50, 0, 50, 0, 60]) {
-			await writeCategoryStats({ userId, categoryStats: { sports: { calls, wins: calls } } });
+			await writeCategoryStats({ userId, categoryStats: { sport: { calls, wins: calls } } });
 		}
 
-		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sports' })).toEqual({
+		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sport' })).toEqual({
 			calls: 60,
 			wins: 60
 		});
-		expect((await getUserStats({ userId }))?.categoryStats.sports).toEqual({
+		expect((await getUserStats({ userId }))?.categoryStats.sport).toEqual({
 			calls: 60,
 			wins: 60
 		});
@@ -344,16 +344,16 @@ describe.if(dbAvailable)('category fanout', () => {
 		expect(
 			writeCategoryStats({
 				userId,
-				categoryStats: { sports: { calls: MAX_PROFILE_COUNTER + 1, wins: 0 } }
+				categoryStats: { sport: { calls: MAX_PROFILE_COUNTER + 1, wins: 0 } }
 			})
 		).rejects.toBeInstanceOf(ProfileValidationError);
 
 		await writeCategoryStats({
 			userId,
-			categoryStats: { sports: { calls: 2, wins: 1 }, 'not-a-macro': { calls: 9, wins: 9 } }
+			categoryStats: { sport: { calls: 2, wins: 1 }, 'not-a-macro': { calls: 9, wins: 9 } }
 		});
 
-		expect(Object.keys((await getUserStats({ userId }))?.categoryStats ?? {})).toEqual(['sports']);
+		expect(Object.keys((await getUserStats({ userId }))?.categoryStats ?? {})).toEqual(['sport']);
 		expect((await getLeagueStats(leagueId))?.categories['not-a-macro']).toBeUndefined();
 	});
 
@@ -361,15 +361,15 @@ describe.if(dbAvailable)('category fanout', () => {
 		const { leagueId, userId } = await seedLeagueWithMember();
 
 		await upsertMyProfile({ userId, body: { nickname: uniqueNickname() } });
-		await writeCategoryStats({ userId, categoryStats: { sports: { calls: 1, wins: 1 } } });
+		await writeCategoryStats({ userId, categoryStats: { sport: { calls: 1, wins: 1 } } });
 		await query(`update league_stats set categories = $2 where league_id = $1`, [
 			leagueId,
-			JSON.stringify({ sports: { calls: PG_INT_MAX - 5, wins: PG_INT_MAX - 5 } })
+			JSON.stringify({ sport: { calls: PG_INT_MAX - 5, wins: PG_INT_MAX - 5 } })
 		]);
 
-		await writeCategoryStats({ userId, categoryStats: { sports: { calls: 100, wins: 100 } } });
+		await writeCategoryStats({ userId, categoryStats: { sport: { calls: 100, wins: 100 } } });
 
-		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sports' })).toEqual({
+		expect(leagueStatsBucket({ stats: await getLeagueStats(leagueId), scope: 'sport' })).toEqual({
 			calls: PG_INT_MAX,
 			wins: PG_INT_MAX
 		});

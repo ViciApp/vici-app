@@ -34,6 +34,7 @@
 	import AppearancePicker from '#lib/components/ui/AppearancePicker.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import LocaleSheet from '#lib/components/ui/LocaleSheet.svelte';
+	import { INFO_DOCS } from '#lib/constants/info-docs.constants.ts';
 	import { LOCALE_REGISTRY } from '#lib/constants/locale.constants.ts';
 	import { AppPath, PublicPath } from '#lib/constants/routes.constants.ts';
 	import { TestId } from '#lib/constants/test-ids.constants.ts';
@@ -50,6 +51,7 @@
 	import type { ButtonStatus } from '#lib/types/components.ts';
 	import type { SettingsVisibility } from '#lib/types/preferences.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { infoDocTitle } from '#lib/utils/info-doc.utils.ts';
 	import { goBack, resolveAppPath } from '#lib/utils/nav.utils.ts';
 	import { resolveSignInMethod } from '#lib/utils/signin-method.utils.ts';
 	import { visibilityToProfile } from '#lib/utils/visibility.utils.ts';
@@ -502,12 +504,12 @@
 		<SettingsSection title={t({ locale: $localeStore, key: 'settings.help' })}>
 			<SetRow
 				icon={Info}
-				label={t({ locale: $localeStore, key: 'settings.help.resolution' })}
+				label={infoDocTitle({ doc: INFO_DOCS['how-resolution-works'], locale: $localeStore })}
 				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/how-resolution-works`))}
 			/>
 			<SetRow
 				icon={Search}
-				label={t({ locale: $localeStore, key: 'settings.help.faq' })}
+				label={infoDocTitle({ doc: INFO_DOCS.faq, locale: $localeStore })}
 				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/faq`))}
 			/>
 			<SetRow
@@ -541,11 +543,11 @@
 			<SetRow
 				icon={Cookie}
 				label={t({ locale: $localeStore, key: 'settings.legal.cookies' })}
-				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/cookies`))}
+				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/faq`))}
 			/>
 			<SetRow
 				icon={Info}
-				label={t({ locale: $localeStore, key: 'settings.legal.rules' })}
+				label={infoDocTitle({ doc: INFO_DOCS['resolution-rules'], locale: $localeStore })}
 				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/resolution-rules`))}
 			/>
 			<SetRow

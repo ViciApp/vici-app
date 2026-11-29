@@ -11,8 +11,8 @@
 	/**
 	 * Thin wrapper around {@link FlowArtFrame} that adds the
 	 * `art-{bucket}` class on the host so the per-category
-	 * "breather" keyframes (`macro-breathe`, `crypto-pulse`,
-	 * `sports-drift`, `politics-glow`, `tech-ripple`, `culture-morph`)
+	 * "breather" keyframes (`economics-breathe`, `crypto-pulse`,
+	 * `sport-drift`, `politics-glow`, `tech-ripple`, `culture-morph`)
 	 * bind directly. Macros fold onto their render bucket via
 	 * `MACRO_ART_BUCKET` so every macro shares one of the six breather envelopes.
 	 * The underlying SVG renderer already emits

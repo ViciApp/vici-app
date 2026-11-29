@@ -512,14 +512,14 @@ and rendered by
 Six categories, six visual languages: same formal vocabulary per
 category, different specifics per market:
 
-| Category   | Visual language                                                                        |
-| ---------- | -------------------------------------------------------------------------------------- |
-| `macro`    | Concentric rings + horizontal atmospheric planes; one bright core anchors the eye      |
-| `crypto`   | Angular polygon shards + neon seam piercing the focal shard; small floating fragment   |
-| `sports`   | Heavy chevron stroke + trailing chevrons + diagonal speed strokes                      |
-| `politics` | Colonnade: 5–9 columns, lintel, base; focal column wider + accent-gilded               |
-| `tech`     | Isometric block stack on a faint dot grid; one focal block accent-blue                 |
-| `culture`  | 1–2 organic ink blobs on warm paper wash; single calligraphic stroke + scattered marks |
+| Category    | Visual language                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `economics` | Concentric rings + horizontal atmospheric planes; one bright core anchors the eye         |
+| `crypto`    | Angular polygon shards + neon seam piercing the focal shard; small floating fragment      |
+| `sport`     | Heavy chevron stroke + trailing chevrons + diagonal speed strokes                         |
+| `politics`  | Colonnade: 5 to 9 columns, lintel, base; focal column wider + accent-gilded               |
+| `tech`      | Isometric block stack on a faint dot grid; one focal block accent-blue                    |
+| `culture`   | 1 or 2 organic ink blobs on warm paper wash; single calligraphic stroke + scattered marks |
 
 Three states per category: neutral (Flow Mode default), won
 (saturate + gild), lost (fracture + desaturate). Resolution-state
