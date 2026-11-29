@@ -76,14 +76,22 @@ both the interface and the figures. Restraint in everything else.
    not already show.
 8. **Every locale in its own words.** Translations keep the meaning and
    the register (plain, short, tu-form where the language has one), not
-   the English word order.
+   the English word order. The core words have one translation each,
+   the one the landing uses; never a second word for the same thing:
+
+   | en          | it         | es          | fr         | de               | pt / pt-BR | zh-Hans |
+   | ----------- | ---------- | ----------- | ---------- | ---------------- | ---------- | ------- |
+   | call (noun) | previsione | predicción  | prédiction | Call             | previsão   | 预测    |
+   | settles     | si chiude  | se resuelve | se règle   | wird abgerechnet | se resolve | 结算    |
+   | accuracy    | precisione | precisión   | précision  | Genauigkeit      | precisão   | 准确率  |
+   | balance     | saldo      | saldo       | solde      | Guthaben         | saldo      | 余额    |
 
 ### 2.2 Calibration table
 
 | ✘ Don't                                                          | ✓ Say                                     |
 | ---------------------------------------------------------------- | ----------------------------------------- |
 | Calibrating · your score appears after your first calls resolve. | Your accuracy shows once a call settles.  |
-| Your call · in flight                                            | Waiting to settle                         |
+| Your call · in flight                                            | Waiting for the result                    |
 | Click here to make your first prediction                         | Make a call                               |
 | Oops, looks like the market closed.                              | Calls are closed. Waiting for the result. |
 | Congratulations on your win!                                     | Called it. +240 VXP.                      |
