@@ -23,7 +23,6 @@
 		LANDING_MARKETS_RISE_PX,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
-	import { LANDING_DECK_SERIES } from '#lib/constants/landing.constants.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
 	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { landingCallsStore } from '#lib/stores/landing-calls.store.ts';
@@ -34,6 +33,7 @@
 	import type { LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
+	import { isDeckSeries } from '#lib/utils/landing-deck.utils.ts';
 	import {
 		landLandingCard,
 		landLandingCardOnPhone,
@@ -125,7 +125,7 @@
 	const openLink = async (): Promise<void> => {
 		const { market, marketMalformed, view: linkView, claim } = parseLandingLink(page.url.search);
 		const seriesId = isNullish(market) ? undefined : await resolveMarketShareSeriesId(market.param);
-		const deckCard = LANDING_DECK_SERIES.some((entry) => entry.seriesId === seriesId);
+		const deckCard = isDeckSeries({ seriesId });
 
 		leadSeriesId = deckCard ? seriesId : undefined;
 		deckReady = true;
@@ -238,6 +238,10 @@
 		if (next === view) {
 			return;
 		}
+
+		// The visitor's own switch wins over a rise still pending after a pass.
+		clearTimeout(riseTimer);
+		deckHandedOver = false;
 
 		if (next === 'cards') {
 			view = 'cards';
@@ -428,6 +432,7 @@
 					{focusDetail}
 					{focusSeriesId}
 					oncall={onMarketsCall}
+					onchallenge={onChallenge}
 					onclose={onMarketsClose}
 					onshare={onShare}
 				>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingMarketsActivity from '#lib/components/landing/LandingMarketsActivity.svelte';
 	import LandingMarketsCallBar from '#lib/components/landing/LandingMarketsCallBar.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
@@ -9,6 +10,7 @@
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { hasDeckCard } from '#lib/utils/landing-deck.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
 	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
@@ -58,6 +60,13 @@
 		</p>
 	</div>
 
+	<!-- The social row: "Challenge a friend", on the markets the deck has a card for. -->
+	{#if hasDeckCard({ market, now: nowMs })}
+		<div class="lmd-soc">
+			<LandingChallengeButton onclick={() => view.onchallenge(market)} />
+		</div>
+	{/if}
+
 	<PriceChart
 		livePercent={percents?.yes}
 		openedAtMs={Number(market.startDate ?? market.createdAt)}
@@ -106,6 +115,16 @@
 		position: relative;
 		display: grid;
 		gap: 8px;
+	}
+
+	.lmd-soc {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 16px;
+		align-items: center;
+		justify-content: space-between;
+		padding: 12px 0;
+		border-block: 1px solid var(--lm-line);
 	}
 
 	.lmd-head h3 {
