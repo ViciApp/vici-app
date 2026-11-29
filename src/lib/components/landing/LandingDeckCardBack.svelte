@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
+	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
@@ -34,11 +35,9 @@
 	}: Props = $props();
 
 	const settlesLabel = $derived.by(() => {
-		// Read when the card's market or the locale changes: a card is in hand
-		// for seconds, so its countdown never needs to tick.
 		const settles = formatSettlesCountdown({
 			expiryMs: Number(card.market.expiryDate),
-			nowMs: Date.now(),
+			nowMs: $minuteTick_ms,
 			locale: $localeStore
 		});
 
