@@ -11,7 +11,7 @@
  */
 
 /** Apex domain all contact mailboxes hang off. */
-export const CONTACT_DOMAIN = 'vici.market';
+export const CONTACT_DOMAIN = 'vici.app';
 
 /**
  * Assembles a full address from its local-part and the apex domain,
@@ -32,20 +32,14 @@ export const CONTACT_DOMAIN = 'vici.market';
  */
 const reverse = (value: string): string => value.split('').reverse().join('');
 /**
- * `@vici.market`, stored REVERSED as a single literal. The reversed form
- * carries neither a contiguous `@vici.market` tail nor a `vici.market`
+ * `@vici.app`, stored REVERSED as a single literal. The reversed form
+ * carries neither a contiguous `@vici.app` tail nor a `vici.app`
  * substring, so a scraper reading the served source finds no anchor; the
  * runtime `reverse()` rebuilds the exact `@` + apex-domain suffix. (Must
  * stay in sync with `CONTACT_DOMAIN` above.)
  */
-const REVERSED_AT_DOMAIN = 'tekram.iciv@';
+const REVERSED_AT_DOMAIN = 'ppa.iciv@';
 const buildEmail = (local: string): string => `${local}${reverse(REVERSED_AT_DOMAIN)}`;
-
-/**
- * `@vici.app`, stored REVERSED for the same reason. The founders' group has
- * no address on the apex domain above, only on the app's own domain.
- */
-const REVERSED_AT_APP_DOMAIN = 'ppa.iciv@';
 
 /** General info / support / help inbox: the public-facing contact address. */
 export const INFO_EMAIL = buildEmail('info');
@@ -57,4 +51,4 @@ export const HELLO_EMAIL = buildEmail('hello');
 export const RESOLUTION_EMAIL = buildEmail('resolution');
 
 /** The founders' inbox: investors write here for a data room access code. */
-export const FOUNDERS_EMAIL = `founders${reverse(REVERSED_AT_APP_DOMAIN)}`;
+export const FOUNDERS_EMAIL = buildEmail('founders');

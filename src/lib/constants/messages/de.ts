@@ -415,10 +415,27 @@ export const deMessages = {
 	'landing.investors.open': 'Datenraum öffnen',
 	'landing.investors.ask':
 		'Noch keinen Code? Frag die Gründer danach. Wir antworten innerhalb von zwei Werktagen.',
-	'landing.investors.write': 'E-Mail schreiben',
-	'landing.investors.copy': 'Adresse kopieren',
-	'landing.investors.copied': 'Kopiert',
+	'landing.info.write': 'E-Mail schreiben',
+	'landing.info.copy': 'Adresse kopieren',
+	'landing.info.copied': 'Kopiert',
 	'landing.investors.subject': 'Zugangscode für den Datenraum',
+	'landing.contact.body':
+		'Fragen, Feedback oder ein Problem mit der Vorschau. Wir antworten innerhalb von zwei Werktagen.',
+	'landing.terms.title': 'Nutzungsbedingungen in Kürze',
+	'landing.terms.point_1': 'VICI ist ein kostenloses Prognosespiel, nur zur Unterhaltung.',
+	'landing.terms.point_2': 'VXP ist Spielgeld. Es hat keinen Geldwert.',
+	'landing.terms.point_3': 'Ein Konto pro Person. Halte deine Anmeldedaten sicher.',
+	'landing.terms.point_4':
+		'Wir können VXP und Funktionen jederzeit ändern, zurücksetzen oder entfernen.',
+	'landing.terms.doc': 'Vollständige Nutzungsbedingungen lesen',
+	'landing.privacy.title': 'Datenschutz in Kürze',
+	'landing.privacy.point_1': 'Wir erfassen keine Zahlungsdaten für echtes Geld.',
+	'landing.privacy.point_2':
+		'Wo das Gesetz eine Einwilligung verlangt, zum Beispiel für Werbe-Cookies in der EU und im Vereinigten Königreich, fragen wir vorher. Du kannst sie jederzeit widerrufen.',
+	'landing.privacy.point_3': 'Du kannst uns bitten, deine Daten zu berichtigen oder zu löschen.',
+	'landing.privacy.point_4': 'Wir speichern deine Daten nur so lange, wie der Dienst sie braucht.',
+	'landing.privacy.doc': 'Vollständige Datenschutzerklärung lesen',
+	'landing.info.fine': 'Eine Zusammenfassung zur Orientierung. Es gilt der vollständige Text.',
 	'seo.landing.title': 'VICI: der soziale Vorhersagemarkt',
 	'seo.landing.description':
 		'VICI ist ein sozialer Vorhersagemarkt. Sag voraus, was als Nächstes passiert, zum Live-Preis, mit Spielgeld, von überall.',
