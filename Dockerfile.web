@@ -20,8 +20,8 @@ ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
 # `npm ci` ran `svelte-kit sync` before the sources existed, so the generated
 # $app tsconfig and route types the type-check in `build` needs are missing.
-# The built shell carries the on-chain deployment's head tags; the last step
-# points them at vici.app and the landing's link preview. See
+# The last step fills the built shell's title, description and link preview
+# from the English catalog and the landing's share card. See
 # docs/ai/frontend/seo.md.
 RUN npx svelte-kit sync && npm run build && npm run seo:shell-head
 
