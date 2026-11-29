@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.71](https://github.com/ViciApp/vici-app/compare/v1.8.70...v1.8.71) (2026-11-29)
+
+
+### Bug Fixes
+
+* **landing:** Challenge a friend chip keeps no hover tint after a tap ([#1852](https://github.com/ViciApp/vici-app/issues/1852)) ([25bc2df](https://github.com/ViciApp/vici-app/commit/25bc2dfb3bda97a02f9c9efc2a39173ea51c7f11))
+* **landing:** invented clubs and no game name in the live rooms ([#1851](https://github.com/ViciApp/vici-app/issues/1851)) ([b134b34](https://github.com/ViciApp/vici-app/commit/b134b3429c48aa1957408e3783fef95f16ec8d1f))
+* **share:** share card localized and in sentence case, small labels at 11px ([#1855](https://github.com/ViciApp/vici-app/issues/1855)) ([4b131ee](https://github.com/ViciApp/vici-app/commit/4b131ee3fc971f5c449707e16e880512c5e40a31))
+
+
+### Code Refactoring
+
+* **satellite:** drop what is left of the retired Juno satellite ([#1854](https://github.com/ViciApp/vici-app/issues/1854)) ([0811b6f](https://github.com/ViciApp/vici-app/commit/0811b6f37908e5acd829ad972e9f65d66175d4a2))
+
 ## [1.8.70](https://github.com/ViciApp/vici-app/compare/v1.8.69...v1.8.70) (2026-11-29)
 
 
