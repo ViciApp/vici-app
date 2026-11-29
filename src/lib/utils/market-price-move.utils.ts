@@ -32,10 +32,10 @@ export const priceMove24h = ({
 	return Math.round(current - yes[dayOld]);
 };
 
+/** A move in points with its sign: "+4" / "-3" / "0", in `locale`. */
+export const formatPriceMove = ({ move, locale }: { move: number; locale: AppLocale }): string =>
+	new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }).format(move);
+
 /** "+4 in 24h" / "-3 in 24h" / "0 in 24h", in `locale`. */
 export const formatPriceMove24h = ({ move, locale }: { move: number; locale: AppLocale }): string =>
-	t({
-		locale,
-		key: 'market.move_24h',
-		params: { move: new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }).format(move) }
-	});
+	t({ locale, key: 'market.move_24h', params: { move: formatPriceMove({ move, locale }) } });

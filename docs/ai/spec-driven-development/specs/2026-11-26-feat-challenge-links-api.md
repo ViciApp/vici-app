@@ -3,7 +3,7 @@
 This spec follows the workflow defined in
 `docs/ai/spec-driven-development/workflow.md`.
 
-Status: In progress (#1732)
+Status: Implemented (#1732)
 
 Verified challenge links are specified in five parts, each with its own status and its own implementation PR, because one PR per purpose would not hold all of it:
 

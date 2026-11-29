@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isNullish } from '@dfinity/utils';
+	import { isNullish, nonNullish } from '@dfinity/utils';
 	import LandingMarketsSizeControl from '#lib/components/landing/LandingMarketsSizeControl.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingCallSide } from '#lib/types/landing-call.ts';
@@ -22,10 +22,12 @@
 		size: number;
 		onsizechange: (size: number) => void;
 		oncall: (side: LandingCallSide) => void;
+		/** The side just tapped, held while the claim it opened is up. */
+		held?: LandingCallSide;
 		sticky?: boolean;
 	}
 
-	const { market, size, onsizechange, oncall, sticky = false }: Props = $props();
+	const { market, size, onsizechange, oncall, held, sticky = false }: Props = $props();
 
 	const percents = $derived(sidePercents(market.yesProbability));
 
@@ -49,6 +51,8 @@
 	<LandingMarketsSizeControl onchange={onsizechange} value={size} />
 	<button
 		class="lmc-side is-yes"
+		class:is-dim={nonNullish(held) && held !== 'yes'}
+		class:is-held={held === 'yes'}
 		disabled={isNullish(percents)}
 		onclick={() => oncall('yes')}
 		type="button"
@@ -58,6 +62,8 @@
 	</button>
 	<button
 		class="lmc-side is-no"
+		class:is-dim={nonNullish(held) && held !== 'no'}
+		class:is-held={held === 'no'}
 		disabled={isNullish(percents)}
 		onclick={() => oncall('no')}
 		type="button"
@@ -152,6 +158,16 @@
 		.is-no:hover:not(:disabled) {
 			background: color-mix(in srgb, var(--no) 24%, transparent);
 		}
+	}
+
+	/* The tapped side stays pressed while the claim it opened is up. */
+	.lmc-side.is-held {
+		box-shadow: inset 0 0 0 2px currentColor;
+		filter: brightness(1.2);
+	}
+
+	.lmc-side.is-dim {
+		opacity: 0.4;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
