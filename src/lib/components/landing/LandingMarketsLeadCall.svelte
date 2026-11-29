@@ -5,30 +5,23 @@
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { SIDE_LABEL_KEYS, sidePercents } from '#lib/utils/landing-markets.utils.ts';
-	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
 	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
-	import { vxpNetWin } from '#lib/utils/vxp-economy.utils.ts';
 
 	/**
-	 * The lead's call: Yes / No at the live price with what each earns at the
-	 * current size; once called, what was called and what it earns; once any
-	 * call is made here, that calls open with the waitlist.
+	 * The lead's call: Yes / No, which open the claim (the tapped side held
+	 * while it is up); once the visitor called this market on the deck, what
+	 * was called and what it earns.
 	 */
 	interface Props {
 		market: Market;
 		view: LandingMarketsView;
-		size: number;
 	}
 
-	const { market, view, size }: Props = $props();
+	const { market, view }: Props = $props();
 
 	const percents = $derived(sidePercents(market.yesProbability));
 	const called = $derived(view.calledOf(market));
-
-	const earns = (action: 'YES' | 'NO'): string =>
-		formatWholeVxpMagnitude(
-			vxpNetWin({ amount: size, pWin: resolveOutcomeExecutionPrice({ market, action }) })
-		);
+	const held = $derived(view.heldOf(market));
 </script>
 
 {#if nonNullish(called)}
@@ -50,40 +43,20 @@
 		})}
 	</p>
 {:else}
-	<div class="lmlk-cta" class:is-used={view.used()}>
-		<button
-			class="is-yes"
-			disabled={isNullish(percents)}
-			onclick={() => view.oncall({ market, side: 'yes' })}
-			type="button"
-		>
-			{nonNullish(percents)
-				? t({ locale: $localeStore, key: 'landing.markets.yes_at', params: { pct: percents.yes } })
-				: t({ locale: $localeStore, key: 'outcome.yes' })}
-		</button>
-		<button
-			class="is-no"
-			disabled={isNullish(percents)}
-			onclick={() => view.oncall({ market, side: 'no' })}
-			type="button"
-		>
-			{nonNullish(percents)
-				? t({ locale: $localeStore, key: 'landing.markets.no_at', params: { pct: percents.no } })
-				: t({ locale: $localeStore, key: 'outcome.no' })}
-		</button>
+	<div class="lmlk-cta">
+		{#each ['yes', 'no'] as const as side (side)}
+			<button
+				class="is-{side}"
+				class:is-dim={nonNullish(held) && held !== side}
+				class:is-held={held === side}
+				disabled={isNullish(percents)}
+				onclick={() => view.oncall({ market, side })}
+				type="button"
+			>
+				{t({ locale: $localeStore, key: SIDE_LABEL_KEYS[side] })}
+			</button>
+		{/each}
 	</div>
-	{#if nonNullish(percents)}
-		<p class="lmlk-pay">
-			{view.used()
-				? t({ locale: $localeStore, key: 'landing.markets.waitlist' })
-				: t({
-						locale: $localeStore,
-						key: 'landing.markets.lead.payout',
-						params: { amount: size, yes: earns('YES'), no: earns('NO') }
-					})}
-			<span>{t({ locale: $localeStore, key: 'signin.legal.line1' })}</span>
-		</p>
-	{/if}
 {/if}
 
 <style lang="postcss">
@@ -145,11 +118,14 @@
 		}
 	}
 
-	/* After a call the buttons step back: the next call opens with the claim. */
-	.lmlk-cta.is-used button {
-		background: var(--lm-pane-a);
-		box-shadow: none;
-		color: var(--lm-quiet);
+	/* The tapped side stays pressed while the claim it opened is up. */
+	.lmlk-cta .is-held {
+		box-shadow: inset 0 0 0 2px currentColor;
+		filter: brightness(1.2);
+	}
+
+	.lmlk-cta .is-dim {
+		opacity: 0.4;
 	}
 
 	.lmlk-pay {
@@ -162,10 +138,6 @@
 	.lmlk-pay b {
 		font-weight: 700;
 		color: var(--parchment);
-	}
-
-	.lmlk-pay span {
-		display: block;
 	}
 
 	@media (pointer: coarse) {

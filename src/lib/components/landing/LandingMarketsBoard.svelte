@@ -12,10 +12,11 @@
 	import type { SettleGroup } from '#lib/utils/landing-markets.utils.ts';
 
 	/**
-	 * The Markets board under the filters. Front page: the lead, "Moving now"
-	 * and the list in sections by when markets settle, a row opening in place.
-	 * Table: a compact lead and one list soonest first, a row opening the side
-	 * panel. While filtering, one list of every match.
+	 * The Markets board under the filters. Both layouts open on the lead
+	 * ("Trending") and "Moving now". Front page: then the list in sections by
+	 * when markets settle, a row opening in place. Table: a compact lead, then
+	 * one list soonest first, a row opening the side panel. While filtering,
+	 * one list of every match.
 	 */
 	interface Props {
 		layout: LandingMarketsLayout;
@@ -34,7 +35,6 @@
 		panelId: string;
 		uid: string;
 		onselect: (market: Market) => void;
-		onpick: (market: Market) => void;
 		onsizechange: (size: number) => void;
 	}
 
@@ -52,7 +52,6 @@
 		panelId,
 		uid,
 		onselect,
-		onpick,
 		onsizechange
 	}: Props = $props();
 
@@ -93,14 +92,20 @@
 					{nowMs}
 					onselect={() => onselect(lead)}
 					selected={selectedId === lead.id}
-					{size}
 					{view}
 				/>
 			{:else}
-				<LandingMarketsLead market={lead} {nowMs} {size} {view} />
-				{#if movers.length > 0}
-					<LandingMarketsMovers headingId="{uid}-movers" {movers} {onpick} {view} />
-				{/if}
+				<LandingMarketsLead market={lead} {nowMs} {view} />
+			{/if}
+			{#if movers.length > 0}
+				<LandingMarketsMovers
+					controls={table ? panelId : undefined}
+					headingId="{uid}-movers"
+					{movers}
+					{onselect}
+					{selectedId}
+					{view}
+				/>
 			{/if}
 		</section>
 	{/if}
@@ -128,7 +133,6 @@
 							{nowMs}
 							onselect={() => onselect(market)}
 							selected={selectedId === market.id}
-							{size}
 							{table}
 							{view}
 						>

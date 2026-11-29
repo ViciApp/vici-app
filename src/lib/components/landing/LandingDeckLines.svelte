@@ -31,7 +31,7 @@
 	});
 </script>
 
-<div class="lines">
+<div class="lines" data-landing-cover-wait>
 	<p class="line hint" class:on={showHint} aria-hidden={!showHint}>
 		<span class="touch">{t({ locale: $localeStore, key: 'landing.deck.hint_touch' })}</span>
 		<span class="fine">{t({ locale: $localeStore, key: 'landing.deck.hint_pointer' })}</span>
