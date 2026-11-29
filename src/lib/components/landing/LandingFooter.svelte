@@ -1,13 +1,9 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import Logo from '#lib/components/layout/Logo.svelte';
-	import { INFO_EMAIL } from '#lib/constants/contact.constants.ts';
-	import { LANDING_CLAIM_PRIVACY_PATH } from '#lib/constants/landing-claim.constants.ts';
-	import { LANDING_TERMS_PATH } from '#lib/constants/landing-page.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
-	import { mailtoHref } from '#lib/utils/email.utils.ts';
+	import type { LandingSheetKind } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
 
 	/**
 	 * The landing's footer, at the end of the Markets list: the wordmark, the
@@ -16,13 +12,13 @@
 	 */
 	interface Props {
 		onclaim?: () => void;
-		onhow?: () => void;
-		oninvestors?: () => void;
+		// Every link but Swipe cards opens one of the page's sheets.
+		onsheet?: (kind: LandingSheetKind) => void;
 		// Back to the card deck; without it the page has no deck to go back to.
 		oncards?: () => void;
 	}
 
-	const { onclaim = () => {}, onhow = () => {}, oninvestors = () => {}, oncards }: Props = $props();
+	const { onclaim = () => {}, onsheet = () => {}, oncards }: Props = $props();
 </script>
 
 <footer class="lf">
@@ -37,7 +33,7 @@
 		<nav class="lf-links" aria-label={t({ locale: $localeStore, key: 'landing.footer.label' })}>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.product' })}</b>
-				<button onclick={onhow} type="button">
+				<button onclick={() => onsheet('how')} type="button">
 					{t({ locale: $localeStore, key: 'landing.how.title' })}
 				</button>
 				{#if nonNullish(oncards)}
@@ -48,21 +44,21 @@
 			</div>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.company' })}</b>
-				<a href={mailtoHref(INFO_EMAIL)}>
+				<button onclick={() => onsheet('contact')} type="button">
 					{t({ locale: $localeStore, key: 'landing.footer.contact' })}
-				</a>
-				<button onclick={oninvestors} type="button">
+				</button>
+				<button onclick={() => onsheet('investors')} type="button">
 					{t({ locale: $localeStore, key: 'landing.footer.investors' })}
 				</button>
 			</div>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.legal' })}</b>
-				<a href={resolveAppPath(LANDING_TERMS_PATH)}>
+				<button onclick={() => onsheet('terms')} type="button">
 					{t({ locale: $localeStore, key: 'footer.terms' })}
-				</a>
-				<a href={resolveAppPath(LANDING_CLAIM_PRIVACY_PATH)}>
+				</button>
+				<button onclick={() => onsheet('privacy')} type="button">
 					{t({ locale: $localeStore, key: 'footer.privacy' })}
-				</a>
+				</button>
 			</div>
 		</nav>
 	</div>
@@ -137,8 +133,6 @@
 		font: 600 13px/1.2 var(--font-display);
 	}
 
-	/* Links and buttons share one box, so the columns line up row by row. */
-	.lf-links a,
 	.lf-links button {
 		display: flex;
 		align-items: center;
@@ -154,7 +148,6 @@
 		transition: color 140ms var(--lf-out);
 	}
 
-	.lf-links a:focus-visible,
 	.lf-links button:focus-visible,
 	.lf-cta:focus-visible {
 		border-radius: 4px;
@@ -178,7 +171,6 @@
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.lf-links a:hover,
 		.lf-links button:hover {
 			color: var(--parchment);
 		}
@@ -201,7 +193,6 @@
 			margin-bottom: 4px;
 		}
 
-		.lf-links a,
 		.lf-links button {
 			min-height: 44px;
 		}
@@ -209,7 +200,6 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.lf-cta,
-		.lf-links a,
 		.lf-links button {
 			transition: none;
 		}

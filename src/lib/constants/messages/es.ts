@@ -408,10 +408,27 @@ export const esMessages = {
 	'landing.investors.open': 'Abrir la data room',
 	'landing.investors.ask':
 		'¿Aún no tienes código? Pídeselo a los fundadores. Respondemos en dos días laborables.',
-	'landing.investors.write': 'Escribir un email',
-	'landing.investors.copy': 'Copiar dirección',
-	'landing.investors.copied': 'Copiado',
+	'landing.info.write': 'Escribir un email',
+	'landing.info.copy': 'Copiar dirección',
+	'landing.info.copied': 'Copiado',
 	'landing.investors.subject': 'Código de acceso a la data room',
+	'landing.contact.body':
+		'Preguntas, comentarios o un problema con la vista previa. Respondemos en dos días laborables.',
+	'landing.terms.title': 'Términos, en breve',
+	'landing.terms.point_1': 'VICI es un juego de predicciones gratuito, solo para entretenimiento.',
+	'landing.terms.point_2': 'Los VXP son dinero de juego. No tienen valor monetario.',
+	'landing.terms.point_3': 'Una cuenta por persona. Protege tus datos de acceso.',
+	'landing.terms.point_4':
+		'Podemos cambiar, reiniciar o retirar los VXP y las funciones en cualquier momento.',
+	'landing.terms.doc': 'Leer los Términos completos',
+	'landing.privacy.title': 'Privacidad, en breve',
+	'landing.privacy.point_1': 'No recogemos información de pagos con dinero real.',
+	'landing.privacy.point_2':
+		'Cuando la ley exige consentimiento, por ejemplo para las cookies publicitarias en la UE y el Reino Unido, lo pedimos antes. Puedes retirarlo en cualquier momento.',
+	'landing.privacy.point_3': 'Puedes pedirnos que corrijamos o eliminemos tus datos.',
+	'landing.privacy.point_4': 'Conservamos tus datos solo mientras el servicio los necesite.',
+	'landing.privacy.doc': 'Leer la Política de privacidad completa',
+	'landing.info.fine': 'Un resumen para tu comodidad. Se aplica el texto completo.',
 	'seo.landing.title': 'VICI: el mercado social de predicciones',
 	'seo.landing.description':
 		'VICI es un mercado social de predicciones. Predice lo que pasará a un precio en vivo, con dinero ficticio, desde cualquier lugar.',
