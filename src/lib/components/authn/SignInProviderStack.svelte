@@ -80,8 +80,8 @@
 
 	// The OAuth callbacks cannot carry a JSON error body, so a refusal or a
 	// failed handshake lands back on the team sign-in screen as
-	// `/team?e=<marker>`: `beta` and `legacy` are the gate's refusals, `state`,
-	// `google` and `apple` a callback that did not complete.
+	// `/team?e=<marker>`: `beta` is the gate's refusal, `state`, `google` and
+	// `apple` a callback that did not complete.
 	const errorKeyForMarker = (marker: string | null): ErrorKey | null => {
 		if (marker === 'beta') {
 			return 'signin.beta_closed';
