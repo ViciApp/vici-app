@@ -466,8 +466,10 @@ tie). A profile below the gate is unranked there too, so the "Top X%"
 line is the viewer's place among
 ranked predictors. The client-written `points` never decides a rank.
 The ranking is read at most once per public read window
-(`rankedUserIds` in
-[`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts)).
+(`rankedUsers` in
+[`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts));
+who is listed (hidden or opted out) is read fresh on every request, so an
+opt-out takes effect at once. The monthly awards board works the same way.
 
 ### Privacy: leaderboard & Worlds sharing opt-outs
 

@@ -212,4 +212,16 @@ describe.if(dbAvailable)('leaderboard', () => {
 		expect(ids.indexOf(split)).toBe(ids.indexOf(second) + 1);
 		expect((await getUserRankAndCount({ userId: split })).rank).toBe(ids.indexOf(split) + 1);
 	});
+
+	test('opting out takes effect at once, even while the ranking is cached', async () => {
+		const late = await rankedProfile({ calls: 300, wins: 290 });
+
+		expect((await listLeaderboard()).map((item) => item.userId)).toContain(late);
+		expect((await getUserRankAndCount({ userId: late })).rank).toBe(1);
+
+		await optOutOfLeaderboard(late);
+
+		expect((await listLeaderboard()).map((item) => item.userId)).not.toContain(late);
+		expect((await getUserRankAndCount({ userId: late })).rank).toBeUndefined();
+	});
 });

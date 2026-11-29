@@ -5,7 +5,9 @@
 // are the app's visible board's, so the same order backs the visible top
 // slice and the rank/count pair, and they agree row-for-row. A profile that
 // turned off "Show on global leaderboard" is left out of both, and the ranks
-// below it close up; only its owner still reads their own place.
+// below it close up; only its owner still reads their own place. The scored
+// order is cached, the listing is read fresh on every request, so a profile
+// leaves the board as soon as it opts out or is hidden.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { settledTotalsByUser } from '../auth/identity';
@@ -38,8 +40,6 @@ const RANKED_FROM = `from profiles p
 
 interface RankedUser {
 	userId: string;
-	/** Whether the profile lets the leaderboard show it to other people. */
-	listed: boolean;
 	calls: number;
 	score: number;
 }
@@ -64,10 +64,7 @@ const byScore = (a: RankedUser, b: RankedUser): number => {
 };
 
 const loadRankedUsers = async (): Promise<RankedUser[]> => {
-	const rows = await query<{ user_id: string; listed: boolean }>(
-		`select p.user_id, ${LEADERBOARD_OPTED_IN_SQL} as listed ${RANKED_FROM}`
-	);
-	const listedByUser = new Map(rows.map(({ user_id, listed }) => [user_id, listed]));
+	const rows = await query<{ user_id: string }>(`select p.user_id ${RANKED_FROM}`);
 	const settled = await settledTotalsByUser({
 		userIds: rows.map(({ user_id }) => user_id),
 		fromMs: 0,
@@ -77,7 +74,6 @@ const loadRankedUsers = async (): Promise<RankedUser[]> => {
 	return [...settled]
 		.map(([userId, { calls, wins }]): RankedUser => ({
 			userId,
-			listed: listedByUser.get(userId) ?? false,
 			calls,
 			score: leaderboardScore({ calls, wins })
 		}))
@@ -91,9 +87,38 @@ const loadRankedUsers = async (): Promise<RankedUser[]> => {
 const rankedUsers = (): Promise<RankedUser[]> =>
 	cached({ key: 'leaderboard:ranked', ttlMs: PUBLIC_READ_TTL_MS, load: loadRankedUsers });
 
-/** The ranked profiles other people may see, best first. */
-const listedUserIds = async (): Promise<string[]> =>
-	(await rankedUsers()).filter(({ listed }) => listed).map(({ userId }) => userId);
+/**
+ * Of `userIds`, the ones still publicly visible, each mapped to whether it
+ * lets the leaderboard show it to other people. Read on every request, never
+ * cached, so a cached ranking can never show a profile that has since opted
+ * out or been hidden. A profile absent from the map is hidden.
+ */
+export const readLeaderboardListing = async (userIds: string[]): Promise<Map<string, boolean>> => {
+	if (userIds.length === 0) {
+		return new Map();
+	}
+
+	const rows = await query<{ user_id: string; listed: boolean }>(
+		`select p.user_id, ${LEADERBOARD_OPTED_IN_SQL} as listed ${RANKED_FROM}
+		 and p.user_id = any($1::uuid[])`,
+		[userIds]
+	);
+
+	return new Map(rows.map(({ user_id, listed }) => [user_id, listed]));
+};
+
+/** The ranking as it stands now: the cached order, each profile with its
+ * fresh listing, hidden ones dropped. */
+const currentRanking = async (): Promise<{ userId: string; listed: boolean }[]> => {
+	const ranked = await rankedUsers();
+	const listing = await readLeaderboardListing(ranked.map(({ userId }) => userId));
+
+	return ranked.flatMap(({ userId }) => {
+		const listed = listing.get(userId);
+
+		return isNullish(listed) ? [] : [{ userId, listed }];
+	});
+};
 
 const profilesOf = async (userIds: string[]): Promise<Profile[]> => {
 	if (userIds.length === 0) {
@@ -112,7 +137,12 @@ const profilesOf = async (userIds: string[]): Promise<Profile[]> => {
 /** The top {@link LEADERBOARD_LIMIT} ranked profiles, matching what the
  * leaderboard surface displays. */
 export const listLeaderboard = async (): Promise<Profile[]> =>
-	await profilesOf((await listedUserIds()).slice(0, LEADERBOARD_LIMIT));
+	await profilesOf(
+		(await currentRanking())
+			.filter(({ listed }) => listed)
+			.slice(0, LEADERBOARD_LIMIT)
+			.map(({ userId }) => userId)
+	);
 
 /**
  * The 1-based rank of `userId` among the listed profiles and the count of
@@ -129,7 +159,7 @@ export const getUserRankAndCount = async ({
 	userId: string;
 	viewerId?: string;
 }): Promise<{ rank: number | undefined; count: number }> => {
-	const ranked = await rankedUsers();
+	const ranked = await currentRanking();
 	const count = ranked.filter(({ listed }) => listed).length;
 	const index = ranked.findIndex((user) => user.userId === userId);
 	const user = ranked[index];

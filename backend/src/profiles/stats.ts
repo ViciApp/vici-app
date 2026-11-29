@@ -11,11 +11,8 @@ import { cached, SETTLED_STANDINGS_TTL_MS } from '../engine/cache';
 import { fanoutCategoryDeltasToLeagueStats } from '../leagues/stats';
 import { recentMonthWindowSoFar } from '../lib/time';
 import { MACRO_IDS } from '../markets/taxonomy';
-import {
-	LEADERBOARD_OPTED_IN_SQL,
-	ProfileValidationError,
-	PUBLICLY_VISIBLE_PROFILE_SQL
-} from './profile';
+import { readLeaderboardListing } from './leaderboard';
+import { ProfileValidationError, PUBLICLY_VISIBLE_PROFILE_SQL } from './profile';
 import { MAX_PROFILE_COUNTER } from './profile-write';
 
 // user_stats
@@ -247,24 +244,24 @@ export interface MonthlyLeaderboardEntry {
 const accuracyOf = (doc: { monthWins: number; monthCalls: number }): number =>
 	doc.monthCalls > 0 ? (doc.monthWins / doc.monthCalls) * 100 : 0;
 
+type MonthlyCandidate = Omit<MonthlyLeaderboardEntry, 'accuracy' | 'placement'>;
+
 /**
- * The sharpest-eye podium over a month so far: top-3 by settled accuracy
- * among public accounts with at least {@link MONTHLY_MIN_CALLS} settled
- * calls, ties broken by calls descending then user id ascending so the
- * placement is deterministic.
+ * The sharpest-eye contenders over a month so far: public accounts with at
+ * least {@link MONTHLY_MIN_CALLS} settled calls, best settled accuracy first,
+ * ties broken by calls descending then user id ascending so the placement is
+ * deterministic. Opted-out accounts stay in, so the cached order can be
+ * filtered by the listing read fresh at each request.
  */
-const sharpestEyePodium = async ({
+const sharpestEyeCandidates = async ({
 	fromMs,
 	toMs
 }: {
 	fromMs: number;
 	toMs: number;
-}): Promise<MonthlyLeaderboardEntry[]> => {
-	// A public board: only accounts the global leaderboard shows, so no
-	// soft-deleted, hibernated, purged or opted-out account is listed.
+}): Promise<MonthlyCandidate[]> => {
 	const users = await query<{ user_id: string }>(
-		`select p.user_id from profiles p
-		 where ${PUBLICLY_VISIBLE_PROFILE_SQL} and ${LEADERBOARD_OPTED_IN_SQL}`
+		`select p.user_id from profiles p where ${PUBLICLY_VISIBLE_PROFILE_SQL}`
 	);
 	const settled = await settledTotalsByUser({
 		userIds: users.map((row) => row.user_id),
@@ -289,14 +286,27 @@ const sharpestEyePodium = async ({
 			}
 
 			return a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0;
-		})
+		});
+};
+
+/** The top-3 of the contenders the global leaderboard shows right now: no
+ * soft-deleted, hibernated, purged or opted-out account is placed. */
+const sharpestEyePodium = async (
+	candidates: MonthlyCandidate[]
+): Promise<MonthlyLeaderboardEntry[]> => {
+	const listing = await readLeaderboardListing(candidates.map(({ userId }) => userId));
+
+	return candidates
+		.filter(({ userId }) => listing.get(userId) === true)
 		.slice(0, 3)
 		.map((doc, index) => ({ ...doc, accuracy: accuracyOf(doc), placement: index + 1 }));
 };
 
 /**
- * The monthly awards for `monthAnchor`, over the month so far, shared by
- * every read of the same month for {@link SETTLED_STANDINGS_TTL_MS}. Only the
+ * The monthly awards for `monthAnchor`, over the month so far: the scored
+ * contenders are shared by every read of the same month for
+ * {@link SETTLED_STANDINGS_TTL_MS}, the podium is picked from them on each
+ * read with the current leaderboard listing. Only the
  * current and the previous month are scored ({@link recentMonthWindowSoFar});
  * any other month reads empty.
  * `boldCaller` stays in the shape but is always empty: it is judged on the
@@ -315,11 +325,11 @@ export const getMonthlyLeaderboard = async ({
 		return { sharpestEye: [], boldCaller: [] };
 	}
 
-	const sharpestEye = await cached({
+	const candidates = await cached({
 		key: `monthly-podium:${monthAnchor}:${window.closed ? 'closed' : 'open'}`,
 		ttlMs: SETTLED_STANDINGS_TTL_MS,
-		load: async () => await sharpestEyePodium(window)
+		load: async () => await sharpestEyeCandidates(window)
 	});
 
-	return { sharpestEye, boldCaller: [] };
+	return { sharpestEye: await sharpestEyePodium(candidates), boldCaller: [] };
 };
