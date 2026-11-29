@@ -10,7 +10,7 @@
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
-	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 
 	/**
 	 * The "Trending" market at the top of Markets: its art, the question, the
@@ -44,7 +44,7 @@
 	const percents = $derived(sidePercents(market.yesProbability));
 	const month = $derived(view.monthOf(market));
 	const settlesIn = $derived(
-		formatSettlesIn({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
+		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
 </script>
 

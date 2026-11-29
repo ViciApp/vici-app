@@ -12,7 +12,7 @@ primary_region = "ams"
 # runs this BEFORE routing traffic to the new version. A failed migration
 # aborts the deploy, so code and schema never diverge.
 [deploy]
-  release_command = "bun run src/db/migrate.ts"
+  release_command = "bun run src/db/release.ts"
 
 # Two processes: the API (HTTP) and the background worker (the poll loop in
 # src/worker.ts that runs the custody, VXP, tournament and housekeeping jobs).

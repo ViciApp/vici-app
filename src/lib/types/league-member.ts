@@ -16,9 +16,9 @@
 export type LeagueMemberRole = 'owner' | 'admin' | 'member';
 
 export interface LeagueMemberDoc {
-	/** Parent league id (matches the prefix in the doc key). */
+	/** Parent league id. */
 	leagueId: string;
-	/** Member principal (text form). Matches the suffix in the doc key. */
+	/** Member principal (text form). */
 	member: string;
 	/** Join timestamp in ms since epoch. Immutable after creation. */
 	joinedAtMs: number;
@@ -26,18 +26,6 @@ export interface LeagueMemberDoc {
 	 *  admin/member is the day-2 split. */
 	role: LeagueMemberRole;
 }
-
-/**
- * Canonical key for one membership, `${leagueId}/${memberPrincipal}`,
- * so every caller spells the composite the same way.
- */
-export const leagueMemberKey = ({
-	leagueId,
-	memberPrincipal
-}: {
-	leagueId: string;
-	memberPrincipal: string;
-}): string => `${leagueId}/${memberPrincipal}`;
 
 /**
  * Roles known to the surface; the API validates writes against its own

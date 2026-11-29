@@ -169,8 +169,6 @@
 			// generic message for anything else (raw error logged below).
 			if (message === 'No league found for that invite code.') {
 				submitError = 'leagues.join.error_not_found';
-			} else if (message === 'Already a member of this league.') {
-				submitError = 'leagues.join.error_already_member';
 			} else if (message === JOIN_LEAGUE_ERRORS.rate_limited) {
 				submitError = 'leagues.join.error_rate_limited';
 			} else {

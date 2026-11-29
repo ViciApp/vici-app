@@ -21,11 +21,8 @@ export interface LeagueDoc {
 	/** Optional short editorial blurb shown on the league detail page. */
 	description?: string;
 	/**
-	 * Invite code ({@link LEAGUE_INVITE_CODE_REGEX}), the only way into the league. Never
-	 * stored on the public `leagues` doc: it lives in the controllers-only
-	 * `league_invites` collection ({@link LeagueInviteDoc}), and only the
-	 * league's own members receive it (`listMyLeagues`), which sets it on the
-	 * league they read.
+	 * Invite code ({@link LEAGUE_INVITE_CODE_REGEX}), the only way into the league. Only the
+	 * league's own members receive it (`listMyLeagues`), which sets it on the league they read.
 	 */
 	inviteCode?: string;
 	/** Owning principal (text form). Immutable after creation. */
@@ -139,48 +136,18 @@ export const LEAGUE_LEGACY_INVITE_CODE_LENGTH = 6;
 export const LEAGUE_INVITE_CODE_REGEX = /^(?:[A-Z0-9]{10}|[A-Z0-9]{6})$/;
 
 /**
- * A league's invite code paired with its league id: the API keeps the code
- * in the `leagues` table's unique `invite_code` column, which a join
- * matches on to find the league.
- */
-export interface LeagueInviteDoc {
-	leagueId: string;
-	inviteCode: string;
-}
-
-/**
- * An account's missed invite codes in the controllers-only
- * `league_invite_attempts` collection, keyed by its principal: when each
- * lookup or join whose code opened no league happened, only those inside
- * the last hour.
- */
-export interface LeagueInviteAttemptsDoc {
-	missedAtMs: number[];
-}
-
-/** Why `createLeague` refused: another league already holds the invite code. */
-export const CREATE_LEAGUE_REFUSAL_REASONS = ['invite_code_taken'] as const;
-
-export type CreateLeagueRefusalReason = (typeof CREATE_LEAGUE_REFUSAL_REASONS)[number];
-
-/**
  * Why `lookupLeagueByInvite` refused: the caller has missed too many codes
  * within the hour, so no code is resolved for them until the oldest miss ages
  * out.
  */
 export const LOOKUP_LEAGUE_REFUSAL_REASONS = ['rate_limited'] as const;
 
-export type LookupLeagueRefusalReason = (typeof LOOKUP_LEAGUE_REFUSAL_REASONS)[number];
-
 /**
- * Why `joinLeagueByInvite` refused: no league holds the code, the caller is
- * already in it, or the caller has missed too many codes within the hour.
+ * Why `joinLeagueByInvite` refused: no league holds the code, or the caller
+ * has missed too many codes within the hour. A caller already in the league
+ * is no refusal: the API join returns the existing membership.
  */
-export const JOIN_LEAGUE_REFUSAL_REASONS = [
-	'not_found',
-	'already_member',
-	...LOOKUP_LEAGUE_REFUSAL_REASONS
-] as const;
+export const JOIN_LEAGUE_REFUSAL_REASONS = ['not_found', ...LOOKUP_LEAGUE_REFUSAL_REASONS] as const;
 
 export type JoinLeagueRefusalReason = (typeof JOIN_LEAGUE_REFUSAL_REASONS)[number];
 
@@ -254,12 +221,4 @@ export const leaguePrivacy = (league: LeaguePrivacyReadable): LeaguePrivacy => {
  * code only.
  */
 export const isLeaguePubliclyListed = (league: LeaguePrivacyReadable): boolean =>
-	leaguePrivacy(league) === LeaguePrivacy.OPEN;
-
-/**
- * Whether a league may be surfaced to a member's friends in the
- * friend-recommendations row. Only {@link LeaguePrivacy.OPEN} leagues
- * qualify; {@link LeaguePrivacy.PRIVATE} (hidden) is never recommended.
- */
-export const isLeagueRecommendableToFriends = (league: LeaguePrivacyReadable): boolean =>
 	leaguePrivacy(league) === LeaguePrivacy.OPEN;
