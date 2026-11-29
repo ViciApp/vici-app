@@ -15,6 +15,7 @@ import { clearCache } from '../src/engine/cache';
 import { countSeriesHolders } from '../src/engine/clearing';
 import { app } from '../src/index';
 import { userIcPrincipalText } from '../src/lib/keys';
+import { resetRateLimits } from '../src/lib/rate-limit';
 import { HOUR_IN_MS, msToNs } from '../src/lib/time';
 import { tradeNotional } from '../src/markets/activity';
 import { createTestUser, ensureMigrated } from './helpers/auth';
@@ -28,6 +29,7 @@ afterEach(() => {
 	restore?.();
 	restore = undefined;
 	clearCache();
+	resetRateLimits();
 });
 
 const trade = ({
@@ -60,10 +62,12 @@ interface ClearingStub {
  * decimals, and `aggregate_lean` from a set of holder principals. */
 const installClearing = ({
 	trades,
-	holders
+	holders,
+	knownSeries = new Set()
 }: {
 	trades: ClearingDid.SeriesTradePoint[];
 	holders: Set<string>;
+	knownSeries?: Set<string>;
 }): ClearingStub => {
 	const stub: ClearingStub = { leanReads: [], tradePages: 0 };
 	const clearingActor = {
@@ -93,7 +97,10 @@ const installClearing = ({
 
 	restore = setEngineActorProvider({
 		clearing: () => Promise.resolve(clearingActor as unknown as ClearingService),
-		registry: () => Promise.resolve({} as unknown as RegistryService)
+		registry: () =>
+			Promise.resolve({
+				get_series: (id: string) => Promise.resolve(knownSeries.has(id) ? [{ series_id: id }] : [])
+			} as unknown as RegistryService)
 	});
 
 	return stub;
@@ -155,8 +162,12 @@ describe.if(dbAvailable)('GET /api/v1/engine/series/:id/activity', () => {
 		await ensureMigrated();
 	});
 
-	const get = (id: string): Promise<Response> =>
-		app.handle(new Request(`http://localhost/api/v1/engine/series/${id}/activity`));
+	const get = (id: string, ip = '203.0.113.7'): Promise<Response> =>
+		app.handle(
+			new Request(`http://localhost/api/v1/engine/series/${id}/activity`, {
+				headers: { 'fly-client-ip': ip }
+			})
+		);
 
 	test('sums the last day of the whole tape and counts the accounts holding a call', async () => {
 		const now = Date.now();
@@ -194,12 +205,14 @@ describe.if(dbAvailable)('GET /api/v1/engine/series/:id/activity', () => {
 		await query(`update users set hard_deleted_at = now() where id = $1`, [deleted]);
 
 		const maker = randomPrincipal().toText();
+		const id = seriesId();
 		const stub = installClearing({
 			trades: [...old, ...recent],
-			holders: new Set([holderA, holderB, deleted].map(userIcPrincipalText).concat(maker))
+			holders: new Set([holderA, holderB, deleted].map(userIcPrincipalText).concat(maker)),
+			knownSeries: new Set([id])
 		});
 
-		const res = await get(seriesId());
+		const res = await get(id);
 
 		expect(res.status).toBe(200);
 		expect(res.headers.get('cache-control')).toBe('public, max-age=60');
@@ -217,11 +230,37 @@ describe.if(dbAvailable)('GET /api/v1/engine/series/:id/activity', () => {
 	});
 
 	test('an untraded market answers zero volume', async () => {
-		installClearing({ trades: [], holders: new Set() });
+		const id = seriesId();
 
-		const res = await get(seriesId());
+		installClearing({ trades: [], holders: new Set(), knownSeries: new Set([id]) });
+
+		const res = await get(id);
 		const { activity } = (await res.json()) as { activity: { volume24h: string; callers: number } };
 
 		expect(activity).toEqual({ volume24h: '0', callers: 0 });
+	});
+
+	test('an unknown series answers 404 before any clearing read', async () => {
+		const stub = installClearing({ trades: [], holders: new Set() });
+
+		const res = await get(seriesId());
+
+		expect(res.status).toBe(404);
+		expect(await res.json()).toEqual({ error: 'not_found' });
+		expect(stub.tradePages).toBe(0);
+		expect(stub.leanReads).toHaveLength(0);
+	});
+
+	test('limits one client IP, not every visitor', async () => {
+		const id = seriesId();
+
+		installClearing({ trades: [], holders: new Set(), knownSeries: new Set([id]) });
+
+		for (let read = 0; read < 120; read += 1) {
+			expect((await get(id, '203.0.113.8')).status).toBe(200);
+		}
+
+		expect((await get(id, '203.0.113.8')).status).toBe(429);
+		expect((await get(id, '203.0.113.9')).status).toBe(200);
 	});
 });
