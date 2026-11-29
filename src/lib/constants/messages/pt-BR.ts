@@ -1320,6 +1320,7 @@ export const ptBRMessages = {
 	'portfolio.section.see_all': 'Tudo',
 	'portfolio.stat.accuracy_7d': 'Precisão 7d',
 	'portfolio.stat.rank': 'Posição',
+	'portfolio.stat.rank_value': '#{rank}',
 	'portfolio.stat.unrealized_pnl': 'P&L não realizado',
 	'portfolio.title': 'Portfólio',
 	'portfolio.unknown_market': 'Mercado desconhecido',

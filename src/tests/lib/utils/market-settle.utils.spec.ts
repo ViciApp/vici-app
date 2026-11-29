@@ -1,6 +1,7 @@
 import { DAY_IN_MS, HOUR_IN_MS, MINUTE_IN_MS } from '#lib/constants/time.constants.ts';
 import {
 	formatSettleDate,
+	formatSettlesCountdown,
 	formatSettlesIn,
 	formatSettlesOn
 } from '#lib/utils/market-settle.utils.ts';
@@ -55,6 +56,46 @@ describe('market-settle.utils', () => {
 		it('follows the locale for the order of day, month and year', () => {
 			assert.equal(formatSettleDate({ expiryMs, locale: 'it' }), '31 dic 2026');
 			assert.equal(formatSettleDate({ expiryMs, locale: 'de' }), '31. Dez. 2026');
+		});
+	});
+
+	describe('formatSettlesCountdown', () => {
+		// Noon local time, so calendar-day arithmetic holds in any time zone.
+		const NOON_MS = new Date(2026, 10, 29, 12).getTime();
+		const at = (day: number): number => new Date(2026, 10, 29 + day, 12).getTime();
+		const atHour = ({ day, hour }: { day: number; hour: number }): number =>
+			new Date(2026, 10, 29 + day, hour).getTime();
+		const countdown = ({ expiryMs, short }: { expiryMs: number; short?: boolean }): string =>
+			formatSettlesCountdown({ expiryMs, nowMs: NOON_MS, locale: 'en', short });
+
+		it('reads today and tomorrow by calendar day, in both forms', () => {
+			assert.equal(countdown({ expiryMs: atHour({ day: 0, hour: 23 }) }), 'settles today');
+			assert.equal(countdown({ expiryMs: atHour({ day: 1, hour: 1 }) }), 'settles tomorrow');
+			assert.equal(
+				countdown({ expiryMs: atHour({ day: 1, hour: 23 }), short: true }),
+				'settles tomorrow'
+			);
+		});
+
+		it('counts calendar days up to two months', () => {
+			assert.equal(countdown({ expiryMs: atHour({ day: 2, hour: 1 }) }), 'settles in 2 days');
+			assert.equal(countdown({ expiryMs: at(17) }), 'settles in 17 days');
+			assert.equal(countdown({ expiryMs: at(59) }), 'settles in 59 days');
+		});
+
+		it('drops "settles in" in the short form', () => {
+			assert.equal(countdown({ expiryMs: at(17), short: true }), '17 days');
+			assert.equal(countdown({ expiryMs: at(122), short: true }), '4 months');
+		});
+
+		it('reads rounded months from two months on', () => {
+			assert.equal(countdown({ expiryMs: at(60) }), 'settles in 2 months');
+			assert.equal(countdown({ expiryMs: at(122) }), 'settles in 4 months');
+		});
+
+		it('says settling now once the expiry has passed', () => {
+			assert.equal(countdown({ expiryMs: NOON_MS }), 'settling now');
+			assert.equal(countdown({ expiryMs: at(-1), short: true }), 'settling now');
 		});
 	});
 });
