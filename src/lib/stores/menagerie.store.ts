@@ -13,7 +13,8 @@ export const myReferralCountStore = writable<number | undefined>(undefined);
 
 /**
  * The signed-in viewer's global rank over the FULL ranking; the live signal
- * behind the Goat trophy and the profile's "Top X%" line. Fetched from the
+ * behind the Goat trophy, the profile's "Top X%" line and the Portfolio
+ * hero's Rank stat. Fetched from the
  * API's self-rank query (`getUserRankAndCount`) rather than derived from the
  * cached top-50 leaderboard window, so Goat resolves for every ranked user on
  * every surface (the always-mounted celebration host included), not just while
