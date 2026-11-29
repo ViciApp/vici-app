@@ -188,7 +188,7 @@
 <div class="worlds-battle">
 	<ScreenHeader
 		back={{
-			label: t({ locale: $localeStore, key: 'worlds.battle.back' }),
+			label: t({ locale: $localeStore, key: 'worlds.detail.back' }),
 			onBack: () => goBack(`${resolveAppPath(AppPath.Arena)}/worlds`)
 		}}
 		title={t({ locale: $localeStore, key: titleKey })}
@@ -217,7 +217,7 @@
 					<span class="worlds-tag is-monthly">
 						{t({
 							locale: $localeStore,
-							key: 'worlds.battle.tag_monthly',
+							key: 'worlds.scope.month',
 							params: { month: currentMonthName }
 						})}
 					</span>
@@ -274,7 +274,7 @@
 			>
 				{t({
 					locale: $localeStore,
-					key: 'worlds.battle.scope_month',
+					key: 'worlds.scope.month',
 					params: { month: currentMonthName }
 				})}
 			</button>
@@ -346,7 +346,11 @@
 			{#if sortedForScope.length > VISIBLE_PREVIEW}
 				<button class="worlds-battle-see-all" onclick={() => (expanded = !expanded)} type="button">
 					{#if expanded}
-						{t({ locale: $localeStore, key: 'worlds.battle.show_top' })}
+						{t({
+							locale: $localeStore,
+							key: 'worlds.show_top',
+							params: { count: VISIBLE_PREVIEW }
+						})}
 					{:else}
 						{t({
 							locale: $localeStore,
