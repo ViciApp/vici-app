@@ -10,7 +10,7 @@
 		LANDING_DECK_ATTRACT_DROP_PX,
 		LANDING_DECK_ATTRACT_RESUME_MS,
 		LANDING_DECK_ATTRACT_START_MS,
-		LANDING_DECK_CALLS_TO_DONE,
+		LANDING_DECK_CARDS_TO_DONE,
 		LANDING_DECK_CLAIM_DELAY_MS,
 		LANDING_DECK_EXIT_MS,
 		LANDING_DECK_NUDGE_EVERY_MS,
@@ -21,7 +21,6 @@
 		LANDING_DECK_SERIES,
 		LANDING_DECK_STATUS_MS
 	} from '#lib/constants/landing.constants.ts';
-	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { LandingDeckFeed } from '#lib/stores/landing-deck-feed.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { hydrate as hydrateMarketTranslations } from '#lib/stores/market-translations.store.ts';
@@ -44,7 +43,6 @@
 		type DeckShortcut,
 		type DeckViewport
 	} from '#lib/utils/landing-deck.utils.ts';
-	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
 
 	interface Props {
@@ -72,7 +70,9 @@
 		 * and `[data-landing-deck-art]` children and `[data-landing-deck-veil]`
 		 * is the shade over it; every other child is the card's text.
 		 */
-		ondone?: (last: { seriesId: string }) => void;
+		ondone?: (last: { seriesId: string; exit: DeckExit }) => void;
+		/** "Challenge a friend" on a card's back, for that card's series; no row without it. */
+		onchallenge?: (seriesId: string) => void;
 		/** The claim, offered once the deck is complete. Without it no claim is shown. */
 		onclaim?: () => void;
 		/** The visitor's first input while the introduction is showing. */
@@ -97,6 +97,7 @@
 		backChart,
 		oncall = () => {},
 		ondone,
+		onchallenge,
 		onclaim,
 		onengage = () => {},
 		onempty = () => {},
@@ -123,6 +124,9 @@
 	let items = $state.raw<readonly DeckItem[]>([]);
 	let started = $state(false);
 	let calls = $state.raw<LandingDeckCall[]>([]);
+	let passes = $state(0);
+	// Cards called or passed: both count towards the move into Markets.
+	const dealt = $derived(calls.length + passes);
 	let hint = $state(false);
 	let status = $state<string>();
 	let hand = $state<ComponentProps<typeof LandingDeckCard>['hand']>();
@@ -358,11 +362,27 @@
 		return item;
 	};
 
+	// The deck's last card is dealt with: hand over to the page, or offer the claim.
+	const finish = ({ seriesId, exit }: { seriesId: string; exit: DeckExit }): boolean => {
+		if (nonNullish(ondone)) {
+			hint = false;
+			status = undefined;
+			ondone({ seriesId, exit });
+
+			return true;
+		}
+
+		if (nonNullish(onclaim)) {
+			setTimeout(onclaim, LANDING_DECK_CLAIM_DELAY_MS);
+		}
+
+		return false;
+	};
+
 	const call = ({ side, velocity }: { side: LandingDeckSide; velocity?: number }): void => {
 		const card = feed.card(topItem()?.seriesId ?? '');
-		const completes = calls.length === LANDING_DECK_CALLS_TO_DONE - 1;
-		const handover = completes && nonNullish(ondone);
-		const item = leave({ exit: side, velocity, handover });
+		const completes = dealt === LANDING_DECK_CARDS_TO_DONE - 1;
+		const item = leave({ exit: side, velocity, handover: completes && nonNullish(ondone) });
 
 		if (isNullish(item) || isNullish(card)) {
 			return;
@@ -379,38 +399,30 @@
 		clearTimeout(nudgeTimer);
 		oncall(made);
 
-		if (handover) {
-			hint = false;
-			status = undefined;
-			ondone?.({ seriesId: made.seriesId });
+		// No line after a call: the next card is already up, and a line would
+		// read as if it were about that card.
+		hint = false;
+		status = undefined;
 
-			return;
-		}
-
-		say(
-			t({
-				locale: $localeStore,
-				key: side === 'yes' ? 'landing.deck.called_yes' : 'landing.deck.called_no',
-				params: {
-					size: VXP_DEFAULT_CALL_SIZE,
-					amount: formatWholeVxpMagnitude(side === 'yes' ? card.yesEarns : card.noEarns)
-				}
-			})
-		);
-
-		// With no next view to move to, the claim itself is the next step.
-		if (completes && nonNullish(onclaim)) {
-			setTimeout(onclaim, LANDING_DECK_CLAIM_DELAY_MS);
+		if (completes) {
+			finish({ seriesId: made.seriesId, exit: side });
 		}
 	};
 
 	const pass = (velocity?: number): void => {
-		if (isNullish(leave({ exit: 'pass', velocity }))) {
+		const completes = dealt === LANDING_DECK_CARDS_TO_DONE - 1;
+		const item = leave({ exit: 'pass', velocity });
+
+		if (isNullish(item)) {
 			return;
 		}
 
-		say(t({ locale: $localeStore, key: 'landing.deck.passed' }));
+		passes += 1;
 		haptic('soft-tick');
+
+		if (!completes || !finish({ seriesId: item.seriesId, exit: 'pass' })) {
+			say(t({ locale: $localeStore, key: 'landing.deck.passed' }));
+		}
 	};
 
 	const flip = (): void => {
@@ -566,6 +578,7 @@
 					first={item.first}
 					hand={item.place === 'top' ? hand : undefined}
 					motion={item.motion}
+					onchallenge={nonNullish(onchallenge) ? () => onchallenge(item.seriesId) : undefined}
 					onpress={takeover}
 					onprogress={setUnderProgress}
 					{onrelease}
@@ -581,13 +594,14 @@
 
 	{#if started}
 		<LandingDeckLines
-			claim={nonNullish(onclaim) && calls.length >= LANDING_DECK_CALLS_TO_DONE}
+			claim={nonNullish(onclaim) && dealt >= LANDING_DECK_CARDS_TO_DONE}
 			{hint}
 			{onclaim}
 			{status}
 		/>
 		<LandingDeckBar
 			calls={calls.length}
+			{dealt}
 			oncall={(side) => {
 				takeover();
 				call({ side });
