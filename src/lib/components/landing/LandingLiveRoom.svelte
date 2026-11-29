@@ -27,9 +27,11 @@
 		replay: LandingLiveState;
 		expanded: boolean;
 		onexpand: () => void;
+		/** The id the container's `aria-labelledby` names: the room's title. */
+		titleId: string;
 	}
 
-	const { rooms, config, replay, expanded, onexpand }: Props = $props();
+	const { rooms, config, replay, expanded, onexpand, titleId }: Props = $props();
 
 	const wide = new MediaQuery('(min-width: 901px)');
 
@@ -78,14 +80,10 @@
 		rooms.claim(t({ locale: $localeStore, key: 'landing.live.waitlist_ack' }));
 </script>
 
-<div
-	class="llr-room"
-	class:is-done={replay.done}
-	class:is-expanded={expanded}
-	aria-label={t({ locale: $localeStore, key: 'landing.live.room_label', params: { event } })}
-	role="region"
-	tabindex="-1"
->
+<div class="llr-room" class:is-done={replay.done} class:is-expanded={expanded} tabindex="-1">
+	<h3 id={titleId} class="sr-only">
+		{t({ locale: $localeStore, key: 'landing.live.room_label', params: { event } })}
+	</h3>
 	<header class="llr-head">
 		<LandingLiveDot
 			done={replay.done}

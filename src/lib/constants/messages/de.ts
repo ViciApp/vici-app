@@ -2393,6 +2393,7 @@ export const deMessages = {
 	'landing.live.moment': 'Moment',
 	'landing.live.chart.you': 'Du',
 	'landing.live.chart.at': '{side} bei {pct}%',
+	'landing.live.chart.summary': 'Chance auf Ja, jetzt: {now}',
 	'landing.live.feed.title': 'Live-Ticker',
 	'landing.live.feed.friend': '@{who} hat {side} bei {pct}% vorhergesagt',
 	'landing.live.you': 'Du',

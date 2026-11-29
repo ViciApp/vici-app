@@ -2364,6 +2364,7 @@ export const esMessages = {
 	'landing.live.moment': 'Momento',
 	'landing.live.chart.you': 'Tú',
 	'landing.live.chart.at': '{side} al {pct}%',
+	'landing.live.chart.summary': 'Probabilidad del Sí, ahora: {now}',
 	'landing.live.feed.title': 'Minuto a minuto',
 	'landing.live.feed.friend': '@{who} predijo {side} al {pct}%',
 	'landing.live.you': 'Tú',
