@@ -17,6 +17,7 @@ An admin opens a Waitlist page in the app's admin, sees who is on the list, and 
 - **The setting has no screen.** It is written through the generic settings routes (`PUT /api/v1/admin/settings/beta_gate`, `backend/src/routes/admin.ts`, `backend/src/admin/settings.ts`), which accept any JSON; a malformed allowlist closes the gate for everyone.
 - **The admin in the app.** `src/routes/(app)/admin/` holds the hub (`AdminPage.svelte`) and its sub-pages (`access`, `markets`, `resolutions`, `vxp`, `haptics`), each a thin route over a component in `src/lib/components/pages/`, guarded by `Protected` and `PermissionGuard` with `Permission.VIEW_ADMIN_PANEL`, built from `src/lib/components/admin/`. **The access page is not wired to the API:** `src/lib/services/roles.services.ts` has no API branch, so its role list and oracle manager talk to the satellite even on vici.app. The waitlist therefore gets a sibling page that talks only to the API, rather than a section on a page whose other sections do not work there (open question 1).
 - **From W1.** `waitlist_reservations` (`email`, `email_key`, `handle`, `locale`, `confirmed_at`, `source`, attribution, `hold_ended_at`, `account_user_id`), `emailMailboxKey`, the localised email module (`backend/src/waitlist/emails.ts`, `email-copy/`), the remove link, the admin delete route, the status read.
+- **The team gate runs first.** `isTeamEmail` (`backend/src/auth/team-gate.ts`, from the `TEAM_SIGNIN_EMAILS` Fly secret, set in production to the team's addresses) is checked before `betaGateVerdict` at the same four sign-in points, and `requireUser` refuses any session whose account carries no allowlisted email. While it is enforced an admitted person still gets `beta_closed`, and their session reads as signed out. Spec: [`2026-11-27-feat-team-only-signin-api.md`](./2026-11-27-feat-team-only-signin-api.md).
 - **Admin guards.** `requireUser` then `requireAdmin` (`backend/src/auth/guard.ts`).
 - **Worker.** `jobs` in `backend/src/worker.ts`.
 - **Sign-in refusal copy.** `signin.beta_closed` in every catalog under `src/lib/constants/messages/`; `docs/ai/frontend/api-client.md` describes how `/signin` renders it.
@@ -175,6 +176,7 @@ One event per call or per job run, never per person, and no `userId` of the admi
 3. **Worker tick length and the email provider's rate**, to size `WAITLIST_ADMISSION_EMAILS_PER_TICK`.
 4. **Counsel**: the admission email and the reminder under the consent given at the waitlist.
 5. **Does the E2E server expose sent emails beyond sign-in codes** (`GET /__e2e/otp/:email`)?
+6. **How admission opens the team gate.** Admission is only real if the person also passes `isTeamEmail`. Options: the predicate also passes an address with an admitted reservation (one query at sign-in and in `requireUser`), or the team gate is retired when the first admission ships and the beta gate's allowlist takes over. Decide before building admission.
 
 ## Decisions
 
