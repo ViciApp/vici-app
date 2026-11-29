@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nonNullish } from '@dfinity/utils';
 	import FlowArtFrame from '#lib/components/artwork/FlowArtFrame.svelte';
 	import { isMacroId } from '#lib/constants/market-taxonomy.constants.ts';
 	import {
@@ -35,6 +36,8 @@
 		// tall bleed bands (e.g. the onboarding first-call card) where a
 		// fixed-aspect frame would letterbox in the middle.
 		fill?: boolean;
+		/** The market's cover picture (`Market.coverUrl`): shown in place of the generated art when set. */
+		cover?: string;
 		class?: string;
 	}
 
@@ -46,6 +49,7 @@
 		bleed = false,
 		title,
 		fill = false,
+		cover,
 		class: extraClass = ''
 	}: Props = $props();
 
@@ -79,7 +83,21 @@
 </script>
 
 <div class="market-artwork {artClass} {seedClass} {extraClass}" class:is-bleed={bleed}>
-	<FlowArtFrame class="flow-art" {category} {fill} {seed} {size} {state} {title} />
+	{#if nonNullish(cover)}
+		<img
+			style:width={fill || bleed ? null : `${size}px`}
+			style:height={fill || bleed ? null : `${size}px`}
+			class="market-cover"
+			class:is-fill={fill || bleed}
+			alt=""
+			decoding="async"
+			draggable="false"
+			loading="lazy"
+			src={cover}
+		/>
+	{:else}
+		<FlowArtFrame class="flow-art" {category} {fill} {seed} {size} {state} {title} />
+	{/if}
 </div>
 
 <style lang="postcss">
@@ -107,6 +125,22 @@
 	.market-artwork.is-bleed :global(.flow-art svg) {
 		width: 100%;
 		height: 100%;
+	}
+
+	/* A cover picture is a photograph, not a breathing figure: it fills
+	   its frame and crops the overflow, like a still. */
+	.market-cover {
+		display: block;
+		object-fit: cover;
+	}
+
+	.market-cover.is-fill {
+		width: 100%;
+		height: 100%;
+	}
+
+	.market-artwork:has(.market-cover) {
+		animation: none;
 	}
 
 	/* Pause the per-category breather when the viewer prefers reduced
