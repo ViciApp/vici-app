@@ -81,8 +81,11 @@ export const LANDING_DECK_SERIES: readonly LandingDeckSeries[] = [
 	}
 ];
 
-/** Calls after which the deck hands over to the page (`ondone`) and offers the claim. */
-export const LANDING_DECK_CALLS_TO_DONE = 3;
+/**
+ * Cards dealt with (called or passed) after which the deck hands over to the
+ * page (`ondone`) and offers the claim.
+ */
+export const LANDING_DECK_CARDS_TO_DONE = 3;
 
 /** How often the deck re-reads its series while the tab is visible. */
 export const LANDING_DECK_REFRESH_INTERVAL_MS = 30_000;
@@ -123,5 +126,7 @@ export const LANDING_DECK_CLIP_REST_PX = 2;
 /** The introduction starts this long after the first card is up, and again after the tab returns. */
 export const LANDING_DECK_ATTRACT_START_MS = 1500;
 export const LANDING_DECK_ATTRACT_RESUME_MS = 600;
+/** Behind the title cover, the introduction starts this long after the cover lifts. */
+export const LANDING_DECK_ATTRACT_AFTER_COVER_MS = 700;
 /** How far the card sinks under the hand while the introduction rocks it. */
 export const LANDING_DECK_ATTRACT_DROP_PX = 16;

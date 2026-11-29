@@ -2,6 +2,7 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { onMount, tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import LandingCover from '#lib/components/landing/LandingCover.svelte';
 	import LandingDeck from '#lib/components/landing/LandingDeck.svelte';
 	import LandingDeckChallengeLine from '#lib/components/landing/LandingDeckChallengeLine.svelte';
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
@@ -10,10 +11,14 @@
 	import PriceChart from '#lib/components/market/PriceChart.svelte';
 	import { LANDING_MARKETS_PHONE_QUERY } from '#lib/constants/landing-markets.constants.ts';
 	import {
+		LANDING_COVER_PLAYED_SESSION_KEY,
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
 		LANDING_MARKETS_ACK_DELAY_MS,
 		LANDING_MARKETS_REVEAL_MS,
+		LANDING_MARKETS_RISE_DELAY_MS,
+		LANDING_MARKETS_RISE_MS,
+		LANDING_MARKETS_RISE_PX,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
 	import { LANDING_DECK_SERIES } from '#lib/constants/landing.constants.ts';
@@ -26,14 +31,21 @@
 	import type { LandingView } from '#lib/types/landing-claim.ts';
 	import type { LandingOpening } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
 	import {
 		landLandingCard,
 		landLandingCardOnPhone,
 		liftLandingCard
 	} from '#lib/utils/landing-float.utils.ts';
+	import { landingCoverPlays } from '#lib/utils/landing-page.utils.ts';
 	import { parseLandingLink } from '#lib/utils/landing-share.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
-	import { has as hasStored, set as setStored } from '#lib/utils/storage.utils.ts';
+	import {
+		hasSessionFlag,
+		has as hasStored,
+		setSessionFlag,
+		set as setStored
+	} from '#lib/utils/storage.utils.ts';
 	import { page } from '$app/state';
 
 	interface Props {
@@ -58,6 +70,19 @@
 	// to it, and one who has not is not cut short.
 	const attract = !hasStored({ key: LANDING_DECK_SEEN_STORAGE_KEY });
 
+	// Decided before the first frame, so the first card never shows uncovered.
+	const coverPlays = landingCoverPlays({
+		search: page.url.search,
+		linked: nonNullish(untrack(() => opening)),
+		played: hasSessionFlag({ key: LANDING_COVER_PLAYED_SESSION_KEY })
+	});
+
+	if (coverPlays) {
+		setSessionFlag({ key: LANDING_COVER_PLAYED_SESSION_KEY });
+	}
+
+	let covered = $state(coverPlays);
+
 	let root = $state<HTMLDivElement>();
 	let marketsLayer = $state<HTMLDivElement>();
 	let view = $state<LandingView>('cards');
@@ -78,6 +103,7 @@
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;
 	let revealTimer: ReturnType<typeof setTimeout> | undefined;
+	let riseTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const challenge = $derived(opening?.challenge);
 
@@ -134,6 +160,7 @@
 			clearTimeout(sharedTimer);
 			clearTimeout(ackTimer);
 			clearTimeout(revealTimer);
+			clearTimeout(riseTimer);
 		};
 	});
 
@@ -220,7 +247,35 @@
 		marketsMounted = true;
 	};
 
-	const onDeckDone = ({ seriesId }: { seriesId: string }): void => {
+	// A passed card has flown off: Markets rises in after it, with no card.
+	const riseIntoMarkets = (): void => {
+		if (view !== 'cards') {
+			return;
+		}
+
+		void openMarkets();
+
+		if (!prefersReducedMotion()) {
+			marketsLayer?.animate(
+				[
+					{ transform: `translate3d(0, ${LANDING_MARKETS_RISE_PX}px, 0)`, opacity: 0 },
+					{ transform: 'none', opacity: 1 }
+				],
+				{ duration: LANDING_MARKETS_RISE_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+			);
+		}
+	};
+
+	const onDeckDone = ({ seriesId, exit }: { seriesId: string; exit: DeckExit }): void => {
+		if (exit === 'pass') {
+			riseTimer = setTimeout(
+				riseIntoMarkets,
+				prefersReducedMotion() ? 0 : LANDING_MARKETS_RISE_DELAY_MS
+			);
+
+			return;
+		}
+
 		void openMarkets({
 			seriesId,
 			source: root?.querySelector<HTMLElement>(`[data-landing-deck-card="${CSS.escape(seriesId)}"]`)
@@ -268,6 +323,14 @@
 		);
 	};
 
+	// A signed-out visitor has no call on the server to challenge from yet: the
+	// handle comes first.
+	const onChallenge = (): void =>
+		landingClaimStore.open({
+			source: 'call',
+			ack: t({ locale: $localeStore, key: 'landing.page.challenge_ack' })
+		});
+
 	// The answer to a challenge goes straight to the claim, with the call kept
 	// for it; every other card plays on as the deck does.
 	const onDeckCall = (call: LandingCall): void => {
@@ -298,21 +361,26 @@
 <div bind:this={root} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
-	<LandingNav
-		canSwitch={!deckEmpty}
-		nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
-		onview={onView}
-		submit={landingWaitlistSubmit}
-		{view}
-	/>
+	<!-- Under the title cover the bar can be neither focused nor pressed. -->
+	<div class="lp-top" inert={covered}>
+		<LandingNav
+			canSwitch={!deckEmpty}
+			nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
+			onview={onView}
+			submit={landingWaitlistSubmit}
+			{view}
+		/>
+	</div>
 
 	<main>
 		{#if deckReady && !deckEmpty}
 			<LandingDeck
 				active={view === 'cards'}
 				{attract}
+				held={covered}
 				{leadSeriesId}
 				oncall={onDeckCall}
+				onchallenge={onChallenge}
 				ondone={onDeckDone}
 				onempty={onDeckEmpty}
 				onengage={() => setStored({ key: LANDING_DECK_SEEN_STORAGE_KEY, value: true })}
@@ -325,6 +393,10 @@
 
 		{#if nonNullish(challenge)}
 			<LandingDeckChallengeLine active={view === 'cards'} {challenge} />
+		{/if}
+
+		{#if coverPlays}
+			<LandingCover onlift={() => (covered = false)} />
 		{/if}
 
 		<div
@@ -370,6 +442,10 @@
 		--bg-base: var(--ink);
 		--color-success: var(--yes);
 		--color-destructive: var(--no);
+	}
+
+	.lp-top {
+		display: contents;
 	}
 
 	.lp-markets {

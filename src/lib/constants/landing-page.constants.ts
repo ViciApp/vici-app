@@ -13,6 +13,31 @@ export const LANDING_CALLS_TTL_MS = 7 * DAY_IN_MS;
 /** Set once a visitor has touched the deck, so a later visit skips its introduction. */
 export const LANDING_DECK_SEEN_STORAGE_KEY = 'vici.landing.deck-seen.v1';
 
+/**
+ * The title cover plays once per browser tab: this session flag says it has.
+ * `?intro` on the landing's URL plays it again.
+ */
+export const LANDING_COVER_PLAYED_SESSION_KEY = 'vici.landing.cover-played.v1';
+export const LANDING_COVER_REPLAY_PARAM = 'intro';
+
+/**
+ * The title cover's timeline, from its first frame: the question, then the
+ * answer at `CALL_AT`, the pass through its marked letter at `THROUGH_AT`, the
+ * card's text back at `REVEAL_AT`, the cover gone at `END_AT`. With reduced
+ * motion there is no pass: the cover fades at `REDUCED_FADE_AT`. A tap or a
+ * key fades it in `SKIP_FADE`. The page's own pieces settle in `SETTLE` after.
+ */
+export const LANDING_COVER_CALL_AT_MS = 2400;
+export const LANDING_COVER_THROUGH_AT_MS = 5000;
+export const LANDING_COVER_REVEAL_AT_MS = 6100;
+export const LANDING_COVER_END_AT_MS = 6600;
+export const LANDING_COVER_REDUCED_FADE_AT_MS = 5200;
+export const LANDING_COVER_SKIP_FADE_MS = 210;
+export const LANDING_COVER_SETTLE_MS = 560;
+
+/** The pass goes through this height of the marked letter, from its top. */
+export const LANDING_COVER_THROUGH_ORIGIN_Y = 0.55;
+
 /** How long the top-bar button reads "Shared" after a market's link was shared. */
 export const LANDING_SHARE_NUDGE_MS = 4200;
 
@@ -55,6 +80,15 @@ export const LANDING_FLOAT_SETTLE = {
  */
 export const LANDING_MARKETS_REVEAL_LEAD_MS = 140;
 export const LANDING_MARKETS_REVEAL_MS = 1100;
+
+/**
+ * The last card passed, not called: no card floats. Markets rises in from
+ * `LANDING_MARKETS_RISE_PX` below, following the swipe, `RISE_DELAY` after
+ * the pass.
+ */
+export const LANDING_MARKETS_RISE_DELAY_MS = 240;
+export const LANDING_MARKETS_RISE_MS = 480;
+export const LANDING_MARKETS_RISE_PX = 56;
 
 /** How long a lifted card waits for Markets to show its lead before it gives up and fades. */
 export const LANDING_FLOAT_WAIT_MS = 1500;
