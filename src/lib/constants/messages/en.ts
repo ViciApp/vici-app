@@ -375,10 +375,38 @@ export const enMessages = {
 	'landing.footer.company': 'Company',
 	'landing.footer.contact': 'Contact',
 	'landing.footer.legal': 'Legal',
-	'landing.footer.rights': '© 2026 VICI Labs Limited. VICI is a registered trademark.',
-	'seo.landing.title': 'VICI: The social prediction market',
+	'landing.footer.rights':
+		'© 2026 VICI Labs Limited. VICI® is a registered trademark of VICI Labs Limited. Preview with sample data. VXP is play-money only. No financial advice.',
+	'landing.footer.tagline': 'Have an opinion? Call it.',
+	'landing.footer.cta': 'Join the waitlist',
+	'landing.footer.investors': 'Investors',
+	'landing.how.title': 'How it works',
+	'landing.how.call_title': 'Make a call',
+	'landing.how.call_body':
+		'Each card is a question with a live price, set by everyone’s calls. Swipe right for Yes or left for No when you think the price is wrong.',
+	'landing.how.settle_title': 'See how it settles',
+	'landing.how.settle_body':
+		'Every question names its source before it opens, and it settles the same way for everyone.',
+	'landing.how.free_title': 'It is free',
+	'landing.how.free_body':
+		'VICI uses play money called VXP. There is no deposit, and you can play from anywhere.',
+	'landing.how.earn_title': 'What a call earns',
+	'landing.how.earn_body':
+		'A call uses {amount} VXP unless you change its size. A right call earns more the less likely it was. A wrong call loses what you put in.',
+	'landing.how.markets': 'See the markets',
+	'landing.how.copyright': '© 2026 VICI Labs Limited',
+	'landing.investors.body':
+		'The investor deck is in our data room. You need an access code to enter.',
+	'landing.investors.open': 'Open the data room',
+	'landing.investors.ask':
+		'No code yet? Ask the founders for one. We reply within two business days.',
+	'landing.investors.write': 'Write an email',
+	'landing.investors.copy': 'Copy address',
+	'landing.investors.copied': 'Copied',
+	'landing.investors.subject': 'Data room access code',
+	'seo.landing.title': 'VICI: the social prediction market',
 	'seo.landing.description':
-		'A social prediction market. Call what happens next, at a live price. Play money, anywhere.',
+		'VICI is a social prediction market. Call what happens next at a live price, with play money, from anywhere.',
 	'menagerie.back': 'Back to profile',
 	'menagerie.badge.aria_earned': '{name}, {tier} tier',
 	'menagerie.badge.aria_locked': '{name} (locked)',

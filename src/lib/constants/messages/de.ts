@@ -390,10 +390,38 @@ export const deMessages = {
 	'landing.footer.company': 'Unternehmen',
 	'landing.footer.contact': 'Kontakt',
 	'landing.footer.legal': 'Rechtliches',
-	'landing.footer.rights': '© 2026 VICI Labs Limited. VICI ist eine eingetragene Marke.',
-	'seo.landing.title': 'VICI: Der soziale Vorhersagemarkt',
+	'landing.footer.rights':
+		'© 2026 VICI Labs Limited. VICI® ist eine eingetragene Marke der VICI Labs Limited. Vorschau mit Beispieldaten. VXP ist nur Spielgeld. Keine Finanzberatung.',
+	'landing.footer.tagline': 'Du hast eine Meinung? Sag sie voraus.',
+	'landing.footer.cta': 'Auf die Warteliste',
+	'landing.footer.investors': 'Investoren',
+	'landing.how.title': 'So funktioniert’s',
+	'landing.how.call_title': 'Gib eine Vorhersage ab',
+	'landing.how.call_body':
+		'Jede Karte ist eine Frage mit einem Live-Preis, den die Vorhersagen aller bestimmen. Wisch nach rechts für Ja oder nach links für Nein, wenn du den Preis für falsch hältst.',
+	'landing.how.settle_title': 'So wird abgerechnet',
+	'landing.how.settle_body':
+		'Jede Frage nennt ihre Quelle, bevor sie öffnet, und wird für alle gleich abgerechnet.',
+	'landing.how.free_title': 'Es ist kostenlos',
+	'landing.how.free_body':
+		'VICI nutzt Spielgeld namens VXP. Keine Einzahlung, und du kannst von überall spielen.',
+	'landing.how.earn_title': 'Was eine Vorhersage bringt',
+	'landing.how.earn_body':
+		'Eine Vorhersage setzt {amount} VXP ein, außer du änderst die Größe. Eine richtige bringt umso mehr, je unwahrscheinlicher sie war. Eine falsche verliert deinen Einsatz.',
+	'landing.how.markets': 'Zu den Märkten',
+	'landing.how.copyright': '© 2026 VICI Labs Limited',
+	'landing.investors.body':
+		'Die Investorenpräsentation liegt in unserem Datenraum. Zum Betreten brauchst du einen Zugangscode.',
+	'landing.investors.open': 'Datenraum öffnen',
+	'landing.investors.ask':
+		'Noch keinen Code? Frag die Gründer danach. Wir antworten innerhalb von zwei Werktagen.',
+	'landing.investors.write': 'E-Mail schreiben',
+	'landing.investors.copy': 'Adresse kopieren',
+	'landing.investors.copied': 'Kopiert',
+	'landing.investors.subject': 'Zugangscode für den Datenraum',
+	'seo.landing.title': 'VICI: der soziale Vorhersagemarkt',
 	'seo.landing.description':
-		'Ein sozialer Vorhersagemarkt. Sag voraus, was als Nächstes passiert, zum Live-Preis. Spielgeld, überall.',
+		'VICI ist ein sozialer Vorhersagemarkt. Sag voraus, was als Nächstes passiert, zum Live-Preis, mit Spielgeld, von überall.',
 	'menagerie.back': 'Zurück zum Profil',
 	'menagerie.badge.aria_earned': '{name}, Stufe {tier}',
 	'menagerie.badge.aria_locked': '{name} (gesperrt)',

@@ -11,6 +11,9 @@ export type LandingDeckMediaKey = 'gta' | 'btc' | 'barca';
 
 export type LandingDeckOrientation = 'tall' | 'wide';
 
+/** The landing's information sheets, opened from the top bar and the footer. */
+export type LandingSheetKind = 'how' | 'investors';
+
 /** One cut of a card's footage: the still that paints first and the looping clip over it. */
 export interface LandingDeckMediaCut {
 	stillJpg: string;

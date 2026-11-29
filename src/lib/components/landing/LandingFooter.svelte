@@ -10,41 +10,50 @@
 	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
 
 	/**
-	 * The landing's footer, at the end of the Markets list: the wordmark and
-	 * the claim on the left, up to three short link groups on the right, the legal
-	 * line on a hairline beneath.
+	 * The landing's footer, at the end of the Markets list: the wordmark, the
+	 * tagline and the waitlist on the left, three short link groups on the
+	 * right, the legal paragraph on a hairline beneath.
 	 */
 	interface Props {
 		onclaim?: () => void;
+		onhow?: () => void;
+		oninvestors?: () => void;
 		// Back to the card deck; without it the page has no deck to go back to.
 		oncards?: () => void;
 	}
 
-	const { onclaim = () => {}, oncards }: Props = $props();
+	const { onclaim = () => {}, onhow = () => {}, oninvestors = () => {}, oncards }: Props = $props();
 </script>
 
 <footer class="lf">
 	<div class="lf-top">
 		<div class="lf-brand">
 			<Logo plain size="sm" tone="parchment" />
+			<p>{t({ locale: $localeStore, key: 'landing.footer.tagline' })}</p>
 			<button class="lf-cta" onclick={onclaim} type="button">
-				{t({ locale: $localeStore, key: 'landing.nav.claim' })}
+				{t({ locale: $localeStore, key: 'landing.footer.cta' })}
 			</button>
 		</div>
 		<nav class="lf-links" aria-label={t({ locale: $localeStore, key: 'landing.footer.label' })}>
-			{#if nonNullish(oncards)}
-				<div>
-					<b>{t({ locale: $localeStore, key: 'landing.footer.product' })}</b>
+			<div>
+				<b>{t({ locale: $localeStore, key: 'landing.footer.product' })}</b>
+				<button onclick={onhow} type="button">
+					{t({ locale: $localeStore, key: 'landing.how.title' })}
+				</button>
+				{#if nonNullish(oncards)}
 					<button onclick={oncards} type="button">
 						{t({ locale: $localeStore, key: 'landing.footer.cards' })}
 					</button>
-				</div>
-			{/if}
+				{/if}
+			</div>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.company' })}</b>
 				<a href={mailtoHref(INFO_EMAIL)}>
 					{t({ locale: $localeStore, key: 'landing.footer.contact' })}
 				</a>
+				<button onclick={oninvestors} type="button">
+					{t({ locale: $localeStore, key: 'landing.footer.investors' })}
+				</button>
 			</div>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.legal' })}</b>
@@ -88,6 +97,12 @@
 		justify-items: start;
 	}
 
+	.lf-brand p {
+		max-width: 28ch;
+		margin: 0;
+		text-wrap: pretty;
+	}
+
 	.lf-cta {
 		height: 44px;
 		padding: 0 18px;
@@ -122,8 +137,11 @@
 		font: 600 13px/1.2 var(--font-display);
 	}
 
+	/* Links and buttons share one box, so the columns line up row by row. */
 	.lf-links a,
 	.lf-links button {
+		display: flex;
+		align-items: center;
 		min-height: 24px;
 		padding: 0;
 		border: 0;
@@ -172,7 +190,7 @@
 		}
 
 		.lf-links {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 24px 12px;
 		}
 
 		.lf-links > div {
@@ -185,8 +203,6 @@
 
 		.lf-links a,
 		.lf-links button {
-			display: flex;
-			align-items: center;
 			min-height: 44px;
 		}
 	}
