@@ -2304,6 +2304,7 @@ export const deMessages = {
 	'landing.markets.call_no': 'Nein vorhersagen: {title}',
 	'landing.markets.call_yes': 'Ja vorhersagen: {title}',
 	'landing.markets.categories': 'Kategorien',
+	'landing.markets.categories_more': 'Weitere Kategorien',
 	'market.chart.even': '{pct} · ausgeglichen',
 	'market.chart.event_down': 'Hat Ja fallen lassen',
 	'market.chart.event_up': 'Hat Ja steigen lassen',

@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { isNullish } from '@dfinity/utils';
 	import type { Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { pinToVisualViewport } from '#lib/actions/pin-to-visual-viewport.ts';
+	import { LANDING_MARKETS_PHONE_QUERY } from '#lib/constants/landing-markets.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
+	import { createFocusTrap } from '#lib/utils/focus-trap.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
 	/**
@@ -10,7 +14,8 @@
 	 * front page and closed with its ×. Under 900px a bottom sheet over a
 	 * dimmed board, closed with its ×, a tap on the board, or by dragging its
 	 * handle strip down. It stays mounted while closed, so the sheet can slide
-	 * away with its market still on it.
+	 * away with its market still on it. The open sheet is a modal dialog: focus
+	 * moves into it, Tab stays in it and goes back to where it was on close.
 	 */
 	interface Props {
 		id: string;
@@ -23,6 +28,23 @@
 	}
 
 	const { id, titleId, open, closable, onclose, children }: Props = $props();
+
+	const sheet = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
+	const modal = $derived(sheet.current && open);
+
+	let panelEl = $state<HTMLElement | undefined>(undefined);
+
+	$effect(() => {
+		if (!modal || isNullish(panelEl)) {
+			return;
+		}
+
+		const trap = createFocusTrap(panelEl);
+
+		trap.activate();
+
+		return () => trap.deactivate();
+	});
 
 	// A drag on the handle strip past this closes the sheet.
 	const DRAG_CLOSE_PX = 80;
@@ -69,38 +91,51 @@
 	></button>
 {/if}
 
-<section
-	{id}
-	style:translate={dragPx > 0 ? `0 ${dragPx}px` : undefined}
-	class="lmp"
-	class:is-closable={closable}
-	class:is-dragging={dragPx > 0}
-	class:is-open={open}
-	aria-labelledby={titleId}
-	inert={!open}
->
-	<div
-		class="lmp-grip"
-		aria-hidden="true"
-		onpointercancel={ondragend}
-		onpointerdown={ondragstart}
-		onpointermove={ondragmove}
-		onpointerup={ondragend}
-	></div>
-	{#if closable}
-		<button
-			class="lmp-close"
-			aria-label={t({ locale: $localeStore, key: 'a11y.close' })}
-			onclick={onclose}
-			type="button"
-		>
-			<span aria-hidden="true">×</span>
-		</button>
-	{/if}
-	{@render children()}
-</section>
+<!-- On phones the dock is the visible viewport, which iOS measures apart
+     from the layout one, so the sheet sits above the browser's own bars;
+     on wide screens it lays out nothing of its own. -->
+<div class="lmp-dock" use:pinToVisualViewport>
+	<section
+		bind:this={panelEl}
+		{id}
+		style:translate={dragPx > 0 ? `0 ${dragPx}px` : undefined}
+		class="lmp"
+		class:is-closable={closable}
+		class:is-dragging={dragPx > 0}
+		class:is-open={open}
+		aria-labelledby={titleId}
+		aria-modal={modal ? 'true' : undefined}
+		inert={!open}
+		role={sheet.current ? 'dialog' : undefined}
+		tabindex="-1"
+	>
+		<div
+			class="lmp-grip"
+			aria-hidden="true"
+			onpointercancel={ondragend}
+			onpointerdown={ondragstart}
+			onpointermove={ondragmove}
+			onpointerup={ondragend}
+		></div>
+		{#if closable}
+			<button
+				class="lmp-close"
+				aria-label={t({ locale: $localeStore, key: 'a11y.close' })}
+				onclick={onclose}
+				type="button"
+			>
+				<span aria-hidden="true">×</span>
+			</button>
+		{/if}
+		{@render children()}
+	</section>
+</div>
 
 <style lang="postcss">
+	.lmp-dock {
+		display: contents;
+	}
+
 	.lmp {
 		--lmp-close-room: 0px;
 		position: relative;
@@ -181,15 +216,26 @@
 	/* Phones: a bottom sheet of denser glass over a darker board, with a
 	   handle strip that drags down to close. */
 	@media (max-width: 900px) {
+		/* Over the search too (z 3), so nothing behind the open sheet takes a tap. */
+		.lmp-dock {
+			position: fixed;
+			top: 0;
+			left: 0;
+			z-index: 5;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+			width: 100%;
+			/* `pinToVisualViewport` sets the visible size; this is its fallback. */
+			height: 100dvh;
+			pointer-events: none;
+		}
+
 		.lmp,
 		.lmp:not(.is-open) {
-			position: fixed;
-			right: 0;
-			bottom: 0;
-			left: 0;
-			z-index: 2;
+			position: relative;
 			display: flex;
-			max-height: 85dvh;
+			max-height: 85%;
 			margin: 0;
 			border-radius: 30px 30px 0 0;
 			background: color-mix(
@@ -203,6 +249,7 @@
 				0 -30px 70px -30px color-mix(in srgb, var(--ink-deep) 90%, transparent);
 			transform: translate3d(0, 103%, 0);
 			transition: transform 240ms var(--ease-vici);
+			pointer-events: auto;
 			-webkit-backdrop-filter: blur(26px) saturate(150%);
 			backdrop-filter: blur(26px) saturate(150%);
 		}
@@ -252,7 +299,7 @@
 		.lmp-scrim {
 			position: fixed;
 			inset: 0;
-			z-index: 1;
+			z-index: 4;
 			display: block;
 			padding: 0;
 			border: 0;
