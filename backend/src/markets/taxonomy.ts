@@ -129,7 +129,6 @@ export const MARKET_TAXONOMY = [
 			'kanye-west',
 			'tv-streaming',
 			'netflix',
-			'gaming',
 			'social-media',
 			'mentions',
 			'weather',
@@ -164,12 +163,19 @@ export const MARKET_TAXONOMY = [
 			'rugby',
 			'college-football',
 			'college-basketball',
-			'esports',
 			'olympics',
 			'chess',
 			'darts',
 			'sports-other'
 		]
+	},
+	{
+		id: 'gaming',
+		micros: ['video-games', 'esports']
+	},
+	{
+		id: 'art',
+		micros: ['auctions', 'museums', 'art-other']
 	}
 ] as const satisfies ReadonlyArray<{ id: string; micros: readonly string[] }>;
 

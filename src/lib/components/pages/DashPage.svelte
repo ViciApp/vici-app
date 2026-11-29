@@ -29,7 +29,7 @@
 	import DashStackCard from '#lib/components/dash/DashStackCard.svelte';
 	import DashStackSheet from '#lib/components/dash/DashStackSheet.svelte';
 	import ResolutionReveal from '#lib/components/market/ResolutionReveal.svelte';
-	import { USD_DECIMALS, ZERO } from '#lib/constants/app.constants.ts';
+	import { USD_DECIMALS } from '#lib/constants/app.constants.ts';
 	import { primaryMicro } from '#lib/constants/market-taxonomy.constants.ts';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
@@ -338,27 +338,6 @@
 	const starterRows = $derived(openMarketsByVolume.slice(0, 3).map(toZeroRow));
 	const moreRows = $derived(openMarketsByVolume.slice(0, 2).map(toZeroRow));
 
-	// Day-1 calibrating caption: names when the soonest-expiring live position
-	// settles. The in-flight list itself is the full `openCalls` set below.
-	const firstCallEntry = $derived.by<{ market: Market } | undefined>(() => {
-		const [position] = [...activePositionsAll].sort((a, b) => {
-			const ma = marketById.get(a.marketId);
-			const mb = marketById.get(b.marketId);
-
-			return Number(ma?.expiryDate ?? ZERO) - Number(mb?.expiryDate ?? ZERO);
-		});
-		const market = position ? marketById.get(position.marketId) : undefined;
-
-		if (isNullish(position) || isNullish(market)) {
-			return;
-		}
-
-		return { market };
-	});
-	const firstCallTimer = $derived(
-		firstCallEntry ? timerOf(firstCallEntry.market) : (openCalls[0]?.timer ?? '')
-	);
-
 	onMount(async () => {
 		if (isNullish(profile)) {
 			return;
@@ -392,7 +371,6 @@
 	<div class="db-screen">
 		<DashBuildZero
 			day1={isDay1Pending}
-			{firstCallTimer}
 			{holdingsDisplay}
 			{inPlayDisplay}
 			loading={$vxpHoldingsNotInitialized}

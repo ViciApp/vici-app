@@ -152,7 +152,6 @@ export const MARKET_TAXONOMY = [
 			'kanye-west',
 			'tv-streaming',
 			'netflix',
-			'gaming',
 			'social-media',
 			'mentions',
 			'weather',
@@ -187,12 +186,19 @@ export const MARKET_TAXONOMY = [
 			'rugby',
 			'college-football',
 			'college-basketball',
-			'esports',
 			'olympics',
 			'chess',
 			'darts',
 			'sports-other'
 		]
+	},
+	{
+		id: 'gaming',
+		micros: ['video-games', 'esports']
+	},
+	{
+		id: 'art',
+		micros: ['auctions', 'museums', 'art-other']
 	}
 ] as const satisfies ReadonlyArray<{ id: string; micros: readonly string[] }>;
 
@@ -240,7 +246,9 @@ const MACRO_COLORS = {
 	crypto: '#F7931A',
 	tech: '#B49CFF',
 	culture: '#FFB066',
-	sports: '#6FE0B6'
+	sports: '#6FE0B6',
+	gaming: '#5FD3F3',
+	art: '#F2A1C4'
 } as const satisfies Record<MacroId, string>;
 
 export const macroColor = (macro: MacroId): string => MACRO_COLORS[macro];
