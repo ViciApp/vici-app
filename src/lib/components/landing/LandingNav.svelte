@@ -27,6 +27,8 @@
 		nudge?: string;
 		// Off when the page has one view only: the switch is not shown.
 		canSwitch?: boolean;
+		// Opens "How it works"; wide screens only, phones reach it from the footer.
+		onhow?: () => void;
 	}
 
 	const {
@@ -35,7 +37,8 @@
 		onview = () => {},
 		onclaimed = () => {},
 		nudge,
-		canSwitch = true
+		canSwitch = true,
+		onhow
 	}: Props = $props();
 
 	let cta = $state<HTMLButtonElement>();
@@ -75,6 +78,11 @@
 <nav class="ln" class:is-claiming={claiming} data-landing-cover-wait>
 	<span class="ln-mark"><Logo plain tone="parchment" /></span>
 	<div class="ln-r">
+		{#if nonNullish(onhow)}
+			<button class="ln-how" onclick={onhow} type="button">
+				{t({ locale: $localeStore, key: 'landing.how.title' })}
+			</button>
+		{/if}
 		{#if canSwitch}
 			<LandingNavSwitch {onview} {view} />
 		{/if}
@@ -182,9 +190,37 @@
 		display: none;
 	}
 
+	.ln-how {
+		padding: 12px 8px;
+		border: 0;
+		border-radius: 8px;
+		background: none;
+		color: var(--parchment);
+		font: 600 15px/1 var(--font-display);
+		white-space: nowrap;
+		text-shadow: 0 1px 10px color-mix(in srgb, var(--ink-deep) 65%, transparent);
+		text-underline-offset: 5px;
+		cursor: pointer;
+	}
+
+	.ln-how:focus-visible {
+		outline: 2px solid var(--parchment);
+		outline-offset: 3px;
+	}
+
 	@media (hover: hover) and (pointer: fine) {
 		.ln-cta:hover {
 			background: color-mix(in srgb, var(--laurel) 86%, var(--parchment));
+		}
+
+		.ln-how:hover {
+			text-decoration: underline;
+		}
+	}
+
+	@media (max-width: 620px) {
+		.ln-how {
+			display: none;
 		}
 	}
 

@@ -383,10 +383,38 @@ export const ptMessages = {
 	'landing.footer.company': 'Empresa',
 	'landing.footer.contact': 'Contacto',
 	'landing.footer.legal': 'Legal',
-	'landing.footer.rights': '© 2026 VICI Labs Limited. VICI é uma marca registada.',
+	'landing.footer.rights':
+		'© 2026 VICI Labs Limited. VICI® é uma marca registada da VICI Labs Limited. Pré-visualização com dados de exemplo. O VXP é apenas dinheiro fictício. Não é aconselhamento financeiro.',
+	'landing.footer.tagline': 'Tens uma opinião? Prevê-a.',
+	'landing.footer.cta': 'Entra na lista de espera',
+	'landing.footer.investors': 'Investidores',
+	'landing.how.title': 'Como funciona',
+	'landing.how.call_title': 'Faz uma previsão',
+	'landing.how.call_body':
+		'Cada carta é uma pergunta com um preço em tempo real, definido pelas previsões de todos. Desliza para a direita para Sim ou para a esquerda para Não quando achas que o preço está errado.',
+	'landing.how.settle_title': 'Como se resolve',
+	'landing.how.settle_body':
+		'Cada pergunta indica a sua fonte antes de abrir e resolve-se da mesma forma para todos.',
+	'landing.how.free_title': 'É grátis',
+	'landing.how.free_body':
+		'O VICI usa dinheiro fictício chamado VXP. Não há depósito e podes jogar em qualquer lugar.',
+	'landing.how.earn_title': 'O que rende uma previsão',
+	'landing.how.earn_body':
+		'Uma previsão usa {amount} VXP, a não ser que mudes o tamanho. Uma previsão certa rende mais quanto menos provável era. Uma errada perde o que puseste.',
+	'landing.how.markets': 'Ver os mercados',
+	'landing.how.copyright': '© 2026 VICI Labs Limited',
+	'landing.investors.body':
+		'A apresentação para investidores está na nossa data room. Precisas de um código de acesso para entrar.',
+	'landing.investors.open': 'Abrir a data room',
+	'landing.investors.ask':
+		'Ainda não tens código? Pede-o aos fundadores. Respondemos em dois dias úteis.',
+	'landing.investors.write': 'Escrever um email',
+	'landing.investors.copy': 'Copiar endereço',
+	'landing.investors.copied': 'Copiado',
+	'landing.investors.subject': 'Código de acesso à data room',
 	'seo.landing.title': 'VICI: o mercado social de previsões',
 	'seo.landing.description':
-		'Um mercado social de previsões. Prevê o que acontece a seguir, a um preço em tempo real. Dinheiro fictício, em qualquer lugar.',
+		'O VICI é um mercado social de previsões. Prevê o que acontece a seguir a um preço em tempo real, com dinheiro fictício, em qualquer lugar.',
 	'menagerie.back': 'Voltar ao perfil',
 	'menagerie.badge.aria_earned': '{name} (nível {tier})',
 	'menagerie.badge.aria_locked': '{name} (bloqueado)',
