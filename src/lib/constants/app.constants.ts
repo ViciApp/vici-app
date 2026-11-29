@@ -1,15 +1,11 @@
-import type { RegistryDid } from '#declarations';
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 import { isDev } from '#lib/env/app.env.ts';
-import { toNullable, type Nullable } from '@dfinity/utils';
 
 export const REPLICA_HOST = isDev() ? window.location.origin : 'https://icp-api.io';
 
 // eslint-disable-next-line no-restricted-syntax -- This is the definition
 export const ZERO = 0n;
 
-export const PAYOFF_TYPE: RegistryDid.PayoffType = { Binary: null };
-export const STRIKE: Nullable<RegistryDid.Price> = toNullable();
 export const PRICE_DECIMALS = 2;
 /**
  * Must match `icdc-core` `shared::constants::USD_DECIMALS` (margin / equity use this scale).
@@ -17,14 +13,6 @@ export const PRICE_DECIMALS = 2;
 export const USD_DECIMALS = 4;
 
 export const VICI_ORACLE_V1 = 'VICI_ORACLE_V1';
-
-/**
- * Maximum length of a series' resolution clause (`Resolution.clause`). Mirrors
- * the `icdc-core` registry bound; a clause beyond this is rejected with
- * `ResolutionClauseTooLong`. Used to validate the admin form and to cap the
- * clause sent in `add_series` / `fork_series`.
- */
-export const RESOLUTION_CLAUSE_MAX_LENGTH = 1024;
 
 /** Placeholder for an absent / not-yet-served value in the UI: an en dash,
  * which code standard rule 14 allows on its own (it bans only the em dash). */
@@ -54,8 +42,6 @@ export const RESOLVED_RESULTS_RETENTION_MS = 45 * DAY_IN_MS;
  * `recoverMyAccount` hard-deletes it.
  */
 export const ACCOUNT_RECOVERY_WINDOW_MS = 30 * DAY_IN_MS;
-
-export const WALLET_PAGINATION = 10n;
 
 /** Rows per page on the `/dash/transactions` history table. */
 export const TRANSACTION_HISTORY_PAGE_SIZE = 10;

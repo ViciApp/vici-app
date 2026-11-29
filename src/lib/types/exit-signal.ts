@@ -1,20 +1,9 @@
 /**
- * Churn-feedback log written when a user deletes their account.
- *
- * The delete-account flow asks the leaving user to pick
- * one of six reasons and optionally leave a short note. We persist
- * those signals so the team can read churn trends without keeping
- * any handle on who left: the doc has **no principal field** and
- * its key is a random UUID, so the row outlives the account that
- * generated it while staying unlinkable.
- *
- * Doc lifecycle:
- *  - Written exactly once by `deleteMyAccount` before the cascade
- *    hard-deletes the caller's profile + identity-keyed rows.
- *  - Never edited (the assert rejects writes when `current` is
- *    non-null).
- *  - Never deleted (no delete assert handler: admin-only via
- *    direct console access if a future privacy request lands).
+ * Churn feedback the delete-account flow collects: the leaving user picks one
+ * of six reasons and may leave a short note. The API's `deleteMyAccount`
+ * (`backend/src/account/lifecycle.ts`) records it once in `exit_signals`, with
+ * no user id and only the start of the UTC day, so the team can read churn
+ * trends while the row stays unlinkable from the account that left.
  */
 
 /**
@@ -40,13 +29,3 @@ export type ExitSignalReason = (typeof EXIT_SIGNAL_REASONS)[number];
  * bounded.
  */
 export const EXIT_SIGNAL_NOTE_MAX_LENGTH = 240;
-
-export interface ExitSignalDoc {
-	/** Picked from `EXIT_SIGNAL_REASONS`. */
-	reason: ExitSignalReason;
-	/** Free-text note, capped at {@link EXIT_SIGNAL_NOTE_MAX_LENGTH}. Empty string when none. */
-	note: string;
-	/** Start of the UTC day the account left, in ms since epoch: never the exact time, which
-	 * would match the profile's `deletedAtMs`. */
-	createdAtMs: number;
-}
