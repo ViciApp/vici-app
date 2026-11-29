@@ -75,7 +75,9 @@
 	{#if open}
 		<div class="llm-bar"><i style:transform="scaleX({remaining.toFixed(3)})"></i></div>
 	{/if}
-	<p class="llm-q">{t({ locale: $localeStore, key: moment.question })}</p>
+	<p class="llm-q">
+		{t({ locale: $localeStore, key: moment.question.key, params: moment.question.params })}
+	</p>
 	{#if open && isNullish(call)}
 		<div class="llm-sides">
 			<LandingLiveSides {oncall} yesPercent={moment.yesPercent} />

@@ -160,7 +160,9 @@
 			</div>
 
 			<section class="llr-anchor">
-				<p class="llr-q">{t({ locale: $localeStore, key: config.question })}</p>
+				<p class="llr-q">
+					{t({ locale: $localeStore, key: config.question.key, params: config.question.params })}
+				</p>
 				<div class="llr-big">
 					<b>{`${replay.percent}%`}</b>
 					<span>{t({ locale: $localeStore, key: 'outcome.yes' })}</span>

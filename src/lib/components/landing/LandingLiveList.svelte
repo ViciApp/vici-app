@@ -73,7 +73,11 @@
 										key: 'landing.live.row_meta',
 										params: {
 											kind: t({ locale: $localeStore, key: config.kind }),
-											question: t({ locale: $localeStore, key: config.question })
+											question: t({
+												locale: $localeStore,
+												key: config.question.key,
+												params: config.question.params
+											})
 										}
 									})}
 								</span>
