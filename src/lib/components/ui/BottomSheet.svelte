@@ -36,6 +36,11 @@
 		 */
 		sidePadding?: string;
 		/**
+		 * Per-sheet width cap (CSS length) overriding the default, on phones and
+		 * on the desktop-centred card alike. Leave unset for the shared widths.
+		 */
+		maxWidth?: string;
+		/**
 		 * Optional non-scrolling footer pinned to the bottom of the sheet.
 		 * Rendered through {@link SheetFooter} as a `flex-shrink: 0` sibling
 		 * after the scrolling `.sheet-body`, so a primary CTA stays in view
@@ -62,8 +67,16 @@
 		labelledBy?: string;
 	}
 
-	const { isOpen, children, onClose, sidePadding, footer, desktopCentered, labelledBy }: Props =
-		$props();
+	const {
+		isOpen,
+		children,
+		onClose,
+		sidePadding,
+		maxWidth,
+		footer,
+		desktopCentered,
+		labelledBy
+	}: Props = $props();
 
 	let sheetEl = $state<HTMLDivElement | undefined>();
 	let trap: FocusTrap | null = null;
@@ -114,6 +127,7 @@
 	>
 		<div
 			bind:this={sheetEl}
+			style:--sheet-max-width={maxWidth}
 			style:--sheet-side-padding={sidePadding}
 			class="sheet"
 			class:desktop-centered={desktopCentered}
@@ -194,7 +208,7 @@
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		max-width: 32rem;
+		max-width: var(--sheet-max-width, 32rem);
 		/* Fill at most 92% of the scrim so the grip + body stay within the
 		 * visible area and the body scrolls inside. `%` resolves against the
 		 * scrim, which always has a definite height, the inline `visualViewport`
@@ -224,7 +238,7 @@
 		}
 
 		.sheet.desktop-centered {
-			max-width: 28rem;
+			max-width: var(--sheet-max-width, 28rem);
 			max-height: 90vh; /* fallback for engines without `dvh` */
 			max-height: 90dvh;
 			padding: 1.5rem;
