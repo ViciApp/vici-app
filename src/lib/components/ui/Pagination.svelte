@@ -90,7 +90,7 @@
 
 			<!-- Compact page indicator below sm -->
 			<span
-				class="text-muted-foreground font-data px-2 text-[11px] font-bold tracking-wider tabular-nums sm:hidden"
+				class="text-muted-foreground font-data px-2 text-[11px] font-bold tabular-nums sm:hidden"
 			>
 				{t({
 					locale: $localeStore,
