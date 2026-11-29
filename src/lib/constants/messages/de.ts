@@ -1141,6 +1141,9 @@ export const deMessages = {
 		'@{handle} hat dich hier herausgefordert. Die Frage ist geschlossen.',
 	'challenge.line.anonymous_closed_no_position':
 		'Ein Freund hat dich hier herausgefordert. Die Frage ist geschlossen.',
+	'landing.cover.ask': 'Eine\nMeinung?',
+	'landing.cover.call': 'Leg [l]os.',
+	'landing.cover.tagline': 'Der soziale Vorhersagemarkt',
 	'landing.deck.challenge.eyebrow': 'Eine Herausforderung für dich',
 	'landing.deck.back.crowd_says': 'Die Crowd sagt',
 	'landing.deck.back.flip_back': 'Tippen zum Umdrehen',
