@@ -1613,6 +1613,7 @@ export const frMessages = {
 	'portfolio.section.see_all': 'Tout',
 	'portfolio.stat.accuracy_7d': 'Précision 7j',
 	'portfolio.stat.rank': 'Rang',
+	'portfolio.stat.rank_value': '#{rank}',
 	'portfolio.stat.unrealized_pnl': 'P&L latent',
 	'portfolio.title': 'Portefeuille',
 	'portfolio.unknown_market': 'Marché inconnu',

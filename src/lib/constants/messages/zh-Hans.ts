@@ -1543,6 +1543,7 @@ export const zhHansMessages = {
 	'portfolio.section.see_all': '全部',
 	'portfolio.stat.accuracy_7d': '7天准确率',
 	'portfolio.stat.rank': '排名',
+	'portfolio.stat.rank_value': '第 {rank} 名',
 	'portfolio.stat.unrealized_pnl': '未实现盈亏',
 	'portfolio.title': '投资组合',
 	'portfolio.unknown_market': '未知市场',
