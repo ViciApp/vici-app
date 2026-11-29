@@ -1,21 +1,21 @@
 <script lang="ts">
 	import LandingSheet from '#lib/components/landing/LandingSheet.svelte';
-	import { LANDING_CLAIM_PRIVACY_PATH } from '#lib/constants/landing-claim.constants.ts';
-	import { LANDING_TERMS_PATH } from '#lib/constants/landing-page.constants.ts';
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
+	import type { LandingInfoKind } from '#lib/types/landing.ts';
 	import { t, type MessageKey } from '#lib/utils/i18n.utils.ts';
-	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
 
-	/** "How it works": four short steps, a way into Markets, and the legal links. */
+	/** "How it works": four short steps, a way into Markets, and the legal sheets. */
 	interface Props {
 		isOpen: boolean;
 		onClose: () => void;
+		// Opens the Terms or Privacy sheet in place of this one.
+		oninfo: (kind: LandingInfoKind) => void;
 		// Into Markets; without it (no deck to leave) the sheet offers no way there.
 		onmarkets?: () => void;
 	}
 
-	const { isOpen, onClose, onmarkets }: Props = $props();
+	const { isOpen, onClose, oninfo, onmarkets }: Props = $props();
 
 	const STEPS: { title: MessageKey; body: MessageKey }[] = [
 		{ title: 'landing.how.call_title', body: 'landing.how.call_body' },
@@ -41,12 +41,12 @@
 	{/if}
 	<div class="lhs-foot">
 		<span>{t({ locale: $localeStore, key: 'landing.how.copyright' })}</span>
-		<a href={resolveAppPath(LANDING_TERMS_PATH)}>
+		<button onclick={() => oninfo('terms')} type="button">
 			{t({ locale: $localeStore, key: 'footer.terms' })}
-		</a>
-		<a href={resolveAppPath(LANDING_CLAIM_PRIVACY_PATH)}>
+		</button>
+		<button onclick={() => oninfo('privacy')} type="button">
 			{t({ locale: $localeStore, key: 'footer.privacy' })}
-		</a>
+		</button>
 	</div>
 </LandingSheet>
 
@@ -96,12 +96,25 @@
 		font: 500 13px/1.4 var(--font-display);
 	}
 
-	.lhs-foot a {
+	.lhs-foot button {
+		padding: 0;
+		border: 0;
+		background: none;
 		color: inherit;
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+
+	.lhs-foot button:focus-visible {
+		border-radius: 4px;
+		outline: 2px solid var(--parchment);
+		outline-offset: 3px;
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.lhs-foot a:hover {
+		.lhs-foot button:hover {
 			color: var(--parchment);
 		}
 	}

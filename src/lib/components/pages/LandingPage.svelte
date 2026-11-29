@@ -7,7 +7,7 @@
 	import LandingDeckChallengeLine from '#lib/components/landing/LandingDeckChallengeLine.svelte';
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
 	import LandingHowSheet from '#lib/components/landing/LandingHowSheet.svelte';
-	import LandingInvestorsSheet from '#lib/components/landing/LandingInvestorsSheet.svelte';
+	import LandingInfoSheet from '#lib/components/landing/LandingInfoSheet.svelte';
 	import LandingMarkets from '#lib/components/landing/LandingMarkets.svelte';
 	import LandingNav from '#lib/components/landing/LandingNav.svelte';
 	import PriceChart from '#lib/components/market/PriceChart.svelte';
@@ -31,7 +31,7 @@
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
-	import type { LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
+	import type { LandingInfoKind, LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
 	import { isDeckSeries } from '#lib/utils/landing-deck.utils.ts';
@@ -101,6 +101,8 @@
 	let arrival = $state<'holding' | 'revealing' | undefined>(undefined);
 	let shared = $state(false);
 	let sheet = $state<LandingSheetKind>();
+	// The information sheet last opened: it keeps its content while it slides away.
+	let info = $state<LandingInfoKind>('contact');
 	// The deck is done and Markets is about to rise: the card under the passed
 	// one takes no input in between.
 	let deckHandedOver = $state(false);
@@ -372,6 +374,14 @@
 		}
 	};
 
+	const openSheet = (kind: LandingSheetKind): void => {
+		if (kind !== 'how') {
+			info = kind;
+		}
+
+		sheet = kind;
+	};
+
 	const closeSheet = (): void => {
 		sheet = undefined;
 	};
@@ -393,7 +403,6 @@
 		<LandingNav
 			canSwitch={!deckEmpty}
 			nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
-			onhow={() => (sheet = 'how')}
 			onview={onView}
 			submit={landingWaitlistSubmit}
 			{view}
@@ -448,8 +457,7 @@
 						<LandingFooter
 							oncards={deckEmpty ? undefined : () => onView('cards')}
 							onclaim={() => landingClaimStore.open({ source: 'footer' })}
-							onhow={() => (sheet = 'how')}
-							oninvestors={() => (sheet = 'investors')}
+							onsheet={openSheet}
 						/>
 					{/snippet}
 				</LandingMarkets>
@@ -460,12 +468,13 @@
 	<LandingHowSheet
 		isOpen={sheet === 'how'}
 		onClose={closeSheet}
+		oninfo={openSheet}
 		onmarkets={() => {
 			closeSheet();
 			onView('markets');
 		}}
 	/>
-	<LandingInvestorsSheet isOpen={sheet === 'investors'} onClose={closeSheet} />
+	<LandingInfoSheet isOpen={sheet === info} kind={info} onClose={closeSheet} />
 </div>
 
 <style lang="postcss">

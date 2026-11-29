@@ -407,10 +407,27 @@ export const itMessages = {
 	'landing.investors.open': 'Apri la data room',
 	'landing.investors.ask':
 		'Non hai ancora un codice? Chiedilo ai fondatori. Rispondiamo entro due giorni lavorativi.',
-	'landing.investors.write': 'Scrivi un’email',
-	'landing.investors.copy': 'Copia indirizzo',
-	'landing.investors.copied': 'Copiato',
+	'landing.info.write': 'Scrivi un’email',
+	'landing.info.copy': 'Copia indirizzo',
+	'landing.info.copied': 'Copiato',
 	'landing.investors.subject': 'Codice di accesso alla data room',
+	'landing.contact.body':
+		"Domande, feedback o un problema con l'anteprima. Rispondiamo entro due giorni lavorativi.",
+	'landing.terms.title': 'Termini, in breve',
+	'landing.terms.point_1': 'VICI è un gioco di previsioni gratuito, solo per intrattenimento.',
+	'landing.terms.point_2': 'I VXP sono denaro di gioco. Non hanno valore in denaro.',
+	'landing.terms.point_3': 'Un account per persona. Custodisci i tuoi dati di accesso.',
+	'landing.terms.point_4':
+		'Possiamo modificare, azzerare o rimuovere VXP e funzioni in qualsiasi momento.',
+	'landing.terms.doc': 'Leggi i Termini completi',
+	'landing.privacy.title': 'Privacy, in breve',
+	'landing.privacy.point_1': 'Non raccogliamo dati di pagamento con denaro reale.',
+	'landing.privacy.point_2':
+		'Dove la legge richiede il consenso, per esempio per i cookie pubblicitari nell’UE e nel Regno Unito, lo chiediamo prima. Puoi revocarlo in qualsiasi momento.',
+	'landing.privacy.point_3': 'Puoi chiederci di correggere o cancellare i tuoi dati.',
+	'landing.privacy.point_4': 'Conserviamo i tuoi dati solo finché servono al servizio.',
+	'landing.privacy.doc': "Leggi l'informativa privacy completa",
+	'landing.info.fine': 'Un riassunto per comodità. Vale il testo completo.',
 	'seo.landing.title': 'VICI: il mercato sociale delle previsioni',
 	'seo.landing.description':
 		'VICI è un mercato sociale delle previsioni. Prevedi cosa succede dopo a un prezzo in tempo reale, con denaro virtuale, da ovunque.',

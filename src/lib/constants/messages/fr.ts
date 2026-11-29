@@ -406,10 +406,29 @@ export const frMessages = {
 	'landing.investors.open': 'Ouvrir la data room',
 	'landing.investors.ask':
 		'Pas encore de code ? Demande-le aux fondateurs. Nous répondons sous deux jours ouvrés.',
-	'landing.investors.write': 'Écrire un e-mail',
-	'landing.investors.copy': 'Copier l’adresse',
-	'landing.investors.copied': 'Copié',
+	'landing.info.write': 'Écrire un e-mail',
+	'landing.info.copy': 'Copier l’adresse',
+	'landing.info.copied': 'Copié',
 	'landing.investors.subject': 'Code d’accès à la data room',
+	'landing.contact.body':
+		'Questions, retours ou un problème avec l’aperçu. Nous répondons sous deux jours ouvrés.',
+	'landing.terms.title': 'Conditions, en bref',
+	'landing.terms.point_1':
+		'VICI est un jeu de prédictions gratuit, uniquement pour le divertissement.',
+	'landing.terms.point_2': 'Les VXP sont de l’argent de jeu. Ils n’ont aucune valeur monétaire.',
+	'landing.terms.point_3': 'Un compte par personne. Protège tes identifiants de connexion.',
+	'landing.terms.point_4':
+		'Nous pouvons modifier, réinitialiser ou retirer les VXP et les fonctionnalités à tout moment.',
+	'landing.terms.doc': 'Lire les Conditions complètes',
+	'landing.privacy.title': 'Confidentialité, en bref',
+	'landing.privacy.point_1': 'Nous ne collectons aucune information de paiement en argent réel.',
+	'landing.privacy.point_2':
+		'Lorsque la loi exige un consentement, par exemple pour les cookies publicitaires dans l’UE et au Royaume-Uni, nous le demandons d’abord. Tu peux le retirer à tout moment.',
+	'landing.privacy.point_3': 'Tu peux nous demander de corriger ou de supprimer tes données.',
+	'landing.privacy.point_4':
+		'Nous conservons tes données uniquement le temps nécessaire au service.',
+	'landing.privacy.doc': 'Lire la Politique de confidentialité complète',
+	'landing.info.fine': 'Un résumé pour plus de commodité. Le texte complet fait foi.',
 	'seo.landing.title': 'VICI : le marché social des prédictions',
 	'seo.landing.description':
 		'VICI est un marché social des prédictions. Prédis la suite à un prix en direct, avec de l’argent fictif, où que tu sois.',
