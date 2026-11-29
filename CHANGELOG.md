@@ -1,5 +1,87 @@
 # Changelog
 
+## [1.8.68](https://github.com/ViciApp/vici-app/compare/v1.8.67...v1.8.68) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **auth:** `GET /api/v1/admin/legacy-adoption-conflicts` and the `legacy_account_pending` sign-in refusal (OAuth `/signin?e=legacy`) are removed.
+* **app:** drop the web2 qualifier now that there is one app ([#1771](https://github.com/ViciApp/vici-app/issues/1771))
+* **app:** remove the legacy satellite app ([#1767](https://github.com/ViciApp/vici-app/issues/1767))
+* **backend:** the `etl:*` and `cutover:*` backend package scripts are removed.
+
+### Features
+
+* **auth:** team-only sign-in in the app ([#1789](https://github.com/ViciApp/vici-app/issues/1789)) ([f94b42b](https://github.com/ViciApp/vici-app/commit/f94b42b44d06136bc85d800d4347dd3afd6b9000))
+* **auth:** team-only sign-in on the API ([#1787](https://github.com/ViciApp/vici-app/issues/1787)) ([0249980](https://github.com/ViciApp/vici-app/commit/0249980566dde25b64d15e778a3da4502e068128))
+* **brand:** render every DOM wordmark through Logo ([#1782](https://github.com/ViciApp/vici-app/issues/1782)) ([c1ff1ce](https://github.com/ViciApp/vici-app/commit/c1ff1ce267b8af93162f5402bf488c82b4a8e02a))
+* **brand:** set app headings in the headline face ([#1781](https://github.com/ViciApp/vici-app/issues/1781)) ([d6dcf6d](https://github.com/ViciApp/vici-app/commit/d6dcf6db1e28c4507f9a85d29d4ce83fc6d1824c))
+* **brand:** set figures in the text face with tabular figures ([#1780](https://github.com/ViciApp/vici-app/issues/1780)) ([98ac507](https://github.com/ViciApp/vici-app/commit/98ac50771f4fd7d6e9f997b69d5cd0ce5dd1a43a))
+* **copy:** Yes / No / Pass, 24h and Settles across the app ([#1777](https://github.com/ViciApp/vici-app/issues/1777)) ([ad6c436](https://github.com/ViciApp/vici-app/commit/ad6c436a3d13717a8662e10991a139a0dca4f1e5))
+* **cutover:** lock sign-in on the legacy satellite at shutdown ([#1785](https://github.com/ViciApp/vici-app/issues/1785)) ([e4a0f38](https://github.com/ViciApp/vici-app/commit/e4a0f38a6c5763a2b023997f26816c1f78d7cb63))
+* **landing:** one share link and the landing's Markets for signed-out visitors ([#1775](https://github.com/ViciApp/vici-app/issues/1775)) ([73bc246](https://github.com/ViciApp/vici-app/commit/73bc2464e2fba9c52867a480f97898046d979865))
+* **landing:** one signed-out funnel into the claim capsule, guest Flow retired ([#1783](https://github.com/ViciApp/vici-app/issues/1783)) ([569ad49](https://github.com/ViciApp/vici-app/commit/569ad494baf94556332821c27438180956d78701))
+* **landing:** open challenge links on the challenged market ([#1778](https://github.com/ViciApp/vici-app/issues/1778)) ([56ab744](https://github.com/ViciApp/vici-app/commit/56ab74482bafbb5d433091cfa293e70302189f80))
+* **market:** one price chart for the market detail page and the landing ([#1772](https://github.com/ViciApp/vici-app/issues/1772)) ([103bbad](https://github.com/ViciApp/vici-app/commit/103bbad4a4677659a9972314ae98d372e1f556e5))
+* **waitlist:** reserve a handle in one step from the landing ([#1790](https://github.com/ViciApp/vici-app/issues/1790)) ([7063b59](https://github.com/ViciApp/vici-app/commit/7063b597711282aea18d6ed09f832f080fb0f930))
+* **waitlist:** reserve a handle with a verified email ([#1779](https://github.com/ViciApp/vici-app/issues/1779)) ([417c64b](https://github.com/ViciApp/vici-app/commit/417c64bf8772e934767c087b0d341b599e8d5138))
+* **waitlist:** wire the landing capsule to the one-step waitlist ([#1774](https://github.com/ViciApp/vici-app/issues/1774)) ([14bc0e3](https://github.com/ViciApp/vici-app/commit/14bc0e32a8f91072fc79e6feb2485f24b7bb421a))
+* **web:** server-rendered link preview for challenge links ([#1773](https://github.com/ViciApp/vici-app/issues/1773)) ([f93e419](https://github.com/ViciApp/vici-app/commit/f93e419e04dc771c70b19da26a9465ca87f3a054))
+
+
+### Bug Fixes
+
+* **auth:** drop a web2 shell hydration the session has moved past ([#1676](https://github.com/ViciApp/vici-app/issues/1676)) ([9bbb587](https://github.com/ViciApp/vici-app/commit/9bbb587c2f0111a9f84c51d7df4e1511479c6707))
+* **auth:** sweep expired sessions and one-time codes ([#1687](https://github.com/ViciApp/vici-app/issues/1687)) ([6c8e948](https://github.com/ViciApp/vici-app/commit/6c8e948518447b83f079ae021b9c5748a58d6922))
+* **backend:** answer client input Postgres refuses with a 400, not a 500 ([#1682](https://github.com/ViciApp/vici-app/issues/1682)) ([440817f](https://github.com/ViciApp/vici-app/commit/440817f68cf63dcd6dee99eb77080e40988a8791))
+* **frontend:** claim handoff navigates the tab it pre-opens ([#1678](https://github.com/ViciApp/vici-app/issues/1678)) ([141509c](https://github.com/ViciApp/vici-app/commit/141509cb3198a4c3f4eb6ba3a4eb445190802091))
+* **leagues:** keep the league owner's member row as owner ([#1688](https://github.com/ViciApp/vici-app/issues/1688)) ([a378e34](https://github.com/ViciApp/vici-app/commit/a378e34588af4ef20148faf50700f38f93b7d0fa))
+* **leagues:** lock the league row before an owner check ([#1695](https://github.com/ViciApp/vici-app/issues/1695)) ([9db6648](https://github.com/ViciApp/vici-app/commit/9db66489990dc9023af77388f9500c5247a4cb07))
+* **leagues:** make the invite-code join idempotent under concurrent joins ([#1692](https://github.com/ViciApp/vici-app/issues/1692)) ([9a04a60](https://github.com/ViciApp/vici-app/commit/9a04a6064c26872fe39d30a6746b57ef06eb221b))
+* **legacy:** present vici.app as a new product on the shutdown screen ([#1784](https://github.com/ViciApp/vici-app/issues/1784)) ([52d6a67](https://github.com/ViciApp/vici-app/commit/52d6a674d8bf52c7a9e5612d9eaae31ba1e68c73))
+* **satellite:** purge a deleted account in bounded calls ([#1681](https://github.com/ViciApp/vici-app/issues/1681)) ([36b7784](https://github.com/ViciApp/vici-app/commit/36b7784356a2b905df72f478d306e76668b972a9))
+* **wallet:** read a clearing settlement as its signed net cashflow ([#1680](https://github.com/ViciApp/vici-app/issues/1680)) ([8eace36](https://github.com/ViciApp/vici-app/commit/8eace36732b22ff1dc07e0d3f153a7be377d8aa9))
+
+
+### Documentation
+
+* **ai:** link the icdc-core follow-up of the call-size spec ([#1768](https://github.com/ViciApp/vici-app/issues/1768)) ([a9c87a8](https://github.com/ViciApp/vici-app/commit/a9c87a803b9ad129ac667a88ba63f95039fc5f66))
+
+
+### Miscellaneous Chores
+
+* **backend-deps:** bump @icp-sdk/canisters from 4.0.0 to 4.1.0 in /backend ([#1751](https://github.com/ViciApp/vici-app/issues/1751)) ([533921d](https://github.com/ViciApp/vici-app/commit/533921d75382a33a5bad762302ddfa15af2efceb))
+* **backend:** remove the legacy user data migration scripts ([#1786](https://github.com/ViciApp/vici-app/issues/1786)) ([137f0b8](https://github.com/ViciApp/vici-app/commit/137f0b8a5e04887964440e78fb4bd392ba17ee19))
+* **npm-deps-dev:** bump @types/node from 26.6.5 to 26.6.6 ([#1791](https://github.com/ViciApp/vici-app/issues/1791)) ([23a5c5f](https://github.com/ViciApp/vici-app/commit/23a5c5f600b4799d1e65f2275bf1a4adff6e3728))
+* **npm-deps-dev:** bump enhanced-resolve from 5.24.5 to 5.27.0 ([#1795](https://github.com/ViciApp/vici-app/issues/1795)) ([55b1f79](https://github.com/ViciApp/vici-app/commit/55b1f7902f3b078ae899b1352553d72c5ab7eef9))
+* **npm-deps-dev:** bump postcss from 8.5.31 to 8.5.33 ([#1800](https://github.com/ViciApp/vici-app/issues/1800)) ([eb9fe18](https://github.com/ViciApp/vici-app/commit/eb9fe180d6f00c999bc3caf24699c8ac2068d381))
+* **npm-deps-dev:** bump postcss-selector-parser from 7.1.7 to 7.2.1 ([#1798](https://github.com/ViciApp/vici-app/issues/1798)) ([7819beb](https://github.com/ViciApp/vici-app/commit/7819beb5dd59e99b5525959050c487ab8f3944cc))
+* **npm-deps-dev:** bump prettier from 3.9.10 to 3.10.1 ([#1797](https://github.com/ViciApp/vici-app/issues/1797)) ([aae70f7](https://github.com/ViciApp/vici-app/commit/aae70f762f6e599e63c8d603ecf1477e364adbea))
+* **npm-deps-dev:** bump semver from 7.8.5 to 7.8.6 ([#1792](https://github.com/ViciApp/vici-app/issues/1792)) ([1cff1b9](https://github.com/ViciApp/vici-app/commit/1cff1b912df2442c8525ddfcef257f6357e9714e))
+* **npm-deps-dev:** bump svelte from 5.57.2 to 5.59.1 ([#1796](https://github.com/ViciApp/vici-app/issues/1796)) ([6d23e6c](https://github.com/ViciApp/vici-app/commit/6d23e6c17acc2f752c2bc185d4c69b775073ce0f))
+* **npm-deps-dev:** bump the lint-kit group across 1 directory with 3 updates ([#1749](https://github.com/ViciApp/vici-app/issues/1749)) ([b4bb481](https://github.com/ViciApp/vici-app/commit/b4bb481fb5efd136f523db268584ec96e39d274c))
+* **npm-deps-dev:** bump vitefu from 1.1.3 to 1.1.4 ([#1794](https://github.com/ViciApp/vici-app/issues/1794)) ([f62efd3](https://github.com/ViciApp/vici-app/commit/f62efd3a44f7a9a39f06a541beab8b075582da31))
+* **npm-deps:** bump @jridgewell/resolve-uri from 3.1.2 to 3.1.3 ([#1793](https://github.com/ViciApp/vici-app/issues/1793)) ([65ce0f0](https://github.com/ViciApp/vici-app/commit/65ce0f02e9512368d0e3f56227b496cb7635416d))
+* **npm-deps:** bump @types/estree from 1.0.9 to 1.0.11 ([#1799](https://github.com/ViciApp/vici-app/issues/1799)) ([7b1642a](https://github.com/ViciApp/vici-app/commit/7b1642a77085fc85872c4a8b914bbba58e28ca69))
+
+
+### Code Refactoring
+
+* **app:** drop the web2 qualifier now that there is one app ([#1771](https://github.com/ViciApp/vici-app/issues/1771)) ([5425daf](https://github.com/ViciApp/vici-app/commit/5425daf38fb0a291db90e9dffd67b61d91a8d460))
+* **app:** remove the legacy satellite app ([#1767](https://github.com/ViciApp/vici-app/issues/1767)) ([9082f32](https://github.com/ViciApp/vici-app/commit/9082f320fa62da9981585cfb8d1f1e42ed166815))
+* **auth:** remove legacy account adoption and the legacy sign-in hold ([#1788](https://github.com/ViciApp/vici-app/issues/1788)) ([c641d09](https://github.com/ViciApp/vici-app/commit/c641d094089ac5e88616c9f8fbd10a77bfdadce7))
+
+
+### Tests
+
+* **e2e:** wait for the markets board to load instead of an unbounded networkidle ([#1700](https://github.com/ViciApp/vici-app/issues/1700)) ([d57dbf3](https://github.com/ViciApp/vici-app/commit/d57dbf3f44219ee1a80d4432bad99c40b3acb337))
+* **satellite:** cover the tournament prize claim paths through the satellite host ([#1673](https://github.com/ViciApp/vici-app/issues/1673)) ([ed2fde4](https://github.com/ViciApp/vici-app/commit/ed2fde4f768d4e9b287d00b97a7a47db67fe6b2a))
+
+
+### Continuous Integration
+
+* **backend-deps:** repair the Dependabot lockfile without checking out the pull request ([#1671](https://github.com/ViciApp/vici-app/issues/1671)) ([e3a4d59](https://github.com/ViciApp/vici-app/commit/e3a4d59c8effee2a9864b647a97f1dbc398585a1))
+
 ## [1.8.67](https://github.com/ViciApp/vici-app/compare/v1.8.66...v1.8.67) (2026-11-27)
 
 
