@@ -1,6 +1,6 @@
 // Reverse index `bucket key -> seriesId[]` over the closed taxonomy: one row
 // per (bucket, series) in market_tag_index. A market is indexed under each of
-// its micro ids AND each derived macro id, so a macro bucket like `sports`
+// its micro ids AND each derived macro id, so a macro bucket like `sport`
 // aggregates every market of any of its micros while a micro bucket like
 // `soccer` holds just that subcategory. Layer-3 free tags are not indexed.
 //
@@ -15,7 +15,7 @@ import { ALL_INDEX_KEYS, indexKeysForTags } from './taxonomy';
 
 /**
  * The series carrying `tag`, read straight from its index rows. `tag` is any
- * bucket key: a micro id (`soccer`), a macro id (`sports`), or a legacy tag.
+ * bucket key: a micro id (`soccer`), a macro id (`sport`), or a legacy tag.
  * An unknown or empty bucket simply reads empty, which correctly scores a
  * battle on that scope as a void face-off rather than counting every market.
  */

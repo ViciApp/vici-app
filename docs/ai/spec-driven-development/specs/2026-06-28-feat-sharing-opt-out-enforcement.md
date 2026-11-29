@@ -198,7 +198,7 @@ false) return;`.
 - **Leaderboard opt-out = hide from others, keep own rank** (not full
   unranking). The viewer keeps their own row, rank, and top-decile
   eligibility; they only disappear from _other_ people's view. Chosen
-  to match the toggle sub-label "Your rank visible to everyone."
+  to match the toggle sub-label "Everyone can see your rank."
 - **Leaderboard enforcement = FE-only filter for v1.** Enforced in
   `globalStandingsRows`, consistent with the already-FE-side qualify
   gate / shrinkage ranking. The clearing canister still publishes raw

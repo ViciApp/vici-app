@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 
 // The table only reads each card's series id.
 const card = (seriesId: string): LandingDeckCard =>
-	({ entry: { seriesId, media: 'btc', category: 'economy' } }) as LandingDeckCard;
+	({ entry: { seriesId, media: 'btc', category: 'economics' } }) as LandingDeckCard;
 
 const A = card('a');
 const B = card('b');

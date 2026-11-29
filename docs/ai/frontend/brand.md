@@ -111,10 +111,9 @@ Kept word for word:
 - `Calls paused.` and `Calls are closed. Waiting for the result.`: a
   market that takes no calls.
 
-**Affiliation slot labels** (`profile.dashboard.affiliations.*`): personal,
-possessive framing rather than dry category nouns: **Alma Mater** (university,
-kept in every locale), **Citizen** (country), **Residence** (city),
-**Workplace** (company). The picker still uses the plain category nouns
+**Affiliation slot labels** (`profile.dashboard.affiliations.*`): the
+university slot reads **Alma Mater** in every locale; the country slot reads
+**Country** (#723). The picker uses the plain category nouns
 (`worlds.picker.*`: "University", "Country").
 
 ### 2.4 No emoji, ever
@@ -281,11 +280,13 @@ the canonical picker is
 ### 4.4 Extended palettes (in product, off-book)
 
 These extend the brand for surfaces the source book doesn't cover.
-Live in [`src/app.css`](../../../src/app.css):
+Live in [`src/app.css`](../../../src/app.css) unless noted:
 
-- **Category tags** (`--cat-macro`, `--cat-crypto`, …): used to tint
-  market category chips and FlowArt seeds. Not foundation; can be
-  retuned per category without touching brand.
+- **Category accents**: one color per taxonomy macro, in `MACRO_COLORS`
+  in [`market-taxonomy.constants.ts`](../../../src/lib/constants/market-taxonomy.constants.ts),
+  read through `macroColor` / `microColor` to tint market category chips
+  and the Flow card. Not foundation; can be retuned per category without
+  touching brand.
 - **Character accents** (`--char-vici`, `--char-oracle`, …): see §6.
 - **Generative artwork palettes** in
   [`flow-art.utils.ts`](../../../src/lib/utils/flow-art.utils.ts):
