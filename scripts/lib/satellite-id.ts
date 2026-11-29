@@ -1,33 +1,28 @@
 /**
- * Prints the satellite id `juno.config.ts` pins for a mode, so shell scripts
- * and workflows read it from the one place it is written.
+ * Prints the id of the retired Juno satellite for a mode, so shell scripts
+ * and runbooks read it from the one place it is written. The satellite no
+ * longer backs the app (see `.agents/workflows/retired-satellite.md`); the
+ * local engine init still registers its principal as an engine admin.
  *
  * Usage: npx tsx scripts/lib/satellite-id.ts <production|development>
- *
- * `development` follows the config's own `JUNO_EMULATOR` swap to the emulator
- * id.
  */
-import config from '#root/juno.config.ts';
-import { isNullish } from '@dfinity/utils';
+const SATELLITE_IDS = {
+	development: 'auamu-4x777-77775-aaaaa-cai',
+	production: '7scay-7yaaa-aaaal-asxqa-cai'
+} as const;
 
-const MODES = ['production', 'development'] as const;
+type Mode = keyof typeof SATELLITE_IDS;
 
-type Mode = (typeof MODES)[number];
-
-const isMode = (value: string | undefined): value is Mode => MODES.some((mode) => mode === value);
+const isMode = (value: string | undefined): value is Mode =>
+	Object.keys(SATELLITE_IDS).some((mode) => mode === value);
 
 const [mode] = process.argv.slice(2);
 
 if (!isMode(mode)) {
-	console.error(`Usage: npx tsx scripts/lib/satellite-id.ts <${MODES.join('|')}>`);
+	console.error(
+		`Usage: npx tsx scripts/lib/satellite-id.ts <${Object.keys(SATELLITE_IDS).join('|')}>`
+	);
 	process.exit(1);
 }
 
-const id = config({ mode }).satellite.ids?.[mode];
-
-if (isNullish(id)) {
-	console.error(`juno.config.ts pins no satellite id for ${mode}.`);
-	process.exit(1);
-}
-
-console.log(id);
+console.log(SATELLITE_IDS[mode]);

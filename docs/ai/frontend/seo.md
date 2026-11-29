@@ -14,8 +14,8 @@ layer is generated **at deploy time** instead:
 - [`src/app.html`](../../../src/app.html) carries the brand-generic head
   (title, description, canonical, OG/Twitter tags) every page falls back to.
 - [`scripts/build/generate-seo-assets.ts`](../../../scripts/build/generate-seo-assets.ts)
-  runs as the second `predeploy` step in
-  [`juno.config.ts`](../../../juno.config.ts) and emits into `build/`:
+  ran as the second `predeploy` step of the retired Juno hosting deploy
+  and emits into `build/`:
   - `sitemap.xml`: the root + one URL per visible market
     (referenced from [`static/robots.txt`](../../../static/robots.txt));
   - ONE per-market copy of the built shell at `m/{slug~id8}/index.html`

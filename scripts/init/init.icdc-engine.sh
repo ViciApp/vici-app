@@ -31,10 +31,8 @@ source "$(dirname "$0")/../lib/utils.sh" "$@"
 set -euo pipefail
 
 ENGINE_NAME="Vici"
-# The dev id from juno.config.ts. JUNO_EMULATOR=false because the config swaps
-# `ids.development` to the emulator id when it is set (the e2e job sets it),
-# which would change this default under the emulator.
-SATELLITE="${VICI_JUNO_SATELLITE_PRINCIPAL:-$(cd "$PROJECT_ROOT" && JUNO_EMULATOR=false npx tsx scripts/lib/satellite-id.ts development)}"
+# The dev satellite id, from scripts/lib/satellite-id.ts.
+SATELLITE="${VICI_JUNO_SATELLITE_PRINCIPAL:-$(cd "$PROJECT_ROOT" && npx tsx scripts/lib/satellite-id.ts development)}"
 DEPLOY_PRINCIPAL="$(dfx identity get-principal)"
 
 # Human admins that should always be able to reach the engine directly via dfx.
