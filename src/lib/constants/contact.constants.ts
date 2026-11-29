@@ -10,7 +10,7 @@
  * defined here; those stay inline as examples.
  */
 
-/** Apex domain all contact mailboxes hang off. */
+/** The product's apex domain: the site the legal texts name, and every contact mailbox. */
 export const CONTACT_DOMAIN = 'vici.app';
 
 /**

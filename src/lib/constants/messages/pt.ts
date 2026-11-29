@@ -408,10 +408,27 @@ export const ptMessages = {
 	'landing.investors.open': 'Abrir a data room',
 	'landing.investors.ask':
 		'Ainda não tens código? Pede-o aos fundadores. Respondemos em dois dias úteis.',
-	'landing.investors.write': 'Escrever um email',
-	'landing.investors.copy': 'Copiar endereço',
-	'landing.investors.copied': 'Copiado',
+	'landing.info.write': 'Escrever um email',
+	'landing.info.copy': 'Copiar endereço',
+	'landing.info.copied': 'Copiado',
 	'landing.investors.subject': 'Código de acesso à data room',
+	'landing.contact.body':
+		'Perguntas, comentários ou um problema com a pré-visualização. Respondemos em dois dias úteis.',
+	'landing.terms.title': 'Termos, em resumo',
+	'landing.terms.point_1': 'O VICI é um jogo de previsões gratuito, apenas para entretenimento.',
+	'landing.terms.point_2': 'Os VXP são dinheiro de jogo. Não têm valor monetário.',
+	'landing.terms.point_3': 'Uma conta por pessoa. Mantém os teus dados de acesso seguros.',
+	'landing.terms.point_4':
+		'Podemos alterar, repor ou remover os VXP e as funcionalidades a qualquer momento.',
+	'landing.terms.doc': 'Ler os Termos completos',
+	'landing.privacy.title': 'Privacidade, em resumo',
+	'landing.privacy.point_1': 'Não recolhemos informações de pagamento com dinheiro real.',
+	'landing.privacy.point_2':
+		'Quando a lei exige consentimento, por exemplo para cookies de publicidade na UE e no Reino Unido, pedimo-lo primeiro. Podes retirá-lo a qualquer momento.',
+	'landing.privacy.point_3': 'Podes pedir-nos que corrijamos ou apaguemos os teus dados.',
+	'landing.privacy.point_4': 'Guardamos os teus dados apenas enquanto o serviço precisar deles.',
+	'landing.privacy.doc': 'Ler a Política de Privacidade completa',
+	'landing.info.fine': 'Um resumo por conveniência. Aplica-se o texto completo.',
 	'seo.landing.title': 'VICI: o mercado social de previsões',
 	'seo.landing.description':
 		'O VICI é um mercado social de previsões. Prevê o que acontece a seguir a um preço em tempo real, com dinheiro fictício, em qualquer lugar.',
