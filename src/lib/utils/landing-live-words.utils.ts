@@ -133,3 +133,11 @@ export const landingLiveWhen = ({
 				key: 'landing.live.when_round',
 				params: { round: Math.min(config.to, Math.floor(at) + 1) }
 			});
+
+/** VXP won or lost, signed: "+72", "−50", "0". */
+export const landingLivePoints = (points: number): string =>
+	`${points > 0 ? '+' : points < 0 ? '−' : ''}${Math.abs(points)}`;
+
+/** A squad member by name: "You" or "@ella". */
+export const landingLiveWho = ({ who, locale }: { who: string; locale: AppLocale }): string =>
+	who === 'you' ? t({ locale, key: 'landing.live.you' }) : `@${who}`;
