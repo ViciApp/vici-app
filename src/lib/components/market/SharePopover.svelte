@@ -34,9 +34,9 @@
 	 * The headline is a slim card-image preview of the actual prediction,
 	 * rendered client-side to a 1080×1920 story PNG (`renderPredictionCard`)
 	 * and offered as the primary CTA. Two labelled rows of circular channel
-	 * tiles follow: POST TO STORY (image-only surfaces: Instagram, TikTok,
+	 * tiles follow: "Post to story" (image-only surfaces: Instagram, TikTok,
 	 * Snapchat, Facebook) routes through the OS share sheet
-	 * (`navigator.share({ files })`); OR SEND A LINK (WhatsApp, Telegram, X,
+	 * (`navigator.share({ files })`); "Or send a link" (WhatsApp, Telegram, X,
 	 * Copy) shares the referral URL. Desktop / no-file-share falls back to
 	 * saving the PNG and opening the target app. A referral hook sits at
 	 * the foot: its headline VXP figure reflects the sharer's *next*
@@ -169,7 +169,7 @@
 		let alive = true;
 
 		void (async () => {
-			// The share card draws the YES percentage prominently; without a
+			// The share card draws the Yes percentage prominently; without a
 			// known probability we skip the preview entirely rather than render
 			// a fabricated 50%. Link-sharing stays available below.
 			if (isNullish(yesPct)) {
@@ -185,7 +185,8 @@
 						category: cardCategory
 					},
 					priorCall,
-					identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined }
+					identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined },
+					locale: $localeStore
 				});
 
 				if (alive && nonNullish(result)) {
@@ -333,7 +334,8 @@
 					category: cardCategory
 				},
 				priorCall,
-				identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined }
+				identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined },
+				locale: $localeStore
 			});
 
 			if (isNullish(result)) {
@@ -604,7 +606,7 @@
 
 	.share-pop-eyebrow {
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--text-muted);
 	}
@@ -689,7 +691,7 @@
 		display: block;
 		margin-bottom: -4px;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		color: var(--fg-faint);
 	}
 
