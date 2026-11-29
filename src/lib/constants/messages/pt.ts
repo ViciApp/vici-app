@@ -2356,6 +2356,7 @@ export const ptMessages = {
 	'landing.live.moment': 'Momento',
 	'landing.live.chart.you': 'Tu',
 	'landing.live.chart.at': '{side} a {pct}%',
+	'landing.live.chart.summary': 'Chance do Sim, agora: {now}',
 	'landing.live.feed.title': 'Ao minuto',
 	'landing.live.feed.friend': '@{who} previu {side} a {pct}%',
 	'landing.live.you': 'Tu',

@@ -2,7 +2,11 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import LandingAvatar from '#lib/components/landing/LandingAvatar.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
-	import type { LandingLiveEventConfig, LandingLiveState } from '#lib/types/landing-live.ts';
+	import type {
+		LandingLiveEventConfig,
+		LandingLiveSide,
+		LandingLiveState
+	} from '#lib/types/landing-live.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { landingLiveMark } from '#lib/utils/landing-live-words.utils.ts';
 	import { landingLiveScoreAt, landingLiveSidePrice } from '#lib/utils/landing-live.utils.ts';
@@ -107,9 +111,39 @@
 			`${percent}%`,
 			landingLiveScoreAt({ config, at }).join('–')
 		].join(' · ');
+
+	const sideWord = (side: LandingLiveSide): string =>
+		t({ locale: $localeStore, key: side === 'yes' ? 'outcome.yes' : 'outcome.no' });
+
+	const calledAt = ({ side, percent }: { side: LandingLiveSide; percent: number }): string =>
+		t({
+			locale: $localeStore,
+			key: 'landing.live.chart.at',
+			params: { side: sideWord(side), pct: percent }
+		});
+
+	// What the drawing shows, as text for screen readers: the plot itself is decoration.
+	const summary = $derived(
+		[
+			t({
+				locale: $localeStore,
+				key: 'landing.live.chart.summary',
+				params: { now: readout({ at: replay.at, percent: replay.percent }) }
+			}),
+			...(nonNullish(entry)
+				? [`${t({ locale: $localeStore, key: 'landing.live.chart.you' })}: ${calledAt(entry.call)}`]
+				: []),
+			...(detailed
+				? Object.entries(replay.friendCalls).flatMap(([who, call]) =>
+						nonNullish(call) ? [`@${who}: ${calledAt(call)}`] : []
+					)
+				: [])
+		].join('. ')
+	);
 </script>
 
 <div class="llch-wrap">
+	<p class="sr-only">{summary}</p>
 	<div
 		bind:this={plot}
 		class="llch"
