@@ -1205,7 +1205,7 @@ export const itMessages = {
 	'market.detail.head_suffix': 'Social Markets',
 	'market.detail.locked_in': 'Confermato.',
 	'market.detail.maker.disclosure':
-		'Il prezzo è fissato dalle previsioni di tutti. Anche VICI offre entrambi i lati, così il prezzo si muove fin dalla prima previsione.',
+		'Il prezzo nasce dalle offerte attive su entrambi i lati. Anche VICI pubblica offerte, così il prezzo si muove fin dalla prima previsione.',
 	'market.detail.not_found.cta': 'Torna ai mercati',
 	'market.detail.not_found.sub': 'Questo mercato è nascosto o non esiste più.',
 	'market.detail.not_found.title': 'Mercato non trovato',

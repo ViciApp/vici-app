@@ -1228,7 +1228,7 @@ export const deMessages = {
 	'market.detail.head_suffix': 'Social Markets',
 	'market.detail.locked_in': 'Eingebucht.',
 	'market.detail.maker.disclosure':
-		'Der Preis entsteht aus den Calls aller. VICI bietet auch beide Seiten an, damit sich der Preis ab dem ersten Call bewegt.',
+		'Der Preis ergibt sich aus den aktiven Angeboten auf beiden Seiten. VICI stellt auch Angebote ein, damit sich der Preis ab dem ersten Call bewegt.',
 	'market.detail.not_found.cta': 'Zurück zu den Märkten',
 	'market.detail.not_found.sub': 'Dieser Markt ist ausgeblendet oder existiert nicht mehr.',
 	'market.detail.not_found.title': 'Markt nicht gefunden',

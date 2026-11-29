@@ -1205,7 +1205,7 @@ export const esMessages = {
 	'market.detail.head_suffix': 'Mercados Sociales',
 	'market.detail.locked_in': 'Confirmado.',
 	'market.detail.maker.disclosure':
-		'El precio lo fijan las predicciones de todos. VICI también ofrece ambos lados, así que el precio se mueve desde la primera predicción.',
+		'El precio sale de las ofertas activas en ambos lados. VICI también publica ofertas, así que el precio se mueve desde la primera predicción.',
 	'market.detail.not_found.cta': 'Volver a mercados',
 	'market.detail.not_found.sub': 'Este mercado está oculto o ya no existe.',
 	'market.detail.not_found.title': 'Mercado no encontrado',

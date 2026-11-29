@@ -1143,10 +1143,10 @@ export const zhHansMessages = {
 	'market.detail.coldstart.lead': '新市场。',
 	'market.detail.fallback_title': '市场',
 	'market.detail.flow_cta.member': '做出预测',
-	'market.detail.head_suffix': '社交市场',
+	'market.detail.head_suffix': 'Social Markets',
 	'market.detail.locked_in': '已锁定。',
 	'market.detail.maker.disclosure':
-		'价格由所有人的预测决定。VICI 也同时提供两边的报价，所以价格从第一个预测起就会变动。',
+		'价格来自双方当前的报价。VICI 也会挂出报价，所以价格从第一个预测起就会变动。',
 	'market.detail.not_found.cta': '返回市场列表',
 	'market.detail.not_found.sub': '该市场已隐藏或不存在。',
 	'market.detail.not_found.title': '未找到市场',

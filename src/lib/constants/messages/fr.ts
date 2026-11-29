@@ -1210,7 +1210,7 @@ export const frMessages = {
 	'market.detail.head_suffix': 'Social Markets',
 	'market.detail.locked_in': 'Confirmé.',
 	'market.detail.maker.disclosure':
-		'Le prix est fixé par les prédictions de tous. VICI propose aussi les deux côtés, donc le prix bouge dès la première prédiction.',
+		'Le prix vient des offres actives des deux côtés. VICI publie aussi des offres, donc le prix bouge dès la première prédiction.',
 	'market.detail.not_found.cta': 'Retour aux marchés',
 	'market.detail.not_found.sub': 'Ce marché est masqué ou n’existe plus.',
 	'market.detail.not_found.title': 'Marché introuvable',

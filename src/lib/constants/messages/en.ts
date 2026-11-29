@@ -1187,7 +1187,7 @@ export const enMessages = {
 	'market.detail.head_suffix': 'Social Markets',
 	'market.detail.locked_in': 'Locked in.',
 	'market.detail.maker.disclosure':
-		'The price is set by everyone’s calls. VICI also offers both sides, so the price moves from the first call.',
+		'The price comes from the live offers on both sides. VICI posts offers too, so the price moves from the first call.',
 	'market.detail.not_found.cta': 'Back to Markets',
 	'market.detail.not_found.sub': 'This market is hidden or no longer exists.',
 	'market.detail.not_found.title': 'Market not found',

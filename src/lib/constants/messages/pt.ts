@@ -1199,7 +1199,7 @@ export const ptMessages = {
 	'market.detail.head_suffix': 'Social Markets',
 	'market.detail.locked_in': 'Confirmado.',
 	'market.detail.maker.disclosure':
-		'O preço é definido pelas previsões de todos. A VICI também oferece os dois lados, por isso o preço mexe desde a primeira previsão.',
+		'O preço vem das ofertas ativas dos dois lados. A VICI também publica ofertas, por isso o preço mexe desde a primeira previsão.',
 	'market.detail.not_found.cta': 'Voltar aos mercados',
 	'market.detail.not_found.sub': 'Este mercado está oculto ou já não existe.',
 	'market.detail.not_found.title': 'Mercado não encontrado',
