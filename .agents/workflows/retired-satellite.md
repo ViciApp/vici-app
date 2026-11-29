@@ -21,7 +21,14 @@ this repository builds or deploys it any more.
 - **Canister:** stopped on 2026-11-29 with
   `dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
   Stopped, it serves nothing and answers no call; it still pays for its
-  storage and snapshots out of its cycles.
+  storage and snapshots out of its cycles. That also ends the cockpit's legacy
+  analytics feed (`app_get_analytics_events`), which had no new events since
+  the shutdown anyway.
+- **Custom domain:** vici.market is still listed as a custom domain of the
+  satellite, on purpose. Removing it needs the canister running (the Console
+  and `del_custom_domain` both call it), which would reopen its endpoints for
+  that time; with the DNS no longer pointing at the IC, the boundary-node
+  registration cannot renew its certificate and lapses on its own.
 
 ## State of the stopped canister
 
