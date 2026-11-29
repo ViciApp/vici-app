@@ -28,9 +28,11 @@ export interface VxpMilestoneState {
 }
 
 /**
- * Per-user new-user VXP ladder. The API stores no such doc: each milestone is a `vxp_awards` row
- * (`onboarding`, keyed `m1` / `m2` / `m3`) granted by `backend/src/vxp/onboarding.ts`, m1 on
- * registration and m2 / m3 at the first and fifth trade.
+ * Per-user new-user VXP ladder. The API stores no such doc: the starter is a `vxp_awards` row
+ * (`onboarding`, keyed `m1`) granted at registration by `backend/src/vxp/onboarding.ts`. The m2 /
+ * m3 thresholds (first and fifth trade) are kept, but their amounts are zero
+ * (`ONBOARDING_MILESTONE_AMOUNTS` in `backend/src/vxp/constants.ts`), so no row is recorded for
+ * them.
  */
 export interface VxpOnboardingDoc {
 	version: 1;
