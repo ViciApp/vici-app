@@ -1,5 +1,9 @@
 # SEO / crawler surface
 
+> **Status:** vici.app ships the web image in `coming-soon` mode (`WEB_MODE`
+> in `fly.web.toml`): one static `noindex` page, no app shell, so none of the
+> heads below reach search from there until it ships the `app` mode.
+
 > Higher up the chain: [`README.md`](./README.md) → [`docs/ai/`](../README.md).
 
 The app is a static SPA (`adapter-static`, `ssr = false`, `index.html`

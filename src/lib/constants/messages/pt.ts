@@ -793,6 +793,8 @@ export const ptMessages = {
 	'flow.call_size.warning.wont_finish':
 		'Assim sobra muito pouco para terminar o teu flow. Tenta um valor menor.',
 	'flow.streak_combo': 'Sequência ×{count}',
+	'coming_soon.contact': 'Escreve-nos para',
+	'coming_soon.title': 'Brevemente',
 	'footer.privacy': 'Privacidade',
 	'footer.terms': 'Termos',
 	'friends.add.error.empty': 'Insere primeiro um Principal ID.',
@@ -2334,8 +2336,7 @@ export const ptMessages = {
 	'market.chart.summary': 'De {from}% a {to}%. Agora {to}% de probabilidade do Sim.',
 	'landing.markets.detail.full_rule': 'Regra completa',
 	'landing.markets.detail.volume': 'Volume',
-	'landing.markets.detail.volume_24h': '24 horas',
-	'landing.markets.detail.callers': 'Previsores',
+	'landing.markets.detail.predictions': 'Previsões',
 	'landing.markets.detail.sub': 'probabilidade · {settles}',
 	'landing.markets.earns': 'ganha {amount} VXP',
 	'landing.markets.earns_unknown': 'ainda sem preço',

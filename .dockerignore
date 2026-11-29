@@ -7,6 +7,7 @@
 node_modules
 .svelte-kit
 build
+build-coming-soon
 
 # Local secrets and tooling state; none of it is read by the build.
 .env*

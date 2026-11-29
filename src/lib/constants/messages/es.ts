@@ -794,6 +794,8 @@ export const esMessages = {
 	'flow.call_size.warning.wont_finish':
 		'Esto deja muy poco para terminar tu flow. Prueba un tamaño menor.',
 	'flow.streak_combo': 'Racha ×{count}',
+	'coming_soon.contact': 'Escríbenos a',
+	'coming_soon.title': 'Muy pronto',
 	'footer.privacy': 'Privacidad',
 	'footer.terms': 'Términos',
 	'friends.add.error.empty': 'Introduce primero un Principal ID.',
@@ -2342,8 +2344,7 @@ export const esMessages = {
 	'market.chart.summary': 'De {from}% a {to}%. Ahora {to}% de probabilidad del Sí.',
 	'landing.markets.detail.full_rule': 'Regla completa',
 	'landing.markets.detail.volume': 'Volumen',
-	'landing.markets.detail.volume_24h': '24 horas',
-	'landing.markets.detail.callers': 'Predictores',
+	'landing.markets.detail.predictions': 'Predicciones',
 	'landing.markets.detail.sub': 'probabilidad · {settles}',
 	'landing.markets.earns': 'ganas {amount} VXP',
 	'landing.markets.earns_unknown': 'aún sin precio',

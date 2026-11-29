@@ -206,11 +206,6 @@ export const mapSeriesTradedVolume = (
 	trade_count: BigInt(wire.trade_count)
 });
 
-export interface ApiSeriesActivityWire {
-	volume24h: string;
-	callers: number;
-}
-
 export interface ApiCollateralAssetInfoWire {
 	metrics: Opt<{
 		haircut_bps: number;

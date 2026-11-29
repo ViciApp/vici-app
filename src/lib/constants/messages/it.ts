@@ -793,6 +793,8 @@ export const itMessages = {
 	'flow.call_size.warning.wont_finish':
 		'Così resta troppo poco per finire il tuo flow. Prova un importo più basso.',
 	'flow.streak_combo': 'Serie ×{count}',
+	'coming_soon.contact': 'Scrivici a',
+	'coming_soon.title': 'In arrivo',
 	'footer.privacy': 'Privacy',
 	'footer.terms': 'Termini',
 	'friends.add.error.empty': 'Inserisci prima un Principal ID.',
@@ -2335,8 +2337,7 @@ export const itMessages = {
 	'market.chart.summary': 'Da {from}% a {to}%. Ora {to}% di probabilità del Sì.',
 	'landing.markets.detail.full_rule': 'Regola completa',
 	'landing.markets.detail.volume': 'Volume',
-	'landing.markets.detail.volume_24h': '24 ore',
-	'landing.markets.detail.callers': 'Predittori',
+	'landing.markets.detail.predictions': 'Previsioni',
 	'landing.markets.detail.sub': 'probabilità · {settles}',
 	'landing.markets.earns': 'vinci {amount} VXP',
 	'landing.markets.earns_unknown': 'ancora senza prezzo',

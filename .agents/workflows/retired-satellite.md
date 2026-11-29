@@ -9,8 +9,8 @@ this repository builds or deploys it any more.
 
 ## State since 2026-11-29
 
-- **vici.market:** answered by `vici-app-web` on Fly (`nginx.web.conf`, the
-  `vici.market` server): every path, on `vici.market` and `www.vici.market`,
+- **vici.market:** answered by `vici-app-web` on Fly (`nginx.vici-market.conf`,
+  in every `WEB_MODE` of the image): every path, on `vici.market` and `www.vici.market`,
   gets a 301 to `https://vici.app/` with the HSTS header, so browsers holding
   the old one-year HSTS still land on vici.app. Fly holds the certificates for
   both hosts (`fly certs list -a vici-app-web`). In Namecheap, `@` and `www`

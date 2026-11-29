@@ -783,6 +783,8 @@ export const enMessages = {
 	'flow.call_size.warning.wont_finish':
 		'This leaves too little to finish your flow. Try a smaller size.',
 	'flow.streak_combo': 'Streak ×{count}',
+	'coming_soon.contact': 'Write to us at',
+	'coming_soon.title': 'Coming soon',
 	'footer.privacy': 'Privacy',
 	'footer.terms': 'Terms',
 	'friends.add.error.empty': 'Enter a principal ID first.',
@@ -2308,8 +2310,7 @@ export const enMessages = {
 	'market.chart.summary': 'From {from}% to {to}%. Now {to}% chance of Yes.',
 	'landing.markets.detail.full_rule': 'Full rule',
 	'landing.markets.detail.volume': 'Volume',
-	'landing.markets.detail.volume_24h': '24 hours',
-	'landing.markets.detail.callers': 'Callers',
+	'landing.markets.detail.predictions': 'Predictions',
 	'landing.markets.detail.sub': 'chance · {settles}',
 	'landing.markets.earns': 'earns {amount} VXP',
 	'landing.markets.earns_unknown': 'no price yet',

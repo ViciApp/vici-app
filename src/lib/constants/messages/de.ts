@@ -804,6 +804,8 @@ export const deMessages = {
 	'flow.call_size.warning.wont_finish':
 		'So bleibt zu wenig, um deinen Flow zu beenden. Versuch es kleiner.',
 	'flow.streak_combo': 'Streak ×{count}',
+	'coming_soon.contact': 'Schreib uns an',
+	'coming_soon.title': 'Bald verfügbar',
 	'footer.privacy': 'Datenschutz',
 	'footer.terms': 'AGB',
 	'friends.add.error.empty': 'Gib zuerst eine Principal-ID ein.',
@@ -2369,8 +2371,7 @@ export const deMessages = {
 	'market.chart.summary': 'Von {from}% auf {to}%. Jetzt {to}% Chance auf Ja.',
 	'landing.markets.detail.full_rule': 'Vollständige Regel',
 	'landing.markets.detail.volume': 'Volumen',
-	'landing.markets.detail.volume_24h': '24 Stunden',
-	'landing.markets.detail.callers': 'Caller',
+	'landing.markets.detail.predictions': 'Vorhersagen',
 	'landing.markets.detail.sub': 'Chance · {settles}',
 	'landing.markets.earns': 'bringt {amount} VXP',
 	'landing.markets.earns_unknown': 'noch kein Preis',

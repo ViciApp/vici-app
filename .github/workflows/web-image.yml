@@ -1,8 +1,9 @@
 name: Web Image
 
-# Builds the vici.app SPA image exactly as fly-deploy.yml ships it and
-# smoke-tests the container, so a Dockerfile.web that only breaks inside
-# Docker fails on the PR instead of on the manual deploy. Nothing is pushed.
+# Builds the vici.app web image exactly as fly-deploy.yml ships it, in each
+# WEB_MODE (the SPA and the coming-soon page), and smoke-tests the container,
+# so a Dockerfile.web that only breaks inside Docker fails on the PR instead of
+# on the manual deploy. Nothing is pushed.
 # Deliberately unfiltered: almost any file can reach the image through
 # `COPY . .`, and a hand-kept path list silently rots.
 on:
@@ -27,6 +28,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ['app', 'coming-soon']
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,8 +41,12 @@ jobs:
       # fly.web.toml is what `flyctl deploy` reads, so the Dockerfile and build
       # args come from it rather than from literals here that could drift. The
       # Node version comes from .node-version, as fly-deploy.yml passes it.
+      # WEB_MODE is the matrix entry, so both modes build whichever one
+      # fly.web.toml ships.
       - name: Read build config from fly.web.toml
         id: fly
+        env:
+          WEB_MODE: ${{ matrix.mode }}
         run: |
           python3 - <<'PY'
           import os, tomllib
@@ -46,7 +55,7 @@ jobs:
               build = tomllib.load(f)["build"]
           with open(".node-version") as f:
               node_version = f.read().strip()
-          args = {**build["args"], "NODE_VERSION": node_version}
+          args = {**build["args"], "NODE_VERSION": node_version, "WEB_MODE": os.environ["WEB_MODE"]}
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"dockerfile={build['dockerfile']}\n")
@@ -68,21 +77,21 @@ jobs:
           context: .
           file: ${{ steps.fly.outputs.dockerfile }}
           build-args: ${{ steps.fly.outputs.build-args }}
-          tags: vici-app-web:ci
+          tags: vici-app-web:${{ matrix.mode }}
           load: true
           push: false
-          cache-from: type=gha,scope=web-image
-          cache-to: type=gha,mode=max,scope=web-image
+          cache-from: type=gha,scope=web-image-${{ matrix.mode }}
+          cache-to: type=gha,mode=max,scope=web-image-${{ matrix.mode }}
 
-      - name: Smoke test the container
+      # A stub API for the challenge-link preview include of the SPA: a
+      # fragment for ids starting with A, an empty 404 for anything else.
+      # The helpers the smoke steps below share are written next to it.
+      - name: Start the container
         env:
-          IMAGE: vici-app-web:ci
-          API_URL: ${{ steps.fly.outputs.api-url }}
+          IMAGE: vici-app-web:${{ matrix.mode }}
         run: |
           set -euo pipefail
 
-          # A stub API for the challenge-link preview include: a fragment for
-          # ids starting with A, an empty 404 for anything else.
           cat >"$RUNNER_TEMP/stub.conf" <<'NGINX'
           server {
               listen 80;
@@ -100,13 +109,13 @@ jobs:
             --volume "$RUNNER_TEMP/stub.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
           docker run --detach --name web --network smoke --publish 8080:8080 \
             --env CHALLENGE_HEAD_UPSTREAM=http://stub "$IMAGE"
-          trap 'status=$?; (( status == 0 )) || docker logs web; docker rm --force web stub >/dev/null; docker network rm smoke >/dev/null' EXIT
 
-          base=http://localhost:8080
           # Docker's port proxy accepts connections before nginx listens, so a
           # not-yet-ready container resets rather than refuses: retry any error.
-          curl --silent --show-error --fail --retry 15 --retry-all-errors --retry-delay 1 --output /dev/null "$base/"
+          curl --silent --show-error --fail --retry 15 --retry-all-errors --retry-delay 1 --output /dev/null http://localhost:8080/
 
+          cat >"$RUNNER_TEMP/smoke.sh" <<'BASH'
+          base=http://localhost:8080
           expect_status() {
             local status
             status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$base$1")
@@ -119,13 +128,8 @@ jobs:
           expect_200() {
             expect_status "$1" 200
           }
-
-          expect_200 /
-          # No file exists at /flow: a 200 proves the nginx SPA fallback works.
-          expect_200 /flow
-
           # nginx drops inherited add_header in any location that sets its
-          # own, so check one path per location block, plus a 404.
+          # own, so callers check one path per location block, plus a 404.
           expect_header() {
             local path=$1 name=$2 value=$3 headers
             headers=$(curl --silent --output /dev/null --dump-header - "$base$path" | tr -d '\r')
@@ -143,6 +147,29 @@ jobs:
             expect_header "$1" Content-Security-Policy "frame-ancestors 'none'"
             echo "GET $1 -> security headers present"
           }
+          expect_body() {
+            local body
+            body=$(curl --silent --fail "$base$1")
+            if ! grep --quiet --fixed-strings "$2" <<<"$body"; then
+              echo "::error::GET $1 does not contain '$2'"
+              exit 1
+            fi
+            echo "GET $1 -> contains '$2'"
+          }
+          BASH
+
+      - name: Smoke test the SPA
+        if: matrix.mode == 'app'
+        env:
+          API_URL: ${{ steps.fly.outputs.api-url }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/smoke.sh"
+
+          expect_200 /
+          # No file exists at /flow: a 200 proves the nginx SPA fallback works.
+          expect_200 /flow
+
           immutable_asset=$(docker exec web sh -c 'cd /usr/share/nginx/html && find _app/immutable -type f -name "*.js" | head -n 1')
           if [[ -z "$immutable_asset" ]]; then
             echo "::error::No JS file under /_app/immutable in the image"
@@ -186,9 +213,56 @@ jobs:
           fi
           echo "GET $challenge -> challenge preview, unknown id -> generic preview"
 
-          # vici.market, the retired legacy app: every path on both hosts
-          # answers 301 to the vici.app landing, with the HSTS header the
-          # browsers that visited it require.
+          # Vite inlines VITE_* at build time; an empty or dropped build arg
+          # would ship a bundle calling the wrong API with no runtime error.
+          # An empty origin would match every file, and a production SPA must
+          # call its API over TLS, so anything but a bare https origin fails.
+          if [[ ! "$API_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
+            echo "::error::VITE_API_URL in fly.web.toml must be an https origin, got '$API_URL'"
+            exit 1
+          fi
+          if ! docker exec web grep -rlF "$API_URL" /usr/share/nginx/html/_app/immutable >/dev/null; then
+            echo "::error::No built JS references $API_URL"
+            exit 1
+          fi
+          echo "Built JS references $API_URL"
+
+      # Every path is the one page, except the two legal pages and the files
+      # they load; nothing is cached across a deploy or indexed, and no app
+      # code ships.
+      - name: Smoke test the coming-soon page
+        if: matrix.mode == 'coming-soon'
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/smoke.sh"
+
+          for path in / /flow /m/anything /info/terms.html /info/faq; do
+            expect_body "$path" '<h1>Coming soon</h1>'
+          done
+          expect_body /info/terms '<h1>Terms of Service</h1>'
+          expect_body /info/privacy '<h1>Privacy Policy</h1>'
+          expect_body / 'mailto:info@vici.app'
+          expect_200 /coming-soon.css
+          expect_200 /robots.txt
+          for path in / /flow /info/terms /info/privacy /coming-soon.css; do
+            expect_security_headers "$path"
+            expect_header "$path" X-Robots-Tag 'noindex, nofollow'
+            expect_header "$path" Cache-Control 'no-cache'
+          done
+          if docker exec web test -e /usr/share/nginx/html/_app; then
+            echo "::error::The coming-soon image ships the app's bundles"
+            exit 1
+          fi
+          echo "No app bundles in the image"
+
+      # vici.market, the retired legacy app: in every mode, every path on
+      # both hosts answers 301 to the vici.app landing, with the HSTS header
+      # the browsers that visited it require.
+      - name: Smoke test the vici.market redirect
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/smoke.sh"
+
           for host in vici.market www.vici.market; do
             for path in / /signin /m/anything; do
               headers=$(curl --silent --output /dev/null --dump-header - --header "Host: $host" "$base$path" | tr -d '\r')
@@ -203,7 +277,13 @@ jobs:
             echo "GET $host/* -> 301 https://vici.app/"
           done
 
-          # Globbed so a rotated Search Console token needs no workflow edit.
+      # Search Console keeps verifying the property in every mode. Globbed so
+      # a rotated token needs no workflow edit.
+      - name: Smoke test the Search Console verification
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/smoke.sh"
+
           shopt -s nullglob
           verification_files=(static/google*.html)
           if (( ${#verification_files[@]} == 0 )); then
@@ -216,19 +296,9 @@ jobs:
             curl --silent --fail "$base/$name" | grep --quiet --fixed-strings "google-site-verification: $name"
           done
 
-          # Vite inlines VITE_* at build time; an empty or dropped build arg
-          # would ship a bundle calling the wrong API with no runtime error.
-          # An empty origin would match every file, and a production SPA must
-          # call its API over TLS, so anything but a bare https origin fails.
-          if [[ ! "$API_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
-            echo "::error::VITE_API_URL in fly.web.toml must be an https origin, got '$API_URL'"
-            exit 1
-          fi
-          if ! docker exec web grep -rlF "$API_URL" /usr/share/nginx/html/_app/immutable >/dev/null; then
-            echo "::error::No built JS references $API_URL"
-            exit 1
-          fi
-          echo "Built JS references $API_URL"
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs web || true
 
   web-image-pass:
     if: always()
