@@ -142,11 +142,11 @@ describe('challengeShareText', () => {
 	it('names the challenger only with consent', () => {
 		assert.equal(
 			challengeShareText({ view: view(), locale: 'en' }),
-			"@maya challenged you on VICI. Think they're wrong?"
+			'@maya challenged you on VICI. Think they’re wrong?'
 		);
 		assert.equal(
 			challengeShareText({ view: view({ challenger: null }), locale: 'en' }),
-			"A friend challenged you on VICI. Think they're wrong?"
+			'A friend challenged you on VICI. Think they’re wrong?'
 		);
 	});
 });
