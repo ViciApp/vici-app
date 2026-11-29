@@ -33,7 +33,7 @@
 		affiliationRankComparator,
 		formatAccuracyPercent
 	} from '#lib/utils/affiliation-stats.utils.ts';
-	import { formatMonthAnchorLabel } from '#lib/utils/format.utils.ts';
+	import { formatMonthAnchorLabel, formatMonthName } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { goBack } from '#lib/utils/nav.utils.ts';
 	import { goto } from '$app/navigation';
@@ -54,7 +54,7 @@
 	 *     row (kind · members · champion count · your-marker).
 	 *  2. Identity card: a brand-coloured letter badge (or flag) beside
 	 *     a season-rank line.
-	 *  3. Three-stat grid: May rank, WC-Battle rank (accented), and
+	 *  3. Three-stat grid: current-month rank, WC-Battle rank (accented), and
 	 *     all-time accuracy.
 	 *  4. Activity block: an under-threshold empty state encouraging
 	 *     calls, or the live accuracy split for active affiliations.
@@ -174,6 +174,8 @@
 
 	const championCount = $derived(championships.length);
 
+	const currentMonthName = $derived(formatMonthName({ locale: $localeStore }));
+
 	/**
 	 * Context chips below the bar: the kind label, member count, the
 	 * champion-cup count (only once the affiliation has at least one
@@ -280,7 +282,8 @@
 			<span class="num small-label worlds-detail-identity-eyebrow">
 				{t({
 					locale: $localeStore,
-					key: isCountry ? 'worlds.detail.season_nation' : 'worlds.detail.season_founded'
+					key: 'worlds.scope.month',
+					params: { month: currentMonthName }
 				})}
 			</span>
 			<span class="num worlds-detail-identity-rank">
@@ -305,7 +308,7 @@
 	<div class="worlds-detail-rank-row">
 		<div class="worlds-detail-rank-cell">
 			<span class="num small-label worlds-detail-rank-label">
-				{t({ locale: $localeStore, key: 'worlds.detail.rank_month' })}
+				{currentMonthName}
 			</span>
 			<span class="num worlds-detail-rank-value">{monthRankLabel}</span>
 		</div>
@@ -366,7 +369,11 @@
 			</div>
 			<div class="row-between worlds-detail-split-line">
 				<span class="num small-label worlds-detail-split-label">
-					{t({ locale: $localeStore, key: 'worlds.detail.split_month' })}
+					{t({
+						locale: $localeStore,
+						key: 'worlds.detail.split_month',
+						params: { month: currentMonthName }
+					})}
 				</span>
 				<span class="num worlds-detail-split-value">{accuracyPctMonth}</span>
 			</div>

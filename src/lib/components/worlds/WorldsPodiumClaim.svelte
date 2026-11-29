@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { localeStore } from '#lib/stores/locale.store.ts';
+	import { formatMonthAnchorLabel } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
 	interface Props {
 		monthAnchor: string;
-		awardsCreated: number;
 		onDismiss: () => void;
 	}
 
-	let { monthAnchor, awardsCreated, onDismiss }: Props = $props();
+	let { monthAnchor, onDismiss }: Props = $props();
 </script>
 
 <aside class="worlds-podium-claim" role="status">
@@ -19,10 +19,7 @@
 		{t({
 			locale: $localeStore,
 			key: 'worlds.podium.claim.body',
-			params: {
-				month: monthAnchor,
-				count: awardsCreated
-			}
+			params: { month: formatMonthAnchorLabel({ anchor: monthAnchor, locale: $localeStore }) }
 		})}
 	</span>
 	<button
