@@ -78,6 +78,8 @@
 	 */
 	interface Props {
 		oncall?: (call: { seriesId: string; side: LandingCallSide }) => void;
+		/** "Challenge a friend" in the detail of a market the deck has a card for. */
+		onchallenge?: (seriesId: string) => void;
 		/** Escape with nothing left to dismiss (no open detail, empty search). */
 		onclose?: () => void;
 		focusSeriesId?: string;
@@ -94,6 +96,7 @@
 
 	const {
 		oncall = () => {},
+		onchallenge = () => {},
 		onclose = () => {},
 		focusSeriesId,
 		focusDetail = false,
@@ -340,7 +343,8 @@
 		monthOf: (market) => months[market.id],
 		calledOf: deckCall,
 		heldOf: (market) => hold.sideOf(market.id),
-		oncall: callOn
+		oncall: callOn,
+		onchallenge: (market) => onchallenge(market.id)
 	};
 
 	const isTypingTarget = (target: EventTarget | null): boolean =>

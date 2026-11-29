@@ -45,4 +45,6 @@ export interface LandingMarketsView {
 	heldOf: (market: Market) => LandingCallSide | undefined;
 	/** Yes / No anywhere in Markets: calls open with the waitlist, so this opens the claim. */
 	oncall: (call: { market: Market; side: LandingCallSide }) => void;
+	/** "Challenge a friend", offered on the markets the deck has a card for. */
+	onchallenge: (market: Market) => void;
 }
