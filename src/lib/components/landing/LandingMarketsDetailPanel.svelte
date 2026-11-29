@@ -1,0 +1,114 @@
+<script lang="ts">
+	import { isNullish, nonNullish } from '@dfinity/utils';
+	import LandingLiveRoom from '#lib/components/landing/LandingLiveRoom.svelte';
+	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
+	import LandingMarketsPanel from '#lib/components/landing/LandingMarketsPanel.svelte';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
+	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
+	import type { Market } from '#lib/types/market.ts';
+
+	/**
+	 * What the one detail container holds: the open live room, else the
+	 * market's detail. A live room closes with the container's × (front page
+	 * and phones), Escape, or another market picked; Escape shrinks an
+	 * expanded room first. An expanded room fills the board on wide screens.
+	 */
+	interface Props {
+		id: string;
+		titleId: string;
+		/** The market's detail is shown (a live room opens the container by itself). */
+		open: boolean;
+		closable: boolean;
+		onclose: () => void;
+		market?: Market;
+		view: LandingMarketsView;
+		nowMs: number;
+		size: number;
+		onsizechange: (size: number) => void;
+		onshare?: (seriesId: string) => void;
+	}
+
+	const {
+		id,
+		titleId,
+		open,
+		closable,
+		onclose,
+		market,
+		view,
+		nowMs,
+		size,
+		onsizechange,
+		onshare
+	}: Props = $props();
+
+	const live = getLandingLiveRooms();
+	const room = $derived(nonNullish(live?.selectedId) ? live.config(live.selectedId) : undefined);
+	const replay = $derived(nonNullish(room) ? live?.state(room.id) : undefined);
+
+	const onkeydown = (event: KeyboardEvent): void => {
+		if (event.key !== 'Escape' || isNullish(room) || event.defaultPrevented) {
+			return;
+		}
+
+		event.stopImmediatePropagation();
+
+		if (live?.expanded === true) {
+			live.setExpanded(false);
+		} else {
+			live?.close();
+		}
+	};
+</script>
+
+<svelte:window onkeydowncapture={onkeydown} />
+
+{#if nonNullish(room) && nonNullish(replay) && nonNullish(live)}
+	<LandingMarketsPanel
+		{id}
+		closable={closable && !live.expanded}
+		onclose={() => live.close()}
+		open
+		{titleId}
+	>
+		{#key room.id}
+			<LandingLiveRoom
+				config={room}
+				expanded={live.expanded}
+				onexpand={() => live.setExpanded(!live.expanded)}
+				{replay}
+				rooms={live}
+			/>
+		{/key}
+	</LandingMarketsPanel>
+{:else if nonNullish(market)}
+	<LandingMarketsPanel {id} {closable} {onclose} {open} {titleId}>
+		<LandingMarketsDetail {market} {nowMs} {onshare} {onsizechange} {size} {titleId} {view} />
+	</LandingMarketsPanel>
+{/if}
+
+<style lang="postcss">
+	/* An expanded room fills the board on wide screens: the list steps aside. */
+	@media (min-width: 901px) {
+		:global(div.lm:has(.llr-room.is-expanded)) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		:global(div.lm:has(.llr-room.is-expanded) .lm-main) {
+			display: none;
+		}
+
+		:global(div.lm:has(.llr-room.is-expanded) > .lmp) {
+			margin-left: var(--lm-pad);
+		}
+	}
+
+	/* On phones an expanded room fills the height under the top bar. */
+	@media (max-width: 900px) {
+		:global(section.lmp:has(.llr-room.is-expanded)) {
+			top: var(--lm-top);
+			max-height: none;
+			border-radius: 0;
+		}
+	}
+</style>

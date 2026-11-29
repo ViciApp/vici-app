@@ -16,16 +16,16 @@
 	 */
 	interface Props {
 		config: LandingLiveEventConfig;
-		state: LandingLiveState;
+		replay: LandingLiveState;
 		selected?: boolean;
 		onopen: () => void;
 	}
 
-	const { config, state, selected = false, onopen }: Props = $props();
+	const { config, replay, selected = false, onopen }: Props = $props();
 
-	const status = $derived(landingLiveStatus({ config, state, locale: $localeStore }));
+	const status = $derived(landingLiveStatus({ config, state: replay, locale: $localeStore }));
 	const price = $derived(
-		state.done
+		replay.done
 			? t({
 					locale: $localeStore,
 					key: 'landing.live.settled_side',
@@ -36,13 +36,13 @@
 						})
 					}
 				})
-			: `${state.percent}%`
+			: `${replay.percent}%`
 	);
 </script>
 
 <button
 	class="llt"
-	class:is-done={state.done}
+	class:is-done={replay.done}
 	class:is-selected={selected}
 	aria-pressed={selected}
 	data-live-event={config.id}
@@ -55,10 +55,10 @@
 	{/if}
 	<small>
 		<LandingLiveDot
-			done={state.done}
+			done={replay.done}
 			label={t({
 				locale: $localeStore,
-				key: state.done ? 'landing.live.replay' : 'landing.live.live'
+				key: replay.done ? 'landing.live.replay' : 'landing.live.live'
 			})}
 		/>
 		<span class="llt-clock">{status}</span>
@@ -66,7 +66,7 @@
 	{#if nonNullish(config.footage)}
 		<span class="llt-kind">{t({ locale: $localeStore, key: config.kind })}</span>
 	{/if}
-	<b>{landingLiveScoreLine({ config, state, locale: $localeStore })}</b>
+	<b>{landingLiveScoreLine({ config, state: replay, locale: $localeStore })}</b>
 	<span class="llt-row">
 		<span class="llt-px">
 			<b>{price}</b>

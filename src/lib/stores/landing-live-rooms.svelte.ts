@@ -1,5 +1,6 @@
 import {
 	LANDING_LIVE_EVENTS,
+	LANDING_LIVE_EXPANDED_KEY,
 	LANDING_LIVE_STEP_MS
 } from '#lib/constants/landing-live.constants.ts';
 import type { MacroId } from '#lib/constants/market-taxonomy.constants.ts';
@@ -14,6 +15,7 @@ import {
 	callLandingLiveMoment,
 	startLandingLive
 } from '#lib/utils/landing-live.utils.ts';
+import { get as getStored, set as setStored } from '#lib/utils/storage.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { getContext, setContext } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
@@ -39,6 +41,11 @@ export class LandingLiveRooms {
 	searching = $state(false);
 	/** The event whose room is open. */
 	selectedId: string | undefined = $state(undefined);
+	/**
+	 * The room fills the board (two columns on wide screens). The choice is
+	 * remembered and applies to the next room opened.
+	 */
+	expanded = $state(getStored<boolean>({ key: LANDING_LIVE_EXPANDED_KEY }) === true);
 
 	/** `onclaim` opens the claim with a line of the live rooms' own. */
 	constructor({ onclaim }: { onclaim: (ack: string) => void }) {
@@ -74,6 +81,20 @@ export class LandingLiveRooms {
 		if (this.searching) {
 			this.only = false;
 		}
+	}
+
+	/** A room is open and fills the board. */
+	get expandedOpen(): boolean {
+		return this.expanded && nonNullish(this.selectedId);
+	}
+
+	close(): void {
+		this.selectedId = undefined;
+	}
+
+	setExpanded(expanded: boolean): void {
+		this.expanded = expanded;
+		setStored({ key: LANDING_LIVE_EXPANDED_KEY, value: expanded });
 	}
 
 	config(id: string): LandingLiveEventConfig | undefined {

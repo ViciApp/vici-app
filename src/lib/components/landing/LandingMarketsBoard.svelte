@@ -51,13 +51,19 @@
 		selectedId,
 		panelId,
 		uid,
-		onselect
+		onselect: selectMarket
 	}: Props = $props();
 
 	// The live events: "Live now" between Trending and Moving now, those of
 	// the category; hidden while a search is typed.
 	const live = getLandingLiveRooms();
 	const liveShown = $derived(nonNullish(live) && !live.searching);
+
+	// A market picked takes the detail container from an open live room.
+	const onselect = (market: Market): void => {
+		live?.close();
+		selectMarket(market);
+	};
 
 	const table = $derived(layout === 'table');
 	const empty = $derived(sections.every(({ markets }) => markets.length === 0));
