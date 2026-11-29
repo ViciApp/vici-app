@@ -132,8 +132,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 	/* Shared `.friends-sheet-remove` / `-primary` / `-close` button styles
 	   live in app.css (used by both friends sheets). */

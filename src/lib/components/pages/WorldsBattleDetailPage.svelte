@@ -408,15 +408,19 @@
 			</h2>
 			<div class="worlds-battle-podium-grid">
 				<div class="worlds-battle-podium-rung is-gold">
-					<span class="allcaps">{t({ locale: $localeStore, key: 'worlds.podium.gold' })}</span>
+					<span class="small-label">{t({ locale: $localeStore, key: 'worlds.podium.gold' })}</span>
 					<span class="num">+{VXP_WORLDS_PODIUM.gold}</span>
 				</div>
 				<div class="worlds-battle-podium-rung is-silver">
-					<span class="allcaps">{t({ locale: $localeStore, key: 'worlds.podium.silver' })}</span>
+					<span class="small-label">
+						{t({ locale: $localeStore, key: 'worlds.podium.silver' })}
+					</span>
 					<span class="num">+{VXP_WORLDS_PODIUM.silver}</span>
 				</div>
 				<div class="worlds-battle-podium-rung is-bronze">
-					<span class="allcaps">{t({ locale: $localeStore, key: 'worlds.podium.bronze' })}</span>
+					<span class="small-label">
+						{t({ locale: $localeStore, key: 'worlds.podium.bronze' })}
+					</span>
 					<span class="num">+{VXP_WORLDS_PODIUM.bronze}</span>
 				</div>
 			</div>
@@ -486,8 +490,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		border-radius: var(--r-4, 0.25rem);
 	}
 
@@ -532,7 +534,6 @@
 	.worlds-battle-hero-meta {
 		margin: 0;
 		font-size: var(--t-10);
-		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
@@ -703,8 +704,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		text-align: center;
 		color: var(--laurel);
 		background: transparent;

@@ -163,17 +163,17 @@
 	aria-label={t({ locale: $localeStore, key: eyebrowKey })}
 >
 	<header class="battles-section-head">
-		<span class="battles-eyebrow allcaps">
+		<span class="battles-eyebrow small-label">
 			{t({ locale: $localeStore, key: eyebrowKey })}
 		</span>
 		{#if nonNullish(myAffiliationIdentifier)}
 			{#if isCountry}
-				<span class="battles-section-head-meta num allcaps">
+				<span class="battles-section-head-meta num small-label">
 					{#if myOption}<CountryFlag class="battles-section-flag" countryCode={myOption.id} />{/if}
-					{myName.toUpperCase()}
+					{myName}
 				</span>
 			{:else}
-				<span class="battles-section-head-meta num allcaps">
+				<span class="battles-section-head-meta num small-label">
 					{t({ locale: $localeStore, key: 'battles.your_school', params: { name: myName } })}
 				</span>
 			{/if}
@@ -328,7 +328,7 @@
 			</p>
 		{/if}
 
-		<span class="battles-see-all allcaps">
+		<span class="battles-see-all small-label">
 			{t({ locale: $localeStore, key: 'battles.see_full_standings' })}
 		</span>
 	</div>
@@ -374,13 +374,11 @@
 	.battles-eyebrow {
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.16em;
 		color: var(--text-muted);
 	}
 
 	.battles-section-head-meta {
 		font-size: var(--t-10);
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 
@@ -432,8 +430,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		border-radius: var(--r-4, 0.25rem);
 	}
 
@@ -664,8 +660,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		color: var(--laurel);
 	}
 </style>

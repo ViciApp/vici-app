@@ -64,16 +64,16 @@
 		{#if open}
 			<aside class="tweaks-panel" aria-label="Dev tweaks">
 				<header class="tweaks-head">
-					<span class="allcaps">Tweaks · DEV</span>
+					<span class="small-label">Tweaks · DEV</span>
 				</header>
 
 				<section class="tweaks-section">
-					<span class="allcaps tweaks-label">Appearance</span>
+					<span class="small-label tweaks-label">Appearance</span>
 					<AppearancePicker />
 				</section>
 
 				<section class="tweaks-section">
-					<span class="allcaps tweaks-label">World Cup mode</span>
+					<span class="small-label tweaks-label">World Cup mode</span>
 					<button
 						class="tweaks-toggle"
 						class:is-on={$worldCupMode}
@@ -90,7 +90,7 @@
 				</section>
 
 				<section class="tweaks-section">
-					<label class="allcaps tweaks-label" for="tweaks-lb-qualify">
+					<label class="small-label tweaks-label" for="tweaks-lb-qualify">
 						Leaderboard qualify (calls)
 					</label>
 					<input
@@ -108,7 +108,7 @@
 				</section>
 
 				<section class="tweaks-section">
-					<span class="allcaps tweaks-label">Quick jumps</span>
+					<span class="small-label tweaks-label">Quick jumps</span>
 					<div class="tweaks-jumps">
 						<button onclick={() => jumpTo(resolveAppPath(AppPath.Home))} type="button">
 							Home (/)
@@ -130,7 +130,7 @@
 				</section>
 
 				<section class="tweaks-section">
-					<span class="allcaps tweaks-label">Session</span>
+					<span class="small-label tweaks-label">Session</span>
 					<div class="tweaks-jumps">
 						{#if $userSignedIn}
 							<button class="tweaks-danger" onclick={handleSignOut} type="button">

@@ -286,8 +286,6 @@
 	.lp-empty {
 		padding: 1.25rem 0;
 		font-size: var(--t-12);
-		letter-spacing: var(--tracking-allcaps, 0.08em);
-		text-transform: uppercase;
 		text-align: center;
 		color: var(--text-muted);
 	}

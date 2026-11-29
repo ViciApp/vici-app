@@ -315,7 +315,7 @@
 				<!-- Step 1 · Your league (the challenger side) -->
 				{#if ownedLeagues.length > 1 && !isPinned}
 					<fieldset class="create-bout-field">
-						<legend class="allcaps create-bout-label">
+						<legend class="small-label create-bout-label">
 							{t({ locale: $localeStore, key: 'battles.create.label_your_league' })}
 						</legend>
 						<div class="create-bout-league-row">
@@ -338,7 +338,7 @@
 						 they look for their league in the opponent list (where it is
 						 correctly excluded, since a league can't challenge itself). -->
 					<div class="create-bout-field">
-						<span class="allcaps create-bout-label">
+						<span class="small-label create-bout-label">
 							{t({ locale: $localeStore, key: 'battles.create.label_your_league' })}
 						</span>
 						<div class="create-bout-resolved">
@@ -352,7 +352,7 @@
 				{#if fromLeague}
 					<!-- Step 2 · Opponent (searchable challengeable-league picker) -->
 					<div class="create-bout-field">
-						<span class="allcaps create-bout-label">
+						<span class="small-label create-bout-label">
 							{t({ locale: $localeStore, key: 'battles.create.label_opponent' })}
 						</span>
 
@@ -401,7 +401,7 @@
 											>
 												<span class="create-bout-opponent-name">{league.name}</span>
 												{#if !isLeaguePubliclyListed(league)}
-													<span class="allcaps create-bout-opponent-tag">
+													<span class="small-label create-bout-opponent-tag">
 														{t({ locale: $localeStore, key: 'battles.create.opponent_private' })}
 													</span>
 												{/if}
@@ -413,7 +413,7 @@
 						{:else}
 							<div class="create-bout-resolved">
 								<div class="create-bout-resolved-text">
-									<span class="allcaps create-bout-resolved-eyebrow">
+									<span class="small-label create-bout-resolved-eyebrow">
 										{t({ locale: $localeStore, key: 'leagues.battle.propose.opponent_resolved' })}
 									</span>
 									<span class="create-bout-resolved-name">{opponent.name}</span>
@@ -428,7 +428,7 @@
 					{#if opponent}
 						<!-- Step 3 · Scope -->
 						<fieldset class="create-bout-field">
-							<legend class="allcaps create-bout-label">
+							<legend class="small-label create-bout-label">
 								{t({ locale: $localeStore, key: 'battles.create.label_scope' })}
 							</legend>
 							<div class="create-bout-duration-row">
@@ -449,7 +449,7 @@
 						<!-- Step 4 · Amount (optional) -->
 						<div class="create-bout-field">
 							<div class="create-bout-amount-head">
-								<span class="allcaps create-bout-label">
+								<span class="small-label create-bout-label">
 									{t({ locale: $localeStore, key: 'battles.create.label_amount' })}
 								</span>
 								<span class="num create-bout-amount-value">
@@ -476,7 +476,7 @@
 
 						<!-- Step 5 · Trash-talk (optional) -->
 						<div class="create-bout-field">
-							<label class="allcaps create-bout-label" for="create-bout-trash-talk">
+							<label class="small-label create-bout-label" for="create-bout-trash-talk">
 								{t({ locale: $localeStore, key: 'battles.create.label_trash_talk' })}
 							</label>
 							<input
@@ -499,7 +499,7 @@
 
 						<!-- Step 6 · Duration -->
 						<fieldset class="create-bout-field">
-							<legend class="allcaps create-bout-label">
+							<legend class="small-label create-bout-label">
 								{t({ locale: $localeStore, key: 'battles.create.label_duration' })}
 							</legend>
 							<div class="create-bout-duration-row">
@@ -724,7 +724,6 @@
 		flex-shrink: 0;
 		font-size: var(--t-10);
 		color: var(--text-muted);
-		letter-spacing: var(--tracking-allcaps);
 	}
 
 	.create-bout-amount-head {
@@ -774,7 +773,6 @@
 	.create-bout-resolved-eyebrow {
 		font-size: var(--t-10);
 		color: var(--text-muted);
-		letter-spacing: var(--tracking-allcaps);
 	}
 
 	.create-bout-resolved-name {

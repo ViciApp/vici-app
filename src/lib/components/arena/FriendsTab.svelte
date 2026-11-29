@@ -1492,8 +1492,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.invite-bonus {
@@ -1530,8 +1528,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.invite-proof {
@@ -1673,8 +1669,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.section-count {
@@ -1701,8 +1695,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		cursor: pointer;
 		transition:
 			background 140ms ease,
@@ -1996,8 +1988,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	/* Signed net VXP: the row's headline figure, colored win (yes) / loss
@@ -2200,8 +2190,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.global-link-value {

@@ -155,7 +155,9 @@
 
 		{#if !isAmbient}
 			<div class="motion-beat-text">
-				<span class="motion-beat-name allcaps">{t({ locale: $localeStore, key: nameKey })}</span>
+				<span class="motion-beat-name small-label">
+					{t({ locale: $localeStore, key: nameKey })}
+				</span>
 				{#if nonNullish(copy)}
 					<p class="motion-beat-copy serif-italic">{copy}</p>
 				{/if}
@@ -172,11 +174,11 @@
 					</p>
 				{/if}
 				{#if nonNullish(badge)}
-					<span class="motion-beat-badge allcaps">{badge}</span>
+					<span class="motion-beat-badge small-label">{badge}</span>
 				{:else if nonNullish(titleUnlocked)}
-					<span class="motion-beat-badge allcaps">{titleUnlocked}</span>
+					<span class="motion-beat-badge small-label">{titleUnlocked}</span>
 				{:else if nonNullish(sub)}
-					<span class="motion-beat-sub allcaps">{sub}</span>
+					<span class="motion-beat-sub small-label">{sub}</span>
 				{/if}
 			</div>
 		{/if}
@@ -432,7 +434,6 @@
 	.motion-beat-name {
 		font-family: var(--font-data);
 		font-size: 10px;
-		letter-spacing: 0.24em;
 		color: var(--text-muted);
 	}
 
@@ -498,7 +499,6 @@
 		font-family: var(--font-data);
 		font-size: var(--text-micro);
 		font-weight: 700;
-		letter-spacing: 0.14em;
 		color: var(--color-accent);
 		margin-top: 2px;
 	}
@@ -507,7 +507,6 @@
 		font-family: var(--font-data);
 		font-size: var(--text-micro);
 		font-weight: 600;
-		letter-spacing: 0.14em;
 		color: var(--text-muted);
 		margin-top: 3px;
 	}

@@ -73,8 +73,6 @@
 		gap: 0.3125rem;
 		color: var(--text-muted);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.xl-sep {

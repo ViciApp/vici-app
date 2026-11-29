@@ -7,21 +7,17 @@ import { describe, it } from 'node:test';
 // tag renamed there must fail here before it fails an image build.
 const SHELL = readFileSync(new URL('../../../app.html', import.meta.url), 'utf8');
 
-const SOURCE_ORIGIN = 'https://vici.market';
-
 const HEAD: ShellHead = {
-	origin: 'https://vici.app',
 	title: 'VICI: The social prediction market',
 	description: 'Call what happens next, at a "live" price.',
 	shareTitle: 'VICI. Call it.',
 	shareImage: { path: '/branding/landing-share.jpg', width: 1200, height: 630, type: 'image/jpeg' }
 };
 
-const rewrite = (shell: string = SHELL): string =>
-	rewriteShellHead({ shell, sourceOrigin: SOURCE_ORIGIN, head: HEAD });
+const rewrite = (shell: string = SHELL): string => rewriteShellHead({ shell, head: HEAD });
 
 describe('shell-head.utils', () => {
-	it('points the address tags at the new origin', () => {
+	it('keeps the address tags the shell names', () => {
 		const html = rewrite();
 
 		assert.match(html, /<link rel="canonical" href="https:\/\/vici\.app\/" \/>/);
@@ -52,7 +48,21 @@ describe('shell-head.utils', () => {
 		assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg" />'));
 	});
 
-	it('leaves no tag naming the source origin', () => {
+	it('addresses the image on the origin of the canonical link', () => {
+		const shell = SHELL.replace(
+			/<link rel="canonical" href="[^"]*" \/>/,
+			'<link rel="canonical" href="https://example.test/somewhere" />'
+		);
+		const html = rewrite(shell);
+
+		assert.ok(
+			html.includes(
+				'<meta property="og:image" content="https://example.test/branding/landing-share.jpg" />'
+			)
+		);
+	});
+
+	it('names no origin but vici.app in the head', () => {
 		const html = rewrite();
 		const head = html.slice(0, html.indexOf('</head>'));
 		const tags = head.match(
@@ -61,13 +71,11 @@ describe('shell-head.utils', () => {
 
 		const origins = (tags ?? [])
 			.flatMap((tag) => tag.match(/https?:\/\/[^\s"'<>]+/g) ?? [])
-			.map((url) => new URL(url).origin);
+			.map((url) => new URL(url).origin)
+			.filter((origin) => origin !== 'https://schema.org');
 
 		assert.ok(origins.length > 0);
-		assert.deepEqual(
-			origins.filter((origin) => origin === new URL(SOURCE_ORIGIN).origin),
-			[]
-		);
+		assert.deepEqual([...new Set(origins)], ['https://vici.app']);
 	});
 
 	it('changes nothing outside the tags it names', () => {
@@ -83,6 +91,13 @@ describe('shell-head.utils', () => {
 	});
 
 	it('throws when a tag it rewrites is missing', () => {
+		assert.throws(
+			() => rewrite(SHELL.replace(/<meta\s+property="og:image"[^>]*>/, '')),
+			/og:image matched 0 times/
+		);
+	});
+
+	it('throws when the canonical link is missing', () => {
 		assert.throws(
 			() => rewrite(SHELL.replace(/<link\s+rel="canonical"[^>]*>/, '')),
 			/canonical link matched 0 times/

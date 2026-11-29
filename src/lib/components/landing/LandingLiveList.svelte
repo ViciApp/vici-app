@@ -37,8 +37,8 @@
 	</h2>
 	<ul class="lll-rows" aria-labelledby="{uid}-live-now">
 		{#each rooms.events as config (config.id)}
-			{@const state = rooms.state(config.id)}
-			{#if nonNullish(state)}
+			{@const replay = rooms.state(config.id)}
+			{#if nonNullish(replay)}
 				<li>
 					<button
 						class="lll-row"
@@ -51,22 +51,21 @@
 						<span class="lll-th" aria-hidden="true">
 							{categoryLabel({
 								category: config.category,
-								variant: 'full',
 								locale: $localeStore
 							}).charAt(0)}
 						</span>
 						<span class="lll-tx">
-							<b>{landingLiveScoreLine({ config, state, locale: $localeStore })}</b>
+							<b>{landingLiveScoreLine({ config, state: replay, locale: $localeStore })}</b>
 							<small>
 								<LandingLiveDot
-									done={state.done}
+									done={replay.done}
 									label={t({
 										locale: $localeStore,
-										key: state.done ? 'landing.live.replay' : 'landing.live.live'
+										key: replay.done ? 'landing.live.replay' : 'landing.live.live'
 									})}
 								/>
 								<span class="lll-clock">
-									{landingLiveStatus({ config, state, locale: $localeStore })}
+									{landingLiveStatus({ config, state: replay, locale: $localeStore })}
 								</span>
 								<span class="lll-meta">
 									{t({
@@ -80,7 +79,7 @@
 								</span>
 							</small>
 						</span>
-						<span class="lll-px">{state.done ? '' : `${state.percent}%`}</span>
+						<span class="lll-px">{replay.done ? '' : `${replay.percent}%`}</span>
 						<span class="lll-act">{t({ locale: $localeStore, key: 'landing.live.enter' })}</span>
 					</button>
 				</li>
@@ -95,7 +94,7 @@
 			<li>
 				<button class="lll-row" onclick={() => rooms.claim(event.remindAck)} type="button">
 					<span class="lll-th" aria-hidden="true">
-						{categoryLabel({ category: 'sports', variant: 'full', locale: $localeStore }).charAt(0)}
+						{categoryLabel({ category: 'sports', locale: $localeStore }).charAt(0)}
 					</span>
 					<span class="lll-tx">
 						<b>{event.name}</b>

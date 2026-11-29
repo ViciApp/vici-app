@@ -60,7 +60,7 @@
 
 <section class="invite-sheet">
 	<header class="invite-sheet-head">
-		<span class="invite-sheet-eyebrow allcaps">
+		<span class="invite-sheet-eyebrow small-label">
 			{t({ locale: $localeStore, key: 'invite.sheet.eyebrow' })}
 		</span>
 		<div class="invite-sheet-identity">
@@ -139,7 +139,6 @@
 
 	.invite-sheet-eyebrow {
 		font-size: 10.5px;
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 		font-weight: 700;
 	}

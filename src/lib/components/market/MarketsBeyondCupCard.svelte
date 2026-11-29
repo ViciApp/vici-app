@@ -169,7 +169,7 @@
 					{#each lockedCategories as category (category)}
 						<div class="beyond-tile row between">
 							<span class="beyond-tile-label t-body-sm fw-600" class:unlocked>
-								{categoryLabel({ category, variant: 'full', locale: $localeStore })}
+								{categoryLabel({ category, locale: $localeStore })}
 							</span>
 							<span class="beyond-tile-icon" aria-hidden="true">
 								{#if unlocked}
@@ -219,7 +219,6 @@
 
 	.beyond-eyebrow {
 		white-space: nowrap;
-		letter-spacing: 0.12em;
 		color: var(--fg-dim);
 	}
 

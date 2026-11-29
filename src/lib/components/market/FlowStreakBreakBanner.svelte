@@ -64,8 +64,6 @@
 	.streak-break-sub {
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 		opacity: 0.56;
 	}
