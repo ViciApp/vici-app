@@ -51,7 +51,9 @@
 	<div class="flow-community-top">
 		<span class={`num flow-community-pct ${crowdSide === 'YES' ? 'text-yes' : 'text-no'}`}>
 			{crowdSidePct}%
-			<span class="flow-community-side">{crowdSide}</span>
+			<span class="flow-community-side">
+				{t({ locale: $localeStore, key: crowdSide === 'YES' ? 'outcome.yes' : 'outcome.no' })}
+			</span>
 		</span>
 		{#if nonNullish(weekChange)}
 			<span class={`flow-community-delta num ${weekUp ? 'flow-delta-yes' : 'flow-delta-no'}`}>
