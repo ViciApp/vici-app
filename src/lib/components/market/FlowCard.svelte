@@ -85,8 +85,8 @@
 		// Guided mode: the onboarding first-call surface reuses this exact
 		// card so the in-product deck and the tutorial are pixel-identical.
 		// In guided mode the card never flips (tap is inert) and swipe-up
-		// SKIP is suppressed: the first call must commit a YES/NO, never
-		// open depth or skip. The footer hint switches to "SWIPE TO CALL".
+		// PASS is suppressed: the first call must commit a YES/NO, never
+		// open depth or pass. The footer hint switches to "SWIPE TO CALL".
 		guided?: boolean;
 		// Resolved metadata translation for this market in the active locale,
 		// or undefined when none exists (which gates the quick toggle). When
@@ -148,7 +148,7 @@
 	// threshold of 100 px, settle delay of 220 ms after pointer-up
 	// before the trade fires, firm-tap haptic on commit.
 	const SWIPE_THRESHOLD = 100;
-	const SKIP_THRESHOLD = 110;
+	const PASS_THRESHOLD = 110;
 	const SETTLE_MS = 220;
 	const TAP_PX = 6;
 	// Front-card subtitle is a single italic accent line; clamp the
@@ -185,11 +185,11 @@
 	const rotation = $derived(dragX / 18);
 	const yesOpacity = $derived(Math.min(1, Math.max(0, dragX / 100)));
 	const noOpacity = $derived(Math.min(1, Math.max(0, -dragX / 100)));
-	const skipOpacity = $derived(Math.min(1, Math.max(0, -dragY / 90)));
+	const passOpacity = $derived(Math.min(1, Math.max(0, -dragY / 90)));
 
 	const overlayYes = $derived(committedAction === 'YES' ? 1 : yesOpacity);
 	const overlayNo = $derived(committedAction === 'NO' ? 1 : noOpacity);
-	const overlaySkip = $derived(committedAction === 'SKIP' ? 1 : skipOpacity);
+	const overlayPass = $derived(committedAction === 'PASS' ? 1 : passOpacity);
 
 	// Swipe overlays live on both faces but share one set of drag-driven
 	// opacities. Gate each face's overlays to whichever side is showing
@@ -199,7 +199,7 @@
 	const overlayDim = $derived(signedIn ? 1 : 0.5);
 	const frontOverlayYes = $derived(flipped ? 0 : overlayYes * overlayDim);
 	const frontOverlayNo = $derived(flipped ? 0 : overlayNo * overlayDim);
-	const frontOverlaySkip = $derived(flipped ? 0 : overlaySkip);
+	const frontOverlayPass = $derived(flipped ? 0 : overlayPass);
 	const backOverlayYes = $derived(flipped ? overlayYes * overlayDim : 0);
 	const backOverlayNo = $derived(flipped ? overlayNo * overlayDim : 0);
 
@@ -475,10 +475,10 @@
 			return;
 		}
 
-		// Swipe-up SKIP takes priority when motion is clearly vertical,
+		// Swipe-up PASS takes priority when motion is clearly vertical,
 		// suppressed in guided mode so the first call can't be skipped.
-		if (!guided && dragY < -SKIP_THRESHOLD && Math.abs(dragX) < Math.abs(dragY) * 0.7) {
-			commitWithSettle({ side: 'SKIP', exitX: dragX, exitY: -700 });
+		if (!guided && dragY < -PASS_THRESHOLD && Math.abs(dragX) < Math.abs(dragY) * 0.7) {
+			commitWithSettle({ side: 'PASS', exitX: dragX, exitY: -700 });
 
 			return;
 		}
@@ -779,8 +779,8 @@
 					{t({ locale: $localeStore, key: 'outcome.no' })}
 				</div>
 				<div
-					style:opacity={frontOverlaySkip}
-					class="flow-overlay flow-overlay-skip"
+					style:opacity={frontOverlayPass}
+					class="flow-overlay flow-overlay-pass"
 					aria-hidden="true"
 				>
 					{t({ locale: $localeStore, key: 'flow.action.pass' })}
@@ -1311,7 +1311,7 @@
 
 	/* Swipe stamps that fade in with drag progress and read like a rubber
 	   stamp slammed onto the card. YES / NO are large and centered; the word
-	   fills the card face as the swipe commits, while SKIP stays a compact
+	   fills the card face as the swipe commits, while PASS stays a compact
 	   glassy box riding top-center. The stamp box (border + radius + tilt)
 	   carries the swipe intent. */
 	.flow-overlay {
@@ -1352,7 +1352,7 @@
 		color: var(--no);
 		transform: translate(-50%, -50%) rotate(8deg);
 	}
-	.flow-overlay-skip {
+	.flow-overlay-pass {
 		top: 18px;
 		left: 50%;
 		padding: 8px 12px;
@@ -1379,14 +1379,14 @@
 		z-index: 25;
 	}
 
-	/* Reduced motion: drop the SKIP stamp's pop + the transform easing. The
+	/* Reduced motion: drop the PASS stamp's pop + the transform easing. The
 	   centered YES / NO keep their tilt (it's the stamp's identity, not motion)
 	   and just fade in on drag opacity alone. */
 	@media (prefers-reduced-motion: reduce) {
 		.flow-overlay {
 			transition: opacity 80ms linear;
 		}
-		.flow-overlay-skip {
+		.flow-overlay-pass {
 			transform: translateX(-50%);
 		}
 	}

@@ -219,7 +219,7 @@ Already implemented. **No work needed.**
 
 The app and the landing use the same words, each from one catalog key and one helper:
 
-- **Yes / No / Pass**, in sentence case, never shouted: `outcome.yes`, `outcome.no` and `flow.action.pass` are the only labels for the two sides and the swipe up, on Flow, the coach, the market detail, the trade sheet and the landing. No `text-transform: uppercase` or `allcaps` on a side label; the side's colour carries it. The `SKIP` value of `FlowAction` stays as the internal and analytics value.
+- **Yes / No / Pass**, in sentence case, never shouted: `outcome.yes`, `outcome.no` and `flow.action.pass` are the only labels for the two sides and the swipe up, on Flow, the coach, the market detail, the trade sheet and the landing. No `text-transform: uppercase` or `allcaps` on a side label; the side's colour carries it. The swipe up is the `PASS` value of `FlowAction`, which is also the `flow_swipe` analytics label.
 - **24h** for a price move: `priceMove24h` (the current price against the last trade at least a day old) worded by `formatPriceMove24h` ("+4 in 24h"), from [`market-price-move.utils.ts`](../../../src/lib/utils/market-price-move.utils.ts). Never "today".
 - **Settles** for when a market settles, never "Closes" or "{n}d": relative "Settles in 12 days" (`formatSettlesIn`: hours under a day, days up to two months, then months; "Settles within the hour", "Settling now" once the expiry has passed) and absolute "Settles on 31 Dec 2026" (`formatSettlesOn`, or `formatSettleDate` for the bare date beside a "Settles" label), always with the year, from [`market-settle.utils.ts`](../../../src/lib/utils/market-settle.utils.ts).
 
