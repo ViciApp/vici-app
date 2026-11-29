@@ -265,7 +265,19 @@
 		);
 	};
 
-	const onMarketsCall = keepAndClaim;
+	// Markets is look-only: calls open with the waitlist, so a Yes / No there
+	// records nothing and opens the claim saying so.
+	const onMarketsCall = (): void => {
+		clearTimeout(ackTimer);
+		ackTimer = setTimeout(
+			() =>
+				landingClaimStore.open({
+					source: 'markets',
+					ack: t({ locale: $localeStore, key: 'landing.markets.waitlist' })
+				}),
+			LANDING_MARKETS_ACK_DELAY_MS
+		);
+	};
 
 	// A signed-out visitor has no call on the server to challenge from yet: the
 	// handle comes first.
@@ -354,7 +366,6 @@
 					calls={$landingCallsStore}
 					{focusSeriesId}
 					oncall={onMarketsCall}
-					onclaim={() => landingClaimStore.open({ source: 'markets' })}
 					onclose={onMarketsClose}
 					onshare={onShare}
 				>

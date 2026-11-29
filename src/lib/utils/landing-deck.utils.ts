@@ -79,7 +79,6 @@ export const deckPassThreshold = (height: number): number => Math.min(height * 0
 
 const deckPassStampTravel = (height: number): number => Math.min(height * 0.22, 180);
 
-/** How far the attract demo rocks the card: always past the stamp threshold. */
 /** The bar's counter, as a catalog key and its params. */
 export type DeckProgress =
 	| { key: 'landing.deck.progress'; params: { current: number; total: number } }
@@ -151,6 +150,7 @@ export const deckShortcut = (
 	return shortcut;
 };
 
+/** How far the attract demo rocks the card: always past the stamp threshold. */
 export const deckAttractAmplitude = (width: number): number =>
 	Math.max(deckStampThreshold(width) * 1.08, Math.min(width * 0.24, 230));
 

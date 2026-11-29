@@ -21,7 +21,6 @@
 		market: Market;
 		view: LandingMarketsView;
 		nowMs: number;
-		size: number;
 		/** Position in the list, for the staggered entrance. */
 		index: number;
 		selected: boolean;
@@ -37,7 +36,6 @@
 		market,
 		view,
 		nowMs,
-		size,
 		index,
 		selected,
 		controls,
@@ -102,7 +100,7 @@
 				{/if}
 			</span>
 		</button>
-		<LandingMarketsRowAct {market} {size} {title} {view} />
+		<LandingMarketsRowAct {market} {title} {view} />
 	</div>
 	{#if expanded}
 		<div id={controls} class="lmr-expansion">
