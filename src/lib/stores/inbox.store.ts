@@ -99,7 +99,7 @@ const friendRequestInboxStore: Readable<InboxNotification[]> = derived(
 );
 
 // ── Battle response notifications ───────────────────────────────────────────
-// Juno docs aren't pushed live across users, so a league owner whose
+// The API pushes nothing live across users, so a league owner whose
 // challenge the opponent just accepted or declined wouldn't otherwise know.
 // We derive a card from the battles the viewer *proposed* that have left the
 // `proposed` state recently: the proposer's league is always `sideA`. The
@@ -167,7 +167,7 @@ const battleInboxStore: Readable<InboxNotification[]> = derived(
 // The mirror of `battleInboxStore` for the *recipient*: a league owner whose
 // league has just been challenged. The challenged league is always `sideB`,
 // and the recipient already reads the `proposed` battle via
-// `leagueBattlesStore` (the satellite returns battles referencing the league
+// `leagueBattlesStore` (the API returns battles referencing the league
 // as either side). We derive one card per `proposed`, `kind='league'` battle
 // where the viewer owns `sideB`. The card ages out of the same 3-day window
 // and drops automatically once the proposal leaves `proposed` (accepted /

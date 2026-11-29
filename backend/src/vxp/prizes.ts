@@ -44,7 +44,7 @@ const heldUnkindedPodiumAward = async ({
 /**
  * One Worlds podium award per finish: keyed <YYYY-MM>_<kind>_<place>, so a
  * member claims each closed month's university finish and country finish
- * at most once each, exactly the satellite's award-key scheme.
+ * at most once each, however often the claim is retried.
  */
 export const grantWorldsPodiumPrize = async ({
 	userId,

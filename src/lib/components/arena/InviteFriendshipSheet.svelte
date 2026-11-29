@@ -18,7 +18,7 @@
 	 * VXP bonus is involved: the only outcome is adding the inviter as a friend.
 	 *
 	 * Two CTAs:
-	 *   - **Add as friend** → calls `claimReferralFriendship` on the satellite (parent owns the
+	 *   - **Add as friend** → calls `claimReferralFriendship` on the API (parent owns the
 	 *     handler so the page can drive the loading state + route on success).
 	 *   - **Skip** → bail back home; no friendship written.
 	 */

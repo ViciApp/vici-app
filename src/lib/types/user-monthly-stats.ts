@@ -1,9 +1,7 @@
 import type { PrincipalText } from '@dfinity/zod-schemas';
 
 /**
- * Per-user, per-month gameplay stats. One doc per `${owner}/${YYYY-MM}`
- * under the `USER_MONTHLY_STATS` collection. Drives the two monthly
- * album awards:
+ * Per-user, per-month gameplay stats behind the two monthly album awards:
  *
  *  - **sharpest-eye**: the month's top-3 by accuracy among users with at
  *    least {@link MONTHLY_MIN_CALLS} resolved calls (gold / silver / bronze).
@@ -11,18 +9,11 @@ import type { PrincipalText } from '@dfinity/zod-schemas';
  *    consensus-at-call is below {@link BOLD_CALLER_MEDIAN_THRESHOLD} (i.e.
  *    they habitually back sides the market thinks are unlikely).
  *
- * The doc is written client-side from `calculateAndSyncStats` (which already
- * fetches the user's full clearing history): the FE re-derives the current
- * and prior calendar month's counters from settled events and persists each
- * month's doc to the caller's own row. This mirrors the proven `USER_STATS`
- * client-write + assert pattern: Juno has no scheduler, so the month
- * rollover is lazy (a new month's doc is simply written under a new
- * `${owner}/${YYYY-MM}` key on the first sync of that month) and `getMonthly
- * Leaderboard` aggregates whatever per-user docs exist for the requested
- * month. The `assertSetUserMonthlyStats` guard restricts writes to the
- * caller's own row and enforces structural sanity (`monthWins <= monthCalls`,
- * the consensus array is bounded). It does NOT verify the counters against
- * real history: same integrity trade-off as `USER_STATS`.
+ * The API's `user_monthly_stats` table keeps this shape (one row per user
+ * and month, `monthWins <= monthCalls` checked), but the awards do not read
+ * it: `getMonthlyLeaderboard` (`backend/src/profiles/stats.ts`) scores
+ * sharpest-eye on read from settled history, so no client-written counter
+ * can move the podium, and serves bold-caller empty.
  */
 export interface UserMonthlyStatsDoc {
 	/** Owner principal: matches the first key segment. */

@@ -60,8 +60,8 @@
 	 *     calls, or the live accuracy split for active affiliations.
 	 *  5. A standings CTA back to the full battle list.
 	 *
-	 * Stats are populated by the satellite hook on `profiles` updates,
-	 * so the user's own resolved calls are already folded into the
+	 * The API computes the stats on read over the current roster, so
+	 * the user's own resolved calls are already folded into the
 	 * affiliation totals server-side; no client-side session delta is
 	 * applied here (that would double-count).
 	 */

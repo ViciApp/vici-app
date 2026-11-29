@@ -1,8 +1,8 @@
 // Leagues: user-created social cohorts joined by an invite code. The
-// identity rules the satellite assert enforced (name/description bounds,
-// write-once invite code and emblem, owner-only edits, privacy vocabulary)
-// live here as pre-write validation; ownership transfer and disband are
-// single transactions instead of ordered doc writes.
+// identity rules (name/description bounds, write-once invite code and emblem,
+// owner-only edits, privacy vocabulary) are pre-write validation; ownership
+// transfer and disband are single transactions, so a reader never sees a
+// league half moved.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { randomInt } from 'node:crypto';
@@ -26,8 +26,8 @@ export const LEAGUE_INVITE_CODE_LENGTH = 10;
 export const LEAGUE_LEGACY_INVITE_CODE_LENGTH = 6;
 
 // A new league's code, or the shorter one of a league founded before codes
-// grew, which stays joinable. The app and the satellite accept the same
-// shape, and the leagues table checks it.
+// grew, which stays joinable. The frontend's copy accepts the same shape
+// (the shared-drift suite pins it), and the leagues table checks it.
 export const LEAGUE_INVITE_CODE_REGEX = /^(?:[A-Z0-9]{10}|[A-Z0-9]{6})$/;
 
 /** Emblem glyphs the owner picks from; frozen after creation. */
@@ -103,7 +103,7 @@ export const shapeMember = (row: LeagueMemberRow): LeagueMember => ({
 	role: row.role
 });
 
-/** A fresh invite code: also the stand-in the satellite import gives a league until its code lands. */
+/** A fresh random invite code; the caller retries on the rare collision. */
 export const randomInviteCode = (): string =>
 	Array.from({ length: LEAGUE_INVITE_CODE_LENGTH }, () =>
 		LEAGUE_INVITE_CODE_ALPHABET.charAt(randomInt(LEAGUE_INVITE_CODE_ALPHABET.length))

@@ -201,8 +201,8 @@ When adding bespoke icons, register them in
 [`reusability.md`](./reusability.md) so the next agent finds them.
 
 Third-party marks keep their own brand colours. Do not recolour the
-Juno footer mark, Internet Computer mark, Google mark, or future Apple
-mark with VICI theme tokens. They may sit inside VICI surfaces, but the
+Internet Computer mark, Google mark, or future Apple mark with VICI
+theme tokens. They may sit inside VICI surfaces, but the
 SVG paths / fills remain brand-owned.
 
 ---

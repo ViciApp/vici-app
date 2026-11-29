@@ -859,7 +859,7 @@
 
 		const goalPrincipal = $userStore.user?.key;
 
-		// Record the swipe SERVER-side: the satellite owns the count. Chained
+		// Record the swipe SERVER-side: the API owns the count. Chained
 		// through the FIFO queue so fast swiping can't fire records
 		// concurrently; the reply only ever raises today's count.
 		if (nonNullish(goalPrincipal)) {

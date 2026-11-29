@@ -340,7 +340,7 @@ const enrichMarketsWithOrderBook = async ({
 };
 
 /**
- * Extracts a `seriesId -> { outcome, resolvedAt }` label map from Juno
+ * Extracts a `seriesId -> { outcome, resolvedAt }` label map from the feed's
  * SETTLEMENT activities. Details are expected to be stringified JSON
  * (`{ outcome, price }`); `resolvedAt` is the activity's own timestamp.
  *
@@ -1000,7 +1000,7 @@ export const rankMarkets = ({
  * `tagMappings` and `metadataBySeries` are optional pre-fetched
  * inputs: callers that already hold these (e.g. `prepareFlow`, which
  * shares them with the signals derivation) can pass them in to avoid
- * a duplicate satellite round-trip. Plain values, promises, or
+ * a duplicate API round-trip. Plain values, promises, or
  * promise-wrapped results all work; `Promise.all` collapses them.
  */
 export const getFlowQueue = async ({

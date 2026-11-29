@@ -17,13 +17,13 @@ import { isNullish } from '@dfinity/utils';
  *
  * Storage stays a flat `string[]` on `MarketMetadata.tags`: `[<micro>…,
  * <free-tag>…]` with the first micro as the primary. This keeps the wire
- * shape (and the satellite `market_tag_index`) unchanged while layering the
- * hierarchy on top in the frontend.
+ * shape flat (the API's `market_tag_index` buckets derive from the same
+ * array) while layering the hierarchy on top in the frontend.
  *
- * This module is bundled into the satellite wasm (the satellite imports the
- * classification helpers), so it must
- * stay free of VALUE imports of frontend-only modules; only the type-only
- * `MessageKey` import is allowed (erased at compile time). Rendering helpers
+ * The API keeps its own copy of the vocabulary
+ * (`backend/src/markets/taxonomy.ts`);
+ * `backend/tests/shared-drift/market-taxonomy.test.ts` pins the two equal by
+ * reading {@link MARKET_TAXONOMY} from this file's source. Rendering helpers
  * that need `t` belong in `#lib/utils/market-tags.utils.ts`.
  *
  * To add a micro: extend the relevant macro's `micros` below and add

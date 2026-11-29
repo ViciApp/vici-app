@@ -185,7 +185,7 @@
 		let settledAny = false;
 
 		// Walk forward; we short-circuit on the first round that hasn't
-		// closed (`endMs > now`) or that the satellite refuses. Empty
+		// closed (`endMs > now`) or that the API refuses. Empty
 		// rounds and already-fully-resolved rounds fall through without
 		// an explicit `continue`.
 		let stop = false;

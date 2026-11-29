@@ -267,7 +267,7 @@ Live in [`src/app.css`](../../../src/app.css):
   accent in those palettes always resolves from `--laurel` /
   `--laurel-deep`.
 
-Third-party marks (Juno, Internet Computer, Google, Apple, sports
+Third-party marks (Internet Computer, Google, Apple, sports
 team colours) **keep their own brand colours** in every theme. Don't
 recolour them with VICI tokens.
 

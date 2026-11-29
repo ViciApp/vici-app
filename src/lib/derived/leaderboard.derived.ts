@@ -96,9 +96,9 @@ export const leaderboard: Readable<UserProfile[]> = derived(
  * other predictors.
  *
  * The opt-out is read from the hydrated profile cache, never from the
- * leaderboard row itself: the satellite's leaderboard wire carries no sharing
- * preferences (the row decodes as opted in), and the cached rows are not
- * refreshed when their owner changes a preference. A row whose profile is not
+ * leaderboard row itself: the cached rows are not refreshed when their owner
+ * changes a preference, and the API ranks opted-out profiles too, so this
+ * filter is the only place the opt-out applies. A row whose profile is not
  * cached is hidden (fail closed), so a surface reading this hydrates the
  * leaderboard's owners through `loadProfilesByPrincipals`.
  */

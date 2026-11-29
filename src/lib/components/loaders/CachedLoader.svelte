@@ -13,7 +13,7 @@
 		store: Writable<T | undefined>;
 		/**
 		 * Single-shot fetcher (no certified callback, no balance domain).
-		 * Use this for Juno-backed reads (`leaderboard`, `categories`, `following`)
+		 * Use this for API reads (`leaderboard`, `categories`, `following`)
 		 * where there's no fast-then-certified upgrade path.
 		 */
 		onLoad: () => Promise<T>;

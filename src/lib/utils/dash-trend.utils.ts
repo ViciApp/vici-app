@@ -1,8 +1,8 @@
 /**
  * Deterministic accuracy-trail synthesis for the Dashboard performance hero.
  *
- * No per-window accuracy time-series is persisted yet; the satellite stores
- * only the user's current lifetime `accuracy`. Until a real aggregator exists,
+ * No per-window accuracy time-series is persisted yet; the API stores only
+ * the user's current lifetime `accuracy` on the profile. Until a real aggregator exists,
  * the trend chart draws a believable climb that ENDS exactly on the live number
  * for each window, so the line never contradicts the headline figure. The shape
  * is fully deterministic from the current accuracy (an ease-out climb with a

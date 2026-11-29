@@ -11,8 +11,8 @@ import type { PrincipalText } from '@dfinity/zod-schemas';
  *   (derived from ICRC transfers whose counterparty is the clearing canister).
  * - Clearing book activity: `OrderPlaced`, `OrderCancelled`, `Trade`,
  *   `Settlement`, `Liquidation` (derived from clearing `Event`s).
- * - Satellite-side payouts: `Reward` (currently sourced via the ICRC ledger;
- *   reserved here so satellite-driven payouts can be relabelled later).
+ * - Server-side payouts: `Reward` (currently sourced via the ICRC ledger;
+ *   reserved here so API-driven payouts can be relabelled later).
  */
 export type TransactionType =
 	| 'Send'

@@ -8,11 +8,10 @@
  * Every entry is lowercase ASCII, 3–16 chars, and matches the
  * onboarding handle validator (`^[a-z0-9._-]+$`) without filtering.
  *
- * The picker samples a small batch from this list per draw and
- * pre-filters each through the satellite availability query, so the
- * pool stays a *source* of suggestions rather than a fixed display
- * grid. Bundled inline (not fetched at runtime) so the picker works
- * offline. Frozen so accidental mutation is caught immediately.
+ * The picker samples a small batch from this list (minus the reserved
+ * names, see `HANDLE_SUGGESTIONS`) per draw, so the pool stays a
+ * *source* of suggestions rather than a fixed display grid. Bundled
+ * inline (not fetched at runtime) so the picker works offline. Frozen so accidental mutation is caught immediately.
  */
 export const HANDLE_POOL: readonly string[] = Object.freeze([
 	// Augury & oracle register

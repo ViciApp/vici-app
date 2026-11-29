@@ -6,8 +6,8 @@
  *   - `league`: leagueA vs leagueB. Either league's owner can
  *     propose; the other league's owner accepts. The score is each
  *     league's prediction accuracy over the battle window, computed by
- *     the satellite from the delta of its `league_stats` counters
- *     between kickoff and settle (no human enters a score).
+ *     the API from its members' settled calls in that window (no human
+ *     enters a score).
  *
  *   - `duel`: proposer principal vs challenger principal. Same
  *     state machine, simpler auth (both principals are explicit
@@ -18,11 +18,10 @@
  *
  *   proposed → accepted → in_flight → resolved
  *
- * Each transition is gated by the satellite assert on caller +
- * current state. Kickoff stamps each side's baseline counter snapshot;
- * resolve computes scores from the window delta and derives the
- * winner. The assert re-derives both from `league_stats` so a
- * hand-crafted write cannot post a false score.
+ * The API gates each transition on caller + current state. Kickoff
+ * stamps each side's baseline counter snapshot; a league resolve reads
+ * both scores from settlement history and derives the winner server
+ * side, so a hand-crafted request cannot post a false score.
  */
 
 import { MACRO_IDS, type MacroId } from '#lib/constants/market-taxonomy.constants.ts';
@@ -78,11 +77,10 @@ export const BATTLE_RESPOND_BY_MS = 3 * DAY_IN_MS;
 export const BATTLE_MAX_CONCURRENT_IN_FLIGHT = 100;
 
 /**
- * Tolerance when the assert checks that an accept stamped `kickoffMs ≈
- * now`. The client uses `Date.now()` just before the call; the satellite
- * compares against IC `time()` at execution, a few seconds apart. Wide
- * enough to absorb that skew, tiny next to a multi-day window, so a
- * backdated window can't slip through.
+ * Tolerance for a check that an accept stamped `kickoffMs ≈ now`: wide
+ * enough to absorb client/server clock skew, tiny next to a multi-day
+ * window, so a backdated window can't slip through. The API stamps the
+ * kickoff from its own clock on accept, so no check reads this today.
  */
 export const BATTLE_ACCEPT_CLOCK_TOLERANCE_MS = 5 * MINUTE_IN_MS;
 
@@ -168,9 +166,9 @@ export interface BattleDoc {
 }
 
 /**
- * A battle doc as read from storage or an older API. Docs proposed before
- * the field was renamed hold the amount as `wager`, and Juno docs are never
- * rewritten in place.
+ * A battle doc as an API release from before the rename served it, with
+ * the amount under `wager`. The current API copies every `wager` into
+ * `amount` and serves only `amount`.
  */
 type StoredBattleDoc = BattleDoc & { wager?: number };
 
@@ -196,8 +194,9 @@ export const battleAccuracyPct = ({ calls, wins }: CategoryStatsBucket): number 
  * Derive the winner from both sides' window results. Accuracy-first
  * (matching the league-rank metric), tie-broken on prediction volume
  * (`calls`), then a draw. Two sides with zero windowed calls is a void
- * face-off → `draw`. Shared by the resolve endpoint and the assert so
- * both compute the identical outcome.
+ * face-off → `draw`. The API's `deriveBattleWinner` in
+ * `backend/src/leagues/battles.ts` applies the same rule when it
+ * resolves a battle.
  */
 export const deriveBattleWinner = ({
 	scoreA,

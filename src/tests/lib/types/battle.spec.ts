@@ -2,8 +2,8 @@ import { readBattleDoc, type BattleDoc } from '#lib/types/battle.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-// Battle docs proposed before the rename still hold the amount as `wager` in
-// Juno, so the read path must keep showing it and never write it back.
+// An API release from before the rename serves the amount as `wager`, so the
+// read path must keep showing it and never write it back.
 
 const BASE: BattleDoc = {
 	id: 'bt-1',

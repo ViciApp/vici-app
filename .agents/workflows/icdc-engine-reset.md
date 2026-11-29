@@ -64,12 +64,11 @@ Targets icdc-core's **staging** deployment (dfx network `staging`, registry
 dfx deploy registry --network staging --mode reinstall
 ```
 
-2. Register the Vici engine, explicitly pointing at the **production satellite principal**
-   (the satellite that Juno Console deploys to):
+2. Register the Vici engine, then add the API's service admin identity as an engine admin
+   (see [engine-integration.md](../../docs/engine-integration.md), "Engine admins"):
 
 ```bash
-VICI_JUNO_SATELLITE_PRINCIPAL="$(npx tsx scripts/lib/satellite-id.ts production)" \
-  npm run init:icdc-engine -- --staging
+npm run init:icdc-engine -- --staging
 ```
 
 3. Reseed oracles + demo markets:
@@ -102,8 +101,7 @@ dfx deploy registry --network ic --mode reinstall
 Then, in this repo:
 
 ```bash
-VICI_JUNO_SATELLITE_PRINCIPAL="$(npx tsx scripts/lib/satellite-id.ts production)" \
-  npm run init:icdc-engine -- --production
+npm run init:icdc-engine -- --production
 npm run init:registry -- --production
 ```
 

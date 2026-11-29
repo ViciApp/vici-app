@@ -55,12 +55,12 @@
 	 *     they're playing for.
 	 *
 	 * Roster ordering is driven off `listAffiliationStats`. The all-time
-	 * (`wc`) totals reflect the current roster's real lifetime: the satellite
+	 * (`wc`) totals reflect the current roster's real lifetime: the API
 	 * sums each member's lifetime record, so an affiliation appears (and ranks
 	 * by its members' true history) as soon as that combined lifetime crosses
 	 * the ranking floor, even before anyone has traded since joining. The
-	 * `month` scope still ranks by the current-month window the rolling stats
-	 * doc accrues.
+	 * `month` scope ranks by the members' settled calls over the current
+	 * month.
 	 */
 	interface Props {
 		kind: AffiliationKind;

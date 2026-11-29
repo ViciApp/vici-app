@@ -3,18 +3,16 @@
  *
  * Two server-owned shapes that back email-verified university membership:
  *
- *  - {@link SchoolDoc}: one row per verified school in the `schools`
- *    collection, keyed by `schoolId`. Holds the running
+ *  - {@link SchoolDoc}: one row per verified school in the API's `schools`
+ *    table, keyed by `schoolId`. Holds the running
  *    `verifiedMemberCount` and the public/pending gate. Written ONLY by
- *    the satellite's `verifySchoolCode` (controllers-scoped write); read
- *    is public so picker surfaces can eventually list public schools.
- *  - {@link AppConfigDoc}: the `app_config` collection (controllers
- *    read+write) holding non-repo runtime config. The
- *    {@link APP_CONFIG_SCHOOL_RELAY_KEY} doc carries the `vici-courier`
- *    base URL + bearer token, set by a controller after deploy so no
- *    secret ever lands in git. (Node operators can read canister state,
- *    so this is a deliberately low-value, instantly-rotatable token whose
- *    blast radius is bounded by the courier's scoping + rate limits.)
+ *    the API (`backend/src/school/verification.ts`: a verified code or an
+ *    admin edit); the public schools are readable so picker surfaces can
+ *    list them.
+ *  - {@link SchoolRelayConfig}: a `vici-courier` relay endpoint (base URL
+ *    + bearer token) under {@link APP_CONFIG_SCHOOL_RELAY_KEY}. The API
+ *    sends the code email itself and gates the feature on its own
+ *    `school_verification` app setting, so it reads neither.
  */
 
 /** A school goes public once this many members have email-verified. */
@@ -51,14 +49,11 @@ export const APP_CONFIG_SCHOOL_RELAY_KEY = 'school_relay';
 export interface SchoolRelayConfig {
 	/** Base URL of the `vici-courier` service (no trailing slash). */
 	url: string;
-	/** Bearer token the satellite presents to the courier `POST /send`. */
+	/** Bearer token for the courier `POST /send`. */
 	token: string;
 	/**
-	 * Server-side kill switch. The whole verification feature is OFF until a
-	 * controller writes this doc, and stays callable only while this is not
-	 * `false`, so the live `defineUpdate` endpoints can't trigger outbound
-	 * email even if the FE `SCHOOL_PASS2_ENABLED` flag is flipped early or
-	 * an agent calls them directly. Omit (or `true`) to enable.
+	 * Kill switch for the relay: `false` disables it, omit (or `true`) to
+	 * enable.
 	 */
 	enabled?: boolean;
 }

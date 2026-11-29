@@ -3,16 +3,16 @@
 # Registers (or reconciles) the "Vici" Engine on the icdc-core registry canister.
 #
 # The Vici Engine is the multi-tenant container on icdc-core that holds the role grants
-# for users of this app. Once registered, the Juno satellite hook (`syncRoleToEngine`)
-# can call `grant_engine_role` / `revoke_engine_role` to keep role assignments in sync
-# with the Juno `roles` collection.
+# for users of this app. The API's role sync (`backend/src/admin/engine-sync.ts`) calls
+# `grant_engine_role` / `revoke_engine_role` to keep them in step with the app's roles.
 #
 # Engine admins (i.e. principals that can grant/revoke roles on this engine):
-#   1. The Juno satellite canister, so the `onSetDoc(ROLES)` hook can propagate changes.
-#   2. The `SATELLITE_CONTROLLERS` principals (see src/lib/constants/controllers.constants.ts)
-#      so human admins can reach the engine directly via `dfx` if the hook breaks.
-#   3. The current `dfx identity` that runs this script, typically already a controller,
+#   1. The `ENGINE_HUMAN_ADMINS` principals (see src/lib/constants/engine-admins.constants.ts)
+#      so human admins can reach the engine directly via `dfx` if the role sync breaks.
+#   2. The current `dfx identity` that runs this script, typically already a controller,
 #      added for convenience during local development.
+# The API's service admin identity is added separately with `add_engine_admins` (see
+# docs/engine-integration.md, "Engine admins").
 #
 # The engine declares `Creator` + `OracleAdmin` as `allowed_roles`. See `VICI_ENGINE_ID` in
 # src/lib/constants/icdc.constants.ts (the first id the registry assigns, safe because we
@@ -22,26 +22,21 @@
 #   - Registry canister deployed (`./scripts/deploy.sh`).
 #   - Current `dfx` identity is a **controller** of the registry canister.
 #
-# Env:
-#   VICI_JUNO_SATELLITE_PRINCIPAL: satellite canister id (default: local dev id).
-#
 # shellcheck source=scripts/lib/utils.sh
 source "$(dirname "$0")/../lib/utils.sh" "$@"
 
 set -euo pipefail
 
 ENGINE_NAME="Vici"
-# The dev satellite id, from scripts/lib/satellite-id.ts.
-SATELLITE="${VICI_JUNO_SATELLITE_PRINCIPAL:-$(cd "$PROJECT_ROOT" && npx tsx scripts/lib/satellite-id.ts development)}"
 DEPLOY_PRINCIPAL="$(dfx identity get-principal)"
 
 # Human admins that should always be able to reach the engine directly via dfx.
 # Read as a plain assignment first so a failed read stops the script (`set -e`).
-HUMAN_ADMINS_LIST="$(cd "$PROJECT_ROOT" && npx tsx scripts/lib/satellite-controllers.ts)"
+HUMAN_ADMINS_LIST="$(cd "$PROJECT_ROOT" && npx tsx scripts/lib/engine-human-admins.ts)"
 read -r -a HUMAN_ADMINS <<<"$HUMAN_ADMINS_LIST"
 
 build_admins_vec() {
-  local -a principals=("$SATELLITE" "$DEPLOY_PRINCIPAL" "${HUMAN_ADMINS[@]}")
+  local -a principals=("$DEPLOY_PRINCIPAL" "${HUMAN_ADMINS[@]}")
 
   local -a unique=()
   local seen

@@ -40,7 +40,7 @@ Single word or comma-separated list of affected areas. Use the existing
 vocabulary so it shows up grouped in changelogs. Common scopes from history:
 
 - `frontend`, `collateral`, `market`, `wallet`, `backend`, `engine`,
-  `npm-deps`, `npm-deps-dev`, `juno-kit`, `lint-kit`, `ci`, `ai` (for
+  `npm-deps`, `npm-deps-dev`, `lint-kit`, `ci`, `ai` (for
   `docs/ai/**` updates).
 
 If you introduce a new scope, keep it short and lowercase, no spaces.

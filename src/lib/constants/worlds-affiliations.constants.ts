@@ -1,13 +1,13 @@
 import type { AffiliationKind } from '#lib/types/affiliation.ts';
 
 /**
- * Static rosters for the FE Worlds picker. The satellite keys
- * affiliations by `(kind, affiliationIdentifier)` without validating against
- * an external list, so the FE owns the curated set of choices.
+ * Static rosters for the FE Worlds picker. The API keys affiliations by
+ * `(kind, affiliationIdentifier)` and checks only the kind, the id's length
+ * and the switch lock, never the id against a list, so the FE owns the
+ * curated set of choices.
  *
- * Future: an admin-curated registry collection can replace these
- * hardcoded arrays without touching the satellite assert (the assert
- * only enforces shape + lock, not the affiliation id's existence).
+ * Future: an admin-curated registry can replace these hardcoded arrays
+ * without touching the API's affiliation writes.
  */
 
 export interface WorldsAffiliationOption {
@@ -44,8 +44,10 @@ export interface WorldsAffiliationOption {
  * bucket. Each entry carries its acronym
  * (`glyph`/`short`), home `country`, `region`, brand colours, QS
  * `rank`, and verified email `domains`. Ordered by region then rank;
- * the picker re-sorts at render time. Additions are append-only (no
- * satellite migration needed). The Worlds leaderboard reads live
+ * the picker re-sorts at render time. Additions are append-only, and each
+ * needs the same entry in the API's school-verification roster
+ * (`SCHOOL_DIRECTORY` in `backend/src/school/directory.ts`), which the
+ * shared-drift suite pins equal to this list. The Worlds leaderboard reads live
  * `affiliation_stats`, not this list, so editing it drops no data.
  */
 export const WORLDS_UNIVERSITIES: readonly WorldsAffiliationOption[] = [
@@ -3386,7 +3388,7 @@ export const WORLDS_UNIVERSITIES: readonly WorldsAffiliationOption[] = [
 /**
  * Country roster: ISO-3166 alpha-2 ids, emoji flags. Tracks the
  * top ~24 countries by predicted active-user volume; future expansion
- * is an additions-only change (no satellite migration needed).
+ * is an additions-only change (the API keeps no copy of this list).
  *
  * Each entry carries a curated national-flag-derived `color` (the
  * country's dominant flag hue) plus a `text` foreground tuned for

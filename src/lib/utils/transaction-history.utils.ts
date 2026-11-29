@@ -43,11 +43,11 @@ const KNOWN_BONUS_TAGS: ReadonlySet<string> = new Set([
 const VXP_MEMO_PREFIX = 'vxp:';
 
 /**
- * Decode a ledger memo written by the satellite payout helper
- * (`vxp:<tag>:<key>`) into a bonus tag. Returns `undefined` for non-award
- * memos so callers can keep rendering them as plain transfers; an award
- * memo whose tag is not recognized (e.g. a type added after this build)
- * degrades to `'unknown'` instead of being dropped.
+ * Decode a ledger memo written by the API's VXP payout (`vxp:<tag>:<key>`,
+ * the same format older transfers carry) into a bonus tag. Returns
+ * `undefined` for non-award memos so callers can keep rendering them as
+ * plain transfers; an award memo whose tag is not recognized (e.g. a type
+ * added after this build) degrades to `'unknown'` instead of being dropped.
  */
 export const decodeVxpAwardMemo = (
 	memo: Uint8Array | number[] | undefined

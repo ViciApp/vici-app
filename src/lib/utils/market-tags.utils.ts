@@ -11,11 +11,10 @@ import { t } from '#lib/utils/i18n.utils.ts';
  * Frontend-only rendering helpers for market categories.
  *
  * Kept apart from `market-taxonomy.constants.ts` on purpose: that module is
- * bundled into the satellite wasm (via the classification helpers), and `t`
- * is a runtime value whose module statically imports every locale catalog:
- * a value import of it from the constants module would ship all catalogs
- * inside the satellite and make every copy-only release count as a satellite
- * change for the deploy pipeline's upgrade check.
+ * plain data that types and other constants import, and `t` is a runtime
+ * value whose module statically imports the English catalog: a value import
+ * of it from the constants module would pull the i18n runtime into every one
+ * of those importers.
  */
 
 /**

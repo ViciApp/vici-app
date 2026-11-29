@@ -75,10 +75,10 @@ const isOnboardingProvider = (value: unknown): value is OnboardingProvider =>
 	typeof value === 'string' && (ONBOARDING_PROVIDERS as readonly string[]).includes(value);
 
 /**
- * Substrings of the satellite's deterministic referral rejections (bad code, already redeemed,
+ * Substrings of the API's deterministic referral rejections (bad code, already redeemed,
  * self-referral, …). These are terminal, retrying can't change the outcome, so a match resolves
- * the slot rather than re-stashing it. Anything NOT in this set (a thrown agent / replica error)
- * is treated as transient and kept for a bounded retry.
+ * the slot rather than re-stashing it. Anything NOT in this set (a transport failure or a server
+ * fault) is treated as transient and kept for a bounded retry.
  */
 const TERMINAL_REFERRAL_REASONS = [
 	'Invalid referral code',
@@ -266,8 +266,8 @@ const resolvePendingReferral = async ({
 
 		// Signup-window grace period elapsed (clicked the invite, took >24h to finish
 		// signing up). The VXP bonus is forfeited, but we still want the friendship to
-		// land: otherwise the click attribution was wasted. The satellite is idempotent
-		// if a relation already exists.
+		// land: otherwise the click attribution was wasted. The API's friendship claim is
+		// idempotent if a relation already exists.
 		if (reason === REFERRAL_EXISTING_USER_REASON) {
 			try {
 				await claimReferralFriendship({ code });
@@ -504,7 +504,7 @@ const settlePendingSlot = ({
  *
  * @param locale the active app locale, for the best-effort side-flow toasts emitted here.
  * @param profile the hydrated profile snapshot (`$userStore.profile`).
- * @param profileExisted whether the satellite already held a profile at sign-in time
+ * @param profileExisted whether the API already held a profile at sign-in time
  *        (`$userStore.profileExisted`).
  */
 export const drainPendingOnboarding = async ({
@@ -534,7 +534,7 @@ export const drainPendingOnboarding = async ({
 		return { kind: 'noop' };
 	}
 
-	// Returning user: the satellite already had a profile for this
+	// Returning user: the API already had a profile for this
 	// principal at sign-in time. The pending onboarding (picked
 	// pre-auth, while signed-out) belongs to a different intent;
 	// silently overwriting their saved nickname / interests / email
@@ -542,7 +542,7 @@ export const drainPendingOnboarding = async ({
 	//
 	// A stashed `referralCode` is the one piece of the payload that
 	// *is* still actionable for a returning user: a genuine returning
-	// user can't redeem the VXP bonus (the satellite's signup-window
+	// user can't redeem the VXP bonus (the API's signup-window
 	// check rejects them, falling back to a friendship-only claim), but
 	// they still land in the inviter's friends list. We await the
 	// resolve below so the slot is settled correctly: re-armed for a
@@ -634,7 +634,7 @@ export const drainPendingOnboarding = async ({
 			}
 		}
 
-		// Redeem after the profile is in place so the satellite assertion (which requires an
+		// Redeem after the profile is in place so the API's redeem check (which requires an
 		// existing profile) passes. Await both side-flows so the slot is only cleared once each
 		// has terminally resolved: a transient failure re-arms that code for a bounded retry
 		// instead of silently dropping the friendship + bonus or the league join. Redeeming

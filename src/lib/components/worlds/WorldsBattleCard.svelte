@@ -34,10 +34,9 @@
 	 * roster's detail surface with the chosen scope so the deep link
 	 * lands on the same ranking the viewer was looking at.
 	 *
-	 * Accuracy basis note: the satellite does not yet write a WC-tagged
-	 * sub-bucket, so the `wc` scope ranks by lifetime accuracy and the
-	 * `month` scope by monthly accuracy: the same basis the Worlds
-	 * detail surface uses.
+	 * Accuracy basis note: the API serves no WC-tagged sub-bucket, so
+	 * the `wc` scope ranks by lifetime accuracy and the `month` scope by
+	 * monthly accuracy: the same basis the Worlds detail surface uses.
 	 */
 	interface Props {
 		kind: AffiliationKind;

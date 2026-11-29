@@ -2,13 +2,11 @@ import { PrincipalTextSchema } from '@dfinity/zod-schemas';
 import * as z from 'zod';
 
 /**
- * Locale id on the wire. We stay as `z.string()` (not `z.enum([...])`) because
- * several registered locale ids contain a hyphen (e.g. `zh-Hans`) and the
- * Juno candid converter doesn't tolerate hyphens in enum variants. The
- * satellite service validates the value
- * against `SUPPORTED_LOCALES` from
+ * Locale id on the wire, a plain `z.string()`: the API owns the check and
+ * rejects, at write time, any id outside its registered locale list
+ * (`backend/src/markets/locales.ts`, kept equal to `REGISTERED_LOCALE_IDS` in
  * [src/lib/constants/locale.constants.ts](src/lib/constants/locale.constants.ts)
- * at write time.
+ * by the shared-drift test).
  */
 const AppLocaleSchema = z.string();
 

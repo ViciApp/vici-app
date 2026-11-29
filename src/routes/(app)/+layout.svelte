@@ -228,7 +228,7 @@
 	// Beat 3 swaps the provider stack for a Finish button). We gate on
 	// `!profileExisted` so returning users whose legacy profiles default
 	// `onboardingCompleted` to `false` are NOT re-prompted; their
-	// existing satellite-side profile wins.
+	// existing profile wins.
 	$effect(() => {
 		if (
 			!browser ||

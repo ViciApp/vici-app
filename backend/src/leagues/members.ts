@@ -1,11 +1,10 @@
 // League membership lifecycle: join (self via invite code), role changes,
-// leave and kick. The write discipline the satellite enforced on the
-// `(league, member)` key carries over: a member writes only their own row,
-// the owner changes anyone's role, the `owner` role is reserved for the
-// league's owner column, and the owner row can never be deleted (transfer
-// ownership first). Nobody is added to a league without joining it
-// themselves: the roster gates the league-founder achievement and the
-// tournament seeding.
+// leave and kick. Writes on the `(league, member)` key follow one discipline:
+// a member writes only their own row, the owner changes anyone's role, the
+// `owner` role is reserved for the league's owner column, and the owner row
+// can never be deleted (transfer ownership first). Nobody is added to a league
+// without joining it themselves: the roster gates the league-founder
+// achievement and the tournament seeding.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import type { Principal } from '@icp-sdk/core/principal';
@@ -124,10 +123,9 @@ interface LeagueMemberWrite {
 }
 
 /**
- * Rewrite an existing membership row under the satellite's authorisation
- * model: the member themselves or the league owner. The `owner` role is
- * reserved for the league's owner; role changes are owner-only; joinedAtMs is
- * write-once. A user who is not a member yet joins by invite code.
+ * Rewrite an existing membership row, as the member themselves or the league
+ * owner. The `owner` role is reserved for the league's owner; role changes are
+ * owner-only; joinedAtMs is write-once. A user who is not a member yet joins by invite code.
  */
 export const upsertLeagueMember = async ({
 	leagueId,

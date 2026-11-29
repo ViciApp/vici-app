@@ -7,9 +7,8 @@
 	/**
 	 * Add-by-handle bottom sheet: an `@`-prefixed input opened from the
 	 * ranked-list "Add" chip in {@link FriendsTab}. Submitting writes
-	 * through to the friend-request service the host owns; the visual
-	 * handle prefix is the user-facing affordance until the satellite
-	 * gains nickname-based lookup.
+	 * through to the friend-request service the host owns, which resolves
+	 * the handle to an account through the API before sending.
 	 *
 	 * Chrome (scrim, grip, safe-area inset, Escape, focus-trap, pill-nav
 	 * hide) comes from the shared {@link BottomSheet} primitive; this

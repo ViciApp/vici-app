@@ -60,8 +60,8 @@ export const applyDailyGoalBump = ({
 };
 
 // localStorage mirror of the daily-goal count. The AUTHORITATIVE copy
-// lives on the profile and is set by the satellite (`recordFlowSwipe`,
-// which the server computes and caps: the client never sends a count).
+// lives on the profile and is set by the API (`recordFlowSwipe`, which
+// the server computes and caps: the client never sends a count).
 // The mirror is a fast OFFLINE HINT and an in-flight high-water: written
 // synchronously on every commit so the cap still gates a refresh that
 // races the server read, a signed-out / offline session, or a re-entry

@@ -18,7 +18,7 @@ import { derived, type Readable } from 'svelte/store';
  * the album route (`AlbumPage`) read from here, so the same animal can never
  * resolve to a different tier across the two surfaces.
  *
- * Goat's global-rank signal comes from `myGlobalRankStore`: the satellite's
+ * Goat's global-rank signal comes from `myGlobalRankStore`: the API's
  * full-ranking self-rank query, so it resolves for every ranked viewer on
  * every surface, the always-mounted celebration host included; the cached
  * top-50 points leaderboard would only resolve it while that window contains

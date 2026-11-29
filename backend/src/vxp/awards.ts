@@ -129,8 +129,8 @@ export const setVxpTreasuryDisabled = (value: boolean | undefined): (() => void)
 };
 
 /**
- * Behavioural events on the pending-to-paid transition, mirroring the
- * satellite bridge: vxp_awarded (value = whole-VXP amount, label = award
+ * Behavioural events on the pending-to-paid transition: vxp_awarded
+ * (value = whole-VXP amount, label = award
  * type) exactly once per award, plus streak_milestone for streak awards
  * (step = the crossed day count from the award key). Best-effort: analytics
  * must never break a payout.

@@ -56,7 +56,7 @@
 	const onboardingCompleted = $derived(
 		$userStore.profile?.preferences?.onboardingCompleted === true
 	);
-	// A returning user (the satellite already held a profile at sign-in) is
+	// A returning user (the API already held a profile at sign-in) is
 	// past onboarding even if their legacy profile still defaults
 	// `onboardingCompleted` to `false`: only a brand-new account needs the
 	// signup drain. Mirrors the (app) layout's onboarding gate.

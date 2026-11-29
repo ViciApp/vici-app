@@ -627,8 +627,8 @@ export const listLeaderboard = async (): Promise<UserProfile[]> => {
 };
 
 /** One account's place in the full points ranking plus the ranked population
- * size, the counterpart of the satellite's self-rank query. The wire carries
- * an unranked account's `rank` as `null`; the app shape leaves it absent. */
+ * size. The wire carries an unranked account's `rank` as `null`; the app shape
+ * leaves it absent. */
 export const getUserRankAndCount = async ({
 	userId
 }: {
@@ -1260,8 +1260,7 @@ export const listEngineLeaderboard = async ({
 // duel `sideA` / `sideB`), so the wrappers below carry the wire renames
 // (`ownerUserId` → `owner`, `memberUserId` → `member`,
 // `proposerUserId` → `proposer`) and re-narrow loose wire strings back to
-// the app unions, keeping the return shapes byte-identical to the
-// satellite services.
+// the app unions, so every caller reads the same domain shapes.
 
 type ApiLeagueWire = Omit<LeagueDoc, 'owner' | 'privacy'> & {
 	ownerUserId: string;
@@ -1293,8 +1292,8 @@ const mapBattle = (wire: ApiBattleWire): BattleDoc => {
 	return readBattleDoc({
 		...rest,
 		proposer: proposerUserId,
-		// Drop anything outside the closed scope set, like the satellite
-		// projection does for legacy / unknown values.
+		// Drop anything outside the closed scope set (legacy or unknown
+		// values) so readers only ever see a known scope.
 		...(nonNullish(scope) && isBattleScope(scope) ? { scope } : {})
 	});
 };
@@ -2223,7 +2222,7 @@ const mapActivity = (wire: ApiActivityWire): Activity => {
 
 /** Publish one feed activity. The route stamps the author from the session
  * and runs the trade-activity award triggers (onboarding milestones,
- * referral settlement) after the write, mirroring the satellite hooks. */
+ * referral settlement) after the write. */
 export const createActivity = async ({
 	type,
 	targetUser,

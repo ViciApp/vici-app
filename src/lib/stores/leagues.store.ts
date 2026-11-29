@@ -30,7 +30,7 @@ import { writable } from 'svelte/store';
  * seen in the list.
  */
 
-/** The caller's memberships, sorted newest-join first per the satellite. */
+/** The caller's memberships, sorted newest-join first by the API. */
 export const myLeaguesStore = writable<LeagueWithRole[]>([]);
 
 /** Per-league full roster, keyed by league id. */

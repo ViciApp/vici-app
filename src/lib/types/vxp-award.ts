@@ -1,8 +1,8 @@
 import type { Principal } from '@icp-sdk/core/principal';
 
 /**
- * Categories of server-fired VXP award. Each maps to a separate satellite
- * trigger:
+ * Categories of server-fired VXP award. Each maps to a separate API
+ * trigger (`backend/src/vxp/`):
  *
  *  - `streak`: daily-call streak hits a milestone (3 / 7 / 14 / 30).
  *  - `calibration`: recovering user (available balance below the
@@ -49,24 +49,23 @@ export type VxpAwardType =
 export const REPEATABLE_VXP_AWARD_TYPES: readonly VxpAwardType[] = ['flow_overtime'];
 
 /**
- * Payout lifecycle for a single award. Once `paid`, the doc is immutable
- * (enforced by `assertSetVxpAward`).
+ * Payout lifecycle for a single award. Once `paid`, the award is final: no
+ * API transition leaves `paid`.
  */
 export type VxpAwardStatus = 'pending' | 'paid' | 'failed';
 
 /**
- * Persisted shape stored in the `vxp_awards` collection. Doc key is
- * `${recipient}/${awardType}/${awardKey}`: collisions on retry are
- * natural idempotency.
+ * Shape of an award in the API's `vxp_awards` table. The unique
+ * `(recipient, awardType, awardKey)` triple is the idempotency: a retried
+ * trigger collides instead of paying twice.
  *
- * Amounts and ledger block indexes are stored as decimal strings so the
- * doc serialises cleanly through JSON (Juno doesn't persist native
- * bigints).
+ * Amounts and ledger block indexes are decimal strings so they survive
+ * JSON intact (JSON has no bigint).
  */
 export interface VxpAwardDoc {
 	/** Principal text of the recipient. Encoded in the doc key too. */
 	recipient: string;
-	/** Award category: drives which satellite trigger fired it. */
+	/** Award category: which API trigger fired it. */
 	awardType: VxpAwardType;
 	/**
 	 * Stable sub-identifier within `awardType`. Encoded in the doc key too.
@@ -98,9 +97,8 @@ export interface VxpAwardDoc {
 }
 
 /**
- * Builds the canonical doc key for an award. Used both at the assert site
- * (to validate the key matches the embedded fields) and at the write
- * site so callers can't drift.
+ * Builds the canonical key for an award, so every caller spells the
+ * composite the same way.
  */
 export const vxpAwardKey = ({
 	recipient,

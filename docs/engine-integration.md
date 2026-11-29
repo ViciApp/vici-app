@@ -74,7 +74,7 @@ Responsibilities:
 
 | Component                             | Role                                                                                                 |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `scripts/init/init.icdc-engine.sh`    | Registers the Vici engine, adds its admins (still the retired satellite's principal + human admins)  |
+| `scripts/init/init.icdc-engine.sh`    | Registers the Vici engine, adds its human admins and the deploying identity                          |
 | `backend/src/admin/engine-sync.ts`    | Grants/revokes engine roles when an app role changes                                                 |
 | `src/lib/constants/icdc.constants.ts` | Single place that pins the engine id (`eng_0`) used by the frontend and the scripts                  |
 | `scripts/init/init.registry.sh`       | Registers the oracle + principals, then delegates market seeding to `deploy-markets.sh`              |
@@ -129,9 +129,9 @@ The engine's `admins` vec is the list of principals that can call `grant_engine_
 registry controllers only). It contains:
 
 1. **The API's service admin identity**, so the role sync can call `grant_engine_role` as
-   the caller. This is the hot path. `init:icdc-engine` still registers the retired
-   satellite's principal in this slot; add the API identity with `add_engine_admins`.
-2. **The 2 `SATELLITE_CONTROLLERS`** (from `src/lib/constants/controllers.constants.ts`):
+   the caller. This is the hot path. `init:icdc-engine` does not know it: add it with
+   `add_engine_admins` after registering the engine.
+2. **The 2 `ENGINE_HUMAN_ADMINS`** (from `src/lib/constants/engine-admins.constants.ts`):
    human admins, so if the role sync is ever broken or a manual override is needed we
    can still reach the engine directly via `dfx`.
 3. **The deploying `dfx identity`**: only meaningful on local, added for convenience.
