@@ -2,19 +2,36 @@
 
 vici.market was the legacy app, served by the Juno satellite
 `7scay-7yaaa-aaaal-asxqa-cai`. vici.app replaced it as a new product: no
-account or data moved across. The satellite still runs, for one reason: it
-serves the page that sends vici.market visitors to vici.app. Nothing in this
-repository builds or deploys it any more.
+account or data moved across. Since 2026-11-29 the satellite is stopped and
+vici.market is answered by the vici.app web app on Fly. The canister is kept,
+with its snapshots and cycles, as the record of the legacy data. Nothing in
+this repository builds or deploys it any more.
 
-## State since 2026-11-28
+## State since 2026-11-29
 
-- **Hosting:** every vici.market route serves the shut-down screen ("this site
-  has closed, meet the new VICI on vici.app"), which sends the visitor to the
-  vici.app landing with `location.replace` and keeps a link as a fallback.
-  Its code is gone from `main`: it was built from `73bc2464`, and its copy was
-  changed on 2026-11-29 (no sign-up invitation, since vici.app sign-in is
-  team-only) by uploading a build of `73bc2464` plus that one-string change,
-  signed as `av` with `@junobuild/cdn`.
+- **vici.market:** answered by `vici-app-web` on Fly (`nginx.web.conf`, the
+  `vici.market` server): every path, on `vici.market` and `www.vici.market`,
+  gets a 301 to `https://vici.app/` with the HSTS header, so browsers holding
+  the old one-year HSTS still land on vici.app. Fly holds the certificates for
+  both hosts (`fly certs list -a vici-app-web`). In Namecheap, `@` and `www`
+  are CNAMEs to `vici-app-web.fly.dev.`, the `_acme-challenge` CNAMEs point at
+  Fly, the `_canister-id` TXT records are gone, and the mail records are
+  unchanged. Namecheap's own URL redirect records do not fit: they answer HTTP
+  only, so HTTPS visitors got a connection error when they were tried.
+- **Canister:** stopped on 2026-11-29 with
+  `dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
+  Stopped, it serves nothing and answers no call; it still pays for its
+  storage and snapshots out of its cycles.
+
+## State of the stopped canister
+
+- **Hosting:** while the canister runs, every route serves the shut-down
+  screen ("this site has closed, meet the new VICI on vici.app"), which sends
+  the visitor to the vici.app landing with `location.replace` and keeps a link
+  as a fallback. Its code is gone from `main`: it was built from `73bc2464`,
+  and its copy was changed on 2026-11-29 (no sign-up invitation, since vici.app
+  sign-in is team-only) by uploading a build of `73bc2464` plus that
+  one-string change, signed as `av` with `@junobuild/cdn`.
 - **Datastore and storage:** every collection is writable by controllers only.
   The rules were set directly with `set_rule` by the `av` identity, a
   satellite controller.
@@ -36,31 +53,12 @@ repository builds or deploys it any more.
   satellite holds the maximum of 10 access keys, so `juno login` cannot add
   one; `av` (a secp256k1 key, which `JUNO_TOKEN` does not accept) signs
   `@junobuild/admin` or `@junobuild/cdn` calls directly instead.
-- **Cycles:** idle consumption is about 0.04T a day; check with
+- **Cycles:** 61.6T at the stop; idle consumption is about 0.04T a day;
+  check with
   `dfx canister status 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
 
 ## Operations
 
-- **Stopping it for good:** move vici.market off the satellite first, so
-  visitors still land on the new app. The redirect must answer HTTPS:
-  vici.market sent a one-year HSTS header, so a browser that visited it never
-  tries plain HTTP, and Namecheap's own URL redirect records answer HTTP only
-  (tried on 2026-11-29: HTTPS visitors got a connection error). The web app
-  answers it instead (`nginx.web.conf`, the `vici.market` server: 301 to
-  `https://vici.app/`), in this order:
-  1. Deploy the web app with that server block.
-  2. `fly certs add vici.market -a vici-app-web` and the same for
-     `www.vici.market`; set the `_acme-challenge` CNAMEs Fly prints, in place
-     of the ones pointing at `icp2.io`, and wait for `fly certs show` to
-     report the certificates issued.
-  3. In Namecheap, point `@` (ALIAS) and `www` (CNAME) at
-     `vici-app-web.fly.dev` in place of the `icp1.io` CNAMEs, and remove the
-     `_canister-id` TXT records.
-  4. Once `https://vici.market/` answers 301 to `https://vici.app/` and
-     public resolvers have the new records (30 minutes), stop the satellite:
-     `dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
-     Keep the canister, its snapshots and its cycles: they are the record of the
-     legacy data.
 - **Restoring a snapshot** (only after data loss on the satellite), always
   the final frozen one:
 
@@ -72,11 +70,15 @@ repository builds or deploys it any more.
 
   The snapshot was taken after the freeze and the lock, so both come back.
   Confirm it after `start`: every collection should write as `Controllers`,
-  and an anonymous `list_docs` must fail with `caller.not_allowed`.
+  and an anonymous `list_docs` must fail with `caller.not_allowed`. Then
+  stop it again.
 
   ```bash
   dfx canister call 7scay-7yaaa-aaaal-asxqa-cai list_rules '(variant { Db }, record { matcher = null })' --query --network ic --identity av
   ```
 
-- **Reading the legacy data:** only a controller or admin access key can
-  read it now (the sign-in lock), with the datastore list API.
+- **Reading the legacy data:** start the canister
+  (`dfx canister start 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`),
+  read with the datastore list API as a controller or admin access key (the
+  sign-in lock refuses everyone else), then stop it again. vici.market no
+  longer resolves to it, so starting it exposes nothing on that domain.
