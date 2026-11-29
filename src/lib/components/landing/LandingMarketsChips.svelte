@@ -46,28 +46,36 @@
 			return;
 		}
 
-		// The chips change with the categories that have open markets.
-		void categories.length;
+		// The chips change with the categories that have open markets and with
+		// the locale; each chip is observed too, since the bar's own box keeps
+		// its size when only the chips' widths change.
+		void categories;
+		void $localeStore;
 		measure();
 
 		const observer = new ResizeObserver(measure);
 
-		observer.observe(bar);
+		[bar, ...bar.children].forEach((element) => observer.observe(element));
 
 		return () => observer.disconnect();
 	});
 
+	// A vertical turn moves the bar sideways while it can still move; at
+	// either end the page scrolls as usual.
 	const onwheel = (event: WheelEvent): void => {
-		if (
-			isNullish(bar) ||
-			bar.scrollWidth <= bar.clientWidth ||
-			Math.abs(event.deltaY) <= Math.abs(event.deltaX)
-		) {
+		if (isNullish(bar) || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
+			return;
+		}
+
+		const { scrollLeft, scrollWidth, clientWidth } = bar;
+		const next = Math.min(Math.max(scrollLeft + event.deltaY, 0), scrollWidth - clientWidth);
+
+		if (Math.abs(next - scrollLeft) < 1) {
 			return;
 		}
 
 		event.preventDefault();
-		bar.scrollLeft += event.deltaY;
+		bar.scrollLeft = next;
 	};
 
 	const scrollOn = (): void => {
