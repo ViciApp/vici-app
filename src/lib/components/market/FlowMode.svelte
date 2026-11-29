@@ -287,7 +287,7 @@
 	$effect(() => () => setFlowBeatActive(false));
 
 	// Per-swipe commit pop: "CALLED YES · {amount} IN PLAY (+bonus VXP)".
-	// Fires on every committed YES / NO swipe (SKIP renders nothing). A
+	// Fires on every committed YES / NO swipe (PASS renders nothing). A
 	// swipe PLACES a call; the pop confirms the act, it does not imply a
 	// payout. `key` remounts the component on consecutive commits so the
 	// `xp-toast-pop` envelope replays. Self-dismisses ~1 s after mount.
@@ -667,13 +667,13 @@
 
 		// Product analytics: the swipe is the core Layer Zero funnel step. A YES /
 		// NO on the ViciXP domain carries the call size, so the sizes players
-		// pick are measurable; a skip sizes nothing.
+		// pick are measurable; a pass sizes nothing.
 		track({
 			name: 'flow_swipe',
 			source: 'flow',
 			marketId: currentMarket.id,
 			label: action,
-			...(action !== 'SKIP' && isViciXp($balanceDomain) ? { value: Number(tradeAmount) } : {})
+			...(action !== 'PASS' && isViciXp($balanceDomain) ? { value: Number(tradeAmount) } : {})
 		});
 
 		// Funds gate: a YES / NO commits real collateral, and the engine
@@ -684,7 +684,7 @@
 		// both the signed-in check and the loaded check; while it's absent
 		// there is nothing to gate on and the engine stays the authority.
 		if (
-			action !== 'SKIP' &&
+			action !== 'PASS' &&
 			nonNullish($collateralsStore) &&
 			$vxpSpendable - sessionCommittedUsd < callMarginUsd(currentMarket)
 		) {
@@ -706,10 +706,10 @@
 			exitX = -500;
 			exitY = 20;
 			vibrate('firm-tap');
-		} else if (action === 'SKIP') {
+		} else if (action === 'PASS') {
 			exitX = 0;
 			exitY = -500;
-			// Skip is a negative-state: softer beat than YES / NO so the
+			// Pass is a negative-state: softer beat than YES / NO so the
 			// rhythm reads "passed" not "committed".
 			vibrate('soft-tick');
 		}
@@ -721,7 +721,7 @@
 		committedMarketId = currentMarket.id;
 
 		// Daily-streak bump: fires once per session on the first
-		// committed swipe. Any of YES / NO / SKIP qualifies (streak
+		// committed swipe. Any of YES / NO / PASS qualifies (streak
 		// progresses on any swipe).
 		if (!hasMarkedActiveThisSession) {
 			const bump = applyDailyStreakBump({ streak: dailyStreak, lastActiveDay });
@@ -762,14 +762,14 @@
 			}
 		}
 
-		if (action === 'SKIP') {
-			// Skip is a no-op for the session combo: it doesn't bump
-			// (skip isn't a call) and doesn't reset (skip is neutral:
+		if (action === 'PASS') {
+			// Pass is a no-op for the session combo: it doesn't bump
+			// (a pass isn't a call) and doesn't reset (a pass is neutral:
 			// it's not a win and not a loss). The daily streak still
 			// bumps via `applyDailyStreakBump` above; streak progresses
-			// on any swipe, YES / NO / SKIP all count at that layer.
+			// on any swipe, YES / NO / PASS all count at that layer.
 			recordMotionSwipe({
-				side: 'SKIP',
+				side: 'PASS',
 				dailyDone: sessionBaseline + callsCount,
 				dailyTarget: sittingGoal,
 				dailyJustCompleted: false,
@@ -834,7 +834,7 @@
 		sessionCalledVxp += amountHuman;
 
 		// Daily-goal bump: every committed YES / NO counts toward the
-		// day's goal (skips returned early above). The OPTIMISTIC local bump
+		// day's goal (passes returned early above). The OPTIMISTIC local bump
 		// runs first so the in-session cadence / cap takeover react instantly;
 		// it rolls over to a fresh day if needed and caps at the hard cap.
 		// This is the cross-session streak / hard-cap source; the engine's
@@ -867,7 +867,7 @@
 		}
 
 		// Per-swipe sound cue: one tick per committed call (YES / NO).
-		// SKIP returned early above and is intentionally silent, mirroring
+		// PASS returned early above and is intentionally silent, mirroring
 		// the haptic channel. On iOS Safari (no Vibration API) this tick is
 		// the only swipe feedback the user gets.
 		flowTick();
@@ -1026,7 +1026,7 @@
 		// Non-gating commit: the per-swipe `XpToast` above is the feedback;
 		// no full-stage overlay (it would double-stack with the toast / the
 		// ambient pop). The deck advances after the short commit-feedback
-		// beat. SKIP returned earlier with its own quick chip.
+		// beat. PASS returned earlier with its own quick chip.
 		finishCommitAdvance();
 	};
 
@@ -1476,7 +1476,7 @@
 		</main>
 
 		<!-- Bottom-of-deck affordance rail: chevrons drift outward on a
-		     1.7 s ping cycle while the TAP / SKIP labels call out the
+		     1.7 s ping cycle while the TAP / PASS labels call out the
 		     non-swipe gestures. Pure visual sugar; gestures are wired in
 		     FlowCard. -->
 		<SwipeHint />
@@ -1528,7 +1528,7 @@
 		}
 
 		if (e.key === 'ArrowUp') {
-			void handleAction('SKIP');
+			void handleAction('PASS');
 		}
 	}}
 />

@@ -317,7 +317,7 @@ interface MotionLifetime {
 	calls: number;
 	yes: number;
 	no: number;
-	skips: number;
+	passes: number;
 }
 
 interface MotionFlags {
@@ -344,7 +344,7 @@ interface MotionState {
 }
 
 const defaultState = (): MotionState => ({
-	lifetime: { calls: 0, yes: 0, no: 0, skips: 0 },
+	lifetime: { calls: 0, yes: 0, no: 0, passes: 0 },
 	flags: { firstYes: false, firstNo: false, firstContrarian: false, firstLeaderboard: false },
 	dayTier: 'NONE',
 	seen: {},
@@ -460,9 +460,9 @@ export const recordMotionSwipe = (input: MotionSwipeInput): MotionSwipeResult =>
 
 	const state = loadState();
 
-	// SKIP: skims past a market; no call placed, no beat, no streak progress.
-	if (side === 'SKIP') {
-		state.lifetime.skips += 1;
+	// PASS: skims past a market; no call placed, no beat, no streak progress.
+	if (side === 'PASS') {
+		state.lifetime.passes += 1;
 		saveState(state);
 
 		return { bonusXp: 0, beat: null };

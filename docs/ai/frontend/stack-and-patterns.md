@@ -82,7 +82,7 @@ not propagate.
 ```svelte
 <script lang="ts">
 	let { result }: Props = $props();
-	const isSkip = result === 'SKIP'; // ⚠ state_referenced_locally
+	const isPass = result === 'PASS'; // ⚠ state_referenced_locally
 </script>
 ```
 
