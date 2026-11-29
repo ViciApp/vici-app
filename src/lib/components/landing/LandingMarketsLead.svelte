@@ -10,31 +10,29 @@
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
-	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
 
 	/**
 	 * The "Trending" market at the top of Markets: its art, the question, the
-	 * price in large type with its 24h move, a small chart of the week on the
-	 * front page, and the lead's call. In the table it is compact and opens
-	 * the side panel (`onselect`).
+	 * price in large type, a small chart of the past month on the front page,
+	 * and Yes / No. It opens its detail like a row (`onselect`); in the table
+	 * it is compact.
 	 */
 	interface Props {
 		market: Market;
 		view: LandingMarketsView;
 		nowMs: number;
-		size: number;
 		compact?: boolean;
 		selected?: boolean;
-		detailId?: string;
-		onselect?: () => void;
+		/** Id of the detail panel it opens. */
+		detailId: string;
+		onselect: () => void;
 	}
 
 	const {
 		market,
 		view,
 		nowMs,
-		size,
 		compact = false,
 		selected = false,
 		detailId,
@@ -44,31 +42,28 @@
 	const title = $derived(view.titleOf(market));
 	const category = $derived(view.categoryOf(market));
 	const percents = $derived(sidePercents(market.yesProbability));
-	const move = $derived(view.moveOf(market));
-	const history = $derived(view.historyOf(market));
+	const month = $derived(view.monthOf(market));
 	const settlesIn = $derived(
 		formatSettlesIn({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
 </script>
 
 <article class="lml" class:is-compact={compact}>
-	{#if nonNullish(onselect)}
-		<button
-			class="lml-open"
-			aria-controls={detailId}
-			aria-current={selected ? 'true' : undefined}
-			aria-label={title}
-			data-series-id={market.id}
-			onclick={onselect}
-			type="button"
-		></button>
-	{/if}
+	<button
+		class="lml-open"
+		aria-controls={detailId}
+		aria-current={selected ? 'true' : undefined}
+		aria-label={title}
+		data-series-id={market.id}
+		onclick={onselect}
+		type="button"
+	></button>
 
 	<span class="lml-art" aria-hidden="true" data-landing-markets-lead-art>
 		<LandingMarketsArt {market} size={320} {title} {view} />
 	</span>
 
-	<div class="lml-body" class:is-passive={nonNullish(onselect)}>
+	<div class="lml-body">
 		<span class="lml-meta">
 			{nonNullish(category)
 				? t({
@@ -88,16 +83,10 @@
 			<span>{t({ locale: $localeStore, key: 'outcome.yes' })}</span>
 		</div>
 		<LandingFriendsLine seriesId={market.id} variant="lead" />
-		<p class="lml-say">
-			<b>{t({ locale: $localeStore, key: 'landing.markets.lead.chance' })}</b>
-			{#if nonNullish(move)}
-				{formatPriceMove24h({ move, locale: $localeStore })}
-			{/if}
-		</p>
-		{#if !compact && nonNullish(history)}
-			<LandingMarketsLeadChart {history} livePercent={percents?.yes} />
+		{#if !compact && nonNullish(month)}
+			<LandingMarketsLeadChart history={month} livePercent={percents?.yes} />
 		{/if}
-		<LandingMarketsLeadCall {market} {size} {view} />
+		<LandingMarketsLeadCall {market} {view} />
 	</div>
 </article>
 
@@ -175,12 +164,14 @@
 		translate: -50% -50%;
 	}
 
+	/* The whole card opens the detail; only the call buttons sit above it. */
 	.lml-body {
 		display: grid;
 		align-content: center;
 		gap: 14px;
 		min-width: 0;
 		padding: 8px 12px 8px 0;
+		pointer-events: none;
 	}
 
 	.is-compact .lml-body {
@@ -188,13 +179,8 @@
 		padding: 2px 8px 2px 0;
 	}
 
-	/* The whole card opens the panel; only the call buttons sit above it. */
-	.lml-body.is-passive {
-		pointer-events: none;
-	}
-
 	.lml-meta {
-		font: 500 14px/1 var(--font-display);
+		font: 500 14px/1.3 var(--font-display);
 		color: var(--lm-quiet);
 	}
 
@@ -228,18 +214,6 @@
 
 	.lml-big span {
 		font: 600 16px/1 var(--font-display);
-	}
-
-	.lml-say {
-		margin: 2px 0 0;
-		font: 500 15px/1.45 var(--font-display);
-		color: var(--lm-quiet);
-		text-wrap: pretty;
-	}
-
-	.lml-say b {
-		font-weight: 600;
-		color: var(--parchment);
 	}
 
 	/* Short windows keep the lead on the first screen. */

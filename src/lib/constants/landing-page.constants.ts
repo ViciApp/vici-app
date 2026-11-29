@@ -13,10 +13,35 @@ export const LANDING_CALLS_TTL_MS = 7 * DAY_IN_MS;
 /** Set once a visitor has touched the deck, so a later visit skips its introduction. */
 export const LANDING_DECK_SEEN_STORAGE_KEY = 'vici.landing.deck-seen.v1';
 
+/**
+ * The title cover plays once per browser tab: this session flag says it has.
+ * `?intro` on the landing's URL plays it again.
+ */
+export const LANDING_COVER_PLAYED_SESSION_KEY = 'vici.landing.cover-played.v1';
+export const LANDING_COVER_REPLAY_PARAM = 'intro';
+
+/**
+ * The title cover's timeline, from its first frame: the question, then the
+ * answer at `CALL_AT`, the pass through its marked letter at `THROUGH_AT`, the
+ * card's text back at `REVEAL_AT`, the cover gone at `END_AT`. With reduced
+ * motion there is no pass: the cover fades at `REDUCED_FADE_AT`. A tap or a
+ * key fades it in `SKIP_FADE`. The page's own pieces settle in `SETTLE` after.
+ */
+export const LANDING_COVER_CALL_AT_MS = 2400;
+export const LANDING_COVER_THROUGH_AT_MS = 5000;
+export const LANDING_COVER_REVEAL_AT_MS = 6100;
+export const LANDING_COVER_END_AT_MS = 6600;
+export const LANDING_COVER_REDUCED_FADE_AT_MS = 5200;
+export const LANDING_COVER_SKIP_FADE_MS = 210;
+export const LANDING_COVER_SETTLE_MS = 560;
+
+/** The pass goes through this height of the marked letter, from its top. */
+export const LANDING_COVER_THROUGH_ORIGIN_Y = 0.55;
+
 /** How long the top-bar button reads "Shared" after a market's link was shared. */
 export const LANDING_SHARE_NUDGE_MS = 4200;
 
-/** A Markets call shows its confirmation before the claim capsule opens over it. */
+/** A Markets Yes / No shows its pressed state before the claim capsule opens over it. */
 export const LANDING_MARKETS_ACK_DELAY_MS = 170;
 
 /**
@@ -29,6 +54,32 @@ export const LANDING_FLOAT_TEXT_FADE_MS = 150;
 export const LANDING_FLOAT_VEIL_FADE_MS = 380;
 export const LANDING_FLOAT_LAND_FADE_MS = 120;
 export const LANDING_FLOAT_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
+
+/**
+ * On a phone the lead's picture is nearly screen-wide, so the flight is
+ * mostly a crop: it takes longer, pulls back first (to `scale` with rounded
+ * corners, by `offset` of the flight), and the picture settles from
+ * `scale` as the card lands.
+ */
+export const LANDING_FLOAT_PHONE_MS = 820;
+export const LANDING_FLOAT_PULL = {
+	offset: 0.18,
+	scale: 0.94,
+	radiusPx: 28,
+	easing: 'cubic-bezier(0.3, 0, 0.2, 1)'
+} as const;
+export const LANDING_FLOAT_SETTLE = {
+	scale: 1.03,
+	durationMs: 320,
+	easing: 'cubic-bezier(0.23, 1, 0.32, 1)'
+} as const;
+
+/**
+ * Meanwhile Markets holds its content back: it starts rising in this long
+ * before the card lands, and the rise is over this long after it starts.
+ */
+export const LANDING_MARKETS_REVEAL_LEAD_MS = 140;
+export const LANDING_MARKETS_REVEAL_MS = 1100;
 
 /** How long a lifted card waits for Markets to show its lead before it gives up and fades. */
 export const LANDING_FLOAT_WAIT_MS = 1500;

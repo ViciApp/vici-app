@@ -67,7 +67,6 @@ lanes:
       - 'package.json'
       - 'package-lock.json'
       - 'dfx.json'
-      - 'juno.config.ts'
       - 'src/declarations/**'
       - 'eslint.config.js'
       - '.prettierrc'

@@ -19,8 +19,11 @@ import { INVALID_CALL_SIZE, OrderRejectedError } from '../engine/order-rejection
 import * as registry from '../engine/registry';
 import { toJson } from '../engine/serialize';
 import { ZERO } from '../lib/constants';
-import { badRequest, type StatusContext } from '../lib/http';
+import { badRequest, clientIp, type StatusContext } from '../lib/http';
 import { logger } from '../lib/logger';
+import { enforceLimit } from '../lib/rate-limit';
+import { MINUTE_IN_MS, SECOND_IN_MS } from '../lib/time';
+import { getMarketActivity, MARKET_ACTIVITY_TTL_MS } from '../markets/activity';
 import { limitOrderCallSizeRefused, marketLegCallSizeRefused } from '../vxp/call-size';
 
 /** Runs a collateral call under its id's claim. A finished id answers without
@@ -95,6 +98,12 @@ const runOrderCall = async <T>({
 		throw err;
 	}
 };
+
+// The activity read is anonymous and, on a cache miss, drains a series' trade
+// tape and counts holders over every account, so it is limited per client IP.
+// A visitor opens one market detail at a time and the answer is cached for a
+// minute; the budget leaves room for a class on one network browsing markets.
+const MARKET_ACTIVITY_LIMIT_PER_MINUTE = 120;
 
 const INTERVALS: Record<string, ClearingDid.PriceHistoryInterval> = {
 	hour: { Hour: null },
@@ -175,6 +184,31 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 		});
 
 		return { candles: toJson(candles) };
+	})
+	.get('/series/:id/activity', async ({ request, params, set }) => {
+		const limited = enforceLimit({
+			set,
+			name: 'market_activity',
+			ip: clientIp(request),
+			limit: MARKET_ACTIVITY_LIMIT_PER_MINUTE,
+			windowMs: MINUTE_IN_MS
+		});
+
+		if (limited) {
+			return limited;
+		}
+
+		if (isNullish(await registry.getSeries(params.id))) {
+			set.status = 404;
+
+			return { error: 'not_found' };
+		}
+
+		const activity = await getMarketActivity(params.id);
+
+		set.headers['cache-control'] = `public, max-age=${MARKET_ACTIVITY_TTL_MS / SECOND_IN_MS}`;
+
+		return { activity: toJson(activity) };
 	})
 	.get('/series/:id/trades', async ({ params, query: qs }) => {
 		const page = await clearing.listSeriesTradeHistory({

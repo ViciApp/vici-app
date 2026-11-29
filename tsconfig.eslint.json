@@ -8,7 +8,6 @@
 		"./e2e/",
 		"./eslint.config.js",
 		"./eslint-local-rules.cjs",
-		"./juno.config.ts",
 		"./playwright.config.ts",
 		"./vite.config.ts"
 	],

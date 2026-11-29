@@ -136,10 +136,11 @@
 </button>
 
 <style lang="postcss">
+	/* Beside the detail's × when it has one. */
 	.lmsh {
 		position: absolute;
 		top: -4px;
-		right: 0;
+		right: var(--lmp-close-room, 0px);
 		display: grid;
 		place-items: center;
 		width: 44px;
@@ -179,7 +180,7 @@
 	.lmsh-label {
 		position: absolute;
 		top: calc(100% + 6px);
-		right: 0;
+		right: var(--lmp-close-room, 0px);
 		max-width: min(60vw, 320px);
 		padding: 9px 12px;
 		overflow: hidden;

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
 	import LandingMarketsLead from '#lib/components/landing/LandingMarketsLead.svelte';
 	import LandingMarketsMovers from '#lib/components/landing/LandingMarketsMovers.svelte';
 	import LandingMarketsRow from '#lib/components/landing/LandingMarketsRow.svelte';
@@ -12,10 +11,11 @@
 	import type { SettleGroup } from '#lib/utils/landing-markets.utils.ts';
 
 	/**
-	 * The Markets board under the filters. Front page: the lead, "Moving now"
-	 * and the list in sections by when markets settle, a row opening in place.
-	 * Table: a compact lead and one list soonest first, a row opening the side
-	 * panel. While filtering, one list of every match.
+	 * The Markets board under the filters. Both layouts open on the lead
+	 * ("Trending") and "Moving now". Front page: then the list in sections by
+	 * when markets settle. Table: a compact lead, then one list soonest first.
+	 * The lead, a tile or a row opens its market in the detail panel. While
+	 * filtering, one list of every match.
 	 */
 	interface Props {
 		layout: LandingMarketsLayout;
@@ -28,14 +28,11 @@
 		filtering: boolean;
 		loading: boolean;
 		nowMs: number;
-		size: number;
 		selectedId?: string;
-		/** Id of the table's side panel. */
+		/** Id of the detail panel a market opens in. */
 		panelId: string;
 		uid: string;
 		onselect: (market: Market) => void;
-		onpick: (market: Market) => void;
-		onsizechange: (size: number) => void;
 	}
 
 	const {
@@ -47,13 +44,10 @@
 		filtering,
 		loading,
 		nowMs,
-		size,
 		selectedId,
 		panelId,
 		uid,
-		onselect,
-		onpick,
-		onsizechange
+		onselect
 	}: Props = $props();
 
 	const table = $derived(layout === 'table');
@@ -85,22 +79,24 @@
 			<h2 id="{uid}-trending" class="lmb-heading">
 				{t({ locale: $localeStore, key: 'markets.section.trending' })}
 			</h2>
-			{#if table}
-				<LandingMarketsLead
-					compact
-					detailId={panelId}
-					market={lead}
-					{nowMs}
-					onselect={() => onselect(lead)}
-					selected={selectedId === lead.id}
-					{size}
+			<LandingMarketsLead
+				compact={table}
+				detailId={panelId}
+				market={lead}
+				{nowMs}
+				onselect={() => onselect(lead)}
+				selected={selectedId === lead.id}
+				{view}
+			/>
+			{#if movers.length > 0}
+				<LandingMarketsMovers
+					controls={panelId}
+					headingId="{uid}-movers"
+					{movers}
+					{onselect}
+					{selectedId}
 					{view}
 				/>
-			{:else}
-				<LandingMarketsLead market={lead} {nowMs} {size} {view} />
-				{#if movers.length > 0}
-					<LandingMarketsMovers headingId="{uid}-movers" {movers} {onpick} {view} />
-				{/if}
 			{/if}
 		</section>
 	{/if}
@@ -122,22 +118,15 @@
 				>
 					{#each section.markets as market, index (market.id)}
 						<LandingMarketsRow
-							controls={table ? panelId : `${uid}-x-${market.id}`}
+							controls={panelId}
 							index={offset + index}
 							{market}
 							{nowMs}
 							onselect={() => onselect(market)}
 							selected={selectedId === market.id}
-							{size}
 							{table}
 							{view}
-						>
-							{#snippet expansion()}
-								{#if !table}
-									<LandingMarketsDetail inRow {market} {nowMs} {onsizechange} {size} {view} />
-								{/if}
-							{/snippet}
-						</LandingMarketsRow>
+						/>
 					{/each}
 				</ul>
 			{/each}

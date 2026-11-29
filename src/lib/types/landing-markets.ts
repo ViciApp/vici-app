@@ -1,6 +1,7 @@
 import type { LandingCallSide } from '#lib/types/landing-call.ts';
 import type { Market } from '#lib/types/market.ts';
 import type { FlowArtCategory } from '#lib/utils/flow-art.utils.ts';
+import type { PriceHistoryPeriod } from '#lib/utils/market-price-history.utils.ts';
 
 /** A call the visitor has made, as the Markets view shows it back. */
 export interface LandingMarketsCalled {
@@ -11,12 +12,18 @@ export interface LandingMarketsCalled {
 	earnsVxp: number;
 }
 
-/** Last week's real price history of one series, for the 24h move and the small charts. */
+/** A series' real price history over one window: the week for the 24h move, the month for the lead's chart. */
 export interface LandingMarketsHistory {
 	yes: number[];
 	xs: number[];
 	windowStartMs: number;
 	windowEndMs: number;
+}
+
+/** One history the Markets view reads: a series over a window. */
+export interface LandingMarketsHistoryRequest {
+	seriesId: string;
+	period: Extract<PriceHistoryPeriod, '7d' | '30d'>;
 }
 
 /**
@@ -31,14 +38,11 @@ export interface LandingMarketsView {
 	categoryOf: (market: Market) => string | undefined;
 	moveOf: (market: Market) => number | undefined;
 	historyOf: (market: Market) => LandingMarketsHistory | undefined;
+	/** The past month, for the lead's chart. */
+	monthOf: (market: Market) => LandingMarketsHistory | undefined;
 	calledOf: (market: Market) => LandingMarketsCalled | undefined;
-	pendingOf: (market: Market) => LandingCallSide | undefined;
-	/** A call has been made here: further calls lead to the claim. */
-	used: () => boolean;
-	/** Yes / No on a list row: asks to confirm in the row. */
-	onside: (call: { market: Market; side: LandingCallSide }) => void;
-	onconfirm: () => void;
-	oncancel: () => void;
-	/** Yes / No that already name their price and earnings: the call is made. */
+	/** The side the visitor just tapped, held while the claim it opened is up. */
+	heldOf: (market: Market) => LandingCallSide | undefined;
+	/** Yes / No anywhere in Markets: calls open with the waitlist, so this opens the claim. */
 	oncall: (call: { market: Market; side: LandingCallSide }) => void;
 }

@@ -87,7 +87,6 @@ row added or removed here changes that list in the same PR.
 | `.github/CODEOWNERS`, `.github/actions/**`                            | Review routing & action policy.                                                | repo maintainers |
 | `package.json` (deps), `package-lock.json`                            | New / upgraded dependencies require explicit approval.                         | repo maintainers |
 | `dfx.json`                                                            | Canister wiring.                                                               | repo maintainers |
-| `juno.config.ts`                                                      | The retired satellite's ids, redirect and write freeze.                        | repo maintainers |
 | `src/declarations/**`                                                 | **Generated** by `npm run did` from upstream `.did` files.                     | -                |
 | `eslint.config.js`, `.prettierrc`, `tsconfig*.json`                   | Lint / format / TS policy.                                                     | repo maintainers |
 | `local-rules/**`, `eslint-local-rules.cjs`, `.prettierignore`         | Custom lint rules and format scope, the same policy as `eslint.config.js`.     | repo maintainers |
