@@ -2374,7 +2374,7 @@ export const ptMessages = {
 	'landing.live.football.pin_goal': 'Golo',
 	'landing.live.football.pin_red_card': 'Vermelho',
 	'landing.live.football.cause_goal': 'o golo',
-	'landing.live.football.cause_red_card': 'o vermelho',
+	'landing.live.football.cause_red_card': 'o cartão vermelho',
 	'landing.live.football.cause_equaliser': 'o empate',
 	'landing.live.football.moment_goal_75': 'Um golo antes do minuto 75?',
 	'landing.live.football.moment_equalise_80': 'O {team} empata antes do minuto 80?',
