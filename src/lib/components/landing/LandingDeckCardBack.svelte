@@ -7,7 +7,7 @@
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { formatSettlesOn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 
 	interface Props {
@@ -34,8 +34,11 @@
 	}: Props = $props();
 
 	const settlesLabel = $derived.by(() => {
-		const settles = formatSettlesOn({
+		// Read when the card's market or the locale changes: a card is in hand
+		// for seconds, so its countdown never needs to tick.
+		const settles = formatSettlesCountdown({
 			expiryMs: Number(card.market.expiryDate),
+			nowMs: Date.now(),
 			locale: $localeStore
 		});
 

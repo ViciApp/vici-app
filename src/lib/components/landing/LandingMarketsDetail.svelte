@@ -14,7 +14,7 @@
 	import { hasDeckCard } from '#lib/utils/landing-deck.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
 	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
-	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 
 	/**
 	 * Market detail, in the order a visitor decides: the question and its
@@ -39,7 +39,7 @@
 	const percents = $derived(sidePercents(market.yesProbability));
 	const move = $derived(view.moveOf(market));
 	const settlesIn = $derived(
-		formatSettlesIn({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
+		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
 </script>
 
