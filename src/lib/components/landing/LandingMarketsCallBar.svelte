@@ -14,8 +14,7 @@
 	 * The Markets detail's call bar: the call-size slider and Yes / No, each
 	 * labelled with what a right call earns at the chosen size (or that there
 	 * is no price yet). Earnings use the order-book execution price, the same
-	 * preview the app's call flow shows. Fixed under the side panel's body; `sticky` inside a front-page
-	 * row, so the call stays under the thumb while the row is in view.
+	 * preview the app's call flow shows. Fixed under the detail's scrolling body.
 	 */
 	interface Props {
 		market: Market;
@@ -24,10 +23,9 @@
 		oncall: (side: LandingCallSide) => void;
 		/** The side just tapped, held while the claim it opened is up. */
 		held?: LandingCallSide;
-		sticky?: boolean;
 	}
 
-	const { market, size, onsizechange, oncall, held, sticky = false }: Props = $props();
+	const { market, size, onsizechange, oncall, held }: Props = $props();
 
 	const percents = $derived(sidePercents(market.yesProbability));
 
@@ -47,7 +45,7 @@
 				});
 </script>
 
-<div class="lmc" class:is-sticky={sticky}>
+<div class="lmc">
 	<LandingMarketsSizeControl onchange={onsizechange} value={size} />
 	<button
 		class="lmc-side is-yes"
@@ -81,23 +79,6 @@
 		gap: 10px;
 		padding: 14px 22px calc(18px + var(--docked-footer-inset));
 		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--parchment) 10%, transparent);
-	}
-
-	.lmc.is-sticky {
-		position: sticky;
-		bottom: calc(8px + var(--docked-footer-inset));
-		z-index: 2;
-		margin: 0 10px 10px;
-		padding: 10px;
-		border-radius: 20px;
-		background: var(--ink-elevated);
-		box-shadow:
-			inset 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent),
-			0 18px 40px -22px color-mix(in srgb, var(--ink-deep) 80%, transparent);
-	}
-
-	.lmc.is-sticky .lmc-side {
-		height: 56px;
 	}
 
 	.lmc-side {
@@ -157,6 +138,16 @@
 
 		.is-no:hover:not(:disabled) {
 			background: color-mix(in srgb, var(--no) 24%, transparent);
+		}
+	}
+
+	/* On the phone sheet the call bar reads as its own strip. */
+	@media (max-width: 900px) {
+		.lmc {
+			background: color-mix(in srgb, var(--parchment) 5%, transparent);
+			box-shadow:
+				inset 0 1px 0 color-mix(in srgb, var(--parchment) 16%, transparent),
+				0 -16px 24px -18px color-mix(in srgb, var(--ink-deep) 80%, transparent);
 		}
 	}
 

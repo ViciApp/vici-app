@@ -19,8 +19,8 @@
 		view: LandingMarketsView;
 		headingId: string;
 		selectedId?: string;
-		/** Id of the side panel a tile opens, in the table. */
-		controls?: string;
+		/** Id of the detail panel a tile opens. */
+		controls: string;
 		onselect: (market: Market) => void;
 	}
 
@@ -38,7 +38,7 @@
 		<button
 			class="lmv-tile"
 			aria-controls={controls}
-			aria-current={nonNullish(controls) && selectedId === market.id ? 'true' : undefined}
+			aria-current={selectedId === market.id ? 'true' : undefined}
 			data-series-id={market.id}
 			onclick={() => onselect(market)}
 			type="button"

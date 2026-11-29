@@ -14,8 +14,8 @@
 	/**
 	 * The "Trending" market at the top of Markets: its art, the question, the
 	 * price in large type, a small chart of the past month on the front page,
-	 * and Yes / No. In the table it is compact and opens the side panel
-	 * (`onselect`).
+	 * and Yes / No. It opens its detail like a row (`onselect`); in the table
+	 * it is compact.
 	 */
 	interface Props {
 		market: Market;
@@ -23,8 +23,9 @@
 		nowMs: number;
 		compact?: boolean;
 		selected?: boolean;
-		detailId?: string;
-		onselect?: () => void;
+		/** Id of the detail panel it opens. */
+		detailId: string;
+		onselect: () => void;
 	}
 
 	const {
@@ -47,23 +48,21 @@
 </script>
 
 <article class="lml" class:is-compact={compact}>
-	{#if nonNullish(onselect)}
-		<button
-			class="lml-open"
-			aria-controls={detailId}
-			aria-current={selected ? 'true' : undefined}
-			aria-label={title}
-			data-series-id={market.id}
-			onclick={onselect}
-			type="button"
-		></button>
-	{/if}
+	<button
+		class="lml-open"
+		aria-controls={detailId}
+		aria-current={selected ? 'true' : undefined}
+		aria-label={title}
+		data-series-id={market.id}
+		onclick={onselect}
+		type="button"
+	></button>
 
 	<span class="lml-art" aria-hidden="true" data-landing-markets-lead-art>
 		<LandingMarketsArt {market} size={320} {title} {view} />
 	</span>
 
-	<div class="lml-body" class:is-passive={nonNullish(onselect)}>
+	<div class="lml-body">
 		<span class="lml-meta">
 			{nonNullish(category)
 				? t({
@@ -163,22 +162,19 @@
 		translate: -50% -50%;
 	}
 
+	/* The whole card opens the detail; only the call buttons sit above it. */
 	.lml-body {
 		display: grid;
 		align-content: center;
 		gap: 14px;
 		min-width: 0;
 		padding: 8px 12px 8px 0;
+		pointer-events: none;
 	}
 
 	.is-compact .lml-body {
 		gap: 10px;
 		padding: 2px 8px 2px 0;
-	}
-
-	/* The whole card opens the panel; only the call buttons sit above it. */
-	.lml-body.is-passive {
-		pointer-events: none;
 	}
 
 	.lml-meta {

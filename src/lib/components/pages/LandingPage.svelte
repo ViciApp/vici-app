@@ -1,18 +1,22 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { onMount, tick, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import LandingDeck from '#lib/components/landing/LandingDeck.svelte';
 	import LandingDeckChallengeLine from '#lib/components/landing/LandingDeckChallengeLine.svelte';
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
 	import LandingMarkets from '#lib/components/landing/LandingMarkets.svelte';
 	import LandingNav from '#lib/components/landing/LandingNav.svelte';
 	import PriceChart from '#lib/components/market/PriceChart.svelte';
+	import { LANDING_MARKETS_PHONE_QUERY } from '#lib/constants/landing-markets.constants.ts';
 	import {
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
 		LANDING_MARKETS_ACK_DELAY_MS,
+		LANDING_MARKETS_REVEAL_MS,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
+	import { LANDING_DECK_SERIES } from '#lib/constants/landing.constants.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
 	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { landingCallsStore } from '#lib/stores/landing-calls.store.ts';
@@ -22,7 +26,11 @@
 	import type { LandingView } from '#lib/types/landing-claim.ts';
 	import type { LandingOpening } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { landLandingCard, liftLandingCard } from '#lib/utils/landing-float.utils.ts';
+	import {
+		landLandingCard,
+		landLandingCardOnPhone,
+		liftLandingCard
+	} from '#lib/utils/landing-float.utils.ts';
 	import { parseLandingLink } from '#lib/utils/landing-share.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
 	import { has as hasStored, set as setStored } from '#lib/utils/storage.utils.ts';
@@ -61,17 +69,23 @@
 	// when a card floats in, and the first paint does not wait on it.
 	let marketsMounted = $state(false);
 	let focusSeriesId = $state<string>();
+	let focusDetail = $state(false);
+	let arrival = $state<'holding' | 'revealing' | undefined>(undefined);
 	let shared = $state(false);
+
+	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
 
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;
+	let revealTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const challenge = $derived(opening?.challenge);
 
-	// A link names the card that leads (`?m=`) and can open Markets
-	// (`?view=markets`). A market link that resolves to nothing (malformed,
-	// or a market that is gone) opens Markets too: the visitor followed a
-	// link to a market, so the markets are the nearest thing to it.
+	// A link names a market (`?m=`): one the deck has a card for leads the
+	// deck; any other opens Markets on its detail. A link can also open
+	// Markets (`?view=markets`). A market link that resolves to nothing
+	// (malformed, or a market that is gone) opens Markets too: the visitor
+	// followed a link to a market, so the markets are the nearest thing to it.
 	//
 	// `?claim=1` opens the capsule: the app sends a signed-out visitor here
 	// for every call and every invite. A call made there is already in the
@@ -79,11 +93,18 @@
 	const openLink = async (): Promise<void> => {
 		const { market, marketMalformed, view: linkView, claim } = parseLandingLink(page.url.search);
 		const seriesId = isNullish(market) ? undefined : await resolveMarketShareSeriesId(market.param);
+		const deckCard = LANDING_DECK_SERIES.some((entry) => entry.seriesId === seriesId);
 
-		leadSeriesId = seriesId;
+		leadSeriesId = deckCard ? seriesId : undefined;
 		deckReady = true;
 
-		if (linkView === 'markets' || marketMalformed || (nonNullish(market) && isNullish(seriesId))) {
+		if (nonNullish(seriesId) && !deckCard) {
+			void openMarkets({ seriesId, detail: true });
+		} else if (
+			linkView === 'markets' ||
+			marketMalformed ||
+			(nonNullish(market) && isNullish(seriesId))
+		) {
 			void openMarkets({ seriesId });
 		}
 
@@ -112,6 +133,7 @@
 		return () => {
 			clearTimeout(sharedTimer);
 			clearTimeout(ackTimer);
+			clearTimeout(revealTimer);
 		};
 	});
 
@@ -132,12 +154,27 @@
 		}
 	};
 
+	// On a phone the card lands on the lead's picture alone: Markets holds
+	// the rest back, then brings it in under the card as it lands.
+	const landOnPhone = async (card: HTMLElement): Promise<void> => {
+		clearTimeout(revealTimer);
+		arrival = 'holding';
+
+		await landLandingCardOnPhone({ card, target: await whenLeadArt() });
+
+		arrival = 'revealing';
+		revealTimer = setTimeout(() => (arrival = undefined), LANDING_MARKETS_REVEAL_MS);
+	};
+
 	const openMarkets = async ({
 		seriesId,
-		source
+		source,
+		detail = false
 	}: {
 		seriesId?: string;
 		source?: HTMLElement | null;
+		/** Open the market's detail too, not only make it the lead. */
+		detail?: boolean;
 	} = {}): Promise<void> => {
 		const card =
 			nonNullish(source) && nonNullish(root) && !prefersReducedMotion()
@@ -146,9 +183,16 @@
 
 		marketsMounted = true;
 		focusSeriesId = seriesId ?? focusSeriesId;
+		focusDetail = detail;
 		view = 'markets';
 
 		if (isNullish(card)) {
+			return;
+		}
+
+		if (phone.current) {
+			await landOnPhone(card);
+
 			return;
 		}
 
@@ -291,7 +335,9 @@
 		>
 			{#if marketsMounted}
 				<LandingMarkets
+					{arrival}
 					calls={$landingCallsStore}
+					{focusDetail}
 					{focusSeriesId}
 					oncall={onMarketsCall}
 					onclose={onMarketsClose}
