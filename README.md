@@ -31,7 +31,7 @@ operational runbooks.
 
 - **Frontend**: [SvelteKit](https://kit.svelte.dev/) with **Svelte 5 (Runes)**.
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/) with a premium glassmorphic design system.
-- **API**: [Bun](https://bun.sh/) + [Elysia](https://elysiajs.com/) + Postgres in [`backend/`](./backend/README.md), serving the app at vici.app.
+- **API**: [Bun](https://bun.sh/) + [Elysia](https://elysiajs.com/) + Postgres in [`backend/`](./backend/README.md), serving the app. The app runs at staging.vici.app (every release ships there); vici.app shows a coming-soon page until a release is shipped to it by hand (see [`backend/README.md`](./backend/README.md#deploy-flyio)).
 - **Engine**: Rust-based canisters on the Internet Computer.
 - **Blockchain**: [Internet Computer (IC)](https://internetcomputer.org/).
 - **Authentication**: email one-time codes and Google sign-in, through the API.

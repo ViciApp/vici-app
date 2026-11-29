@@ -1,0 +1,201 @@
+name: Deploy
+
+# One workflow for every environment, picked at dispatch time:
+#   staging     staging.vici.app (vici-app-web-staging, WEB_MODE=staging, full
+#               app, noindex) plus the API (vici-app-backend, api.vici.app),
+#               which only staging calls while vici.app serves the
+#               coming-soon page.
+#   production  vici.app (vici-app-web), in the mode the dispatch names:
+#               `coming-soon` (the static page) or `app` (the full app, which
+#               also needs the API's PUBLIC_APP_URL secret set back to
+#               https://vici.app; see backend/README.md). The API is never
+#               deployed here: it ships with staging.
+#
+# Every release tag ships to staging on its own: release-please cuts the tags
+# with the bot app token, so the tag push starts this run. Production ships
+# only by hand:
+#   gh workflow run deploy.yml -f environment=production -f mode=coming-soon
+# ships the latest release (-f tag=vX.Y.Z picks another), and staging re-runs
+# the same way with -f environment=staging.
+#
+# Each FLY_API_TOKEN_* secret is a `fly tokens create deploy` token scoped to
+# ONE app (least privilege). Per-app runtime secrets/env live on Fly; CI only
+# ships the image. Backend DB migrations run atomically as the fly.toml
+# release_command.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Where to ship'
+        required: true
+        type: choice
+        default: staging
+        options:
+          - staging
+          - production
+      tag:
+        description: 'Release tag to ship (vX.Y.Z); empty ships the latest release'
+        required: false
+        type: string
+      mode:
+        description: 'What vici.app serves (production only; staging always runs the full app)'
+        required: true
+        type: choice
+        default: coming-soon
+        options:
+          - coming-soon
+          - app
+
+# One deploy at a time per environment; never cancel one mid-flight. GitHub
+# keeps one pending run per group, so tags cut while a deploy runs collapse
+# into the newest: a release holds every earlier one (code and migrations),
+# so staging lands on the latest tag without shipping each one in between.
+concurrency:
+  group: deploy-${{ inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Resolves what ships where, and lets only a release tag through: the API
+  # deploy runs its migrations against the production database, so a branch
+  # must never ship. A dispatch runs only from main or a tag, so a workflow
+  # file edited on a branch never deploys.
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      environment: ${{ steps.resolve.outputs.environment }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      web_mode: ${{ steps.resolve.outputs.web_mode }}
+      web_app: ${{ steps.resolve.outputs.web_app }}
+      url: ${{ steps.resolve.outputs.url }}
+    steps:
+      - name: Resolve the environment and require a release tag
+        id: resolve
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_MODE: ${{ inputs.mode }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${EVENT}" == push ]]; then
+            environment=staging
+            tag="${REF_NAME}"
+          else
+            if [[ "${REF}" != refs/heads/main && "${REF}" != refs/tags/v* ]]; then
+              echo "::error::deploy runs from main, got ${REF}. Dispatch it with: gh workflow run deploy.yml -f environment=staging -f tag=vX.Y.Z"
+              exit 1
+            fi
+            environment="${INPUT_ENVIRONMENT}"
+            tag="${INPUT_TAG}"
+            if [[ -z "${tag}" ]]; then
+              tag="$(gh release view --repo "${REPO}" --json tagName --jq .tagName)"
+            fi
+          fi
+          if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::only a release tag vX.Y.Z ships, got '${tag}'"
+            exit 1
+          fi
+          if ! gh api "repos/${REPO}/git/ref/tags/${tag}" --silent; then
+            echo "::error::no tag ${tag} in ${REPO}"
+            exit 1
+          fi
+          case "${environment}" in
+            staging)
+              web_mode=staging
+              web_app=vici-app-web-staging
+              url=https://staging.vici.app
+              ;;
+            production)
+              web_mode="${INPUT_MODE}"
+              web_app=vici-app-web
+              url=https://vici.app
+              ;;
+            *)
+              echo "::error::unknown environment '${environment}'"
+              exit 1
+              ;;
+          esac
+          {
+            echo "environment=${environment}"
+            echo "tag=${tag}"
+            echo "web_mode=${web_mode}"
+            echo "web_app=${web_app}"
+            echo "url=${url}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "Shipping ${tag} to ${environment}: ${web_app} in ${web_mode} mode" >> "${GITHUB_STEP_SUMMARY}"
+
+  # Both apps deploy in parallel (independent); a backend migration failure
+  # (release_command) aborts only the backend deploy, never the web one.
+  deploy-backend:
+    needs: ['resolve']
+    if: needs.resolve.outputs.environment == 'staging'
+    runs-on: ubuntu-24.04
+    environment:
+      name: staging
+      url: https://api.vici.app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
+
+      - name: Deploy backend to Fly
+        working-directory: backend
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_BACKEND }}
+        # The image's Bun version is the pin in backend/.bun-version, the one
+        # Backend Checks tests against.
+        run: flyctl deploy --remote-only --build-arg BUN_VERSION="$(cat .bun-version)"
+
+  # The web image of fly.web.toml at the tag, deployed to the environment's
+  # app in its mode. The image's Node version is the pin in .node-version, the
+  # one CI builds and tests with.
+  deploy-web:
+    needs: ['resolve']
+    runs-on: ubuntu-24.04
+    environment:
+      name: ${{ needs.resolve.outputs.environment }}
+      url: ${{ needs.resolve.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      # A tag cut before the image knew a mode ignores WEB_MODE and builds the
+      # full app, so a coming-soon dispatch of it would open vici.app.
+      - name: Require the mode in the tag's image
+        env:
+          MODE: ${{ needs.resolve.outputs.web_mode }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          if ! grep --quiet --line-regexp "FROM .* AS serve-${MODE}" Dockerfile.web; then
+            echo "::error::${TAG} has no '${MODE}' mode in Dockerfile.web: pick a later release"
+            exit 1
+          fi
+
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
+
+      - name: Deploy web to Fly
+        env:
+          FLY_API_TOKEN: ${{ needs.resolve.outputs.environment == 'production' && secrets.FLY_API_TOKEN_WEB || secrets.FLY_API_TOKEN_WEB_STAGING }}
+          APP: ${{ needs.resolve.outputs.web_app }}
+          MODE: ${{ needs.resolve.outputs.web_mode }}
+        run: >-
+          flyctl deploy --config fly.web.toml --app "${APP}" --remote-only
+          --build-arg NODE_VERSION="$(cat .node-version)" --build-arg WEB_MODE="${MODE}"

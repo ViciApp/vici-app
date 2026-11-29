@@ -1,7 +1,8 @@
 name: Web Image
 
-# Builds the vici.app web image exactly as fly-deploy.yml ships it, in each
-# WEB_MODE (the SPA and the coming-soon page), and smoke-tests the container,
+# Builds the web image exactly as the deploy workflows ship it, in each
+# WEB_MODE (the SPA, the staging SPA and the coming-soon page), and
+# smoke-tests the container,
 # so a Dockerfile.web that only breaks inside Docker fails on the PR instead of
 # on the manual deploy. Nothing is pushed.
 # Deliberately unfiltered: almost any file can reach the image through
@@ -31,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ['app', 'coming-soon']
+        mode: ['app', 'staging', 'coming-soon']
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +41,7 @@ jobs:
 
       # fly.web.toml is what `flyctl deploy` reads, so the Dockerfile and build
       # args come from it rather than from literals here that could drift. The
-      # Node version comes from .node-version, as fly-deploy.yml passes it.
+      # Node version comes from .node-version, as the deploy workflows pass it.
       # WEB_MODE is the matrix entry, so both modes build whichever one
       # fly.web.toml ships.
       - name: Read build config from fly.web.toml
@@ -159,7 +160,7 @@ jobs:
           BASH
 
       - name: Smoke test the SPA
-        if: matrix.mode == 'app'
+        if: matrix.mode != 'coming-soon'
         env:
           API_URL: ${{ steps.fly.outputs.api-url }}
         run: |
@@ -188,14 +189,9 @@ jobs:
 
           # A challenge link: the shell with the API's head fragment in place
           # of the generic preview tags, never cached, never indexed; an id
-          # the API does not know keeps the generic tags. No other path is
-          # marked noindex.
+          # the API does not know keeps the generic tags.
           expect_header "$challenge" Cache-Control 'no-cache, no-store, must-revalidate'
           expect_header "$challenge" X-Robots-Tag 'noindex, nofollow'
-          if curl --silent --dump-header - --output /dev/null "$base/" | grep --quiet --ignore-case '^x-robots-tag:'; then
-            echo "::error::GET / carries an X-Robots-Tag"
-            exit 1
-          fi
           challenge_head=$(curl --silent --fail "$base$challenge")
           if ! grep --quiet --fixed-strings '<title>STUB CHALLENGE | VICI</title>' <<<"$challenge_head" \
             || grep --quiet 'property="og:title"' <<<"$challenge_head"; then
@@ -226,6 +222,32 @@ jobs:
             exit 1
           fi
           echo "Built JS references $API_URL"
+
+      # The public SPA marks no other path noindex and lets crawlers in.
+      - name: Smoke test the public SPA
+        if: matrix.mode == 'app'
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/smoke.sh"
+
+          if curl --silent --dump-header - --output /dev/null "$base/" | grep --quiet --ignore-case '^x-robots-tag:'; then
+            echo "::error::GET / carries an X-Robots-Tag"
+            exit 1
+          fi
+          expect_body /robots.txt 'Allow: /'
+
+      # Staging is hidden from search: every path says noindex and
+      # robots.txt turns crawlers away.
+      - name: Smoke test the staging SPA
+        if: matrix.mode == 'staging'
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/smoke.sh"
+
+          for path in / /flow /index.html; do
+            expect_header "$path" X-Robots-Tag 'noindex, nofollow'
+          done
+          expect_body /robots.txt 'Disallow: /'
 
       # Every path is the one page, except the two legal pages and the files
       # they load; nothing is cached across a deploy or indexed, and no app
