@@ -626,10 +626,10 @@
 	});
 
 	// Meta line under a battle headline:
-	//   Proposed         → "Awaiting acceptance from {opponent}" /
-	//                       "{opponent} challenged your league".
+	//   Proposed         → "Waiting for {opponent} to accept" /
+	//                       "{opponent} challenged your league. Accept it below."
 	//   Accepted /
-	//   in-flight        → "Day {day} of {days} · accuracy face-off".
+	//   in-flight        → "Day {day} of {days}".
 	const metaLineOf = (battle: BattleDoc): string => {
 		if (battle.state === 'proposed') {
 			return t({
