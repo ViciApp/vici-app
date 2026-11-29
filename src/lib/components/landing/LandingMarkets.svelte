@@ -41,6 +41,7 @@
 	} from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { resolveFlowArtCategory } from '#lib/utils/flow-art.utils.ts';
+	import { hasDeckCard } from '#lib/utils/landing-deck.utils.ts';
 	import {
 		callableMarkets,
 		compareBySoonest,
@@ -78,6 +79,8 @@
 	 */
 	interface Props {
 		oncall?: (call: { seriesId: string; side: LandingCallSide }) => void;
+		/** "Challenge a friend" in the detail of a market the deck has a card for; no chip without it. */
+		onchallenge?: (seriesId: string) => void;
 		/** Escape with nothing left to dismiss (no open detail, empty search). */
 		onclose?: () => void;
 		focusSeriesId?: string;
@@ -94,6 +97,7 @@
 
 	const {
 		oncall = () => {},
+		onchallenge,
 		onclose = () => {},
 		focusSeriesId,
 		focusDetail = false,
@@ -337,7 +341,9 @@
 		monthOf: (market) => months[market.id],
 		calledOf: deckCall,
 		heldOf: (market) => hold.sideOf(market.id),
-		oncall: callOn
+		oncall: callOn,
+		canChallenge: (market) => nonNullish(onchallenge) && hasDeckCard({ seriesId: market.id }),
+		onchallenge: (market) => onchallenge?.(market.id)
 	};
 
 	const isTypingTarget = (target: EventTarget | null): boolean =>

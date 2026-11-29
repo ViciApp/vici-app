@@ -448,6 +448,15 @@ export const deckFilmCut = ({
 	};
 };
 
+/** Whether the deck has a card for this series (one of the curated ones). */
+export const hasDeckCard = ({
+	seriesId,
+	curated = LANDING_DECK_SERIES
+}: {
+	seriesId: string | undefined;
+	curated?: readonly LandingDeckSeries[];
+}): boolean => curated.some((entry) => entry.seriesId === seriesId);
+
 /**
  * The still of a series the deck shows as a film card, in the cut `viewport`
  * shows, or `undefined` for any other series. For the surfaces beside the
