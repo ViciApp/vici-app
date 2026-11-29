@@ -602,7 +602,7 @@ export const esMessages = {
 	'card.predicting_count': '{count} prediciendo',
 	'card.momentum_delta': '+{count} hoy',
 	'card.tap_depth': 'TOCA PARA VER MÁS',
-	'card.you_called_eyebrow': 'TU LLAMADA',
+	'card.you_called_eyebrow': 'Tu llamada',
 	'card.your_accuracy_line': 'Tu precisión en {category}: {pct}% · {calls} calls',
 	'common.error.generic': 'Algo salió mal. Inténtalo de nuevo.',
 	'companion.oracle.called_it': 'Acertaste.',

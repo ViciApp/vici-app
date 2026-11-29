@@ -568,7 +568,7 @@ export const ptBRMessages = {
 	'card.predicting_count': '{count} preveem',
 	'card.momentum_delta': '+{count} hoje',
 	'card.tap_depth': 'TOQUE PARA DETALHES',
-	'card.you_called_eyebrow': 'SUA CHAMADA',
+	'card.you_called_eyebrow': 'Sua chamada',
 	'card.your_accuracy_line': 'Sua precisão em {category}: {pct}% · {calls} calls',
 	'common.error.generic': 'Algo deu errado. Tente novamente.',
 	'companion.oracle.called_it': 'Acertou em cheio.',
