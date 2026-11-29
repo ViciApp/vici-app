@@ -10,7 +10,8 @@
 // memberships, and owned leagues (deleted when empty, transferred to a
 // surviving member otherwise). An account that still holds custody funds is
 // never deleted nor purged (nobody could withdraw them afterwards), and a
-// late recovery brings it back.
+// late recovery brings it back. The soft delete also cancels the account's
+// resting orders, so nothing it left on a book can still fill.
 
 import { isNullish, nonNullish, toNullable } from '@dfinity/utils';
 import { captureServerEvents, type ServerEventInput } from '../analytics/events';
@@ -21,7 +22,7 @@ import { isWithdrawable, listEnabledAssets } from '../custody/assets';
 import { listUserBookBalances } from '../custody/ledger';
 import { hasWithdrawalInFlight } from '../custody/withdrawals';
 import { query, tx, type TxQuery } from '../db/client';
-import { getAccountState } from '../engine/clearing';
+import { cancelLimitOrder, getAccountState, getOrders } from '../engine/clearing';
 import { deleteLeague, transferLeagueOwnership } from '../leagues/leagues';
 import { ZERO } from '../lib/constants';
 import { logger } from '../lib/logger';
@@ -360,7 +361,38 @@ const purgeExpiredAccount = async (userId: string): Promise<boolean> => {
 };
 
 /**
- * Soft-delete with league resolution, in five steps:
+ * Cancels every resting order of an account that was just soft-deleted, on
+ * the server, so a closed tab cannot leave one on a book. Best effort: the
+ * delete has committed, so a read or a cancel that fails is logged and that
+ * order rests until its market settles. Each order is cancelled on its own,
+ * so one refusal does not keep the others open. Running it again finds
+ * nothing left to cancel.
+ */
+const cancelOpenOrders = async (userId: string): Promise<void> => {
+	let orderIds: string[];
+
+	try {
+		orderIds = (await getOrders({ userId })).map(({ order_id }) => order_id);
+	} catch (error: unknown) {
+		logger.warn(`deleted account ${userId}: open orders not read, none cancelled:`, error);
+
+		return;
+	}
+
+	const results = await Promise.allSettled(
+		orderIds.map((order_id) => cancelLimitOrder({ userId, params: { order_id } }))
+	);
+	const failures = results.filter(({ status }) => status === 'rejected');
+
+	if (failures.length > 0) {
+		logger.warn(
+			`deleted account ${userId}: ${failures.length} of ${orderIds.length} open orders not cancelled`
+		);
+	}
+};
+
+/**
+ * Soft-delete with league resolution, in six steps:
  *
  *  1. Refuse while the account holds custody funds, before anything else
  *     changes: the caller withdraws first.
@@ -372,9 +404,12 @@ const purgeExpiredAccount = async (userId: string): Promise<boolean> => {
  *     never reset the recovery clock).
  *  5. Append the anonymous exit signal, once per departure (skipped on a
  *     re-delete inside the recovery window).
+ *  6. Cancel the account's open orders ({@link cancelOpenOrders}); a
+ *     re-delete retries any that are left.
  *
  * Recovery restores identity-keyed rows only, never the league-ownership
- * decisions the user explicitly made at delete time.
+ * decisions the user explicitly made at delete time nor the cancelled
+ * orders.
  */
 export const deleteMyAccount = async ({
 	userId,
@@ -463,6 +498,10 @@ export const deleteMyAccount = async ({
 			{ name: 'delete_succeeded', userId },
 			{ name: 'exit_signal', props: { label: validated.reason } }
 		]);
+	}
+
+	if (softDeleted) {
+		await cancelOpenOrders(userId);
 	}
 
 	return { ok: true, softDeleted };
