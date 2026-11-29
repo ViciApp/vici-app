@@ -214,9 +214,6 @@ jobs:
           echo "Built JS references $API_URL"
 
   web-image-pass:
-    # The `checks` ruleset requires this context by name, so it stays until
-    # the ruleset is updated to the new one.
-    name: web2-image-pass
     if: always()
     needs: ['web-image']
     runs-on: ubuntu-24.04
