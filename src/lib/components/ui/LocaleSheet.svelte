@@ -2,10 +2,13 @@
 	import { Globe, X } from '@lucide/svelte/icons';
 	import BottomSheet from '#lib/components/ui/BottomSheet.svelte';
 	import LocalePicker from '#lib/components/ui/LocalePicker.svelte';
-	import { LOCALE_REGISTRY, type AppLocale } from '#lib/constants/locale.constants.ts';
+	import {
+		DEFAULT_LOCALE,
+		LOCALE_REGISTRY,
+		type AppLocale
+	} from '#lib/constants/locale.constants.ts';
 	import {
 		clearLocaleChoice,
-		detectedLocale,
 		localeChoiceExplicit,
 		localeStore
 	} from '#lib/stores/locale.store.ts';
@@ -31,10 +34,9 @@
 
 	const { isOpen, current, onClose, onPick, titleKey = 'settings.language' }: Props = $props();
 
-	// Region the "Use automatic" reset would fall back to, for its sub-label.
-	const detectedRegionLabel = $derived(
-		LOCALE_REGISTRY.find(({ id }) => id === detectedLocale)?.regionLabel ?? null
-	);
+	// Region the "Use automatic" reset falls back to, for its sub-label.
+	const defaultRegionLabel =
+		LOCALE_REGISTRY.find(({ id }) => id === DEFAULT_LOCALE)?.regionLabel ?? null;
 
 	const useAutomatic = () => {
 		clearLocaleChoice();
@@ -61,8 +63,8 @@
 		<button class="lang-auto" onclick={useAutomatic} type="button">
 			<Globe aria-hidden="true" size={15} strokeWidth={1.8} />
 			<span>
-				{t({ locale: $localeStore, key: 'picker.use_auto' })}{detectedRegionLabel
-					? ` · ${detectedRegionLabel}`
+				{t({ locale: $localeStore, key: 'picker.use_auto' })}{defaultRegionLabel
+					? ` · ${defaultRegionLabel}`
 					: ''}
 			</span>
 		</button>

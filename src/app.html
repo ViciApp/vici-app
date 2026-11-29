@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-locale="en" dir="ltr">
 	<head>
 		<meta charset="utf-8" />
 
@@ -195,28 +195,26 @@
 
 			// Flash-free locale boot. Runs before the first paint so
 			// <html lang>, dir, and [data-locale] are correct on the first
-			// frame: the static-host equivalent of SSR locale negotiation.
-			// A saved choice wins instantly; otherwise the device language
-			// seeds it. The i18n layer re-resolves authoritatively after
-			// hydrate, so a stale/missing value just falls through here.
+			// frame. Everyone starts in English (the markup default); only a
+			// locale the person picked, stored with its explicit flag, wins.
+			// The device language is not read. Keys mirror
+			// LOCALE_STORAGE_KEY / LOCALE_EXPLICIT_KEY in locale.constants.ts.
+			// The i18n layer re-resolves authoritatively after hydrate.
 			// RTL languages (ar/he/fa/ur) get dir="rtl".
 			(function () {
 				try {
 					var RTL = ['ar', 'he', 'fa', 'ur'];
-					var saved = null;
+					var loc = null;
 					try {
-						var raw = localStorage.getItem('vici.locale.v1');
-						saved = raw ? JSON.parse(raw) : null;
+						if (localStorage.getItem('vici.locale.explicit.v1') !== null) {
+							var raw = localStorage.getItem('vici.locale.v1');
+							loc = raw ? JSON.parse(raw) : null;
+						}
 					} catch (e) {}
-					var loc = saved;
-					if (!loc) {
-						var navs =
-							navigator.languages && navigator.languages.length
-								? navigator.languages
-								: [navigator.language || 'en'];
-						loc = navs[0] || 'en';
+					if (typeof loc !== 'string' || !loc) {
+						return;
 					}
-					var lang = String(loc).split('-')[0].toLowerCase();
+					var lang = loc.split('-')[0].toLowerCase();
 					var el = document.documentElement;
 					el.setAttribute('lang', loc);
 					el.setAttribute('data-locale', loc);

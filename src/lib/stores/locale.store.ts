@@ -1,11 +1,12 @@
 import {
+	DEFAULT_LOCALE,
 	isRegisteredLocale,
+	LOCALE_EXPLICIT_KEY,
 	LOCALE_STORAGE_KEY,
 	type AppLocale
 } from '#lib/constants/locale.constants.ts';
 import { initStorageStore } from '#lib/stores/storage.store.ts';
 import { ensureLocaleCatalogs } from '#lib/utils/i18n.utils.ts';
-import { detectBrowserLocale } from '#lib/utils/locale.utils.ts';
 import {
 	del as delStorage,
 	get as getStorage,
@@ -16,44 +17,25 @@ import { browser } from '$app/env';
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { readonly, writable } from 'svelte/store';
 
-// First visit: "catch" the device language and match it to a locale we ship.
-// `initStorageStore` performs the authoritative "stored value wins, else
-// default" read, so we hand it the detected locale as the default and let it
-// own the single parse of LOCALE_STORAGE_KEY.
-//
-// Exported so the picker can surface the auto-detected locale under its
-// "Suggested" section and label the "Use automatic" reset with the region it
-// would fall back to.
-export const detectedLocale = detectBrowserLocale();
+// Everyone starts in English: the device language is not read. Only a locale
+// the person picked (stored together with LOCALE_EXPLICIT_KEY) wins. A stored
+// locale without that flag was seeded by the retired browser detection, so it
+// is dropped before the store reads storage.
+if (browser && !hasStorage({ key: LOCALE_EXPLICIT_KEY })) {
+	delStorage({ key: LOCALE_STORAGE_KEY });
+}
 
 export const localeStore = initStorageStore<AppLocale>({
 	key: LOCALE_STORAGE_KEY,
-	defaultValue: detectedLocale
+	defaultValue: DEFAULT_LOCALE
 });
-
-// Separate flag marking that the active locale is an explicit user pick rather
-// than the auto-detected seed. The locale value itself is always persisted
-// (the first-visit catch below), so its mere presence can't distinguish a seed
-// from a choice: this boolean does. The picker reads it to decide whether to
-// show the "Use automatic" reset, and clearing it falls the app back to
-// detection.
-const LOCALE_EXPLICIT_KEY = 'vici.locale.explicit.v1';
 
 const explicitChoice = writable<boolean>(
 	browser ? hasStorage({ key: LOCALE_EXPLICIT_KEY }) : false
 );
 
-/** Whether the active locale is an explicit user choice (vs. the detected seed). */
+/** Whether the active locale is an explicit user choice (vs. the English default). */
 export const localeChoiceExplicit = readonly(explicitChoice);
-
-// Persist that first catch so it becomes the durable default: every later
-// visit then resolves straight from storage and never re-detects, and an
-// explicit pick from the picker simply overwrites it. A presence check (no
-// parse, silent on failure) is enough to tell a first visit from a returning
-// one: we don't need the stored value here, only whether one exists.
-if (browser && !hasStorage({ key: LOCALE_STORAGE_KEY })) {
-	setStorage({ key: LOCALE_STORAGE_KEY, value: detectedLocale });
-}
 
 // Monotonic pick token: catalogs load async before a switch applies, so two
 // rapid picks could otherwise resolve out of order and land the app on the
@@ -97,21 +79,16 @@ export const setLocale = (locale: AppLocale): void => {
 };
 
 /**
- * Drop the explicit choice and fall the app back to the auto-detected locale.
- * Clears the explicit flag and resets the active locale to what the device
- * language resolves to today, so a later visit re-detects from a clean slate.
+ * Drop the explicit choice and fall the app back to the default locale.
+ * `reset` removes the persisted locale rather than overwriting it, so nothing
+ * pins a later visit.
  */
 export const clearLocaleChoice = (): void => {
 	delStorage({ key: LOCALE_EXPLICIT_KEY });
 	explicitChoice.set(false);
 
-	// `reset` removes the persisted locale (not just overwrites it) and sets the
-	// in-memory store back to the detected seed. Removing the key is what lets a
-	// later visit re-detect from a clean slate; the first-visit catch above
-	// re-persists a fresh detection on next load. Overwriting with the current
-	// `detectedLocale` would instead leave a stored value that pins the locale.
 	switchLocale({
-		locale: detectedLocale,
+		locale: DEFAULT_LOCALE,
 		commit: () => {
 			localeStore.reset({ key: LOCALE_STORAGE_KEY });
 		}
@@ -121,13 +98,15 @@ export const clearLocaleChoice = (): void => {
 // Startup guard. `initStorageStore` JSON-parses the stored value but cannot
 // know which locales are registered, so a corrupted / foreign payload would
 // otherwise seed the in-memory store, and a garbage BCP-47 tag can throw in
-// `Intl` consumers (`new Intl.DateTimeFormat($localeStore)`). Overwrite it
-// with the detected seed, in memory and in storage, via the persisting `set`.
+// `Intl` consumers (`new Intl.DateTimeFormat($localeStore)`). Drop it and fall
+// back to the default, like `clearLocaleChoice`.
 if (browser) {
 	const stored: unknown = getStorage({ key: LOCALE_STORAGE_KEY });
 
 	if (nonNullish(stored) && !isRegisteredLocale(stored)) {
-		localeStore.set({ key: LOCALE_STORAGE_KEY, value: detectedLocale });
+		delStorage({ key: LOCALE_EXPLICIT_KEY });
+		explicitChoice.set(false);
+		localeStore.reset({ key: LOCALE_STORAGE_KEY });
 	}
 }
 
@@ -160,14 +139,14 @@ if (browser) {
 	window.addEventListener('storage', (event) => {
 		if (event.key === LOCALE_STORAGE_KEY) {
 			// A removed key (`newValue === null`) is `clearLocaleChoice` in another
-			// tab: fall back to this tab's detected seed, like `reset` does. An
+			// tab: fall back to the default, like `reset` does. An
 			// unparseable / unregistered value is ignored rather than reset: no
 			// code path writes one, so treat it as noise instead of a choice.
 			if (isNullish(event.newValue)) {
 				switchLocale({
-					locale: detectedLocale,
+					locale: DEFAULT_LOCALE,
 					commit: () => {
-						localeStore.update(() => detectedLocale);
+						localeStore.update(() => DEFAULT_LOCALE);
 					}
 				});
 
