@@ -81,8 +81,11 @@ export const LANDING_DECK_SERIES: readonly LandingDeckSeries[] = [
 	}
 ];
 
-/** Calls after which the deck hands over to the page (`ondone`) and offers the claim. */
-export const LANDING_DECK_CALLS_TO_DONE = 3;
+/**
+ * Cards dealt with (called or passed) after which the deck hands over to the
+ * page (`ondone`) and offers the claim.
+ */
+export const LANDING_DECK_CARDS_TO_DONE = 3;
 
 /** How often the deck re-reads its series while the tab is visible. */
 export const LANDING_DECK_REFRESH_INTERVAL_MS = 30_000;

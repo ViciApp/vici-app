@@ -50,7 +50,6 @@
 		border-radius: 10px;
 		background: color-mix(in srgb, var(--film-bg) 30%, transparent);
 		font: 800 clamp(34px, 6vw, 88px) / 1 var(--font-headline, var(--font-display));
-		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		opacity: 0;
 		pointer-events: none;
@@ -91,7 +90,6 @@
 		display: block;
 		margin-top: 8px;
 		font: 600 clamp(13px, 1.1vw, 16px) / 1 var(--font-display);
-		letter-spacing: 0;
 		text-transform: none;
 	}
 
