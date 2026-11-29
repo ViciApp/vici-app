@@ -1,0 +1,97 @@
+name: Deploy Production
+
+# The only way anything reaches vici.app (vici-app-web): Antonio dispatches it
+# by hand, naming the release tag and what vici.app serves:
+#   gh workflow run deploy-production.yml -f tag=vX.Y.Z -f mode=coming-soon
+# `coming-soon` is the static page; `app` is the full app, which also needs the
+# API's PUBLIC_APP_URL secret set back to https://vici.app (its CORS allowlist
+# and sign-in redirects follow it; see backend/README.md). The API is not
+# deployed here: every release tag ships it with staging (deploy-staging.yml).
+# FLY_API_TOKEN_WEB is a `fly tokens create deploy` token scoped to this one
+# app.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to ship (vX.Y.Z)'
+        required: true
+        type: string
+      mode:
+        description: 'What vici.app serves'
+        required: true
+        type: choice
+        default: coming-soon
+        options:
+          - coming-soon
+          - app
+
+# One production deploy at a time; never cancel one mid-flight.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Only a release tag ships, and only from main or a tag: a workflow file
+  # edited on a branch never deploys production.
+  require-release-tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require a v* release tag
+        env:
+          REF: ${{ github.ref }}
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${REF}" != refs/heads/main && "${REF}" != refs/tags/v* ]]; then
+            echo "::error::deploy-production runs from main, got ${REF}. Dispatch it with: gh workflow run deploy-production.yml -f tag=vX.Y.Z -f mode=coming-soon"
+            exit 1
+          fi
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag must be a release tag vX.Y.Z, got '${TAG}'"
+            exit 1
+          fi
+          if ! gh api "repos/${REPO}/git/ref/tags/${TAG}" --silent; then
+            echo "::error::no tag ${TAG} in ${REPO}"
+            exit 1
+          fi
+
+  deploy-web:
+    needs: ['require-release-tag']
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      # A tag cut before the image knew a mode ignores WEB_MODE and builds the
+      # full app, so a coming-soon dispatch of it would open vici.app.
+      - name: Require the mode in the tag's image
+        env:
+          MODE: ${{ inputs.mode }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! grep --quiet --line-regexp "FROM .* AS serve-${MODE}" Dockerfile.web; then
+            echo "::error::${TAG} has no '${MODE}' mode in Dockerfile.web: pick a later release"
+            exit 1
+          fi
+
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
+
+      # Static nginx image. Build context is the repo root at the tag;
+      # fly.web.toml points at Dockerfile.web and bakes the VITE_* build args,
+      # the chosen mode overrides its WEB_MODE. The image's Node version is
+      # the pin in .node-version, the one CI builds and tests with.
+      - name: Deploy web to Fly
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_WEB }}
+          MODE: ${{ inputs.mode }}
+        run: >-
+          flyctl deploy --config fly.web.toml --remote-only
+          --build-arg NODE_VERSION="$(cat .node-version)" --build-arg WEB_MODE="${MODE}"

@@ -241,20 +241,29 @@ Production guards, independent of each other:
 
 ## Deploy (Fly.io)
 
-Two Fly apps, both in `ams`:
+Three Fly apps, all in `ams`:
 
-- `vici-app-backend` (`backend/fly.toml`): the API plus a `worker` process. DB migrations run atomically as the `release_command` before traffic shifts, so a failed migration aborts the deploy.
-- `vici-app-web` (`fly.web.toml` at the repo root): nginx (`Dockerfile.web`) serving what the `WEB_MODE` build arg picks. `coming-soon`, what vici.app ships today: one static page for every path plus the Terms and the Privacy Policy, `noindex`, no app code (`scripts/build/generate-coming-soon.ts`, `nginx.coming-soon.conf`). `app`: the static SPA (`nginx.web.conf`) with SPA fallback and immutable asset caching. Both carry the baseline security headers (`nginx.security-headers.conf`) and the vici.market redirect (`nginx.vici-market.conf`).
+- `vici-app-backend` (`backend/fly.toml`): the API plus a `worker` process, at api.vici.app. DB migrations run atomically as the `release_command` before traffic shifts, so a failed migration aborts the deploy.
+- `vici-app-web` (`fly.web.toml` at the repo root), at vici.app: nginx (`Dockerfile.web`) serving what the `WEB_MODE` build arg picks. `coming-soon`, what vici.app ships today: one static page for every path plus the Terms and the Privacy Policy, `noindex`, no app code (`scripts/build/generate-coming-soon.ts`, `nginx.coming-soon.conf`). `app`: the static SPA (`nginx.web.conf`) with SPA fallback and immutable asset caching. Both carry the baseline security headers (`nginx.security-headers.conf`) and the vici.market redirect (`nginx.vici-market.conf`).
+- `vici-app-web-staging` (the same `fly.web.toml`, deployed with `--app vici-app-web-staging`), at staging.vici.app: the same image in `staging` mode, the SPA with `X-Robots-Tag: noindex, nofollow` on every path and a `robots.txt` that disallows all. It calls the same API at api.vici.app; there is no second backend or database.
 
-Both apps exist. Recreating one from scratch:
+The API serves one app origin, `PUBLIC_APP_URL` (a Fly secret): its credentialed CORS allowlist (that origin and its `www.` twin), the redirect after sign-in and the links in emails and challenge previews all follow it. While vici.app shows the coming-soon page it is `https://staging.vici.app`; before shipping `app` mode to vici.app, set it back to `https://vici.app`. The OAuth callbacks are on the API itself (`API_BASE_URL`), and the session cookie's `COOKIE_DOMAIN` (`.vici.app`) covers both web hosts, so neither changes with it.
+
+All three apps exist. Recreating one from scratch:
 
 ```bash
 cd backend && fly launch --no-deploy            # creates vici-app-backend
 fly secrets set DATABASE_URL=... SESSION_SECRET=... ROOT_SECRET=... RESEND_API_KEY=... TURNSTILE_SECRET_KEY=... TEAM_SIGNIN_EMAILS=...
 cd .. && fly launch --no-deploy --config fly.web.toml   # creates vici-app-web
+fly apps create vici-app-web-staging --org vici && fly certs add staging.vici.app -a vici-app-web-staging
 ```
 
-Deploys go through `.github/workflows/fly-deploy.yml`, dispatched by hand from a `v*` release tag only (`gh workflow run fly-deploy.yml --ref vX.Y.Z`): its first job fails the run on any other ref, because the backend deploy runs the migrations against the production database. It needs the repo secrets `FLY_API_TOKEN_BACKEND` and `FLY_API_TOKEN_WEB`, one `fly tokens create deploy` token per app. Break-glass only, when the workflow cannot run (GitHub Actions down): from a clean checkout of the same release tag (`git checkout vX.Y.Z`, no local changes), `flyctl deploy --remote-only --build-arg BUN_VERSION="$(cat .bun-version)"` from `backend/`, and `flyctl deploy --config fly.web.toml --remote-only --build-arg NODE_VERSION="$(cat .node-version)"` from the repo root. Never deploy a branch or a dirty tree: the backend deploy runs its migrations against production. Ignored files (`node_modules`, `.env*`, build output) survive `git checkout`, so each build context has a `.dockerignore` (`backend/` for the API, the repo root for the SPA) that keeps them, and everything the image does not run, out of the upload. The API image has no `tests/`: the test suite runs from a checkout, never on a deployed machine.
+Deploys:
+
+- **Staging, automatic.** Every `v*` release tag runs `.github/workflows/deploy-staging.yml`: the API and `vici-app-web-staging`. Re-run one with `gh workflow run deploy-staging.yml --ref vX.Y.Z`; its first job fails the run on any other ref, because the API deploy runs the migrations against the production database.
+- **vici.app, by hand only.** `gh workflow run deploy-production.yml -f tag=vX.Y.Z -f mode=coming-soon` (or `-f mode=app`) deploys `vici-app-web` from that tag and nothing else.
+
+They need the repo secrets `FLY_API_TOKEN_BACKEND`, `FLY_API_TOKEN_WEB` and `FLY_API_TOKEN_WEB_STAGING`, one `fly tokens create deploy` token per app. Break-glass only, when the workflows cannot run (GitHub Actions down): from a clean checkout of the same release tag (`git checkout vX.Y.Z`, no local changes), `flyctl deploy --remote-only --build-arg BUN_VERSION="$(cat .bun-version)"` from `backend/`, and `flyctl deploy --config fly.web.toml --remote-only --build-arg NODE_VERSION="$(cat .node-version)"` from the repo root (add `--app vici-app-web-staging --build-arg WEB_MODE=staging` for staging; without `WEB_MODE` vici.app gets the coming-soon page). Never deploy a branch or a dirty tree: the API deploy runs its migrations against production. Ignored files (`node_modules`, `.env*`, build output) survive `git checkout`, so each build context has a `.dockerignore` (`backend/` for the API, the repo root for the web image) that keeps them, and everything the image does not run, out of the upload. The API image has no `tests/`: the test suite runs from a checkout, never on a deployed machine.
 
 `GET /health` answers 200 with `{ ok: true, db: 'connected' }` when the DB probe (bounded by `HEALTH_PROBE_TIMEOUT_MS`) succeeds, 503 otherwise; `HEALTH_EXIT_THRESHOLD` consecutive failures exit the process for a supervised restart with a fresh pool.
 

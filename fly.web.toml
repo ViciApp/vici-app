@@ -1,21 +1,24 @@
-# VICI web (static, nginx) on Fly.io, served at vici.app: the SPA or the
-# coming-soon page (WEB_MODE below). Sibling to the backend app
-# (vici-app-backend, api.vici.app); see Dockerfile.web. Deployed by the manual
-# workflow .github/workflows/fly-deploy.yml.
+# VICI web (static, nginx) on Fly.io: vici-app-web at vici.app (the SPA or the
+# coming-soon page, WEB_MODE below) and vici-app-web-staging at
+# staging.vici.app (WEB_MODE=staging). Sibling to the backend app
+# (vici-app-backend, api.vici.app); see Dockerfile.web. Every release tag ships
+# to staging (.github/workflows/deploy-staging.yml, which passes --app and the
+# mode); vici.app ships only by hand (deploy-production.yml).
 app = "vici-app-web"
 primary_region = "ams"
 
 [build]
   dockerfile = "Dockerfile.web"
   [build.args]
-    # What vici.app serves: `coming-soon` (one static page, the Terms and the
-    # Privacy Policy) or `app` (the SPA). See Dockerfile.web.
+    # What vici.app serves when nothing overrides it: `coming-soon` (one static
+    # page, the Terms and the Privacy Policy). deploy-production.yml passes the
+    # mode Antonio picks. See Dockerfile.web.
     WEB_MODE = "coming-soon"
     VITE_API_URL = "https://api.vici.app"
     # Public Cloudflare Turnstile site key for the bot check on the anonymous
     # endpoints (the backend holds the matching TURNSTILE_SECRET_KEY). The
-    # widget is "vici.app" in Cloudflare, managed mode, for vici.app and
-    # www.vici.app only.
+    # widget is "vici.app" in Cloudflare, managed mode; its hostname vici.app
+    # covers every subdomain (www., staging.).
     VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGVm_fKJeaGzJzq8"
 
 # Keep one machine warm: the SPA gets no benefit from scale-to-zero, and a
