@@ -992,9 +992,10 @@ record:
 
 ### Market categories: three-layer taxonomy
 
-Markets are classified in three layers: a **macro** category (7: Politics,
-World, Economy, Crypto, Tech, Culture, Sports), a **micro** subcategory (127,
-each belonging to one macro, e.g. Crypto → Bitcoin, Sports → Soccer), and
+Markets are classified in three layers: a **macro** category (9: Politics,
+World, Economics, Crypto, Tech, Culture, Sport, Gaming, Art; the labels are the
+landing design's), a **micro** subcategory (130, each belonging to one macro,
+e.g. Crypto → Bitcoin, Sport → Soccer, Gaming → Esports), and
 optional free **tags** (event/entity level, e.g. `world-cup`, `bitcoin-etf`).
 A market carries one or more micros: the first is its **primary** (driving
 card accent, artwork, detail chip, and category stats); its macros are
