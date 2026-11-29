@@ -572,7 +572,6 @@ export const ptBRMessages = {
 	'card.your_accuracy_line': 'Sua precisão em {category}: {pct}% · {calls} calls',
 	'common.error.generic': 'Algo deu errado. Tente novamente.',
 	'companion.oracle.called_it': 'Acertou em cheio.',
-	'cta.primary': 'Comece a prever',
 	'dash.accuracy.eyebrow': 'Sua precisão',
 	'dash.build.bench_friends': 'À frente de {ahead} de {total} amigos',
 	'dash.build.bench_friends_none': 'Convide amigos para comparar',
@@ -1598,6 +1597,7 @@ export const ptBRMessages = {
 	'signin.legal.privacy': 'Política de Privacidade',
 	'signin.legal.terms': 'Termos',
 	'signin.loading.email': 'Configurando…',
+	'signin.oauth_failed': 'Não foi possível entrar. Tente de novo.',
 	'signin.otp.bot_check_failed': 'A verificação de segurança falhou. Tente novamente.',
 	'signin.otp.bot_check_unavailable':
 		'Verificação de segurança indisponível. Tente novamente em um minuto.',

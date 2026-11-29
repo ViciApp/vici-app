@@ -172,9 +172,9 @@
 				<h3>{t({ locale: $localeStore, key: 'market.metadata.title' })}</h3>
 			</div>
 			{#if savedAt}
-				<span class="num market-metadata-saved"
-					>{t({ locale: $localeStore, key: 'market.metadata.saved' })}</span
-				>
+				<span class="num market-metadata-saved">
+					{t({ locale: $localeStore, key: 'market.metadata.saved' })}
+				</span>
 			{/if}
 		</div>
 

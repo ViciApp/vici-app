@@ -43,8 +43,10 @@
 		<div class="db-k">{t({ locale: $localeStore, key: 'dash.holdings.eyebrow' })}</div>
 		<div class="db-v num" class:db-ph={loading}>
 			{loading ? t({ locale: $localeStore, key: 'dash.rank.placeholder' }) : holdingsDisplay}<span
-				class="db-vu">VXP</span
+				class="db-vu"
 			>
+				VXP
+			</span>
 		</div>
 	</div>
 	<div class="db-wright">
