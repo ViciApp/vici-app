@@ -9,7 +9,7 @@
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { SIDE_LABEL_KEYS, sidePercents } from '#lib/utils/landing-markets.utils.ts';
-	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 
 	/**
 	 * One market in the Markets list: one decision per row. Art, the
@@ -49,7 +49,12 @@
 	const called = $derived(view.calledOf(market));
 	const percents = $derived(sidePercents(market.yesProbability));
 	const settlesIn = $derived(
-		formatSettlesIn({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
+		formatSettlesCountdown({
+			expiryMs: Number(market.expiryDate),
+			nowMs,
+			locale: $localeStore,
+			short: true
+		})
 	);
 </script>
 
