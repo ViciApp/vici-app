@@ -11,7 +11,11 @@ import { cached, SETTLED_STANDINGS_TTL_MS } from '../engine/cache';
 import { fanoutCategoryDeltasToLeagueStats } from '../leagues/stats';
 import { recentMonthWindowSoFar } from '../lib/time';
 import { MACRO_IDS } from '../markets/taxonomy';
-import { ProfileValidationError, PUBLICLY_VISIBLE_PROFILE_SQL } from './profile';
+import {
+	LEADERBOARD_OPTED_IN_SQL,
+	ProfileValidationError,
+	PUBLICLY_VISIBLE_PROFILE_SQL
+} from './profile';
 import { MAX_PROFILE_COUNTER } from './profile-write';
 
 // user_stats
@@ -257,9 +261,10 @@ const sharpestEyePodium = async ({
 	toMs: number;
 }): Promise<MonthlyLeaderboardEntry[]> => {
 	// A public board: only accounts the global leaderboard shows, so no
-	// soft-deleted, hibernated or purged account is listed.
+	// soft-deleted, hibernated, purged or opted-out account is listed.
 	const users = await query<{ user_id: string }>(
-		`select p.user_id from profiles p where ${PUBLICLY_VISIBLE_PROFILE_SQL}`
+		`select p.user_id from profiles p
+		 where ${PUBLICLY_VISIBLE_PROFILE_SQL} and ${LEADERBOARD_OPTED_IN_SQL}`
 	);
 	const settled = await settledTotalsByUser({
 		userIds: users.map((row) => row.user_id),
