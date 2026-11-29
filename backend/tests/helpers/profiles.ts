@@ -32,3 +32,16 @@ export const softDeleteProfile = async (userId: string): Promise<void> => {
 export const hibernateProfile = async (userId: string): Promise<void> => {
 	await query(`update profiles set hibernated_at_ms = $2 where user_id = $1`, [userId, Date.now()]);
 };
+
+/** Turns off "Show on global leaderboard" directly, keeping the other
+ * sharing preferences. */
+export const optOutOfLeaderboard = async (userId: string): Promise<void> => {
+	await query(
+		`update profiles
+		 set preferences = preferences || jsonb_build_object(
+		   'sharing', coalesce(preferences -> 'sharing', '{}'::jsonb) || '{"leaderboardOptIn": false}'::jsonb
+		 )
+		 where user_id = $1`,
+		[userId]
+	);
+};

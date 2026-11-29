@@ -1135,7 +1135,6 @@ export const esMessages = {
 	'leagues.eyebrow.start_or_join': 'Crea o únete',
 	'leagues.error.generic': 'No se pudieron cargar tus ligas. Inténtalo de nuevo en un momento.',
 	'leagues.join.cta': 'Introduce un código válido',
-	'leagues.join.error_already_member': 'Ya estás en esta liga.',
 	'leagues.join.error_not_found': 'No hay liga con ese código. Revísalo.',
 	'leagues.join.error_rate_limited':
 		'Demasiados códigos sin liga. Vuelve a intentarlo en una hora.',

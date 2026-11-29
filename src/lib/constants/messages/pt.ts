@@ -1131,7 +1131,6 @@ export const ptMessages = {
 	'leagues.error.generic':
 		'Não foi possível carregar as tuas ligas. Tenta novamente daqui a instantes.',
 	'leagues.join.cta': 'Insere um código válido',
-	'leagues.join.error_already_member': 'Já estás nessa liga.',
 	'leagues.join.error_not_found': 'Nenhuma liga com esse código. Confere.',
 	'leagues.join.error_rate_limited': 'Demasiados códigos sem liga. Tenta de novo daqui a uma hora.',
 	'leagues.join.label_code': 'Código de convite',

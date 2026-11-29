@@ -1152,7 +1152,6 @@ export const deMessages = {
 	'leagues.error.generic':
 		'Deine Ligen konnten nicht geladen werden. Versuche es gleich noch einmal.',
 	'leagues.join.cta': 'Gültigen Code eingeben',
-	'leagues.join.error_already_member': 'Du bist schon in dieser Liga.',
 	'leagues.join.error_not_found': 'Keine Liga mit diesem Code. Prüf ihn nochmal.',
 	'leagues.join.error_rate_limited':
 		'Zu viele Codes ohne passende Liga. Versuch es in einer Stunde nochmal.',

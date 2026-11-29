@@ -53,12 +53,7 @@ import type {
 } from '#lib/types/affiliation-stats.ts';
 import type { AffiliationDoc, AffiliationKind } from '#lib/types/affiliation.ts';
 import type { TrackEventInput } from '#lib/types/analytics-event.ts';
-import {
-	isBattleScope,
-	readBattleDoc,
-	type BattleDoc,
-	type BattleWinner
-} from '#lib/types/battle.ts';
+import { isBattleScope, type BattleDoc, type BattleWinner } from '#lib/types/battle.ts';
 import type {
 	ChallengeAnswer,
 	ChallengeAnswerItem,
@@ -406,11 +401,10 @@ const encodeQuery = (params: Record<string, string>): string =>
 		.map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
 		.join('&');
 
-/** Wire profile: the app profile with `owner` carried as `userId`. The API can
- * also carry an `email` column on this row; it is dropped in {@link mapProfile}
- * so it never rides a public profile object (leaderboard / search) on the
- * client, mirroring the on-chain split that keeps the address off the public
- * doc. */
+/** Wire profile: the app profile with `owner` carried as `userId`. The API's
+ * own-profile routes (`/profiles/me`) also carry the account `email`; it is dropped in
+ * {@link mapProfile} so the address never rides a profile object the app shares
+ * with public surfaces (leaderboard / search). */
 type ApiProfileWire = Omit<UserProfile, 'owner' | 'visibility' | 'role'> & {
 	userId: string;
 	visibility: string;
@@ -1289,13 +1283,13 @@ type ApiBattleWire = Omit<BattleDoc, 'proposer' | 'scope'> & {
 const mapBattle = (wire: ApiBattleWire): BattleDoc => {
 	const { proposerUserId, scope, ...rest } = wire;
 
-	return readBattleDoc({
+	return {
 		...rest,
 		proposer: proposerUserId,
 		// Drop anything outside the closed scope set (legacy or unknown
 		// values) so readers only ever see a known scope.
 		...(nonNullish(scope) && isBattleScope(scope) ? { scope } : {})
-	});
+	};
 };
 
 /** Every league the session user belongs to, with role and member tally. */

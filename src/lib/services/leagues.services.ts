@@ -77,7 +77,6 @@ export interface LeagueWithRole {
 /** The error a refused join or lookup throws, by refusal reason. */
 export const JOIN_LEAGUE_ERRORS: Record<JoinLeagueRefusalReason, string> = {
 	not_found: 'No league found for that invite code.',
-	already_member: 'Already a member of this league.',
 	rate_limited: 'Too many invite codes missed this hour.'
 };
 
@@ -120,8 +119,7 @@ export const listChallengeableLeagues = async (): Promise<LeagueDoc[]> =>
 	await listChallengeableLeaguesApi();
 
 /**
- * A non-private (Open or Invite-only) league a friend is in but the
- * caller is not, plus the overlap.
+ * An Open league a friend is in but the caller is not, plus the overlap.
  */
 export interface FriendRecommendedLeague {
 	league: LeagueDoc;
@@ -132,7 +130,7 @@ export interface FriendRecommendedLeague {
 }
 
 /**
- * List Open and Invite-only leagues the caller's confirmed friends are in
+ * List Open leagues the caller's confirmed friends are in
  * but the caller is not: the "Friends are in" recommendations row at the
  * foot of the Leagues list. Private leagues are never surfaced. Sorted by
  * friend-overlap count descending by the API.
@@ -276,7 +274,7 @@ export const createLeague = async ({
 	 *  Persisted on the league doc so the logo tile reads the same
 	 *  everywhere the league is rendered. */
 	emblem?: string;
-	/** Three-way visibility the owner picked in the create sheet.
+	/** Visibility the owner picked in the create sheet (open or private).
 	 *  Defaults to {@link LeaguePrivacy.OPEN} (the create surface's
 	 *  default: new leagues are publicly listed and battle-eligible);
 	 *  persisted on the league doc and surfaced as the detail header's
@@ -329,7 +327,7 @@ export const updateLeague = async ({
 }: {
 	id: string;
 	name?: string;
-	/** New three-way visibility, or omitted to leave as-is. */
+	/** New visibility (open or private), or omitted to leave as-is. */
 	privacy?: LeaguePrivacy;
 	/** New cover-image URL, `''` to clear, or omitted to leave as-is. */
 	imageUrl?: string;
@@ -425,8 +423,7 @@ export const buildLeagueShareUrl = async ({
  * Join a league via its invite code, the only way into a league.
  * Returns the league so the caller can route into it.
  *
- * Throws if the code is malformed, unknown, or the caller is already a
- * member.
+ * Throws if the code is malformed or unknown.
  */
 export const joinLeagueByInvite = async ({
 	inviteCode
