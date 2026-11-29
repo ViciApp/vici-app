@@ -113,10 +113,9 @@ rewritten in its area's pass):
 - `Calls paused.` and `Calls are closed. Waiting for the result.`: a
   market that takes no calls.
 
-**Affiliation slot labels** (`profile.dashboard.affiliations.*`): personal,
-possessive framing rather than dry category nouns: **Alma Mater** (university,
-kept in every locale), **Citizen** (country), **Residence** (city),
-**Workplace** (company). The picker still uses the plain category nouns
+**Affiliation slot labels** (`profile.dashboard.affiliations.*`): the
+university slot reads **Alma Mater** in every locale; the country slot reads
+**Country** (#723). The picker uses the plain category nouns
 (`worlds.picker.*`: "University", "Country").
 
 ### 2.4 No emoji, ever

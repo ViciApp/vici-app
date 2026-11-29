@@ -33,15 +33,14 @@
 			<span>{t({ locale: $localeStore, key: 'profile.dashboard.oracle_weekly' })}</span>
 		</p>
 		{#if nonNullish(record)}
-			<!-- Record line: a win reads "You called it: '{q}?'", a loss reads
-			     "The market went the other way: '{q}?'". The question carries the
-			     accent so the call stays the focal point. -->
+			<!-- Record line: a win reads "Called it. '{q}?'", a loss reads
+			     "This call went the other way. '{q}?'". The question carries the
+			     accent so the call stays the focal point. A win reuses the
+			     companion's canonical "Called it." so the line lives in one key. -->
 			<p class="profile-oracle-text serif-italic">
 				{t({
 					locale: $localeStore,
-					key: record.win
-						? 'profile.dashboard.oracle.record_win'
-						: 'profile.dashboard.oracle.record_loss'
+					key: record.win ? 'companion.oracle.called_it' : 'profile.dashboard.oracle.record_loss'
 				})}
 				<span class="profile-oracle-q">“{record.question}?”</span>
 			</p>

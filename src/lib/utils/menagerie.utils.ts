@@ -71,12 +71,12 @@ export interface MenagerieStats {
 	 * {@link countWinningCategories}). Drives Magpie. */
 	winningCategories: number;
 	/** Leagues the owner has ever joined (any role; high-water: leaving
-	 * never decrements). Bee's "join" milestone. */
+	 * never decrements). Bee's "join a league" milestone. */
 	leaguesJoined: number;
 	/** Resolved battles the owner's side has ever won (high-water). Bee's
-	 * "win a bout" milestone. */
+	 * "win a battle" milestone. */
 	boutsWon: number;
-	/** Leagues the owner has ever owned (high-water). Bee's "found"
+	/** Leagues the owner has ever owned (high-water). Bee's "start a league"
 	 * milestone. */
 	leaguesFounded: number;
 	/** Distinct people the owner has brought to the app. Drives Parrot. */
