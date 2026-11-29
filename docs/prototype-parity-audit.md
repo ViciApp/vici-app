@@ -204,7 +204,7 @@ outcome…"` with the date formatted in the active locale via
   front face; the back face owns it via the "Top 10% accuracy" row.
 - ✅ Front: edge-to-edge `MarketArtwork`, `.flow-art-bleed` spans the
   full card body with no side padding, top/bottom border rules.
-- ✅ Swipe physics: `SWIPE_THRESHOLD = 100`, `SKIP_THRESHOLD = 110`,
+- ✅ Swipe physics: `SWIPE_THRESHOLD = 100`, `PASS_THRESHOLD = 110`,
   rotation = `dragX / 18`, `SETTLE_MS = 220`, `vibrate(12)` on commit.
   Raw deltas (no Spring) match the prototype's `useState` model;
   `committedRef` is a one-shot latch reset on `market.id` change.
