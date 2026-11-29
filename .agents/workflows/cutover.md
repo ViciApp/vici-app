@@ -7,7 +7,8 @@ The one-time switch from the legacy Juno app at vici.market to the app at vici.a
 ## Where it stands (2026-11-29)
 
 - **Done:** the moved screen is live. `deploy.yml` ran on 2026-11-28 from `main` at `73bc2464` with the repository variable `VITE_LEGACY_SHUTDOWN=true`, so vici.market serves it on every route.
-- **Not done:** step 2. On 2026-11-29 an anonymous `list_docs` on the production satellite still answered, and the sign-in lock refuses that. Until step 2 runs, the satellite still accepts sign-ins and user writes from a direct call or from a tab still running the old app.
+- **Done:** step 2. The write freeze was already on every collection; the sign-in lock was applied on 2026-11-29 (authentication config version 13: Google off, allowed callers the two satellite ids). An anonymous `list_docs` now fails with `juno.auth.error.caller.not_allowed`, and an admin read still answers. `juno login` could not add a key (the satellite holds the maximum of 10 access keys), so it was applied as the `av` admin key with `@junobuild/admin` (`setAuthConfig`), the library the CLI uses.
+- **Not done:** step 3 (the stop that moves old tabs, and the final snapshot), if wanted.
 - **Gone from `main`:** the legacy frontend, the moved screen, the satellite functions, `deploy.yml` and `publish.yml`. `juno.config.ts` stays, with the write freeze and the sign-in lock, so step 2 runs from `main`.
 
 > [!CAUTION]
@@ -39,7 +40,7 @@ The predeploy at that commit builds the moved screen. **Check:** a fresh private
 
 ## Before you start
 
-- Tools: `dfx` (the `av` identity, a satellite controller), the juno CLI 0.15.6.
+- Tools: `dfx` (the `av` identity, a satellite controller), the juno CLI 0.15.6. The satellite holds the maximum of 10 access keys, so `juno login` cannot add one: remove a stale access key in the Juno Console first, or use `JUNO_TOKEN`.
 - Secrets at hand: the Juno Administrator access key (`JUNO_TOKEN`).
 
 From the repo root:
