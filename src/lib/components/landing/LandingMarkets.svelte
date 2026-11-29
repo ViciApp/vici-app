@@ -3,11 +3,10 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import LandingMarketsBoard from '#lib/components/landing/LandingMarketsBoard.svelte';
-	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
+	import LandingMarketsDetailPanel from '#lib/components/landing/LandingMarketsDetailPanel.svelte';
 	import LandingMarketsFilters from '#lib/components/landing/LandingMarketsFilters.svelte';
 	import LandingMarketsGround from '#lib/components/landing/LandingMarketsGround.svelte';
 	import LandingMarketsLoader from '#lib/components/landing/LandingMarketsLoader.svelte';
-	import LandingMarketsPanel from '#lib/components/landing/LandingMarketsPanel.svelte';
 	import LandingMarketsSearch from '#lib/components/landing/LandingMarketsSearch.svelte';
 	import {
 		LANDING_MARKETS_LAYOUT_STORAGE_KEY,
@@ -25,6 +24,7 @@
 	} from '#lib/constants/market-taxonomy.constants.ts';
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { LandingMarketsHold } from '#lib/stores/landing-markets-hold.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketLanguagePreference } from '#lib/stores/market-language.store.ts';
@@ -244,7 +244,11 @@
 	// its last market, so it slides away with it.
 	let shownId = $state<string | undefined>(undefined);
 
-	const detailOpen = $derived(layout === 'table' || nonNullish(selectedId));
+	// A live room takes the same container.
+	const live = getLandingLiveRooms();
+	const detailOpen = $derived(
+		layout === 'table' || nonNullish(selectedId) || nonNullish(live?.selectedId)
+	);
 	const detailId = $derived(
 		layout === 'table' ? (selectedId ?? lead?.id) : (selectedId ?? shownId)
 	);
@@ -460,25 +464,19 @@
 		</div>
 	</div>
 
-	{#if nonNullish(detailMarket)}
-		<LandingMarketsPanel
-			id={panelId}
-			closable={layout === 'front'}
-			onclose={closeDetail}
-			open={detailOpen}
-			{titleId}
-		>
-			<LandingMarketsDetail
-				market={detailMarket}
-				{nowMs}
-				{onshare}
-				onsizechange={(value) => (size = value)}
-				{size}
-				{titleId}
-				{view}
-			/>
-		</LandingMarketsPanel>
-	{/if}
+	<LandingMarketsDetailPanel
+		id={panelId}
+		closable={layout === 'front'}
+		market={detailMarket}
+		{nowMs}
+		onclose={closeDetail}
+		{onshare}
+		onsizechange={(value) => (size = value)}
+		open={detailOpen}
+		{size}
+		{titleId}
+		{view}
+	/>
 </div>
 
 <style lang="postcss">

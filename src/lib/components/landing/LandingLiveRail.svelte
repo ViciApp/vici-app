@@ -35,13 +35,13 @@
 		</h2>
 		<div class="llr-rail">
 			{#each events as config (config.id)}
-				{@const state = rooms.state(config.id)}
-				{#if nonNullish(state)}
+				{@const replay = rooms.state(config.id)}
+				{#if nonNullish(replay)}
 					<LandingLiveTile
 						{config}
 						onopen={() => rooms.select(config.id)}
+						{replay}
 						selected={rooms.selectedId === config.id}
-						{state}
 					/>
 				{/if}
 			{/each}
