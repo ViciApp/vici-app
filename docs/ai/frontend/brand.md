@@ -42,34 +42,84 @@ both the interface and the figures. Restraint in everything else.
 
 ## 2. Voice & tone
 
-> Confident, terse, slightly classical. Treats the user as a competitor,
-> not a customer. Never apologises. Never explains twice. **Length is the
-> enemy of confidence.**
+> Plain, calm and sure. Every line says what happens, in a short full
+> sentence, to someone who plays. The landing (`landing.*` in the catalogs)
+> is the reference: every other surface reads like it.
 
-### 2.1 Four principles
+### 2.1 Rules
 
-1. **Direct & declarative.** Second person, present tense, no hedging.
-   _"You called it."_
-2. **Imperative for actions.** Buttons are commands, not invitations.
-   _"Predict." "Call it." "Lock in."_
-3. **Confident, not cocky.** Earns gravitas by being short. _"Locked in."_
-4. **Latin, sparingly.** A drop-cap of classical posture, never cute.
-   _"Veni." / "Vici."_
+1. **Say what happens.** A line names the thing and its effect, in the
+   present tense, second person. _"A wrong call loses what you put in."_
+   _"Calls are closed. Waiting for the result."_
+2. **Full, short sentences.** Anything that explains is one or two short
+   sentences with a full stop. One idea each. No fragments glued with `·`
+   or `:` ("Calibrating · your score…", "Your first call: Fri."). `·`
+   only separates data in a row: _"Settles 31 Dec · 12 calls"_,
+   _"Goal · Barcelona 2–1"_.
+3. **Labels and buttons are plain words.** Sentence case, no full stop.
+   A button starts with its verb: _"Make a call"_, _"Copy link"_,
+   _"Share result"_, _"Remind me"_, _"Back to Markets"_, _"Not now"_. A
+   heading or label names the thing: _"How it works"_, _"Best call"_,
+   _"Up next"_.
+4. **Everyday words.** Call, pick, price, the crowd, settles, VXP. No
+   inside words (calibrating, in flight, oracle, P&L, deck, stake ladder),
+   no hype, no exclamation marks, no capitals for emphasis, no emoji.
+   "Prediction", never "bet" ([AGENTS.md](../../../AGENTS.md) rule 5).
+5. **Numbers read as speech.** _"Settles 31 Dec"_, _"Starts in 40 min"_,
+   _"Closes in 2 h"_, _"The crowd says 38% Yes"_, _"Earns 90 VXP"_.
+6. **States say what is happening and what comes next.** An empty state
+   says what is missing and the one thing to do: _"You watched this one.
+   Call the next."_ A pause or error says the fact, then the way out:
+   _"Couldn’t check that. Try again."_ Never apologise, never blame.
+7. **Say it once.** A label does not repeat its heading, a sentence does
+   not repeat its number. Cut a line that adds nothing the screen does
+   not already show.
+8. **Every locale in its own words.** Translations keep the meaning and
+   the register (plain, short, tu-form where the language has one), not
+   the English word order. The core words have one translation each,
+   the one the landing uses; never a second word for the same thing:
+
+   | en          | it         | es          | fr         | de               | pt / pt-BR | zh-Hans |
+   | ----------- | ---------- | ----------- | ---------- | ---------------- | ---------- | ------- |
+   | call (noun) | previsione | predicción  | prédiction | Call             | previsão   | 预测    |
+   | settles     | si chiude  | se resuelve | se règle   | wird abgerechnet | se resolve | 结算    |
+   | accuracy    | precisione | precisión   | précision  | Genauigkeit      | precisão   | 准确率  |
+   | balance     | saldo      | saldo       | solde      | Guthaben         | saldo      | 余额    |
 
 ### 2.2 Calibration table
 
-| ✘ Don't                                  | ✓ Say                         |
-| ---------------------------------------- | ----------------------------- |
-| Click here to make your first prediction | Predict.                      |
-| Oops, looks like the market closed.      | Market closed. You missed it. |
-| Congratulations on your win!             | Called it. +240 VXP.          |
-| Your prediction has been submitted.      | Locked in.                    |
-| Great job!                               | _(say nothing; let XP speak)_ |
+| ✘ Don't                                                          | ✓ Say                                     |
+| ---------------------------------------------------------------- | ----------------------------------------- |
+| Calibrating · your score appears after your first calls resolve. | Your accuracy shows once a call settles.  |
+| Your call · in flight                                            | Waiting for the result                    |
+| Click here to make your first prediction                         | Make a call                               |
+| Oops, looks like the market closed.                              | Calls are closed. Waiting for the result. |
+| Congratulations on your win!                                     | Called it. +240 VXP.                      |
+| Your prediction has been submitted.                              | Locked in.                                |
+| CBF squad announcement (Source)                                  | Source: CBF, squad announcement           |
 
-Affirm, don't narrate. A line earns its place by adding something a
-number can't.
+### 2.3 Canonical strings
 
-### 2.3 No emoji, ever
+Kept word for word (older lines such as "Nothing here. Yet.", "Fresh
+start." and "Bold." are not canon: each screen that still shows one gets it
+rewritten in its area's pass):
+
+- `Call it.` and `Have an opinion? Call it.`: the brand line and the
+  footer tagline.
+- `VICI, the social prediction market.`: the one-line description.
+- `Veni · Vidi · Vici`: colophon and share-card footer.
+- `Called it`: a call that settled on your side.
+- `Locked in.`: a call just placed.
+- `Calls paused.` and `Calls are closed. Waiting for the result.`: a
+  market that takes no calls.
+
+**Affiliation slot labels** (`profile.dashboard.affiliations.*`): personal,
+possessive framing rather than dry category nouns: **Alma Mater** (university,
+kept in every locale), **Citizen** (country), **Residence** (city),
+**Workplace** (company). The picker still uses the plain category nouns
+(`worlds.picker.*`: "University", "Country").
+
+### 2.4 No emoji, ever
 
 Quoting the source: _"No emoji, ever. Use a glyph (·, →, ↑, ↓) or a
 small icon. The brand carries weight by what it omits."_
@@ -111,28 +161,6 @@ slot, picker, battle rows, and onboarding previews all follow this.
 Achievement emblems (`◎ ★ ⚡ ⌬ ⊿ ✦ ◐ ⧖ ⌘` in
 [`achievements.constants.ts`](../../../src/lib/constants/achievements.constants.ts))
 are part of the approved glyph set and stay.
-
-### 2.4 Copy snippets that are canonical
-
-These are brand-set strings: keep them word-for-word and don't
-"improve" them:
-
-- `Veni. Vidi. Vici.`: colophon, share footers, OG meta.
-- `Predict.`: primary CTA on cold surfaces.
-- `Earn the laurel.`: onboarding / push framing.
-- `The market doesn't know what you know.`: landing register.
-- `Locked in.`: post-commit confirmation.
-- `Called it. +N VXP.`: correct-resolution toast.
-- `Market closed. You missed it.`: closed-state empty.
-- `Nothing here. Yet.`: empty-deck companion line.
-- `Fresh start.`: streak-break banner (paired with the ended stage).
-- `Bold.`: Trickster opener when going against the crowd.
-
-**Affiliation slot labels** (`profile.dashboard.affiliations.*`): personal,
-possessive framing rather than dry category nouns: **Alma Mater** (university:
-the Latin-sparingly principle in action; kept Latin across locales), **Citizen**
-(country), **Residence** (city), **Workplace** (company). The picker still uses
-the plain category nouns (`worlds.picker.*`: "University", "Country").
 
 ---
 

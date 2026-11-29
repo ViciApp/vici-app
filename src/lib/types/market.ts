@@ -120,6 +120,12 @@ export interface Market {
 	 * `forkedFrom === undefined`.
 	 */
 	forkedFrom?: MarketId;
+	/**
+	 * The market's cover picture (a path under the app's cover folder), from
+	 * the series' registry `banner_url`. `undefined` when the series has none:
+	 * surfaces then draw the generated artwork.
+	 */
+	coverUrl?: string;
 }
 
 /** The activity behind a market's price, every figure from a read that answered. */

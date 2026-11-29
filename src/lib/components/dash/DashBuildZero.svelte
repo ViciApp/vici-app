@@ -19,7 +19,7 @@
 	 *   hero (muted dash + dotted baseline), the starter balance card, and a
 	 *   "start with one of these" list of real open markets.
 	 * - **Day 1+** (`day1 === true`): calls placed, none settled. The hero
-	 *   still calibrates but names when the first call settles; the stack shows
+	 *   still calibrates until the first call settles; the stack shows
 	 *   holdings + in-play; the call list shows every in-flight call and a couple
 	 *   of accessible markets to add while waiting.
 	 *
@@ -50,8 +50,6 @@
 		loading: boolean;
 		/** Number of live (unresolved) calls: Day 1 stack sub-stat. */
 		pendingCount: number;
-		/** When the first call settles ("Settles in 3 days"), for the calibrating copy. */
-		firstCallTimer: string;
 		/** Starter markets (Day 0): real open markets to make a first call on. */
 		starterRows: ZeroMarketRow[];
 		/** Every open call (positions + resting orders), soonest-first (Day 1+). */
@@ -68,7 +66,6 @@
 		inPlayDisplay,
 		loading,
 		pendingCount,
-		firstCallTimer,
 		starterRows,
 		openCalls,
 		moreRows,
@@ -92,11 +89,7 @@
 
 	const calibratingCaption = $derived(
 		day1
-			? t({
-					locale: $localeStore,
-					key: 'dash.build.zero_cal_day1',
-					params: { when: firstCallTimer }
-				})
+			? t({ locale: $localeStore, key: 'dash.build.zero_cal_day1' })
 			: t({ locale: $localeStore, key: 'dash.build.zero_cal_day0' })
 	);
 </script>

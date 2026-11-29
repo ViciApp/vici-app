@@ -31,7 +31,7 @@ What is specific to Vici:
       no emoji, imperative on buttons) and any new colour / type / glyph
       is sourced from the tokens in [`brand.md`](./brand.md). See
       [voice & tone](./brand.md#2-voice--tone) and
-      [no emoji ever](./brand.md#23-no-emoji-ever).
+      [no emoji ever](./brand.md#24-no-emoji-ever).
 - [ ] **Meta-update:** if I introduced a new pattern / shared component /
       shared type / workflow, I updated `docs/ai/**` in the same PR
       ([meta-update rule](../governance.md#meta-update-rule)).
