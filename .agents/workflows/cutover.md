@@ -1,8 +1,8 @@
 ---
-description: hard cutover from the legacy satellite app (vici.market) to the web2 app (vici.app)
+description: hard cutover from the legacy satellite app (vici.market) to the app at vici.app
 ---
 
-The one-time switch from the legacy Juno app at vici.market to the web2 app at vici.app. The legacy satellite stops taking user writes and every vici.market route sends its visitor to vici.app. vici.app is a new product: no legacy account or data moves over, so a legacy user signs up there like anyone else. Run the steps in order: each one assumes the previous one passed its check.
+The one-time switch from the legacy Juno app at vici.market to the app at vici.app. The legacy satellite stops taking user writes and every vici.market route sends its visitor to vici.app. vici.app is a new product: no legacy account or data moves over, so a legacy user signs up there like anyone else. Run the steps in order: each one assumes the previous one passed its check.
 
 > [!CAUTION]
 > Every step acts on the production satellite. Nothing here runs from CI except the hosting deploy of step 3.

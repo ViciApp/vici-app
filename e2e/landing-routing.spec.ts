@@ -2,7 +2,7 @@ import { E2E_LANDING_DECK_SERIES } from '../backend/e2e/fixtures';
 import { enMessages } from '../src/lib/constants/messages/en';
 import { PENDING_ONBOARDING_STORAGE_KEY } from '../src/lib/constants/profile.constants';
 import { marketShareParam } from '../src/lib/utils/market-slug.utils';
-import { Web2AppPage, uniqueEmail, uniqueHandle } from './pages/web2-app.page';
+import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -60,7 +60,7 @@ test.describe('landing routing, signed out', () => {
 
 test.describe('landing routing, signed in', () => {
 	test.beforeEach(async ({ page, backend }) => {
-		await new Web2AppPage(page).signUp({
+		await new AppPage(page).signUp({
 			email: uniqueEmail('routing'),
 			handle: uniqueHandle(),
 			backend

@@ -1,6 +1,6 @@
 import { E2E_EMAIL_DOMAIN, E2E_OUTSIDER_EMAIL_DOMAIN } from '../backend/e2e/fixtures';
 import { E2eBackend, expect, test } from './support/fixtures';
-import { E2E_WEB2_API_URL } from './support/urls';
+import { E2E_API_URL } from './support/urls';
 
 /**
  * Team-only sign-in as the API enforces it: the E2E stack boots with the
@@ -13,7 +13,7 @@ test.describe('team-only sign-in', () => {
 	const runTag = (): string => `${Date.now().toString(36)}${Math.floor(Math.random() * 1_000)}`;
 
 	test('an address outside the team is refused and never mailed a code', async ({ playwright }) => {
-		const api = await playwright.request.newContext({ baseURL: E2E_WEB2_API_URL });
+		const api = await playwright.request.newContext({ baseURL: E2E_API_URL });
 		const email = `outsider.${runTag()}@${E2E_OUTSIDER_EMAIL_DOMAIN}`;
 
 		try {
@@ -32,7 +32,7 @@ test.describe('team-only sign-in', () => {
 	});
 
 	test('a team address signs in', async ({ playwright }) => {
-		const api = await playwright.request.newContext({ baseURL: E2E_WEB2_API_URL });
+		const api = await playwright.request.newContext({ baseURL: E2E_API_URL });
 
 		try {
 			const backend = new E2eBackend(api);

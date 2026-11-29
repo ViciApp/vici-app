@@ -1,5 +1,5 @@
 import { enMessages } from '../src/lib/constants/messages/en';
-import { Web2AppPage } from './pages/web2-app.page';
+import { AppPage } from './pages/app.page';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -41,7 +41,7 @@ test.describe('team-only sign-in, signed out', () => {
 	}
 
 	test('/team is the sign-in screen, kept out of search', async ({ page }) => {
-		const app = new Web2AppPage(page);
+		const app = new AppPage(page);
 
 		await app.openSignIn();
 
@@ -50,7 +50,7 @@ test.describe('team-only sign-in, signed out', () => {
 	});
 
 	test('/team?e=beta shows the refusal and drops the marker', async ({ page }) => {
-		const app = new Web2AppPage(page);
+		const app = new AppPage(page);
 
 		await app.openSignIn('?e=beta');
 
@@ -59,7 +59,7 @@ test.describe('team-only sign-in, signed out', () => {
 	});
 
 	test('/team?e=google says the sign-in did not complete', async ({ page }) => {
-		await new Web2AppPage(page).openSignIn('?e=google');
+		await new AppPage(page).openSignIn('?e=google');
 
 		await expect(page.getByText(enMessages['signin.oauth_failed'])).toBeVisible();
 		await expect(page).toHaveURL(/\/team$/);
