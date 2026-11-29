@@ -284,7 +284,7 @@ export const ptBRMessages = {
 		'Enviamos um link de confirmação para {email}. Toque nele em 15 minutos para confirmar.',
 	'account.email.sent_title': 'Confira sua caixa de entrada.',
 	'account.email.soon': 'Você ainda não pode trocar seu email.',
-	'account.email.used_for': 'Usamos para você entrar e para enviar avisos da sua conta.',
+	'account.email.used_for': 'Usamos seu email para você entrar e para enviar avisos da sua conta.',
 	'account.email.verified': 'Verificado',
 	'account.intro':
 		'Você entra com uma passkey (Face ID ou sua impressão digital), Internet Identity ou Google. Não há nada para lembrar. Você pode trocar quando quiser e mantém seu histórico.',

@@ -1796,7 +1796,7 @@ export const esMessages = {
 	'settings.delete.gone_eyebrow': 'Cuenta eliminada',
 	'settings.delete.gone_heading': 'Adiós.',
 	'settings.delete.gone_recover':
-		'¿Cambiaste de opinión? Vuelve a iniciar sesión en 30 días y recuperas todo.',
+		'¿Cambiaste de opinión? Vuelve a iniciar sesión en un plazo de 30 días y recuperas todo.',
 	'settings.delete.gone_return_label': 'Volver al inicio',
 	'settings.delete.gone_sub':
 		'Te enviamos una confirmación por correo. Tus predicciones abiertas se resuelven igual.',
@@ -1809,7 +1809,7 @@ export const esMessages = {
 	'settings.delete.happens_orders_sub': 'Se cancelan cuando confirmas. Los VXP vuelven a tu saldo.',
 	'settings.delete.happens_profile_label': 'Perfil, nombre de usuario y estadísticas',
 	'settings.delete.happens_profile_sub':
-		'Se eliminan ahora. Vuelve a iniciar sesión en 30 días para recuperarlos. Después desaparecen para siempre.',
+		'Se eliminan ahora. Vuelve a iniciar sesión en un plazo de 30 días para recuperarlos. Después desaparecen para siempre.',
 	'settings.delete.happens_social_label': 'Mensajes y reacciones',
 	'settings.delete.happens_social_sub': 'Se quedan, pero sin tu nombre.',
 	'settings.delete.happens_trades_label': 'Predicciones abiertas · {count} · {value} VXP',
