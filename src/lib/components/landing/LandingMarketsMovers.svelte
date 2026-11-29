@@ -1,28 +1,30 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingMarketsArt from '#lib/components/landing/LandingMarketsArt.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { sidePercents, sparklinePolyline } from '#lib/utils/landing-markets.utils.ts';
-	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
+	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
+	import { formatPriceMove } from '#lib/utils/market-price-move.utils.ts';
 
 	/**
-	 * "Moving now": the markets with the biggest real move in 24 hours, each with
-	 * its price, the move and last week's line. A tile makes its market the
-	 * lead. The host passes only markets that moved.
+	 * "Moving now": the markets with the biggest real move in 24 hours, as
+	 * compact tiles in the same pane as the rest of Markets: the row's
+	 * picture, the question, then the price and the move. A tile opens its
+	 * market's detail, as a row does. The host passes only markets that moved.
 	 */
 	interface Props {
 		movers: Market[];
 		view: LandingMarketsView;
 		headingId: string;
-		onpick: (market: Market) => void;
+		selectedId?: string;
+		/** Id of the side panel a tile opens, in the table. */
+		controls?: string;
+		onselect: (market: Market) => void;
 	}
 
-	const { movers, view, headingId, onpick }: Props = $props();
-
-	const SPARK_WIDTH = 72;
-	const SPARK_HEIGHT = 22;
+	const { movers, view, headingId, selectedId, controls, onselect }: Props = $props();
 </script>
 
 <h2 id={headingId} class="lmv-heading">
@@ -31,37 +33,25 @@
 <div class="lmv" aria-labelledby={headingId} role="group">
 	{#each movers as market (market.id)}
 		{@const move = view.moveOf(market) ?? 0}
-		{@const history = view.historyOf(market)}
 		{@const percents = sidePercents(market.yesProbability)}
+		{@const title = view.titleOf(market)}
 		<button
 			class="lmv-tile"
+			aria-controls={controls}
+			aria-current={nonNullish(controls) && selectedId === market.id ? 'true' : undefined}
 			data-series-id={market.id}
-			onclick={() => onpick(market)}
+			onclick={() => onselect(market)}
 			type="button"
 		>
-			<small>{view.categoryOf(market) ?? ''}</small>
-			<b>{view.titleOf(market)}</b>
-			<span class="lmv-row">
-				<span class="lmv-px">
-					<b>{nonNullish(percents) ? `${percents.yes}%` : ''}</b>
-					<i class={move > 0 ? 'up' : 'dn'}>{formatPriceMove24h({ move, locale: $localeStore })}</i>
-				</span>
-				{#if nonNullish(history)}
-					<svg class="lmv-spark" aria-hidden="true" viewBox="0 0 {SPARK_WIDTH} {SPARK_HEIGHT}">
-						<polyline
-							fill="none"
-							points={sparklinePolyline({
-								values: history.yes,
-								width: SPARK_WIDTH,
-								height: SPARK_HEIGHT
-							})}
-							stroke="currentColor"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="1.6"
-						/>
-					</svg>
-				{/if}
+			<span class="lmv-art" aria-hidden="true">
+				<LandingMarketsArt {market} size={80} {title} {view} />
+			</span>
+			<b>{title}</b>
+			<span class="lmv-px">
+				<b>{nonNullish(percents) ? `${percents.yes}%` : ''}</b>
+				<i class:dn={move < 0} class:up={move > 0}>
+					{formatPriceMove({ move, locale: $localeStore })}
+				</i>
 			</span>
 		</button>
 	{/each}
@@ -82,9 +72,10 @@
 
 	.lmv-tile {
 		display: grid;
-		align-content: space-between;
+		grid-template-columns: 40px minmax(0, 1fr) auto;
+		align-items: center;
 		gap: 10px;
-		padding: 14px;
+		padding: 12px;
 		border: 0;
 		border-radius: 22px;
 		background: color-mix(in srgb, var(--parchment) 6%, transparent);
@@ -113,63 +104,62 @@
 		}
 	}
 
-	.lmv-tile small {
-		font: 500 13px/1 var(--font-display);
-		color: var(--lm-quiet);
+	.lmv-art {
+		position: relative;
+		display: block;
+		width: 40px;
+		height: 40px;
+		overflow: hidden;
+		border-radius: 13px;
+		background: linear-gradient(140deg, var(--ink-elevated), var(--ink-raised));
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent);
+	}
+
+	.lmv-art :global(.market-artwork) {
+		position: absolute;
+		inset: 0;
 	}
 
 	.lmv-tile > b {
 		display: -webkit-box;
-		min-height: 2.5em;
 		overflow: hidden;
-		font: 600 15px/1.25 var(--font-display);
+		font: 600 14px/1.3 var(--font-display);
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-	}
-
-	.lmv-row {
-		display: flex;
-		align-items: end;
-		justify-content: space-between;
-		gap: 10px;
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
 	}
 
 	.lmv-px {
 		display: grid;
-		justify-items: start;
-		gap: 3px;
+		justify-items: end;
+		gap: 4px;
 		font-variant-numeric: tabular-nums;
 	}
 
 	.lmv-px b {
-		font: 800 20px/1 var(--font-headline, var(--font-display));
+		font: 800 18px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.03em;
 	}
 
-	/* A move is information, not a side: neutral text with an arrow. */
 	.lmv-px i {
-		font: 500 13px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		font-style: normal;
-		color: var(--parchment);
-	}
-
-	.lmv-px i::before {
-		content: '▲\00a0';
-		font-size: 0.72em;
-	}
-
-	.lmv-px i.dn::before {
-		content: '▼\00a0';
-	}
-
-	.lmv-spark {
-		display: block;
-		flex: none;
-		width: 72px;
-		height: 22px;
-		overflow: visible;
 		color: var(--lm-quiet);
+	}
+
+	.lmv-px i.up {
+		color: var(--yes);
+	}
+
+	.lmv-px i.dn {
+		color: var(--no);
+	}
+
+	/* Beside the table's side panel, four across only on very wide screens. */
+	@media (min-width: 901px) and (max-width: 1560px) {
+		:global(.lm.is-table) .lmv {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 
 	@media (max-width: 1240px) {

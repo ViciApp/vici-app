@@ -6,13 +6,12 @@
 	import LandingDeckCard from '#lib/components/landing/LandingDeckCard.svelte';
 	import LandingDeckLines from '#lib/components/landing/LandingDeckLines.svelte';
 	import {
+		LANDING_DECK_ATTRACT_AFTER_COVER_MS,
 		LANDING_DECK_ATTRACT_DROP_PX,
 		LANDING_DECK_ATTRACT_RESUME_MS,
 		LANDING_DECK_ATTRACT_START_MS,
 		LANDING_DECK_CALLS_TO_DONE,
 		LANDING_DECK_CLAIM_DELAY_MS,
-		LANDING_DECK_CLIP_REST_PX,
-		LANDING_DECK_CLIP_WAKE_MS,
 		LANDING_DECK_EXIT_MS,
 		LANDING_DECK_NUDGE_EVERY_MS,
 		LANDING_DECK_NUDGE_IDLE_MS,
@@ -31,15 +30,18 @@
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import {
 		LandingDeckCardMotion,
+		LandingDeckClipRest,
 		type DeckExit,
 		type DeckPointerRelease
 	} from '#lib/utils/landing-deck-motion.utils.ts';
 	import { LandingDeckTable, type DeckItem } from '#lib/utils/landing-deck-table.utils.ts';
 	import {
 		deckAttractAmplitude,
+		deckShortcut,
 		deckSidePercent,
 		deckUnderFrame,
 		landingDeckSeries,
+		type DeckShortcut,
 		type DeckViewport
 	} from '#lib/utils/landing-deck.utils.ts';
 	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
@@ -48,6 +50,11 @@
 	interface Props {
 		/** First visit: introduce the gesture before handing the card over. */
 		attract?: boolean;
+		/**
+		 * Something lies over the deck (the title cover). The introduction, or a
+		 * returning visitor's hint, waits until it lifts; the film plays on.
+		 */
+		held?: boolean;
 		/**
 		 * The deck is the view in front. When another view covers it, pass
 		 * `false`: the clip rests and the keyboard shortcuts stand down.
@@ -85,6 +92,7 @@
 
 	const {
 		attract = true,
+		held = false,
 		active = true,
 		backChart,
 		oncall = () => {},
@@ -128,7 +136,13 @@
 	let demoTimers: ReturnType<typeof setTimeout>[] = [];
 	let statusTimer: ReturnType<typeof setTimeout> | undefined;
 	let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
-	let wakeTimer: ReturnType<typeof setTimeout> | undefined;
+	// What the deck does once the cover over it lifts.
+	let onUncover: (() => void) | undefined;
+	// Read once: a deck mounted under the cover times its introduction from the
+	// cover, even when the cover lifts before the first card is up.
+	const attract_ms = untrack(() => held)
+		? LANDING_DECK_ATTRACT_AFTER_COVER_MS
+		: LANDING_DECK_ATTRACT_START_MS;
 
 	const table = new LandingDeckTable({
 		onchange: (next) => (items = next),
@@ -279,17 +293,12 @@
 		armNudge();
 	};
 
-	const start = (): void => {
-		if (!table.deal({ cards: feed.cards, enterFrom: deckUnderFrame(underProgress).transform })) {
-			return;
-		}
-
-		started = true;
-		setUnderProgress(0);
-
+	// What follows the deal: the introduction after `attract_ms`, or, for a
+	// returning visitor, a short hint and the idle nudge.
+	const begin = (attract_ms: number): void => {
 		if (introduce && !reducedMotion) {
 			demo = true;
-			later({ run: rock, ms: LANDING_DECK_ATTRACT_START_MS });
+			later({ run: rock, ms: attract_ms });
 
 			return;
 		}
@@ -308,6 +317,23 @@
 		}
 
 		armNudge();
+	};
+
+	const start = (): void => {
+		if (!table.deal({ cards: feed.cards, enterFrom: deckUnderFrame(underProgress).transform })) {
+			return;
+		}
+
+		started = true;
+		setUnderProgress(0);
+
+		if (held) {
+			onUncover = () => begin(attract_ms);
+
+			return;
+		}
+
+		begin(attract_ms);
 	};
 
 	const leave = ({
@@ -416,68 +442,39 @@
 		}
 	};
 
-	const KEY_ACTIONS: Record<string, () => void> = {
-		ArrowRight: () => call({ side: 'yes' }),
-		ArrowLeft: () => call({ side: 'no' }),
-		p: () => pass(),
-		P: () => pass(),
-		ArrowUp: flip,
-		ArrowDown: flip,
-		' ': flip
+	const SHORTCUTS: Record<DeckShortcut, () => void> = {
+		yes: () => call({ side: 'yes' }),
+		no: () => call({ side: 'no' }),
+		pass: () => pass(),
+		flip
 	};
 
 	const onkeydown = (event: KeyboardEvent): void => {
-		const action = KEY_ACTIONS[event.key];
-		const target = event.target instanceof Element ? event.target : undefined;
-		const typing = nonNullish(target?.closest('input, textarea, select, [contenteditable]'));
-		const modified = event.altKey || event.ctrlKey || event.metaKey;
+		const shortcut = deckShortcut(event);
 
-		if (isNullish(action) || !active || !started || typing || modified || event.defaultPrevented) {
+		if (isNullish(shortcut) || !active || !started) {
 			return;
 		}
 
-		// Space on a focused control presses that control.
-		if (event.key === ' ' && nonNullish(target?.closest('button, a'))) {
-			return;
-		}
-
-		if (action === flip) {
+		if (shortcut === 'flip') {
 			event.preventDefault();
 		}
 
 		takeover();
-		action();
+		SHORTCUTS[shortcut]();
 	};
 
-	const wakeClip = (): void => {
-		clearTimeout(wakeTimer);
-		wakeTimer = setTimeout(() => {
-			const motion = topItem()?.motion;
-
-			if (
-				nonNullish(motion) &&
-				(motion.face.held || Math.abs(motion.x) >= LANDING_DECK_CLIP_REST_PX)
-			) {
-				wakeClip();
-
-				return;
-			}
-
-			clipResting = false;
-		}, LANDING_DECK_CLIP_WAKE_MS);
-	};
-
-	// A press anywhere rests the clip: decoding it must not cost the drag a frame.
-	const restClip = (): void => {
-		clearTimeout(wakeTimer);
-		clipResting = true;
-	};
+	// A press anywhere rests the clip.
+	const clipRest = new LandingDeckClipRest({
+		motion: () => topItem()?.motion,
+		onchange: (resting) => (clipResting = resting)
+	});
 
 	const onvisibilitychange = (): void => {
 		if (document.hidden) {
-			restClip();
+			clipRest.rest();
 		} else {
-			wakeClip();
+			clipRest.wake();
 		}
 
 		if (!demo) {
@@ -508,7 +505,8 @@
 		return () => {
 			stopFeed();
 			clearDemoTimers();
-			[statusTimer, nudgeTimer, wakeTimer].forEach(clearTimeout);
+			[statusTimer, nudgeTimer].forEach(clearTimeout);
+			clipRest.stop();
 		};
 	});
 
@@ -527,6 +525,13 @@
 	});
 
 	$effect(() => {
+		if (!held) {
+			untrack(() => onUncover?.());
+			onUncover = undefined;
+		}
+	});
+
+	$effect(() => {
 		const { cards } = feed;
 
 		// The table is read and rewritten untracked: only the feed reruns this.
@@ -538,16 +543,16 @@
 
 <svelte:window {onkeydown} bind:innerWidth bind:innerHeight />
 <svelte:document
-	onpointercancelcapture={wakeClip}
-	onpointerdowncapture={restClip}
-	onpointerupcapture={wakeClip}
+	onpointercancelcapture={clipRest.wake}
+	onpointerdowncapture={clipRest.rest}
+	onpointerupcapture={clipRest.wake}
 	{onvisibilitychange}
 />
 
 <section
 	class="landing-deck"
 	aria-label={t({ locale: $localeStore, key: 'landing.deck.region_aria' })}
-	inert={!active}
+	inert={!active || held}
 >
 	<div bind:this={stage} class="stage">
 		{#if !started && (!feed.ready || feed.cards.length > 0)}

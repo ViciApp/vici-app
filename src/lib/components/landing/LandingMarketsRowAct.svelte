@@ -5,98 +5,43 @@
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { SIDE_LABEL_KEYS, sidePercents } from '#lib/utils/landing-markets.utils.ts';
-	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
-	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
-	import { vxpNetWin } from '#lib/utils/vxp-economy.utils.ts';
 
 	/**
-	 * A row's call: Yes / No, then the call confirmed in the row (the side,
-	 * its price, the size and what a right call earns) before it is made.
-	 * Empty once this market is called.
+	 * A row's call: Yes / No, which open the claim, the tapped side held while
+	 * it is up. Empty once this market is called on the deck.
 	 */
 	interface Props {
 		market: Market;
 		view: LandingMarketsView;
 		title: string;
-		size: number;
 	}
 
-	const { market, view, title, size }: Props = $props();
+	const { market, view, title }: Props = $props();
 
 	const percents = $derived(sidePercents(market.yesProbability));
-	const pending = $derived(view.pendingOf(market));
+	const held = $derived(view.heldOf(market));
 
-	let confirmButton = $state<HTMLButtonElement | undefined>(undefined);
-
-	// Keyboard users land on Confirm as it replaces the button they pressed.
-	$effect(() => {
-		if (nonNullish(pending)) {
-			confirmButton?.focus({ preventScroll: true });
-		}
-	});
-
-	const pendingText = $derived.by(() => {
-		if (isNullish(pending) || isNullish(percents)) {
-			return '';
-		}
-
-		const action = pending === 'yes' ? 'YES' : 'NO';
-
-		return t({
-			locale: $localeStore,
-			key: 'landing.markets.pending',
-			params: {
-				side: t({ locale: $localeStore, key: SIDE_LABEL_KEYS[pending] }),
-				pct: pending === 'yes' ? percents.yes : percents.no,
-				amount: size,
-				earns: formatWholeVxpMagnitude(
-					vxpNetWin({ amount: size, pWin: resolveOutcomeExecutionPrice({ market, action }) })
-				)
-			}
-		});
-	});
+	const LABEL_KEYS = {
+		yes: 'landing.markets.call_yes',
+		no: 'landing.markets.call_no'
+	} as const;
 </script>
 
 {#if isNullish(view.calledOf(market))}
-	<span class="lmra" class:is-pending={nonNullish(pending)} class:is-used={view.used()}>
-		{#if nonNullish(pending)}
-			<span class="lmra-confirm" aria-live="polite">{pendingText}</span>
+	<span class="lmra">
+		{#each ['yes', 'no'] as const as side (side)}
 			<button
-				bind:this={confirmButton}
-				class="lmra-ok"
-				onclick={() => view.onconfirm()}
-				type="button"
-			>
-				{t({ locale: $localeStore, key: 'landing.markets.confirm' })}
-			</button>
-			<button
-				class="lmra-cancel"
-				aria-label={t({ locale: $localeStore, key: 'landing.markets.cancel' })}
-				onclick={() => view.oncancel()}
-				type="button"
-			>
-				<span aria-hidden="true">×</span>
-			</button>
-		{:else}
-			<button
-				class="is-yes"
-				aria-label={t({ locale: $localeStore, key: 'landing.markets.call_yes', params: { title } })}
+				class="is-{side}"
+				class:is-dim={nonNullish(held) && held !== side}
+				class:is-held={held === side}
+				aria-label={t({ locale: $localeStore, key: LABEL_KEYS[side], params: { title } })}
 				disabled={isNullish(percents)}
-				onclick={() => view.onside({ market, side: 'yes' })}
+				onclick={() => view.oncall({ market, side })}
 				type="button"
 			>
-				{t({ locale: $localeStore, key: 'outcome.yes' })}
+				{t({ locale: $localeStore, key: SIDE_LABEL_KEYS[side] })}
 			</button>
-			<button
-				class="is-no"
-				aria-label={t({ locale: $localeStore, key: 'landing.markets.call_no', params: { title } })}
-				disabled={isNullish(percents)}
-				onclick={() => view.onside({ market, side: 'no' })}
-				type="button"
-			>
-				{t({ locale: $localeStore, key: 'outcome.no' })}
-			</button>
-		{/if}
+		{/each}
 	</span>
 {/if}
 
@@ -159,32 +104,14 @@
 		}
 	}
 
-	/* After a call the buttons step back: the next call opens with the claim. */
-	.lmra.is-used button {
-		background: var(--lm-pane-a);
-		box-shadow: none;
-		color: var(--lm-quiet);
+	/* The tapped side stays pressed while the claim it opened is up. */
+	.is-held {
+		box-shadow: inset 0 0 0 2px currentColor;
+		filter: brightness(1.2);
 	}
 
-	.lmra-confirm {
-		align-self: center;
-		font: 600 14px/1.25 var(--font-display);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.lmra-ok {
-		background: var(--parchment);
-		box-shadow:
-			inset 0 1px 0 var(--parchment),
-			0 8px 18px -10px color-mix(in srgb, var(--ink-deep) 70%, transparent);
-		color: var(--ink);
-	}
-
-	.lmra-cancel {
-		padding: 0 11px;
-		background: var(--lm-pane-a);
-		color: inherit;
-		font-size: 17px;
+	.is-dim {
+		opacity: 0.4;
 	}
 
 	@media (max-width: 900px) {
@@ -198,14 +125,6 @@
 			height: 44px;
 			padding: 0 20px;
 			font-size: 15px;
-		}
-
-		.lmra-cancel {
-			padding: 0 14px;
-		}
-
-		.lmra-confirm {
-			flex: 1 1 100%;
 		}
 	}
 
