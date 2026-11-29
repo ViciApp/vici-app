@@ -289,24 +289,17 @@ describe('shared drift: server-evaluated award rules', () => {
 describe('shared drift: onboarding milestones', () => {
 	const onboarding = readRepoSource('src/lib/constants/vxp-onboarding.constants.ts');
 
-	test('milestone amounts match the app starter split', () => {
+	test('the app starter is the whole registration grant', () => {
 		const total = extractVxpBaseUnitsWhole({
 			source: onboarding,
 			constName: 'NEW_USER_VXP_TOTAL_BASE_UNITS'
 		});
 
-		// The whole starter lands at milestone 1, so the app writes it as the
-		// total itself rather than a second literal.
-		expect(onboarding).toMatch(/const MILESTONE_1_VXP = NEW_USER_VXP_TOTAL_BASE_UNITS;/);
-
-		const m1 = total;
-		const m2 = extractVxpBaseUnitsWhole({ source: onboarding, constName: 'MILESTONE_2_VXP' });
-
-		expect(ONBOARDING_MILESTONE_AMOUNTS.m1).toBe(parseVxp(m1));
-		expect(ONBOARDING_MILESTONE_AMOUNTS.m2).toBe(parseVxp(m2));
-		// The app computes m3 as the remainder so the three always sum to the
-		// starter total.
-		expect(ONBOARDING_MILESTONE_AMOUNTS.m3).toBe(parseVxp(total - m1 - m2));
+		// The app shows the starter as one figure, so the API must pay all of
+		// it at registration and nothing at the call-gated milestones.
+		expect(ONBOARDING_MILESTONE_AMOUNTS.m1).toBe(parseVxp(total));
+		expect(ONBOARDING_MILESTONE_AMOUNTS.m2).toBe(ZERO);
+		expect(ONBOARDING_MILESTONE_AMOUNTS.m3).toBe(ZERO);
 	});
 });
 

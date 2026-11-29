@@ -133,10 +133,10 @@ export interface BattleDoc {
 	 */
 	respondedAtMs?: number;
 	/**
-	 * Side A's counter snapshot at kickoff, for the battle's {@link scope}
-	 * bucket. Stamped server-side on the `accepted → in_flight`
-	 * transition and write-once thereafter. The window delta is
-	 * `current league_stats − baseline`.
+	 * Side A's `league_stats` bucket for the battle's {@link scope} at
+	 * kickoff, stamped server-side when the league accept starts the
+	 * window and write-once thereafter. Resolution does not read it: the
+	 * score comes from the members' settled calls in the window.
 	 */
 	baselineA?: CategoryStatsBucket;
 	/** Side B's counter snapshot at kickoff. See {@link baselineA}. */

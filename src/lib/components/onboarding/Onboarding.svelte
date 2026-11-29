@@ -7,7 +7,7 @@
 	import Logo from '#lib/components/layout/Logo.svelte';
 	import { MAX_HANDLE_LENGTH, MIN_HANDLE_LENGTH } from '#lib/constants/handle.constants.ts';
 	import { TestId } from '#lib/constants/test-ids.constants.ts';
-	import { newUserVxpAmountMilestone1BaseUnits } from '#lib/constants/vxp-onboarding.constants.ts';
+	import { NEW_USER_VXP_TOTAL_BASE_UNITS } from '#lib/constants/vxp-onboarding.constants.ts';
 	import { featuredEvent } from '#lib/derived/featured-event.derived.ts';
 	import { track } from '#lib/services/analytics.services.ts';
 	import {
@@ -63,7 +63,7 @@
 	// Starter-pack VXP: sourced from the real registration milestone grant
 	// rather than a hardcoded literal, so the chip stays in lock-step with
 	// the economy config.
-	const starterVxp = $derived(formatVxpBalance({ value: newUserVxpAmountMilestone1BaseUnits() }));
+	const starterVxp = $derived(formatVxpBalance({ value: NEW_USER_VXP_TOTAL_BASE_UNITS }));
 	const eventTitle = $derived(event.brandedTitle ?? event.shortTitle ?? event.title);
 
 	// Placeholder typewriter cadence: reveal a word, hold it, retract it,
