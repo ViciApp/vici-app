@@ -10,6 +10,7 @@
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { hasDeckCard } from '#lib/utils/landing-deck.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
 	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
@@ -60,7 +61,7 @@
 	</div>
 
 	<!-- The social row: "Challenge a friend", on the markets the deck has a card for. -->
-	{#if view.canChallenge(market)}
+	{#if hasDeckCard({ seriesId: market.id })}
 		<div class="lmd-soc">
 			<LandingChallengeButton onclick={() => view.onchallenge(market)} />
 		</div>
