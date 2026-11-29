@@ -13,7 +13,7 @@ type CategoryPalettes = Record<FlowArtState, FlowArtPalette>;
 type ThemePalettes = Record<FlowArtTheme, Partial<CategoryPalettes> & { neutral: FlowArtPalette }>;
 
 export const PAL: Record<FlowArtBucket | 'wc', ThemePalettes> = {
-	macro: {
+	economics: {
 		dark: {
 			neutral: {
 				bg: '#0E1422',
@@ -119,7 +119,7 @@ export const PAL: Record<FlowArtBucket | 'wc', ThemePalettes> = {
 			}
 		}
 	},
-	sports: {
+	sport: {
 		dark: {
 			neutral: {
 				bg: '#1A0F0B',

@@ -38,7 +38,7 @@ describe('UserProfileSchema preferences defaults', () => {
 		first.defaultAmount.flow = '5';
 		first.notify.weeklyDigest = false;
 		first.sharing.callsPublic = false;
-		first.flowTags.push('sports');
+		first.flowTags.push('sport');
 		first.savedMarketIds.push('market-1');
 
 		assert.deepEqual(preferences.parse({}), defaultPreferences());

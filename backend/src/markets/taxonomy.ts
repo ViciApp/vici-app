@@ -51,7 +51,7 @@ export const MARKET_TAXONOMY = [
 		]
 	},
 	{
-		id: 'economy',
+		id: 'economics',
 		micros: [
 			'fed-rates',
 			'inflation',
@@ -67,7 +67,7 @@ export const MARKET_TAXONOMY = [
 			'gold',
 			'housing',
 			'trade',
-			'economy-other'
+			'economics-other'
 		]
 	},
 	{
@@ -137,7 +137,7 @@ export const MARKET_TAXONOMY = [
 		]
 	},
 	{
-		id: 'sports',
+		id: 'sport',
 		micros: [
 			'soccer',
 			'premier-league',
@@ -166,7 +166,7 @@ export const MARKET_TAXONOMY = [
 			'olympics',
 			'chess',
 			'darts',
-			'sports-other'
+			'sport-other'
 		]
 	},
 	{

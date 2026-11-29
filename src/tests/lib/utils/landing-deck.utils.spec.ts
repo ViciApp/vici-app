@@ -31,7 +31,7 @@ const DESKTOP = { width: 1440, height: 900 };
 const STILL = { x: 0, y: 0 };
 const NOW_MS = 1_800_000_000_000;
 
-const ENTRY: LandingDeckSeries = { seriesId: 'series-1', media: 'btc', category: 'economy' };
+const ENTRY: LandingDeckSeries = { seriesId: 'series-1', media: 'btc', category: 'economics' };
 
 // Only the fields the deck reads; the rest of `Market` is irrelevant here.
 const market = (overrides: Partial<Market>): Market =>
@@ -505,8 +505,8 @@ describe('landing-deck.utils', () => {
 	describe('landingDeckSeries', () => {
 		const curated: LandingDeckSeries[] = [
 			{ seriesId: 'a', media: 'gta', category: 'gaming' },
-			{ seriesId: 'b', media: 'btc', category: 'economy' },
-			{ seriesId: 'c', media: 'barca', category: 'sports' }
+			{ seriesId: 'b', media: 'btc', category: 'economics' },
+			{ seriesId: 'c', media: 'barca', category: 'sport' }
 		];
 		const ids = (leadSeriesId?: string): string[] =>
 			landingDeckSeries({ curated, leadSeriesId }).map(({ seriesId }) => seriesId);
