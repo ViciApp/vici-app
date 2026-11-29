@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingMarketsActivity from '#lib/components/landing/LandingMarketsActivity.svelte';
 	import LandingMarketsCallBar from '#lib/components/landing/LandingMarketsCallBar.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
@@ -14,8 +15,8 @@
 
 	/**
 	 * Market detail, in the order a visitor decides: the question and its
-	 * price, the price history to drag through, the 24h move, how and when it
-	 * settles, then Yes / No with the call size. In the table's side panel the
+	 * price, the price history to drag through, the 24h move, the activity
+	 * behind the price, how and when it settles, then Yes / No with the call size. In the table's side panel the
 	 * call bar is fixed under the scrolling body; opened in a front-page row
 	 * (`inRow`) the row already names the question and price, so the detail
 	 * starts at the chart and the call bar sticks to the bottom of the list.
@@ -80,6 +81,8 @@
 		<p class="lmd-why">{formatPriceMove24h({ move, locale: $localeStore })}</p>
 	{/if}
 
+	<LandingMarketsActivity {market} />
+
 	<p class="lmd-set">
 		{formatSettlesOn({ expiryMs: Number(market.expiryDate), locale: $localeStore })}
 	</p>
@@ -93,6 +96,7 @@
 </div>
 
 <LandingMarketsCallBar
+	held={view.heldOf(market)}
 	{market}
 	oncall={(side) => view.oncall({ market, side })}
 	{onsizechange}

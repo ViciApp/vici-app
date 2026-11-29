@@ -25,7 +25,7 @@
 	);
 </script>
 
-<div class="bar">
+<div class="bar" data-landing-cover-wait>
 	<button
 		class="call no"
 		aria-label={t({ locale: $localeStore, key: 'landing.deck.call_no_aria' })}

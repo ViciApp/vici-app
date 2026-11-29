@@ -1,5 +1,9 @@
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
-import { formatPriceMove24h, priceMove24h } from '#lib/utils/market-price-move.utils.ts';
+import {
+	formatPriceMove,
+	formatPriceMove24h,
+	priceMove24h
+} from '#lib/utils/market-price-move.utils.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -51,6 +55,14 @@ describe('market-price-move.utils', () => {
 				priceMove24h({ yes: [], xs: [], windowMs: week, currentPercent: 50 }),
 				undefined
 			);
+		});
+	});
+
+	describe('formatPriceMove', () => {
+		it('signs the move in points', () => {
+			assert.equal(formatPriceMove({ move: 4, locale: 'en' }), '+4');
+			assert.equal(formatPriceMove({ move: -3, locale: 'en' }), '-3');
+			assert.equal(formatPriceMove({ move: 0, locale: 'en' }), '0');
 		});
 	});
 

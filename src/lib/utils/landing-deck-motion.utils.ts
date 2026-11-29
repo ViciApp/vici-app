@@ -1,3 +1,7 @@
+import {
+	LANDING_DECK_CLIP_REST_PX,
+	LANDING_DECK_CLIP_WAKE_MS
+} from '#lib/constants/landing.constants.ts';
 import type { LandingDeckSide } from '#lib/types/landing.ts';
 import {
 	DECK_VERTICAL_FOLLOW,
@@ -356,4 +360,52 @@ export class LandingDeckCardMotion {
 
 		this.onFace(next);
 	}
+}
+
+/**
+ * The top card's clip rests while a finger is down, so decoding it never
+ * costs the drag a frame. It wakes `LANDING_DECK_CLIP_WAKE_MS` after the
+ * release, once the card is back within `LANDING_DECK_CLIP_REST_PX` of rest.
+ */
+export class LandingDeckClipRest {
+	#timer: ReturnType<typeof setTimeout> | undefined;
+	readonly #motion: () => LandingDeckCardMotion | undefined;
+	readonly #onchange: (resting: boolean) => void;
+
+	constructor({
+		motion,
+		onchange
+	}: {
+		/** The top card's motion, if a card is up. */
+		motion: () => LandingDeckCardMotion | undefined;
+		onchange: (resting: boolean) => void;
+	}) {
+		this.#motion = motion;
+		this.#onchange = onchange;
+	}
+
+	rest = (): void => {
+		clearTimeout(this.#timer);
+		this.#onchange(true);
+	};
+
+	wake = (): void => {
+		clearTimeout(this.#timer);
+		this.#timer = setTimeout(() => {
+			const motion = this.#motion();
+
+			if (
+				nonNullish(motion) &&
+				(motion.face.held || Math.abs(motion.x) >= LANDING_DECK_CLIP_REST_PX)
+			) {
+				this.wake();
+
+				return;
+			}
+
+			this.#onchange(false);
+		}, LANDING_DECK_CLIP_WAKE_MS);
+	};
+
+	stop = (): void => clearTimeout(this.#timer);
 }
