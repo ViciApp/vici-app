@@ -511,7 +511,6 @@
 									key: 'onboarding.reward_sub',
 									params: { event: eventTitle }
 								})}
-								· {starterVxp} VXP
 							</div>
 						</div>
 					</div>
