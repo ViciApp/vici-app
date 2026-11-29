@@ -1,5 +1,6 @@
 import type { RegistryDid } from '#declarations';
 import {
+	getEngineSeriesActivity as getEngineSeriesActivityApi,
 	getEngineSeries as getEngineSeriesApi,
 	getEngineSettlementStatus as getEngineSettlementStatusApi,
 	listEngineSeries as listEngineSeriesApi,
@@ -27,7 +28,7 @@ import {
 	type SettlementDetails
 } from '#lib/services/resolution.services.ts';
 import type { MarketMetadata } from '#lib/types/market-metadata.ts';
-import type { Market, MarketId, MarketStatus, Outcome } from '#lib/types/market.ts';
+import type { Market, MarketActivity, MarketId, MarketStatus, Outcome } from '#lib/types/market.ts';
 import type { Activity } from '#lib/types/social.ts';
 import { filterByPlaygroundExpandedDomain } from '#lib/utils/balance-domain.utils.ts';
 import { participantMarketIds } from '#lib/utils/featured-event.utils.ts';
@@ -469,6 +470,31 @@ const enrichMarketsWithVolume = async ({ markets }: { markets: Market[] }): Prom
 		});
 	} catch {
 		return markets;
+	}
+};
+
+/**
+ * The market's last-24-hours volume and callers, the volume rescaled to the
+ * token precision like {@link enrichMarketsWithVolume}, so it formats next to
+ * `totalVolume`. Fails open: `undefined` when the read fails, so a detail view
+ * simply leaves the figures out.
+ */
+export const getMarketActivity = async ({
+	seriesId,
+	tokenDecimals
+}: {
+	seriesId: MarketId;
+	tokenDecimals: number;
+}): Promise<MarketActivity | undefined> => {
+	try {
+		const { volume24h, callers } = await getEngineSeriesActivityApi(seriesId);
+
+		return {
+			volume24h: scaleVolumeToTokenBase({ usdBaseVolume: volume24h, tokenDecimals }),
+			callers
+		};
+	} catch {
+		// The detail leaves the figures out.
 	}
 };
 
