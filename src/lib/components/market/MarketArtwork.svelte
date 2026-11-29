@@ -13,7 +13,7 @@
 	 * "breather" keyframes (`macro-breathe`, `crypto-pulse`,
 	 * `sports-drift`, `politics-glow`, `tech-ripple`, `culture-morph`)
 	 * bind directly. Macros fold onto their render bucket via
-	 * `MACRO_ART_BUCKET` so all seven share the six breather envelopes.
+	 * `MACRO_ART_BUCKET` so every macro shares one of the six breather envelopes.
 	 * The underlying SVG renderer already emits
 	 * `<g class="art art-{cat} art-seed-{id}">` for WC figures; this
 	 * wrapper extends the same naming convention to the surface that
@@ -50,7 +50,7 @@
 	}: Props = $props();
 
 	// Fold the macro onto its render bucket so the six breather keyframes
-	// cover all seven macros; `wc` keeps its own `art-wc` host (its breath
+	// cover every macro; `wc` keeps its own `art-wc` host (its breath
 	// rides the `.wc-figure` sub-tree, not a host keyframe).
 	const artClass = $derived(
 		`art-${category === 'wc' ? 'wc' : isMacroId(category) ? MACRO_ART_BUCKET[category] : category}`
