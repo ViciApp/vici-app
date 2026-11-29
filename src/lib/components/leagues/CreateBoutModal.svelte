@@ -2,6 +2,7 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { Search, X } from '@lucide/svelte/icons';
 	import BottomSheet from '#lib/components/ui/BottomSheet.svelte';
+	import { macroLabelKey } from '#lib/constants/market-taxonomy.constants.ts';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { track } from '#lib/services/analytics.services.ts';
@@ -73,8 +74,8 @@
 	// narrowings the design highlights, labelled via the macro catalog.
 	const SCOPE_OPTIONS: readonly { value: BattleScope; key: MessageKey }[] = [
 		{ value: 'all', key: 'battles.create.scope_all' },
-		{ value: 'sports', key: 'market.macro.sports' },
-		{ value: 'economy', key: 'market.macro.economy' }
+		{ value: 'sport', key: macroLabelKey('sport') },
+		{ value: 'economics', key: macroLabelKey('economics') }
 	];
 
 	// Start as 'loading' so the first open shows the spinner immediately
