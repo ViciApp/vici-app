@@ -171,7 +171,7 @@ export const MARKET_TAXONOMY = [
 	},
 	{
 		id: 'gaming',
-		micros: ['video-games', 'esports']
+		micros: ['video-games', 'esports', 'gaming-other']
 	},
 	{
 		id: 'art',

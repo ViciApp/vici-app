@@ -1390,6 +1390,7 @@ export const enMessages = {
 	'market.micro.college-football': 'College football',
 	'market.micro.college-basketball': 'College basketball',
 	'market.micro.esports': 'Esports',
+	'market.micro.gaming-other': 'Other gaming',
 	'market.micro.auctions': 'Auctions',
 	'market.micro.museums': 'Museums',
 	'market.micro.art-other': 'Other art',
