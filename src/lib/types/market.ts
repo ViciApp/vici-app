@@ -23,10 +23,10 @@ export type CallSide = 'YES' | 'NO';
 
 /**
  * Three possible Flow-mode gestures: tap/swipe `YES`, swipe `NO`, or
- * swipe up to `SKIP`. Used by `FlowCard` / `FlowMode` for the commit
+ * swipe up to `PASS`. Used by `FlowCard` / `FlowMode` for the commit
  * choreography and by `motion-engine.utils.ts` for the beat payload.
  */
-export type FlowAction = CallSide | 'SKIP';
+export type FlowAction = CallSide | 'PASS';
 
 export interface Market {
 	id: MarketId;

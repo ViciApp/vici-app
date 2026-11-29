@@ -186,6 +186,23 @@ jobs:
           fi
           echo "GET $challenge -> challenge preview, unknown id -> generic preview"
 
+          # vici.market, the retired legacy app: every path on both hosts
+          # answers 301 to the vici.app landing, with the HSTS header the
+          # browsers that visited it require.
+          for host in vici.market www.vici.market; do
+            for path in / /signin /m/anything; do
+              headers=$(curl --silent --output /dev/null --dump-header - --header "Host: $host" "$base$path" | tr -d '\r')
+              if ! grep --quiet '^HTTP/[0-9.]* 301' <<<"$headers" \
+                || ! grep --quiet --ignore-case --line-regexp --fixed-strings 'location: https://vici.app/' <<<"$headers" \
+                || ! grep --quiet --ignore-case --line-regexp --fixed-strings 'strict-transport-security: max-age=63072000; includeSubDomains' <<<"$headers"; then
+                echo "::error::GET $path on $host is not a 301 to https://vici.app/ with HSTS. Got:"
+                echo "$headers"
+                exit 1
+              fi
+            done
+            echo "GET $host/* -> 301 https://vici.app/"
+          done
+
           # Globbed so a rotated Search Console token needs no workflow edit.
           shopt -s nullglob
           verification_files=(static/google*.html)

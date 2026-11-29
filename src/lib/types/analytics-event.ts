@@ -41,7 +41,8 @@ export type AnalyticsEventName =
 	| 'flow_session_started'
 	/**
 	 * A single card swipe (cockpit's `flow_swipe`). A YES / NO on the ViciXP
-	 * domain carries `value`, the call size in whole VXP; a skip carries none.
+	 * domain carries `value`, the call size in whole VXP; a pass carries none.
+	 * `label` is the `FlowAction`: `YES`, `NO` or `PASS` (`SKIP` before 2026-11-29).
 	 */
 	| 'flow_swipe'
 	/** A Flow card was expanded for detail. */
