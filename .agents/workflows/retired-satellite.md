@@ -41,11 +41,26 @@ repository builds or deploys it any more.
 
 ## Operations
 
-- **Stopping it for good:** move vici.market's DNS to a plain redirect to
-  `https://vici.app/` first, so visitors still land on the new app, then
-  `dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
-  Keep the canister, its snapshots and its cycles: they are the record of the
-  legacy data.
+- **Stopping it for good:** move vici.market off the satellite first, so
+  visitors still land on the new app. The redirect must answer HTTPS:
+  vici.market sent a one-year HSTS header, so a browser that visited it never
+  tries plain HTTP, and Namecheap's own URL redirect records answer HTTP only
+  (tried on 2026-11-29: HTTPS visitors got a connection error). The web app
+  answers it instead (`nginx.web.conf`, the `vici.market` server: 301 to
+  `https://vici.app/`), in this order:
+  1. Deploy the web app with that server block.
+  2. `fly certs add vici.market -a vici-app-web` and the same for
+     `www.vici.market`; set the `_acme-challenge` CNAMEs Fly prints, in place
+     of the ones pointing at `icp2.io`, and wait for `fly certs show` to
+     report the certificates issued.
+  3. In Namecheap, point `@` (ALIAS) and `www` (CNAME) at
+     `vici-app-web.fly.dev` in place of the `icp1.io` CNAMEs, and remove the
+     `_canister-id` TXT records.
+  4. Once `https://vici.market/` answers 301 to `https://vici.app/` and
+     public resolvers have the new records (30 minutes), stop the satellite:
+     `dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
+     Keep the canister, its snapshots and its cycles: they are the record of the
+     legacy data.
 - **Restoring a snapshot** (only after data loss on the satellite), always
   the final frozen one:
 

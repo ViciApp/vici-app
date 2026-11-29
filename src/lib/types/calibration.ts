@@ -15,7 +15,7 @@ export interface CalibrationCard {
 
 /**
  * Side the user committed on a Calibration card, narrowed to the two
- * binary sides the practice surface offers (SKIP is not a calibration
+ * binary sides the practice surface offers (PASS is not a calibration
  * gesture: every card is a definite YES / NO call).
  */
 export type CalibrationSide = CallSide;
