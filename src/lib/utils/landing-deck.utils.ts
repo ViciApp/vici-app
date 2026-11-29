@@ -79,6 +79,46 @@ export const deckPassThreshold = (height: number): number => Math.min(height * 0
 const deckPassStampTravel = (height: number): number => Math.min(height * 0.22, 180);
 
 /** How far the attract demo rocks the card: always past the stamp threshold. */
+/** What a key press can do on the deck. */
+export type DeckShortcut = 'yes' | 'no' | 'pass' | 'flip';
+
+const DECK_SHORTCUT_KEYS: Readonly<Record<string, DeckShortcut>> = {
+	ArrowRight: 'yes',
+	ArrowLeft: 'no',
+	p: 'pass',
+	P: 'pass',
+	ArrowUp: 'flip',
+	ArrowDown: 'flip',
+	' ': 'flip'
+};
+
+const isElement = (target: EventTarget | null): target is Element =>
+	nonNullish(target) && 'closest' in target;
+
+/**
+ * The deck action a key press asks for, if any. None while the visitor
+ * types, with a modifier held, for an event already handled, or for Space on
+ * a focused control (Space presses that control).
+ */
+export const deckShortcut = (
+	event: Pick<
+		KeyboardEvent,
+		'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'defaultPrevented' | 'target'
+	>
+): DeckShortcut | undefined => {
+	const shortcut = DECK_SHORTCUT_KEYS[event.key];
+	const target = isElement(event.target) ? event.target : undefined;
+	const typing = nonNullish(target?.closest('input, textarea, select, [contenteditable]'));
+	const modified = event.altKey || event.ctrlKey || event.metaKey;
+	const pressesControl = event.key === ' ' && nonNullish(target?.closest('button, a'));
+
+	if (typing || modified || event.defaultPrevented || pressesControl) {
+		return;
+	}
+
+	return shortcut;
+};
+
 export const deckAttractAmplitude = (width: number): number =>
 	Math.max(deckStampThreshold(width) * 1.08, Math.min(width * 0.24, 230));
 

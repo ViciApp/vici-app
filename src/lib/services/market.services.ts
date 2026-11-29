@@ -1,5 +1,6 @@
 import type { RegistryDid } from '#declarations';
 import {
+	getEngineSeriesActivity as getEngineSeriesActivityApi,
 	getEngineSeries as getEngineSeriesApi,
 	getEngineSettlementStatus as getEngineSettlementStatusApi,
 	listEngineSeries as listEngineSeriesApi,
@@ -27,7 +28,7 @@ import {
 	type SettlementDetails
 } from '#lib/services/resolution.services.ts';
 import type { MarketMetadata } from '#lib/types/market-metadata.ts';
-import type { Market, MarketId, MarketStatus, Outcome } from '#lib/types/market.ts';
+import type { Market, MarketActivity, MarketId, MarketStatus, Outcome } from '#lib/types/market.ts';
 import type { Activity } from '#lib/types/social.ts';
 import { filterByPlaygroundExpandedDomain } from '#lib/utils/balance-domain.utils.ts';
 import { participantMarketIds } from '#lib/utils/featured-event.utils.ts';
@@ -469,6 +470,42 @@ const enrichMarketsWithVolume = async ({ markets }: { markets: Market[] }): Prom
 		});
 	} catch {
 		return markets;
+	}
+};
+
+/**
+ * The market's cumulative and last-24-hours volume and its callers, the
+ * volumes rescaled to the token precision like {@link enrichMarketsWithVolume}.
+ * The cumulative volume is read here too, since the list keeps a fail-open
+ * zero when its own read fails. Fails open: `undefined` when either read
+ * fails, so a detail view leaves the figures out rather than show one it does
+ * not have.
+ */
+export const getMarketActivity = async ({
+	seriesId,
+	tokenDecimals
+}: {
+	seriesId: MarketId;
+	tokenDecimals: number;
+}): Promise<MarketActivity | undefined> => {
+	try {
+		const [{ volume24h, callers }, volumes] = await Promise.all([
+			getEngineSeriesActivityApi(seriesId),
+			listEngineSeriesVolumesApi([seriesId])
+		]);
+		const total = volumes.find(({ series_id }) => series_id === seriesId);
+
+		if (isNullish(total)) {
+			return;
+		}
+
+		return {
+			totalVolume: scaleVolumeToTokenBase({ usdBaseVolume: total.volume, tokenDecimals }),
+			volume24h: scaleVolumeToTokenBase({ usdBaseVolume: volume24h, tokenDecimals }),
+			callers
+		};
+	} catch {
+		// The detail leaves the figures out.
 	}
 };
 

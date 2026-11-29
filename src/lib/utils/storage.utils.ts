@@ -45,3 +45,24 @@ export const has = ({ key }: { key: string }): boolean => {
 		return false;
 	}
 };
+
+/**
+ * A flag that lasts as long as the browser tab (sessionStorage): set once,
+ * read as present or not. Best-effort and silent, like `has`: blocked storage
+ * reads as absent and drops the write.
+ */
+export const hasSessionFlag = ({ key }: { key: string }): boolean => {
+	try {
+		return browser && nonNullish(sessionStorage.getItem(key));
+	} catch (_err: unknown) {
+		return false;
+	}
+};
+
+export const setSessionFlag = ({ key }: { key: string }) => {
+	try {
+		sessionStorage.setItem(key, '1');
+	} catch (_err: unknown) {
+		// Private mode or blocked storage: the flag is best-effort.
+	}
+};
