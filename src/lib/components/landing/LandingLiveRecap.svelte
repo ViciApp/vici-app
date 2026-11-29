@@ -207,7 +207,11 @@
 					name: who(best.who),
 					side: sideWord(best.side),
 					pct: best.percent,
-					question: t({ locale: $localeStore, key: best.question })
+					question: t({
+						locale: $localeStore,
+						key: best.question.key,
+						params: best.question.params
+					})
 				}
 			})}
 		</span>

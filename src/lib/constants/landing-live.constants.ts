@@ -36,12 +36,16 @@ export const LANDING_LIVE_UPCOMING: ReadonlyArray<{
 	startsIn: { key: MessageKey; count: number };
 }> = [
 	{
-		home: 'Arsenal',
-		away: 'Liverpool',
+		home: 'Ashvale',
+		away: 'Kingsmere',
 		startsIn: { key: 'landing.live.starts_in_min', count: 40 }
 	},
-	{ home: 'Inter', away: 'Juventus', startsIn: { key: 'landing.live.starts_in_h', count: 2 } }
+	{ home: 'Valdora', away: 'Porto Lume', startsIn: { key: 'landing.live.starts_in_h', count: 2 } }
 ];
+
+// Invented clubs, so a scripted replay never puts made-up events on a real team.
+const CORVANA = 'Corvana';
+const MONTEBRIO = 'Montebrio';
 
 /**
  * A football match, minutes 55 to 90: three Moments (the pace of nine a
@@ -53,10 +57,10 @@ const FOOTBALL: LandingLiveEventConfig = {
 	id: 'football',
 	category: 'sports',
 	kind: 'landing.live.football.kind',
-	home: 'Barcelona',
-	away: 'Real Madrid',
-	question: 'landing.live.football.question',
-	tileLabel: 'landing.live.football.tile',
+	home: CORVANA,
+	away: MONTEBRIO,
+	question: { key: 'landing.live.football.question', params: { team: CORVANA } },
+	tileLabel: { key: 'landing.live.football.tile', params: { team: CORVANA } },
 	unit: 'minute',
 	from: 55,
 	to: 90,
@@ -81,7 +85,7 @@ const FOOTBALL: LandingLiveEventConfig = {
 		{
 			at: 64,
 			kind: 'play',
-			text: { key: 'landing.live.football.goal_penalty' },
+			text: { key: 'landing.live.football.goal_penalty', params: { team: CORVANA } },
 			cause: { key: 'landing.live.football.cause_goal' },
 			pin: 'landing.live.football.pin_goal',
 			receipt: true,
@@ -91,14 +95,14 @@ const FOOTBALL: LandingLiveEventConfig = {
 		{
 			at: 78,
 			kind: 'play',
-			text: { key: 'landing.live.football.red_card' },
+			text: { key: 'landing.live.football.red_card', params: { team: MONTEBRIO } },
 			cause: { key: 'landing.live.football.cause_red_card' },
 			pin: 'landing.live.football.pin_red_card'
 		},
 		{
 			at: 86,
 			kind: 'play',
-			text: { key: 'landing.live.football.equaliser' },
+			text: { key: 'landing.live.football.equaliser', params: { team: MONTEBRIO } },
 			cause: { key: 'landing.live.football.cause_equaliser' },
 			pin: 'landing.live.football.pin_goal',
 			receipt: true,
@@ -109,7 +113,7 @@ const FOOTBALL: LandingLiveEventConfig = {
 	moments: [
 		{
 			id: 0,
-			question: 'landing.live.football.moment_goal_75',
+			question: { key: 'landing.live.football.moment_goal_75' },
 			open: 56,
 			close: 61,
 			settle: 64,
@@ -118,7 +122,7 @@ const FOOTBALL: LandingLiveEventConfig = {
 		},
 		{
 			id: 1,
-			question: 'landing.live.football.moment_equalise_80',
+			question: { key: 'landing.live.football.moment_equalise_80', params: { team: MONTEBRIO } },
 			open: 67,
 			close: 71,
 			settle: 80,
@@ -127,7 +131,7 @@ const FOOTBALL: LandingLiveEventConfig = {
 		},
 		{
 			id: 2,
-			question: 'landing.live.football.moment_another_goal',
+			question: { key: 'landing.live.football.moment_another_goal' },
 			open: 81.5,
 			close: 85,
 			settle: 86,
@@ -181,8 +185,8 @@ const ESPORTS: LandingLiveEventConfig = {
 	kind: 'landing.live.esports.kind',
 	home: KESTREL,
 	away: HALDEN,
-	question: 'landing.live.esports.question',
-	tileLabel: 'landing.live.esports.tile',
+	question: { key: 'landing.live.esports.question', params: { team: KESTREL } },
+	tileLabel: { key: 'landing.live.esports.tile', params: { team: KESTREL } },
 	unit: 'round',
 	from: 15,
 	to: 24,
@@ -217,7 +221,7 @@ const ESPORTS: LandingLiveEventConfig = {
 		{
 			at: 18,
 			kind: 'play',
-			text: { key: 'landing.live.esports.ace', params: { score: '10–8' } },
+			text: { key: 'landing.live.esports.ace', params: { team: KESTREL, score: '10–8' } },
 			cause: { key: 'landing.live.esports.cause_ace' },
 			pin: 'landing.live.esports.pin_ace',
 			receipt: true,
@@ -232,7 +236,7 @@ const ESPORTS: LandingLiveEventConfig = {
 		{
 			at: 23,
 			kind: 'play',
-			text: { key: 'landing.live.esports.clutch', params: { score: '12–11' } },
+			text: { key: 'landing.live.esports.clutch', params: { team: KESTREL, score: '12–11' } },
 			cause: { key: 'landing.live.esports.cause_clutch' },
 			pin: 'landing.live.esports.pin_clutch',
 			receipt: true,
@@ -243,7 +247,7 @@ const ESPORTS: LandingLiveEventConfig = {
 	moments: [
 		{
 			id: 0,
-			question: 'landing.live.esports.moment_kestrel_17',
+			question: { key: 'landing.live.esports.moment_round_17', params: { team: KESTREL } },
 			open: 16.05,
 			close: 16.6,
 			settle: 17,
@@ -252,7 +256,7 @@ const ESPORTS: LandingLiveEventConfig = {
 		},
 		{
 			id: 1,
-			question: 'landing.live.esports.moment_halden_19',
+			question: { key: 'landing.live.esports.moment_round_19', params: { team: HALDEN } },
 			open: 18.05,
 			close: 18.6,
 			settle: 19,
@@ -261,7 +265,7 @@ const ESPORTS: LandingLiveEventConfig = {
 		},
 		{
 			id: 2,
-			question: 'landing.live.esports.moment_halden_21',
+			question: { key: 'landing.live.esports.moment_round_21', params: { team: HALDEN } },
 			open: 20.05,
 			close: 20.6,
 			settle: 21,
@@ -270,7 +274,7 @@ const ESPORTS: LandingLiveEventConfig = {
 		},
 		{
 			id: 3,
-			question: 'landing.live.esports.moment_clutch_23',
+			question: { key: 'landing.live.esports.moment_clutch_23' },
 			open: 22.05,
 			close: 22.6,
 			settle: 23,
@@ -285,8 +289,8 @@ const ESPORTS: LandingLiveEventConfig = {
 	},
 	result: 'yes',
 	endLabel: 'landing.live.esports.end',
-	endText: { key: 'landing.live.esports.end_text' },
-	startFeed: { key: 'landing.live.esports.start' },
+	endText: { key: 'landing.live.esports.end_text', params: { team: KESTREL } },
+	startFeed: { key: 'landing.live.esports.start', params: { team: KESTREL } },
 	pause: [21.3, 22],
 	pauseLabel: 'landing.live.esports.pause',
 	pauseFeed: 'landing.live.esports.pause_feed',

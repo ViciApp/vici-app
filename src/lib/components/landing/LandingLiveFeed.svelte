@@ -98,7 +98,7 @@
 				params: { side: sideWord(item.result) }
 			})}
 		</b>
-		{t({ locale: $localeStore, key: item.question })}
+		{t({ locale: $localeStore, key: item.question.key, params: item.question.params })}
 	{:else if item.kind === 'end'}
 		<b>
 			{t({
