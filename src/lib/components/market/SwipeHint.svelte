@@ -9,7 +9,7 @@
 	/**
 	 * SwipeHint: bottom-of-deck affordance rail. Two chevron-pair sides
 	 * (NO ↔ YES) drift outward on a ~1.7 s ping cycle while the centre
-	 * dot pair calls out TAP / SKIP. Pure visual sugar; the actual
+	 * dot pair calls out TAP / PASS. Pure visual sugar; the actual
 	 * gestures are wired in `FlowCard`.
 	 */
 	let t0 = $state(0);
