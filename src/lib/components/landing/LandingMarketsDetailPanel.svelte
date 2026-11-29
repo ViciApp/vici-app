@@ -99,7 +99,7 @@
 			display: none;
 		}
 
-		:global(div.lm:has(.llr-room.is-expanded) > .lmp) {
+		:global(div.lm:has(.llr-room.is-expanded) .lmp) {
 			margin-left: var(--lm-pad);
 		}
 	}
@@ -107,8 +107,9 @@
 	/* On phones an expanded room fills the height under the top bar. */
 	@media (max-width: 900px) {
 		:global(section.lmp:has(.llr-room.is-expanded)) {
-			top: var(--lm-top);
+			flex: 1 1 auto;
 			max-height: none;
+			margin-top: var(--lm-top);
 			border-radius: 0;
 		}
 	}
