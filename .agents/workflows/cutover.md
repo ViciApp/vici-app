@@ -8,7 +8,7 @@ The one-time switch from the legacy Juno app at vici.market to the app at vici.a
 
 - **Done:** the moved screen is live. `deploy.yml` ran on 2026-11-28 from `main` at `73bc2464` with the repository variable `VITE_LEGACY_SHUTDOWN=true`, so vici.market serves it on every route.
 - **Done:** step 2. The write freeze was already on every collection; the sign-in lock was applied on 2026-11-29 (authentication config version 13: Google off, allowed callers the two satellite ids). An anonymous `list_docs` now fails with `juno.auth.error.caller.not_allowed`, and an admin read still answers. `juno login` could not add a key (the satellite holds the maximum of 10 access keys), so it was applied as the `av` admin key with `@junobuild/admin` (`setAuthConfig`), the library the CLI uses.
-- **Not done:** step 3 (the stop that moves old tabs, and the final snapshot), if wanted.
+- **Done:** step 3, again on 2026-11-29 after the lock (stopped 00:30:29 to 00:33:35 UTC). Snapshots on the satellite: `000000000000014800000000016095e00101` (2026-11-28 23:11 UTC), `000000000000014900000000016095e00101` (2026-11-28 23:21 UTC) and the final one, `000000000000014a00000000016095e00101` (2026-11-29 00:30 UTC).
 - **Gone from `main`:** the legacy frontend, the moved screen, the satellite functions, `deploy.yml` and `publish.yml`. `juno.config.ts` stays, with the write freeze and the sign-in lock, so step 2 runs from `main`.
 
 > [!CAUTION]
