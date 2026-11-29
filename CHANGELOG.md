@@ -1,5 +1,42 @@
 # Changelog
 
+## [1.8.70](https://github.com/ViciApp/vici-app/compare/v1.8.69...v1.8.70) (2026-11-29)
+
+
+### Features
+
+* **i18n:** start everyone in English, drop browser-language detection ([#1848](https://github.com/ViciApp/vici-app/issues/1848)) ([25cb8df](https://github.com/ViciApp/vici-app/commit/25cb8df7d6eb8f955fd9c966e633e16263d91f65))
+* **landing:** Challenge a friend in the Markets detail ([#1834](https://github.com/ViciApp/vici-app/issues/1834)) ([53a5e7a](https://github.com/ViciApp/vici-app/commit/53a5e7ab56baa58313728a19249f879bc51c6c6c))
+* **landing:** footer sheets for Contact, Terms and Privacy, docked at the bottom, contact on vici.app ([#1846](https://github.com/ViciApp/vici-app/issues/1846)) ([91f305e](https://github.com/ViciApp/vici-app/commit/91f305e32dee61df82e18f5665f61385dfa7e3d9))
+* **landing:** Live chip, Live now rail and upcoming events in Markets ([#1832](https://github.com/ViciApp/vici-app/issues/1832)) ([4940250](https://github.com/ViciApp/vici-app/commit/4940250124e9eb0937adfc920729d31be563e5b1))
+* **landing:** Moments, receipts, the squad table and the result card in the live room ([#1836](https://github.com/ViciApp/vici-app/issues/1836)) ([4748565](https://github.com/ViciApp/vici-app/commit/4748565354fa7c6906d1ff7856ae485289bb7000))
+* **landing:** sample friends with portraits on cards, rows, lead and detail ([#1816](https://github.com/ViciApp/vici-app/issues/1816)) ([f2e035e](https://github.com/ViciApp/vici-app/commit/f2e035ea42a91c7f425197a24016be5448028ca9))
+* **landing:** the esports live replay with sample footage ([#1837](https://github.com/ViciApp/vici-app/issues/1837)) ([228c5bc](https://github.com/ViciApp/vici-app/commit/228c5bc2d9cd9469110bf97f4c71fc1dfd9dc802))
+* **landing:** the live room in the Markets detail container, its graph and the expanded room ([#1835](https://github.com/ViciApp/vici-app/issues/1835)) ([fdb89b4](https://github.com/ViciApp/vici-app/commit/fdb89b434880f7309e0887c3289425a93dc89658))
+* **landing:** total volume and predictions in the market detail, hidden when untraded ([#1845](https://github.com/ViciApp/vici-app/issues/1845)) ([2613da9](https://github.com/ViciApp/vici-app/commit/2613da9bae7bec8655462baaf8514823ff58142b))
+* **web:** serve a coming-soon page at vici.app ([#1847](https://github.com/ViciApp/vici-app/issues/1847)) ([ccea490](https://github.com/ViciApp/vici-app/commit/ccea49052bc3e87571e418fe608ebcd06cd97a44))
+
+
+### Documentation
+
+* **retired-satellite:** note the kept custom domain and the ended cockpit feed ([#1843](https://github.com/ViciApp/vici-app/issues/1843)) ([17f4b0a](https://github.com/ViciApp/vici-app/commit/17f4b0a08ee3f875fbbbd85e22cb121e51b015df))
+* **retired-satellite:** record the stopped satellite and vici.market on Fly ([#1841](https://github.com/ViciApp/vici-app/issues/1841)) ([22e9d00](https://github.com/ViciApp/vici-app/commit/22e9d00be88dc505db9cf21e262e2e119c2e8654))
+
+
+### Miscellaneous Chores
+
+* **seo:** name vici.app as the shell's only origin ([#1842](https://github.com/ViciApp/vici-app/issues/1842)) ([899b234](https://github.com/ViciApp/vici-app/commit/899b2343ee76facf964431b0e11bb0696429807f))
+
+
+### Code Refactoring
+
+* **design:** small labels in sentence case, as landing v3 ([#1844](https://github.com/ViciApp/vici-app/issues/1844)) ([dee1f08](https://github.com/ViciApp/vici-app/commit/dee1f0844cb4f1ec6999701505b98cb1fd4e68da))
+
+
+### Continuous Integration
+
+* **deploy:** one deploy workflow, every release to staging.vici.app, vici.app by hand ([#1849](https://github.com/ViciApp/vici-app/issues/1849)) ([58b4c0d](https://github.com/ViciApp/vici-app/commit/58b4c0d9074f303dd3f9349b44f4a600b3b5cff2))
+
 ## [1.8.69](https://github.com/ViciApp/vici-app/compare/v1.8.68...v1.8.69) (2026-11-29)
 
 
