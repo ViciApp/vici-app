@@ -5,12 +5,17 @@
 	import LandingLiveChart from '#lib/components/landing/LandingLiveChart.svelte';
 	import LandingLiveDot from '#lib/components/landing/LandingLiveDot.svelte';
 	import LandingLiveFeed from '#lib/components/landing/LandingLiveFeed.svelte';
+	import LandingLiveMoment from '#lib/components/landing/LandingLiveMoment.svelte';
+	import LandingLiveRecap from '#lib/components/landing/LandingLiveRecap.svelte';
+	import LandingLiveReceipts from '#lib/components/landing/LandingLiveReceipts.svelte';
 	import LandingLiveShare from '#lib/components/landing/LandingLiveShare.svelte';
+	import LandingLiveSquad from '#lib/components/landing/LandingLiveSquad.svelte';
 	import type { LandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingLiveEventConfig, LandingLiveState } from '#lib/types/landing-live.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { landingLiveClock } from '#lib/utils/landing-live-words.utils.ts';
+	import { currentLandingLiveMoment } from '#lib/utils/landing-live.utils.ts';
 
 	/**
 	 * A live room, in the same place as any market's detail (the right panel
@@ -76,6 +81,11 @@
 
 	const waitlist = (): void =>
 		rooms.claim(t({ locale: $localeStore, key: 'landing.live.waitlist_ack' }));
+
+	const moment = $derived(currentLandingLiveMoment({ config, state: replay }));
+	const invite = $derived(
+		t({ locale: $localeStore, key: 'landing.live.share.invite', params: { event } })
+	);
 </script>
 
 <div
@@ -99,7 +109,7 @@
 		<span class="llr-invite">
 			<LandingLiveShare
 				label={t({ locale: $localeStore, key: 'landing.live.invite' })}
-				text={t({ locale: $localeStore, key: 'landing.live.share.invite', params: { event } })}
+				text={invite}
 			/>
 		</span>
 		<button
@@ -161,6 +171,30 @@
 		</div>
 
 		<div class="llr-c2">
+			<div class="llr-rc" aria-live="polite">
+				{#if replay.done}
+					<LandingLiveRecap
+						{config}
+						onsquad={() =>
+							rooms.claim(t({ locale: $localeStore, key: 'landing.live.recap.squad_ack' }))}
+						{replay}
+						takeReveal={() => rooms.takeRecapReveal(config.id)}
+					/>
+				{:else}
+					<LandingLiveReceipts {config} onclaim={waitlist} {replay} />
+				{/if}
+			</div>
+			{#if nonNullish(moment)}
+				{#key moment.id}
+					<LandingLiveMoment
+						{config}
+						{moment}
+						oncall={(side) => rooms.callMoment({ id: config.id, side })}
+						{replay}
+					/>
+				{/key}
+			{/if}
+			<LandingLiveSquad {config} {invite} {replay} />
 			<LandingLiveFeed {config} pinLast={expanded && wide.current} {replay} />
 			<p class="llr-fine">{t({ locale: $localeStore, key: 'landing.live.fine' })}</p>
 		</div>
@@ -339,6 +373,24 @@
 		font: 600 13px/1 var(--font-display);
 		font-style: normal;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.llr-rc {
+		display: grid;
+		gap: 10px;
+		order: 2;
+	}
+
+	.llr-rc:empty {
+		display: none;
+	}
+
+	.llr-c2 > :global(.llm) {
+		order: 3;
+	}
+
+	.llr-c2 > :global(.llsq) {
+		order: 5;
 	}
 
 	.llr-c2 > :global(.llf) {
