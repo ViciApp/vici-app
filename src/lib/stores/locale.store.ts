@@ -70,10 +70,12 @@ const switchLocale = ({ locale, commit }: { locale: AppLocale; commit: () => voi
 export const setLocale = (locale: AppLocale): void => {
 	switchLocale({
 		locale,
+		// The flag goes first: a tab booting between the two writes must not
+		// take the new locale for a detection seed and delete it.
 		commit: () => {
-			localeStore.set({ key: LOCALE_STORAGE_KEY, value: locale });
 			setStorage({ key: LOCALE_EXPLICIT_KEY, value: true });
 			explicitChoice.set(true);
+			localeStore.set({ key: LOCALE_STORAGE_KEY, value: locale });
 		}
 	});
 };
@@ -98,12 +100,13 @@ export const clearLocaleChoice = (): void => {
 // Startup guard. `initStorageStore` JSON-parses the stored value but cannot
 // know which locales are registered, so a corrupted / foreign payload would
 // otherwise seed the in-memory store, and a garbage BCP-47 tag can throw in
-// `Intl` consumers (`new Intl.DateTimeFormat($localeStore)`). Drop it and fall
-// back to the default, like `clearLocaleChoice`.
-if (browser) {
+// `Intl` consumers (`new Intl.DateTimeFormat($localeStore)`). An unparseable
+// payload reads as absent, so presence is checked apart from the value. Drop
+// both keys and fall back to the default, like `clearLocaleChoice`.
+if (browser && hasStorage({ key: LOCALE_STORAGE_KEY })) {
 	const stored: unknown = getStorage({ key: LOCALE_STORAGE_KEY });
 
-	if (nonNullish(stored) && !isRegisteredLocale(stored)) {
+	if (!isRegisteredLocale(stored)) {
 		delStorage({ key: LOCALE_EXPLICIT_KEY });
 		explicitChoice.set(false);
 		localeStore.reset({ key: LOCALE_STORAGE_KEY });
