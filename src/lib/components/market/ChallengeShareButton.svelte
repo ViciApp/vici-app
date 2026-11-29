@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Swords } from '@lucide/svelte/icons';
+	import { MAX_TIMEOUT_DELAY_MS } from '#lib/constants/time.constants.ts';
 	import { positions } from '#lib/derived/positions.derived.ts';
-	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { userSignedIn } from '#lib/derived/user.derived.ts';
 	import { openChallengeShare } from '#lib/stores/challenge-share.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -24,8 +24,29 @@
 
 	const { market, title, variant }: Props = $props();
 
+	// The clock the expiry gate reads. It ticks exactly when the market expires (re-armed past the
+	// timer limit), so the action leaves at that instant rather than up to a minute late.
+	let nowMs = $state(Date.now());
+
+	$effect(() => {
+		const remainingMs = Number(market.expiryDate) - nowMs;
+
+		if (remainingMs <= 0) {
+			return;
+		}
+
+		const timer = setTimeout(
+			() => {
+				nowMs = Date.now();
+			},
+			Math.min(remainingMs, MAX_TIMEOUT_DELAY_MS)
+		);
+
+		return () => clearTimeout(timer);
+	});
+
 	const visible = $derived(
-		$userSignedIn && canChallengeMarket({ market, positions: $positions, nowMs: $minuteTick_ms })
+		$userSignedIn && canChallengeMarket({ market, positions: $positions, nowMs })
 	);
 
 	const label = $derived(t({ locale: $localeStore, key: 'challenge.action.label' }));
