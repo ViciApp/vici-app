@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import LoaderBalances from '#lib/components/loaders/LoaderBalances.svelte';
+	import LoaderChallengeAnswers from '#lib/components/loaders/LoaderChallengeAnswers.svelte';
 	import LoaderCollaterals from '#lib/components/loaders/LoaderCollaterals.svelte';
 	import LoaderFollowing from '#lib/components/loaders/LoaderFollowing.svelte';
 	import LoaderLeaderboard from '#lib/components/loaders/LoaderLeaderboard.svelte';
@@ -18,7 +19,7 @@
 	// burst from saturating the browser's per-host connection pool, split them:
 	// the loaders feeding the first authenticated surfaces (markets / dash /
 	// profile / portfolio) mount immediately, and the social / discovery loaders
-	// (leaderboard, following graph, received reactions) mount just after first
+	// (leaderboard, following graph, received reactions, challenge answers) mount just after first
 	// paint. Those feed Arena and the inbox, which aren't on the initial
 	// surface, and every store is stale-while-revalidate, so the short defer is
 	// invisible there while giving the critical fetches an uncontended head
@@ -60,4 +61,6 @@
 	<LoaderFollowing />
 
 	<LoaderReceivedReactions />
+
+	<LoaderChallengeAnswers />
 {/if}
