@@ -6,8 +6,10 @@ import {
 import type { LandingCall } from '#lib/types/landing-call.ts';
 import {
 	keepRecentLandingCalls,
+	landingCoverPlays,
 	landingFloatLanding,
-	parseLandingCalls
+	parseLandingCalls,
+	splitLandingCoverWord
 } from '#lib/utils/landing-page.utils.ts';
 import { uniqueSeriesIdWithPrefix } from '#lib/utils/market-slug.utils.ts';
 import assert from 'node:assert/strict';
@@ -127,5 +129,54 @@ describe('uniqueSeriesIdWithPrefix', () => {
 	it('names none when the prefix is shared or unknown', () => {
 		assert.equal(uniqueSeriesIdWithPrefix({ seriesIds, prefix: '3fa9c21b' }), undefined);
 		assert.equal(uniqueSeriesIdWithPrefix({ seriesIds, prefix: 'deadbeef' }), undefined);
+	});
+
+	describe('landingCoverPlays', () => {
+		const fresh = { search: '', linked: false, played: false };
+
+		it('plays on a first plain visit in the tab', () => {
+			assert.equal(landingCoverPlays(fresh), true);
+			assert.equal(landingCoverPlays({ ...fresh, search: '?ref=abc&utm_source=x' }), true);
+		});
+
+		it('does not play twice in a tab', () => {
+			assert.equal(landingCoverPlays({ ...fresh, played: true }), false);
+		});
+
+		it('does not play for a visitor who came through a link', () => {
+			assert.equal(landingCoverPlays({ ...fresh, linked: true }), false);
+			assert.equal(landingCoverPlays({ ...fresh, search: '?m=bitcoin-60k~a1c4dcc0' }), false);
+			assert.equal(landingCoverPlays({ ...fresh, search: '?m=%%%' }), false);
+			assert.equal(landingCoverPlays({ ...fresh, search: '?view=markets' }), false);
+			assert.equal(landingCoverPlays({ ...fresh, search: '?claim=1' }), false);
+		});
+
+		it('plays again when the URL asks for it', () => {
+			assert.equal(landingCoverPlays({ search: '?intro', linked: true, played: true }), true);
+			assert.equal(landingCoverPlays({ ...fresh, search: '?m=bitcoin-60k~a1c4dcc0&intro' }), true);
+		});
+	});
+
+	describe('splitLandingCoverWord', () => {
+		it('splits around the marked letter', () => {
+			assert.deepEqual(splitLandingCoverWord('Ca[l]l it.'), {
+				before: 'Ca',
+				through: 'l',
+				after: 'l it.'
+			});
+			assert.deepEqual(splitLandingCoverWord('说出[来]。'), {
+				before: '说出',
+				through: '来',
+				after: '。'
+			});
+		});
+
+		it('keeps copy without a mark whole', () => {
+			assert.deepEqual(splitLandingCoverWord('Call it.'), {
+				before: 'Call it.',
+				through: '',
+				after: ''
+			});
+		});
 	});
 });

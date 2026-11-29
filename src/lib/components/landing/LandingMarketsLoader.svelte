@@ -8,23 +8,26 @@
 	import { listMarketTagsBySeries } from '#lib/services/market-tags.services.ts';
 	import { loadMarketsProgressive } from '#lib/services/market.services.ts';
 	import { loadMarketPriceCandles } from '#lib/services/trade.services.ts';
-	import type { LandingMarketsHistory } from '#lib/types/landing-markets.ts';
+	import type {
+		LandingMarketsHistory,
+		LandingMarketsHistoryRequest
+	} from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { priceHistoryQueryWindow } from '#lib/utils/market-price-history.utils.ts';
 
 	/**
 	 * Renderless data feed of the landing Markets view: the market set (the
-	 * public read, refreshed on the shared minute tick), the tags, and last
-	 * week's history of each series in `historyIds`, read once per mount.
+	 * public read, refreshed on the shared minute tick), the tags, and the
+	 * history of each series and window in `histories`, read once per mount.
 	 */
 	interface Props {
-		historyIds: string[];
+		histories: LandingMarketsHistoryRequest[];
 		onmarkets: (markets: Market[]) => void;
 		ontags: (tags: Record<string, string[]>) => void;
-		onhistory: (loaded: { seriesId: string; history: LandingMarketsHistory }) => void;
+		onhistory: (loaded: LandingMarketsHistoryRequest & { history: LandingMarketsHistory }) => void;
 	}
 
-	const { historyIds, onmarkets, ontags, onhistory }: Props = $props();
+	const { histories, onmarkets, ontags, onhistory }: Props = $props();
 
 	let latest: Market[] | undefined;
 
@@ -72,24 +75,24 @@
 		};
 	});
 
-	// Plain bookkeeping, not state: a series is asked for once per mount.
+	// Plain bookkeeping, not state: a series and window is asked for once per mount.
 	const requested: Record<string, true> = {};
 
 	$effect(() => {
-		historyIds
-			.filter((seriesId) => !requested[seriesId])
-			.forEach((seriesId) => {
-				requested[seriesId] = true;
+		histories
+			.filter(({ seriesId, period }) => !requested[`${period}:${seriesId}`])
+			.forEach(({ seriesId, period }) => {
+				requested[`${period}:${seriesId}`] = true;
 
-				const { startTimeNs, endTimeNs } = priceHistoryQueryWindow('7d');
+				const { startTimeNs, endTimeNs } = priceHistoryQueryWindow(period);
 				const windowEndMs = Number(endTimeNs / MILLISECOND_IN_NANOSECONDS);
 				const windowStartMs = Number((startTimeNs ?? endTimeNs) / MILLISECOND_IN_NANOSECONDS);
 
 				void loadMarketPriceCandles({
 					seriesId,
-					period: '7d',
+					period,
 					onLoad: ({ response: { yes, xs } }) =>
-						onhistory({ seriesId, history: { yes, xs, windowStartMs, windowEndMs } })
+						onhistory({ seriesId, period, history: { yes, xs, windowStartMs, windowEndMs } })
 				});
 			});
 	});

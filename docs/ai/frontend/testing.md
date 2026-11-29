@@ -152,8 +152,9 @@ on a throwaway Postgres. Specs live under
   deterministic fakes in `backend/e2e/fake-engine.ts` (fixture catalog, one
   settled market, the VXP collateral asset, ledgers and collateral deposits
   that enforce the real allowance and domain rules, every account the
-  never-deposited empty one until a deposit lands; every other method, other
-  writes included, rejects), and email lands in an in-memory outbox. Both
+  never-deposited empty one until a deposit lands, no trades until a spec
+  seeds a fill through `POST /__e2e/fill` (`backend.fill`); every other
+  method, other writes included, rejects), and email lands in an in-memory outbox. Both
   servers boot from Playwright's
   `webServer` (migrate, seed, serve; then build, preview).
 - **Seed:** `backend/e2e/seed.ts` writes an admin account. Fixture values live in
@@ -189,6 +190,7 @@ e2e/
 ├── support/fixtures.ts     # network seal, stack health, backend + admin helpers
 ├── support/urls.ts         # the two local origins
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email
+├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account

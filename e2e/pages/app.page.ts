@@ -24,6 +24,8 @@ export class AppPage {
 	readonly appMain: Locator;
 	readonly marketFeed: Locator;
 	readonly marketCard: Locator;
+	/** The market detail page's price chart section. */
+	readonly marketChart: Locator;
 	/** Desktop nav handle or mobile pillnav tab, whichever the viewport shows. */
 	readonly userMenu: Locator;
 	readonly profileHandle: Locator;
@@ -46,6 +48,9 @@ export class AppPage {
 		this.appMain = page.getByTestId(TestId.AppMain);
 		this.marketFeed = page.getByTestId(TestId.MarketFeed);
 		this.marketCard = page.getByTestId(TestId.MarketCard);
+		this.marketChart = this.appMain.getByRole('region', {
+			name: enMessages['market.detail.chart.eyebrow']
+		});
 		this.userMenu = page.locator(`[data-tid="${TestId.UserMenu}"]:visible`);
 		this.profileHandle = this.appMain.locator('.profile-hero-handle');
 		this.signOutButton = page.getByTestId(TestId.SignOutButton);

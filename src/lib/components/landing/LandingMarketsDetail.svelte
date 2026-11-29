@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
+	import LandingMarketsActivity from '#lib/components/landing/LandingMarketsActivity.svelte';
 	import LandingMarketsCallBar from '#lib/components/landing/LandingMarketsCallBar.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
@@ -11,15 +12,14 @@
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
 	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
-	import { formatSettlesIn, formatSettlesOn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
 
 	/**
 	 * Market detail, in the order a visitor decides: the question and its
-	 * price, the price history to drag through, the 24h move, how and when it
-	 * settles, then Yes / No with the call size. In the table's side panel the
-	 * call bar is fixed under the scrolling body; opened in a front-page row
-	 * (`inRow`) the row already names the question and price, so the detail
-	 * starts at the chart and the call bar sticks to the bottom of the list.
+	 * price, the price history to drag through, the 24h move, the activity
+	 * behind the price, the full rule, then Yes / No with the call size in a
+	 * bar fixed under the scrolling body. It fills `LandingMarketsPanel`, the
+	 * one detail container.
 	 */
 	interface Props {
 		market: Market;
@@ -27,22 +27,12 @@
 		nowMs: number;
 		size: number;
 		onsizechange: (size: number) => void;
-		inRow?: boolean;
-		titleId?: string;
-		/** A share or copy of the market's link completed (header only, not inside a row). */
+		titleId: string;
+		/** A share or copy of the market's link completed. */
 		onshare?: (seriesId: string) => void;
 	}
 
-	const {
-		market,
-		view,
-		nowMs,
-		size,
-		onsizechange,
-		inRow = false,
-		titleId,
-		onshare
-	}: Props = $props();
+	const { market, view, nowMs, size, onsizechange, titleId, onshare }: Props = $props();
 
 	const percents = $derived(sidePercents(market.yesProbability));
 	const move = $derived(view.moveOf(market));
@@ -51,25 +41,23 @@
 	);
 </script>
 
-<div class="lmd-scroll" class:is-row={inRow}>
-	{#if !inRow}
-		<div class="lmd-head">
-			<LandingMarketsShare {market} {onshare} title={view.titleOf(market)} />
-			<h3 id={titleId}>{view.titleOf(market)}</h3>
-			<p class="lmd-sub">
-				{#if nonNullish(percents)}
-					<b>{percents.yes}%</b>
-				{:else}
-					<b><MarketProbabilitySkeleton variant={market.priceLoaded ? 'empty' : 'loading'} /></b>
-				{/if}
-				{t({
-					locale: $localeStore,
-					key: 'landing.markets.detail.sub',
-					params: { settles: settlesIn }
-				})}
-			</p>
-		</div>
-	{/if}
+<div class="lmd-scroll">
+	<div class="lmd-head">
+		<LandingMarketsShare {market} {onshare} title={view.titleOf(market)} />
+		<h3 id={titleId}>{view.titleOf(market)}</h3>
+		<p class="lmd-sub">
+			{#if nonNullish(percents)}
+				<b>{percents.yes}%</b>
+			{:else}
+				<b><MarketProbabilitySkeleton variant={market.priceLoaded ? 'empty' : 'loading'} /></b>
+			{/if}
+			{t({
+				locale: $localeStore,
+				key: 'landing.markets.detail.sub',
+				params: { settles: settlesIn }
+			})}
+		</p>
+	</div>
 
 	<LandingFriendsLine seriesId={market.id} variant="panel" yesPercent={percents?.yes} />
 
@@ -83,24 +71,20 @@
 		<p class="lmd-why">{formatPriceMove24h({ move, locale: $localeStore })}</p>
 	{/if}
 
-	<p class="lmd-set">
-		{formatSettlesOn({ expiryMs: Number(market.expiryDate), locale: $localeStore })}
-	</p>
+	<LandingMarketsActivity {market} />
 
 	<details class="lmd-more">
 		<summary>{t({ locale: $localeStore, key: 'landing.markets.detail.full_rule' })}</summary>
 		<p>{view.resolutionOf(market)}</p>
 	</details>
-
-	<p class="lmd-legal">{t({ locale: $localeStore, key: 'signin.legal.line1' })}</p>
 </div>
 
 <LandingMarketsCallBar
+	held={view.heldOf(market)}
 	{market}
 	oncall={(side) => view.oncall({ market, side })}
 	{onsizechange}
 	{size}
-	sticky={inRow}
 />
 
 <style lang="postcss">
@@ -117,13 +101,6 @@
 		scrollbar-width: none;
 	}
 
-	/* Inside a row the list scrolls, not the detail. */
-	.lmd-scroll.is-row {
-		max-width: 680px;
-		padding: 6px 18px 14px;
-		overflow: visible;
-	}
-
 	.lmd-scroll::-webkit-scrollbar {
 		display: none;
 	}
@@ -135,7 +112,7 @@
 	}
 
 	.lmd-head h3 {
-		padding-right: 56px;
+		padding-right: calc(56px + var(--lmp-close-room, 0px));
 	}
 
 	h3 {
@@ -164,15 +141,6 @@
 		margin: -4px 0 0;
 		font: 500 14px/1.4 var(--font-display);
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
-	}
-
-	.lmd-set {
-		margin: 0;
-		padding-top: 14px;
-		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--parchment) 10%, transparent);
-		font: 500 14px/1.45 var(--font-display);
-		color: var(--parchment);
-		text-wrap: pretty;
 	}
 
 	.lmd-more {
@@ -209,11 +177,5 @@
 	.lmd-more p {
 		margin: 0 0 10px;
 		white-space: pre-line;
-	}
-
-	.lmd-legal {
-		margin: 0;
-		font: 500 13px/1.4 var(--font-display);
-		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 	}
 </style>

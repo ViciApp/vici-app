@@ -530,16 +530,25 @@ export const revokeChallenge = async ({
 	}
 };
 
-/** The caller's active links, newest first, with their answer counts. */
-export const listMyChallenges = async (userId: string): Promise<OwnChallenge[]> => {
+/** The caller's active links, newest first, with their answer counts; with
+ * `seriesId`, only the one on that series (at most one is active), which the
+ * list's bound can never hide. */
+export const listMyChallenges = async ({
+	userId,
+	seriesId
+}: {
+	userId: string;
+	seriesId?: string;
+}): Promise<OwnChallenge[]> => {
 	const rows = await query<ChallengeLinkRow>(
 		`select ${LINK_COLUMNS}
 		 from challenge_links l
 		 left join profiles p on p.user_id = l.challenger_user_id
 		 where l.challenger_user_id = $1 and l.status = 'active'
+		   and ($3::text is null or l.series_id = $3)
 		 order by l.created_at_ms desc
 		 limit $2`,
-		[userId, MY_CHALLENGES_LIST_LIMIT]
+		[userId, MY_CHALLENGES_LIST_LIMIT, seriesId ?? null]
 	);
 	const open = await openSeriesIds(
 		rows.map((row) => ({ seriesId: row.series_id, expiryMs: Number(row.series_expiry_ms) }))

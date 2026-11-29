@@ -4,7 +4,7 @@
 	import LandingMarketsChips from '#lib/components/landing/LandingMarketsChips.svelte';
 	import type { LandingMarketsLayout } from '#lib/constants/landing-markets.constants.ts';
 	import type { MacroId } from '#lib/constants/market-taxonomy.constants.ts';
-	import type { LandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -20,16 +20,15 @@
 		/** Wide screens only: phones always show the front page. */
 		canSwitch: boolean;
 		onlayout: (layout: LandingMarketsLayout) => void;
-		/** The live events: their chip goes right after "All"; choosing a category leaves them. */
-		live?: LandingLiveRooms;
 	}
 
-	const { categories, category, oncategory, layout, canSwitch, onlayout, live }: Props = $props();
+	const { categories, category, oncategory, layout, canSwitch, onlayout }: Props = $props();
+
+	// The live events' chip goes right after "All"; choosing a category leaves them.
+	const live = getLandingLiveRooms();
 
 	const pickCategory = (value: MacroId | undefined): void => {
-		if (nonNullish(live)) {
-			live.only = false;
-		}
+		live?.pickCategory(value);
 
 		oncategory(value);
 	};

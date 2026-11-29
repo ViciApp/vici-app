@@ -11,6 +11,7 @@ import {
 	deckDragX,
 	deckPassThreshold,
 	deckSeamStops,
+	deckShortcut,
 	deckSidePercent,
 	deckSparkline,
 	deckStampThreshold,
@@ -60,6 +61,52 @@ describe('landing-deck.utils', () => {
 			for (const width of [360, 390, 466, 768, 1024, 1440, 1920]) {
 				assert.ok(deckAttractAmplitude(width) > deckStampThreshold(width), `width ${width}`);
 			}
+		});
+	});
+
+	describe('deckShortcut', () => {
+		const element = (matches: string[]): EventTarget =>
+			Object.assign(new EventTarget(), {
+				closest: (selector: string) => (matches.includes(selector) ? new EventTarget() : null)
+			});
+		const press = (
+			event: Partial<Parameters<typeof deckShortcut>[0]> & { key: string }
+		): ReturnType<typeof deckShortcut> =>
+			deckShortcut({
+				altKey: false,
+				ctrlKey: false,
+				metaKey: false,
+				defaultPrevented: false,
+				target: null,
+				...event
+			});
+
+		it('maps the arrows, P and Space', () => {
+			assert.equal(press({ key: 'ArrowRight' }), 'yes');
+			assert.equal(press({ key: 'ArrowLeft' }), 'no');
+			assert.equal(press({ key: 'p' }), 'pass');
+			assert.equal(press({ key: 'P' }), 'pass');
+			assert.equal(press({ key: 'ArrowUp' }), 'flip');
+			assert.equal(press({ key: 'ArrowDown' }), 'flip');
+			assert.equal(press({ key: ' ' }), 'flip');
+			assert.equal(press({ key: 'Enter' }), undefined);
+		});
+
+		it('stands down while typing, with a modifier or once handled', () => {
+			const field = element(['input, textarea, select, [contenteditable]']);
+
+			assert.equal(press({ key: 'ArrowRight', target: field }), undefined);
+			assert.equal(press({ key: 'ArrowRight', metaKey: true }), undefined);
+			assert.equal(press({ key: 'ArrowRight', ctrlKey: true }), undefined);
+			assert.equal(press({ key: 'ArrowRight', altKey: true }), undefined);
+			assert.equal(press({ key: 'ArrowRight', defaultPrevented: true }), undefined);
+		});
+
+		it('leaves Space to a focused control, but not the arrows', () => {
+			const button = element(['button, a']);
+
+			assert.equal(press({ key: ' ', target: button }), undefined);
+			assert.equal(press({ key: 'ArrowLeft', target: button }), 'no');
 		});
 	});
 

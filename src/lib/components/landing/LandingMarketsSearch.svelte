@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -19,6 +20,8 @@
 	const { query, onquery, onready }: Props = $props();
 
 	const uid = $props.id();
+	// A search sets the live events aside while it is there.
+	const live = getLandingLiveRooms();
 
 	let input = $state<HTMLInputElement | undefined>(undefined);
 
@@ -37,7 +40,10 @@
 		bind:this={input}
 		id="{uid}-q"
 		autocomplete="off"
-		oninput={(event) => onquery(event.currentTarget.value)}
+		oninput={(event) => {
+			onquery(event.currentTarget.value);
+			live?.search(event.currentTarget.value);
+		}}
 		placeholder={t({ locale: $localeStore, key: 'landing.markets.search.label' })}
 		spellcheck="false"
 		type="search"

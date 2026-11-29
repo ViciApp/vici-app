@@ -2,6 +2,7 @@
 	import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
 	import { onDestroy, onMount } from 'svelte';
 	import ScreenHeader from '#lib/components/layout/ScreenHeader.svelte';
+	import ChallengeShareButton from '#lib/components/market/ChallengeShareButton.svelte';
 	import MarketDetailCtaBar from '#lib/components/market/MarketDetailCtaBar.svelte';
 	import MarketDetailLivePill from '#lib/components/market/MarketDetailLivePill.svelte';
 	import MarketDetailLockedToast from '#lib/components/market/MarketDetailLockedToast.svelte';
@@ -646,6 +647,7 @@
 	{:else if market}
 		{@const m = market}
 		{#snippet detailRight()}
+			<ChallengeShareButton market={m} title={displayTitle} variant="header" />
 			<MarketDetailShareButton originalTitle={m.title} seriesId={m.id} title={displayTitle} />
 			<!-- Eye / "watch this market" save control. Same shared
 			     toggle (and same watchlist backend) as the per-card

@@ -11,17 +11,16 @@
 	/**
 	 * "Live now" between Trending and Moving now: a tile per live event the
 	 * category shows, then the next event to start, whose only action is a
-	 * reminder (`onremind`, with the line the claim opens with). Nothing
+	 * reminder (the claim opens with a line about it). Nothing
 	 * when the category has no live event.
 	 */
 	interface Props {
 		rooms: LandingLiveRooms;
 		category?: MacroId;
 		headingId: string;
-		onremind: (ack: string) => void;
 	}
 
-	const { rooms, category, headingId, onremind }: Props = $props();
+	const { rooms, category, headingId }: Props = $props();
 
 	const events = $derived(rooms.eventsIn(category));
 	const next = $derived(
@@ -46,7 +45,7 @@
 					/>
 				{/if}
 			{/each}
-			<button class="llr-next" onclick={() => onremind(next.remindAck)} type="button">
+			<button class="llr-next" onclick={() => rooms.claim(next.remindAck)} type="button">
 				<small>
 					{t({
 						locale: $localeStore,

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import type { Snippet } from 'svelte';
-	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
+	import LandingLiveList from '#lib/components/landing/LandingLiveList.svelte';
+	import LandingLiveRail from '#lib/components/landing/LandingLiveRail.svelte';
 	import LandingMarketsLead from '#lib/components/landing/LandingMarketsLead.svelte';
 	import LandingMarketsMovers from '#lib/components/landing/LandingMarketsMovers.svelte';
 	import LandingMarketsRow from '#lib/components/landing/LandingMarketsRow.svelte';
 	import type { LandingMarketsLayout } from '#lib/constants/landing-markets.constants.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -13,10 +14,12 @@
 	import type { SettleGroup } from '#lib/utils/landing-markets.utils.ts';
 
 	/**
-	 * The Markets board under the filters. Front page: the lead, "Moving now"
-	 * and the list in sections by when markets settle, a row opening in place.
-	 * Table: a compact lead and one list soonest first, a row opening the side
-	 * panel. While filtering, one list of every match.
+	 * The Markets board under the filters; with the Live chip on, the live
+	 * events only (`LandingLiveList`). Both layouts open on the lead
+	 * ("Trending") and "Moving now". Front page: then the list in sections by
+	 * when markets settle. Table: a compact lead, then one list soonest first.
+	 * The lead, a tile or a row opens its market in the detail panel. While
+	 * filtering, one list of every match.
 	 */
 	interface Props {
 		layout: LandingMarketsLayout;
@@ -29,16 +32,11 @@
 		filtering: boolean;
 		loading: boolean;
 		nowMs: number;
-		size: number;
 		selectedId?: string;
-		/** Id of the table's side panel. */
+		/** Id of the detail panel a market opens in. */
 		panelId: string;
 		uid: string;
 		onselect: (market: Market) => void;
-		onpick: (market: Market) => void;
-		onsizechange: (size: number) => void;
-		/** "Live now", between Trending and Moving now. */
-		live?: Snippet;
 	}
 
 	const {
@@ -50,15 +48,16 @@
 		filtering,
 		loading,
 		nowMs,
-		size,
 		selectedId,
 		panelId,
 		uid,
-		onselect,
-		onpick,
-		onsizechange,
-		live
+		onselect
 	}: Props = $props();
+
+	// The live events: "Live now" between Trending and Moving now, those of
+	// the category; hidden while a search is typed.
+	const live = getLandingLiveRooms();
+	const liveShown = $derived(nonNullish(live) && !live.searching);
 
 	const table = $derived(layout === 'table');
 	const empty = $derived(sections.every(({ markets }) => markets.length === 0));
@@ -78,7 +77,15 @@
 		});
 </script>
 
-{#if loading}
+{#snippet liveRail()}
+	{#if liveShown && nonNullish(live)}
+		<LandingLiveRail category={live.category} headingId="{uid}-live" rooms={live} />
+	{/if}
+{/snippet}
+
+{#if liveShown && live?.only === true}
+	<LandingLiveList rooms={live} {uid} />
+{:else if loading}
 	<div class="lmb-skeleton is-lead" aria-busy="true"></div>
 	{#each [0, 1, 2, 3, 4] as row (row)}
 		<div class="lmb-skeleton" aria-hidden="true"></div>
@@ -89,30 +96,31 @@
 			<h2 id="{uid}-trending" class="lmb-heading">
 				{t({ locale: $localeStore, key: 'markets.section.trending' })}
 			</h2>
-			{#if table}
-				<LandingMarketsLead
-					compact
-					detailId={panelId}
-					market={lead}
-					{nowMs}
-					onselect={() => onselect(lead)}
-					selected={selectedId === lead.id}
-					{size}
+			<LandingMarketsLead
+				compact={table}
+				detailId={panelId}
+				market={lead}
+				{nowMs}
+				onselect={() => onselect(lead)}
+				selected={selectedId === lead.id}
+				{view}
+			/>
+			{@render liveRail()}
+			{#if movers.length > 0}
+				<LandingMarketsMovers
+					controls={panelId}
+					headingId="{uid}-movers"
+					{movers}
+					{onselect}
+					{selectedId}
 					{view}
 				/>
-				{@render live?.()}
-			{:else}
-				<LandingMarketsLead market={lead} {nowMs} {size} {view} />
-				{@render live?.()}
-				{#if movers.length > 0}
-					<LandingMarketsMovers headingId="{uid}-movers" {movers} {onpick} {view} />
-				{/if}
 			{/if}
 		</section>
 	{/if}
 
 	{#if isNullish(lead)}
-		{@render live?.()}
+		{@render liveRail()}
 	{/if}
 
 	{#if !empty}
@@ -132,22 +140,15 @@
 				>
 					{#each section.markets as market, index (market.id)}
 						<LandingMarketsRow
-							controls={table ? panelId : `${uid}-x-${market.id}`}
+							controls={panelId}
 							index={offset + index}
 							{market}
 							{nowMs}
 							onselect={() => onselect(market)}
 							selected={selectedId === market.id}
-							{size}
 							{table}
 							{view}
-						>
-							{#snippet expansion()}
-								{#if !table}
-									<LandingMarketsDetail inRow {market} {nowMs} {onsizechange} {size} {view} />
-								{/if}
-							{/snippet}
-						</LandingMarketsRow>
+						/>
 					{/each}
 				</ul>
 			{/each}

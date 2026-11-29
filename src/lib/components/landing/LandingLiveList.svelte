@@ -19,11 +19,9 @@
 	interface Props {
 		rooms: LandingLiveRooms;
 		uid: string;
-		/** With the line the claim opens with. */
-		onremind: (ack: string) => void;
 	}
 
-	const { rooms, uid, onremind }: Props = $props();
+	const { rooms, uid }: Props = $props();
 
 	const upcoming = $derived(
 		LANDING_LIVE_UPCOMING.map((event) => ({
@@ -95,7 +93,7 @@
 	<ul class="lll-rows" aria-labelledby="{uid}-live-next">
 		{#each upcoming as event (event.name)}
 			<li>
-				<button class="lll-row" onclick={() => onremind(event.remindAck)} type="button">
+				<button class="lll-row" onclick={() => rooms.claim(event.remindAck)} type="button">
 					<span class="lll-th" aria-hidden="true">
 						{categoryLabel({ category: 'sports', variant: 'full', locale: $localeStore }).charAt(0)}
 					</span>

@@ -1,31 +1,48 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { onMount, tick, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import LandingCover from '#lib/components/landing/LandingCover.svelte';
 	import LandingDeck from '#lib/components/landing/LandingDeck.svelte';
 	import LandingDeckChallengeLine from '#lib/components/landing/LandingDeckChallengeLine.svelte';
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
 	import LandingMarkets from '#lib/components/landing/LandingMarkets.svelte';
 	import LandingNav from '#lib/components/landing/LandingNav.svelte';
 	import PriceChart from '#lib/components/market/PriceChart.svelte';
+	import { LANDING_MARKETS_PHONE_QUERY } from '#lib/constants/landing-markets.constants.ts';
 	import {
+		LANDING_COVER_PLAYED_SESSION_KEY,
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
 		LANDING_MARKETS_ACK_DELAY_MS,
+		LANDING_MARKETS_REVEAL_MS,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
+	import { LANDING_DECK_SERIES } from '#lib/constants/landing.constants.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
 	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { landingCallsStore } from '#lib/stores/landing-calls.store.ts';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
+	import { LandingLiveRooms, setLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
 	import type { LandingOpening } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { landLandingCard, liftLandingCard } from '#lib/utils/landing-float.utils.ts';
+	import {
+		landLandingCard,
+		landLandingCardOnPhone,
+		liftLandingCard
+	} from '#lib/utils/landing-float.utils.ts';
+	import { landingCoverPlays } from '#lib/utils/landing-page.utils.ts';
 	import { parseLandingLink } from '#lib/utils/landing-share.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
-	import { has as hasStored, set as setStored } from '#lib/utils/storage.utils.ts';
+	import {
+		hasSessionFlag,
+		has as hasStored,
+		setSessionFlag,
+		set as setStored
+	} from '#lib/utils/storage.utils.ts';
 	import { page } from '$app/state';
 
 	interface Props {
@@ -50,6 +67,19 @@
 	// to it, and one who has not is not cut short.
 	const attract = !hasStored({ key: LANDING_DECK_SEEN_STORAGE_KEY });
 
+	// Decided before the first frame, so the first card never shows uncovered.
+	const coverPlays = landingCoverPlays({
+		search: page.url.search,
+		linked: nonNullish(untrack(() => opening)),
+		played: hasSessionFlag({ key: LANDING_COVER_PLAYED_SESSION_KEY })
+	});
+
+	if (coverPlays) {
+		setSessionFlag({ key: LANDING_COVER_PLAYED_SESSION_KEY });
+	}
+
+	let covered = $state(coverPlays);
+
 	let root = $state<HTMLDivElement>();
 	let marketsLayer = $state<HTMLDivElement>();
 	let view = $state<LandingView>('cards');
@@ -61,17 +91,30 @@
 	// when a card floats in, and the first paint does not wait on it.
 	let marketsMounted = $state(false);
 	let focusSeriesId = $state<string>();
+	let focusDetail = $state(false);
+	let arrival = $state<'holding' | 'revealing' | undefined>(undefined);
 	let shared = $state(false);
+
+	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
+
+	// The live replays run only while Markets is on screen.
+	const liveRooms = setLandingLiveRooms(
+		new LandingLiveRooms({ onclaim: (ack) => landingClaimStore.open({ source: 'markets', ack }) })
+	);
+
+	$effect(() => (view === 'markets' ? liveRooms.start() : undefined));
 
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;
+	let revealTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const challenge = $derived(opening?.challenge);
 
-	// A link names the card that leads (`?m=`) and can open Markets
-	// (`?view=markets`). A market link that resolves to nothing (malformed,
-	// or a market that is gone) opens Markets too: the visitor followed a
-	// link to a market, so the markets are the nearest thing to it.
+	// A link names a market (`?m=`): one the deck has a card for leads the
+	// deck; any other opens Markets on its detail. A link can also open
+	// Markets (`?view=markets`). A market link that resolves to nothing
+	// (malformed, or a market that is gone) opens Markets too: the visitor
+	// followed a link to a market, so the markets are the nearest thing to it.
 	//
 	// `?claim=1` opens the capsule: the app sends a signed-out visitor here
 	// for every call and every invite. A call made there is already in the
@@ -79,11 +122,18 @@
 	const openLink = async (): Promise<void> => {
 		const { market, marketMalformed, view: linkView, claim } = parseLandingLink(page.url.search);
 		const seriesId = isNullish(market) ? undefined : await resolveMarketShareSeriesId(market.param);
+		const deckCard = LANDING_DECK_SERIES.some((entry) => entry.seriesId === seriesId);
 
-		leadSeriesId = seriesId;
+		leadSeriesId = deckCard ? seriesId : undefined;
 		deckReady = true;
 
-		if (linkView === 'markets' || marketMalformed || (nonNullish(market) && isNullish(seriesId))) {
+		if (nonNullish(seriesId) && !deckCard) {
+			void openMarkets({ seriesId, detail: true });
+		} else if (
+			linkView === 'markets' ||
+			marketMalformed ||
+			(nonNullish(market) && isNullish(seriesId))
+		) {
 			void openMarkets({ seriesId });
 		}
 
@@ -112,6 +162,7 @@
 		return () => {
 			clearTimeout(sharedTimer);
 			clearTimeout(ackTimer);
+			clearTimeout(revealTimer);
 		};
 	});
 
@@ -132,12 +183,27 @@
 		}
 	};
 
+	// On a phone the card lands on the lead's picture alone: Markets holds
+	// the rest back, then brings it in under the card as it lands.
+	const landOnPhone = async (card: HTMLElement): Promise<void> => {
+		clearTimeout(revealTimer);
+		arrival = 'holding';
+
+		await landLandingCardOnPhone({ card, target: await whenLeadArt() });
+
+		arrival = 'revealing';
+		revealTimer = setTimeout(() => (arrival = undefined), LANDING_MARKETS_REVEAL_MS);
+	};
+
 	const openMarkets = async ({
 		seriesId,
-		source
+		source,
+		detail = false
 	}: {
 		seriesId?: string;
 		source?: HTMLElement | null;
+		/** Open the market's detail too, not only make it the lead. */
+		detail?: boolean;
 	} = {}): Promise<void> => {
 		const card =
 			nonNullish(source) && nonNullish(root) && !prefersReducedMotion()
@@ -146,9 +212,16 @@
 
 		marketsMounted = true;
 		focusSeriesId = seriesId ?? focusSeriesId;
+		focusDetail = detail;
 		view = 'markets';
 
 		if (isNullish(card)) {
+			return;
+		}
+
+		if (phone.current) {
+			await landOnPhone(card);
+
 			return;
 		}
 
@@ -210,7 +283,19 @@
 		);
 	};
 
-	const onMarketsCall = keepAndClaim;
+	// Markets is look-only: calls open with the waitlist, so a Yes / No there
+	// records nothing and opens the claim saying so.
+	const onMarketsCall = (): void => {
+		clearTimeout(ackTimer);
+		ackTimer = setTimeout(
+			() =>
+				landingClaimStore.open({
+					source: 'markets',
+					ack: t({ locale: $localeStore, key: 'landing.markets.waitlist' })
+				}),
+			LANDING_MARKETS_ACK_DELAY_MS
+		);
+	};
 
 	// The answer to a challenge goes straight to the claim, with the call kept
 	// for it; every other card plays on as the deck does.
@@ -242,19 +327,23 @@
 <div bind:this={root} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
-	<LandingNav
-		canSwitch={!deckEmpty}
-		nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
-		onview={onView}
-		submit={landingWaitlistSubmit}
-		{view}
-	/>
+	<!-- Under the title cover the bar can be neither focused nor pressed. -->
+	<div class="lp-top" inert={covered}>
+		<LandingNav
+			canSwitch={!deckEmpty}
+			nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
+			onview={onView}
+			submit={landingWaitlistSubmit}
+			{view}
+		/>
+	</div>
 
 	<main>
 		{#if deckReady && !deckEmpty}
 			<LandingDeck
 				active={view === 'cards'}
 				{attract}
+				held={covered}
 				{leadSeriesId}
 				oncall={onDeckCall}
 				ondone={onDeckDone}
@@ -271,6 +360,10 @@
 			<LandingDeckChallengeLine active={view === 'cards'} {challenge} />
 		{/if}
 
+		{#if coverPlays}
+			<LandingCover onlift={() => (covered = false)} />
+		{/if}
+
 		<div
 			bind:this={marketsLayer}
 			class="lp-markets"
@@ -279,11 +372,11 @@
 		>
 			{#if marketsMounted}
 				<LandingMarkets
-					active={view === 'markets'}
+					{arrival}
 					calls={$landingCallsStore}
+					{focusDetail}
 					{focusSeriesId}
 					oncall={onMarketsCall}
-					onclaim={(ack) => landingClaimStore.open({ source: 'markets', ack })}
 					onclose={onMarketsClose}
 					onshare={onShare}
 				>
@@ -314,6 +407,10 @@
 		--bg-base: var(--ink);
 		--color-success: var(--yes);
 		--color-destructive: var(--no);
+	}
+
+	.lp-top {
+		display: contents;
 	}
 
 	.lp-markets {
