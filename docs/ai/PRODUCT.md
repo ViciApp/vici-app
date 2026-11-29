@@ -430,7 +430,7 @@ canister:
 - **Qualify gate.** A predictor must have at least a minimum number of
   **settled calls** to be ranked. Below it they are **provisional**:
   excluded from the ranked podium/list and shown instead in a separate
-  **Provisional** section with `{done}/{min} to qualify` progress, so a
+  **Provisional** section with `{done} of {min} to qualify` progress, so a
   newcomer sees a path rather than a phantom #1. The threshold is a
   named parameter (default 10, in
   [`standings.constants.ts`](../../src/lib/constants/standings.constants.ts))
