@@ -16,7 +16,7 @@ What `ls` and `package.json` cannot tell you:
 
 - **Generated, never hand-edited:** `src/declarations/**` and the vendored `backend/src/declarations/**` (`npm run did`; the hand-written wiring `src/declarations/{index,_factory,_types}.ts` is the exception).
 - **The Rust risk engine is in [`../icdc-core/`](https://github.com/AntonioVentilii/icdc-core)**, with its own `AGENTS.md`. Never modify it from here.
-- **The app has one backend: the HTTP API in `backend/`** (vici.app). The browser holds no signing identity; the only direct canister read left in the frontend is the public order book. The legacy Juno satellite (vici.market) is retired: `juno.config.ts` only carries its redirect and write freeze, and vici.app starts with no legacy account. See [`api-client.md`](./docs/ai/frontend/api-client.md) for the client seam.
+- **The app has one backend: the HTTP API in `backend/`** (vici.app). The browser holds no signing identity; the only direct canister read left in the frontend is the public order book. The legacy Juno satellite (vici.market) is retired: it only sends visitors to vici.app (see [`retired-satellite.md`](./.agents/workflows/retired-satellite.md)), and vici.app starts with no legacy account. See [`api-client.md`](./docs/ai/frontend/api-client.md) for the client seam.
 
 The full protected-paths table is in [`governance.md`](./docs/ai/governance.md#boundaries).
 
@@ -75,7 +75,7 @@ The rules every repository shares live in **one place only**: [Officina `standar
 | Understand how Vici talks to icdc-core                | [`docs/engine-integration.md`](./docs/engine-integration.md)                                                                                  |
 | Reset, repair or operate the Vici engine              | [`.agents/workflows/`](./.agents/workflows/) (`icdc-engine-reset.md`, `icdc-engine-operations.md`)                                            |
 | Ship a release to production                          | [`pr-and-ci.md` § 5](./docs/ai/pr-and-ci.md#5-ci-jobs-you-must-keep-green) (`fly-deploy.yml`)                                                 |
-| Cut vici.market over to vici.app (legacy shutdown)    | [`.agents/workflows/cutover.md`](./.agents/workflows/cutover.md)                                                                              |
+| Operate the retired vici.market satellite             | [`.agents/workflows/retired-satellite.md`](./.agents/workflows/retired-satellite.md)                                                          |
 
 ## 6. Governance
 
