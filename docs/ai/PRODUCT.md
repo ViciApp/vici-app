@@ -834,20 +834,14 @@ vici.app is a new product and nobody from the public signs in yet. The API admit
 
 ### The app: the team signs in at `/team`
 
-While vici.app is closed to the public, the app has no public way in. No page shows a "Sign in" or "Log in" link or button: not the landing's top bar or footer, not the app's desktop nav on a public market or legal page. `/signin`, `/signup` and every app surface (`/flow`, `/dash`, `/admin`, ...) send a visitor without a session to `/` (the markets board `/app` to the landing's Markets); the public pages are the landing, its Markets, market links (`/m/...`), challenge links (`/c/...`), the legal pages (`/info/...`) and the waitlist capsule. Signing out, and a signed-out tap on a market's save heart, land on `/` too. The team signs in at `/team`: the usual sign-in screen without the switch to sign-up, linked from no page, `noindex` and absent from the sitemap. It shows the reasons the API sends back from a Google or Apple sign-in (`?e=beta` the neutral refusal, `?e=legacy` the legacy-account message, `?e=state`, `?e=google`, `?e=apple` "Sign-in did not go through") and drops the marker from the address. A team member's first sign-in goes on to the `/signup` handle step as before, and a signed-in session reaches `/signin`, `/signup` or `/team` only to be sent on to Flow. The path is not the protection: the API refuses everyone outside the team. Spec: [`specs/2026-11-27-feat-team-only-signin-app.md`](./spec-driven-development/specs/2026-11-27-feat-team-only-signin-app.md).
+While vici.app is closed to the public, the app has no public way in. No page shows a "Sign in" or "Log in" link or button: not the landing's top bar or footer, not the app's desktop nav on a public market or legal page. `/signin`, `/signup` and every app surface (`/flow`, `/dash`, `/admin`, ...) send a visitor without a session to `/` (the markets board `/app` to the landing's Markets); the public pages are the landing, its Markets, market links (`/m/...`), challenge links (`/c/...`), the legal pages (`/info/...`) and the waitlist capsule. Signing out, and a signed-out tap on a market's save heart, land on `/` too. The team signs in at `/team`: the usual sign-in screen without the switch to sign-up, linked from no page, `noindex` and absent from the sitemap. It shows the reasons the API sends back from a Google or Apple sign-in (`?e=beta` the neutral refusal, `?e=state`, `?e=google`, `?e=apple` "Sign-in did not go through") and drops the marker from the address. A team member's first sign-in goes on to the `/signup` handle step as before, and a signed-in session reaches `/signin`, `/signup` or `/team` only to be sent on to Flow. The path is not the protection: the API refuses everyone outside the team. Spec: [`specs/2026-11-27-feat-team-only-signin-app.md`](./spec-driven-development/specs/2026-11-27-feat-team-only-signin-app.md).
 
 ### vici.market after the cutover
 
 vici.market, the retired legacy app, is closed for good: every route says the
 site has shut down and that vici.app is a brand new VICI to sign up on, and
 sends the visitor to the same page there, with a link as a fallback. Nothing
-moves across: vici.app starts with no legacy account. Its satellite accepts no
-user write. How it was switched off:
-[`cutover.md`](../../.agents/workflows/cutover.md).
-
-vici.market, the retired legacy app, is closed: every route shows "VICI has
-moved to vici.app" (the account, predictions and VXP are on vici.app) and
-sends the visitor to the same page there, with a link as a fallback. Its
+moves across: vici.app starts with no legacy account. Its
 satellite accepts no user write. How it was switched off:
 [`cutover.md`](../../.agents/workflows/cutover.md).
 

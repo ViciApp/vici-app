@@ -7,12 +7,7 @@
 import { isNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import * as apple from '../auth/apple';
-import {
-	BETA_CLOSED_ERROR,
-	LEGACY_ACCOUNT_PENDING_ERROR,
-	betaGateVerdict,
-	type BetaGateVerdict
-} from '../auth/beta-gate';
+import { BETA_CLOSED_ERROR, betaGateVerdict, type BetaGateVerdict } from '../auth/beta-gate';
 import * as google from '../auth/google';
 import { requireUser, unauthenticated } from '../auth/guard';
 import { resolveIdentity } from '../auth/identity';
@@ -68,8 +63,7 @@ const providerUnavailable = (set: StatusContext): { error: string } =>
 
 /** Gated sign-in refusal: the verdict code as the stable error. `beta_closed`
  * is one body for every refused address, so it never doubles as an
- * address-existence oracle; `legacy_account_pending` deliberately says only
- * that the address belongs to a legacy account. */
+ * address-existence oracle. */
 const gateRefused = ({
 	set,
 	verdict
@@ -84,13 +78,12 @@ const gateRefused = ({
 
 /** Landing marker for a gated OAuth refusal: a redirect cannot carry the
  * JSON error body, so the sign-in screen reads the reason from `?e=`. */
-const gateRefusedPath = (verdict: Exclude<BetaGateVerdict, 'allowed'>): string =>
-	`${TEAM_SIGNIN_PATH}?e=${verdict === LEGACY_ACCOUNT_PENDING_ERROR ? 'legacy' : 'beta'}`;
+const GATE_REFUSED_PATH = `${TEAM_SIGNIN_PATH}?e=beta`;
 
 /** The gate verdict at a point that has just learned the caller's email. The
  * team allowlist runs first and refuses with the beta gate's own neutral
  * `beta_closed`, so an address outside the team reads like any other gated
- * refusal and never learns whether a legacy account holds it. */
+ * refusal. */
 const signInVerdict = (caller: Parameters<typeof betaGateVerdict>[0]): Promise<BetaGateVerdict> =>
 	isTeamEmail(caller.email) ? betaGateVerdict(caller) : Promise.resolve(BETA_CLOSED_ERROR);
 
@@ -328,13 +321,10 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 
 		// The redirect flow's counterpart of the 403 gate body: the browser is
 		// mid-navigation, so the refusal rides the landing path.
-		const verdict = await signInVerdict({
-			email: profile.email,
-			identity: { provider: 'google', subject: profile.sub }
-		});
+		const verdict = await signInVerdict({ email: profile.email });
 
 		if (verdict !== 'allowed') {
-			return redirectToApp({ path: gateRefusedPath(verdict), clearStateCookie });
+			return redirectToApp({ path: GATE_REFUSED_PATH, clearStateCookie });
 		}
 
 		const userId = await resolveIdentity({
@@ -409,13 +399,10 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 				return redirectToApp({ path: `${TEAM_SIGNIN_PATH}?e=apple`, clearStateCookie });
 			}
 
-			const verdict = await signInVerdict({
-				email: profile.email,
-				identity: { provider: 'apple', subject: profile.sub }
-			});
+			const verdict = await signInVerdict({ email: profile.email });
 
 			if (verdict !== 'allowed') {
-				return redirectToApp({ path: gateRefusedPath(verdict), clearStateCookie });
+				return redirectToApp({ path: GATE_REFUSED_PATH, clearStateCookie });
 			}
 
 			// Apple sends the user's name only on the very first authorization, as
