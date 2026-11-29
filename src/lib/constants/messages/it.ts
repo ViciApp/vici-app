@@ -1614,7 +1614,7 @@ export const itMessages = {
 	'portfolio.unknown_market': 'Mercato sconosciuto',
 	'prediction.back_side': 'Prevedi {side}',
 	'prediction.balance': 'Saldo · {amount}',
-	'prediction.confirming': 'Confermo…',
+	'prediction.confirming': 'Conferma in corso…',
 	'prediction.deposit_wallet': 'Apri il Portafoglio',
 	'prediction.how_much': 'Quanto',
 	'prediction.if_right': 'Se indovini',

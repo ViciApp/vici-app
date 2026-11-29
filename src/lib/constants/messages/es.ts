@@ -10,7 +10,7 @@ export const esMessages = {
 	'trade.error.common.unauthorized': 'No tienes permiso para hacer eso.',
 	'trade.error.generic': 'Algo ha fallado. Inténtalo de nuevo en un momento.',
 	'trade.error.insufficient_margin':
-		'Esta predicción necesita {required} y tienes {available}. Se libera más saldo cuando se resuelven tus predicciones abiertas.',
+		'Esta predicción necesita {required} y tienes {available}. Se libera más saldo cuando se resuelvan tus predicciones abiertas.',
 	'trade.error.invalid_call_size':
 		'Ese tamaño de predicción no está disponible. Elige un tamaño en el control y vuelve a intentarlo.',
 	'trade.error.market_closed': 'Predicciones cerradas. Esperando el resultado.',
@@ -775,13 +775,13 @@ export const esMessages = {
 	'flow.end.stat_streak_value': 'Día {n}',
 	'flow.exit_aria': 'Salir de Flow',
 	'flow.fresh_start': 'Tu racha vuelve a empezar hoy.',
-	'flow.funds.body': 'Vuelven cuando se resuelven tus predicciones abiertas. Míralas en el Panel.',
+	'flow.funds.body': 'Vuelven cuando se resuelvan tus predicciones abiertas. Míralas en el Panel.',
 	'flow.funds.eyebrow': 'Saldo',
 	'flow.funds.title': 'Todos tus VXP están en juego.',
 	'flow.invite.share_text': 'Acabo de hacer mis predicciones en VICI. Pruébalo tú también.',
 	'flow.invite.toast_copy_failed': 'No se pudo copiar. Inténtalo de nuevo.',
 	'flow.notification.insufficient_message':
-		'Tu saldo está en predicciones abiertas. Vuelve cuando se resuelven.',
+		'Tu saldo está en predicciones abiertas. Vuelve cuando se resuelvan.',
 	'flow.notification.insufficient_title': 'No tienes suficientes VXP',
 	'flow.notification.trade_failed_message':
 		'Tu predicción sobre "{title}…" no se ha podido hacer. {error}',
