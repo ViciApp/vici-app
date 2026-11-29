@@ -180,6 +180,8 @@ One event per call or per job run, never per person, and no `userId` of the admi
 
 Owner decisions (27 Nov 2026):
 
+- **Note from W1, 28 Nov 2026 (founders' feedback): the address is proven here, not at the waitlist.** W1 reserves a handle in one step with no code, so nothing proves the mailbox before admission. The admission email is the first proof: only its recipient can follow it to claim the handle, and a reservation nobody claims is released when the claim window ends. To be specified and built in this part; nothing of it is implemented yet.
+
 - **Admission is manual, from the admin page**: chosen people, or "the next N" in list order.
 - **Every email goes out in the visitor's language**: the landing locale is stored at reservation, and the copy exists in every live locale.
 - **An admitted person has 30 days to create the account**, with one reminder 7 days before the deadline; then the handle is released.

@@ -80,7 +80,11 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   tab. A request the API refuses as `unauthenticated` (the `client.ts`
   session-lost handler; any other 401, such as a wrong sign-in code, is not
   one) signs the tab out. The account is re-read from `/me` when another tab
-  changes it (a `BroadcastChannel`) and when the tab is shown again.
+  changes it (a `BroadcastChannel`) and when the tab is shown again; a
+  different account is adopted and the app rehydrates for it, and a `/me`
+  401 there signs the tab out. `/me` reads answer in any order, so only the
+  newest one settles the store, and only while no write landed after it
+  started: a late answer never brings back an account the cookie left.
 - **Writes in an account's name confirm the cookie first.** A profile PUT is a
   full-doc write onto the cookie's account, so `upsertProfile` and
   `saveMyEmail` run `assertSessionOwner(owner)` (a `/me` read) before it:
@@ -94,22 +98,39 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   runs), and sets `userStore`. A signed-out probe releases `authBusy`
   directly; a live one leaves it held until the hydration sets the user,
   because `authBusy` false with no user is what the `(app)` gate reads as
-  signed out. Every transition runs `resetIdentityScopedState`.
+  signed out. A hydration captures the session (`captureSession`) before
+  its profile read and writes only if the session has not changed by the
+  time the read resolves: a slow read from a session since left (another tab
+  signed in, a sign-out, even a switch away and back to the same account) is
+  dropped instead of overwriting the newer shell. Every transition runs
+  `resetIdentityScopedState`.
 - **Sign-in: `SignInProviderStack.svelte`.** Email one-time code (request
   through `requestEmailSignInCode` in `email-sign-in.services.ts`, which solves
   a Turnstile token for the `email_code` action on every request, then
   `verifyOtp`, which needs none), Google as a full-page redirect to
   `googleSignInUrl()` (the API drives the OAuth dance and lands back on the
   app root, where `Authn` picks up the session), and Apple + Passkey shown
-  disabled ("coming soon"). Beta-gate refusals arrive as the OTP error code
+  disabled ("coming soon"). Gated refusals arrive as the OTP error code
   or, for OAuth, as a `?e=` marker on `/team` (`TEAM_SIGNIN_PATH` in
   `backend/src/auth/team-gate.ts`): `beta_closed` / `e=beta` render
-  `signin.beta_closed`. Gate semantics live in
+  `signin.beta_closed`, and `e=state` / `e=google` / `e=apple` (a callback
+  that did not complete) render `signin.oauth_failed`; the marker is stripped
+  once read. Gate semantics live in
   [`backend/README.md`](../../../backend/README.md#beta-access-gate). A
   refused or unsolvable bot check renders `signin.otp.bot_check_failed`, an
   API that cannot check it `signin.otp.bot_check_unavailable`, and either rate
   limit (per network, per inbox) `signin.otp.rate_limited`; see
   [Email sign-in code](../../../backend/README.md#email-sign-in-code).
+- **Team-only sign-in: `/team`.** While vici.app is closed to the public the
+  API refuses every sign-in and session outside the team, and the app has no
+  public way in: a visitor without a session is sent to the landing
+  (`PublicPath.Landing`) by the `(app)` auth gate, sign-out in Settings and a
+  signed-out save heart, and `/signin` and `/signup` send one there too
+  (signed in, they send on to Flow; `/signup` keeps a new account's handle
+  step). Someone already inside who signs in again (switching sign-in method,
+  the dev panel's sign-out) goes to `PublicPath.Team`, which renders
+  `SignInScreen` with `canSwitch={false}`. The page is unlinked; see
+  [`seo.md`](./seo.md#unlinked-pages).
 - **Sign-out and identity probes: `identity.services.ts`.** `signOut()`
   revokes the cookie session; `isSignedIn()` and `getSignedInOwner()` read
   the session store (`IdentityAwareLoader` runs every polling loader through
@@ -128,6 +149,16 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   read-modify-write through the profile PUT; with no profile row yet the write
   is skipped, since writing a default shell would falsely flip a fresh account
   to "existed" for the onboarding drain.
+- `waitlist.services.ts`: the landing's handle waitlist. `reserve` solves a
+  fresh Turnstile token for the `waitlist_reserve` action and posts
+  `/api/v1/waitlist/reserve` with the privacy policy version, the locale,
+  the capsule's entry point, any stashed referral code and this browser's
+  status token, and keeps the private status token it is answered in
+  `localStorage`; `restore` re-reads it through `/status` on the next visit
+  and drops the cache on `not_found`; `removeReservation` serves the public
+  `/waitlist/remove` page, whose button (never the link alone) posts
+  `/remove`. Expected refusals resolve `{ error }` instead of throwing.
+  `landing-waitlist.services.ts` wires it into the landing.
 - `handle-availability.services.ts`: a visitor before sign-up probes
   `/public-nickname-availability` with a Turnstile-backed proof (one solve per
   window, see the "Anonymous handle probe" section of

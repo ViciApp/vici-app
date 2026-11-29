@@ -82,8 +82,7 @@ export type AnalyticsEventName =
 	// ── Trading ───────────────────────────────────────────────────────
 	/**
 	 * A position was taken (cockpit's `position_taken`). `source` carries the
-	 * surface (`flow | market_detail | landing`, or `guest_flow` for a guest
-	 * pick), `value` the VXP committed and `count` the contracts filled.
+	 * surface (`flow | market_detail | landing`), `value` the VXP committed and `count` the contracts filled.
 	 */
 	| 'position_taken'
 	/** A position was closed. */
@@ -134,6 +133,25 @@ export type AnalyticsEventName =
 	| 'challenge_answered'
 	/** A challenge link was opened on the receiving page. */
 	| 'challenge_opened'
+	// ── Handle waitlist ───────────────────────────────────────────────
+	/**
+	 * A landing visitor's waitlist reservation passed validation and the bot
+	 * check, the top of the join funnel (`source`: the capsule's entry point;
+	 * `locale`). Server-recorded.
+	 */
+	| 'waitlist_code_requested'
+	/**
+	 * A handle was reserved on the waitlist (`label`: `new | handle_changed`;
+	 * `ok`: arrived through an invite or challenge link; `source`; `locale`).
+	 * Server-recorded.
+	 */
+	| 'waitlist_joined'
+	/**
+	 * A waitlist reservation was refused (`label`: a wire refusal,
+	 * `bot_check_failed`, `rate_limited`, or `mailbox_held` for a mailbox that
+	 * already holds a handle, which the visitor is not told). Server-recorded.
+	 */
+	| 'waitlist_join_refused'
 	// ── VXP & economy ─────────────────────────────────────────────────
 	/** A server VXP award was credited. */
 	| 'vxp_awarded'
@@ -268,6 +286,9 @@ export const SERVER_ANALYTICS_EVENT_NAMES = [
 	'streak_milestone',
 	'challenge_created',
 	'challenge_answered',
+	'waitlist_code_requested',
+	'waitlist_joined',
+	'waitlist_join_refused',
 	'affiliation_set',
 	'affiliation_removed',
 	'school_verify_email_submitted',

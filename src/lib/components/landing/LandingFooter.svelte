@@ -1,22 +1,17 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import Logo from '#lib/components/layout/Logo.svelte';
 	import { INFO_EMAIL } from '#lib/constants/contact.constants.ts';
-	import {
-		LANDING_CLAIM_PRIVACY_PATH,
-		LANDING_NAV_WORDMARK_SRC
-	} from '#lib/constants/landing-claim.constants.ts';
+	import { LANDING_CLAIM_PRIVACY_PATH } from '#lib/constants/landing-claim.constants.ts';
 	import { LANDING_TERMS_PATH } from '#lib/constants/landing-page.constants.ts';
-	import { PublicPath } from '#lib/constants/routes.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { mailtoHref } from '#lib/utils/email.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
-	import { resolve } from '$app/paths';
 
 	/**
 	 * The landing's footer, at the end of the Markets list: the wordmark and
-	 * the claim on the left, three short link groups on the right (sign-in
-	 * among them: the landing's quiet way in for an existing account), the legal
+	 * the claim on the left, up to three short link groups on the right, the legal
 	 * line on a hairline beneath.
 	 */
 	interface Props {
@@ -31,21 +26,20 @@
 <footer class="lf">
 	<div class="lf-top">
 		<div class="lf-brand">
-			<img alt="VICI" draggable="false" height="274" src={LANDING_NAV_WORDMARK_SRC} width="1024" />
+			<Logo plain size="sm" tone="parchment" />
 			<button class="lf-cta" onclick={onclaim} type="button">
 				{t({ locale: $localeStore, key: 'landing.nav.claim' })}
 			</button>
 		</div>
 		<nav class="lf-links" aria-label={t({ locale: $localeStore, key: 'landing.footer.label' })}>
-			<div>
-				<b>{t({ locale: $localeStore, key: 'landing.footer.product' })}</b>
-				{#if nonNullish(oncards)}
+			{#if nonNullish(oncards)}
+				<div>
+					<b>{t({ locale: $localeStore, key: 'landing.footer.product' })}</b>
 					<button onclick={oncards} type="button">
 						{t({ locale: $localeStore, key: 'landing.footer.cards' })}
 					</button>
-				{/if}
-				<a href={resolve(PublicPath.SignIn)}>{t({ locale: $localeStore, key: 'nav.signin' })}</a>
-			</div>
+				</div>
+			{/if}
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.company' })}</b>
 				<a href={mailtoHref(INFO_EMAIL)}>
@@ -92,12 +86,6 @@
 		display: grid;
 		gap: 14px;
 		justify-items: start;
-	}
-
-	.lf-brand img {
-		display: block;
-		width: auto;
-		height: 18px;
 	}
 
 	.lf-cta {

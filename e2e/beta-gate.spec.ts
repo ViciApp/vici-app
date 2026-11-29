@@ -16,7 +16,7 @@ test.describe('beta access gate', () => {
 
 		await admin.setBetaGate({ enabled: true, emails: [E2E_ADMIN_EMAIL] });
 
-		await page.goto('/signin');
+		await app.openSignIn();
 		await app.requestCode(uniqueEmail('closed'));
 
 		await expect(app.betaClosedMessage).toBeVisible();
@@ -32,7 +32,7 @@ test.describe('beta access gate', () => {
 		// A new person gets a code and a session, and is asked for a handle.
 		const newcomer = uniqueEmail('newcomer');
 
-		await page.goto('/signin');
+		await app.openSignIn();
 		await app.requestCode(newcomer);
 		await app.enterCode({ email: newcomer, backend });
 		await app.waitForNewAccountHandleStep();

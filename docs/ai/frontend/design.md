@@ -48,6 +48,7 @@ easing curve are present. Outstanding items:
 | Token                                                                                                                                | App status  | Action                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--shadow-toast`, `--shadow-card`, `--shadow-card-light`                                                                             | ✅ Done     | Exposed in `@theme`. `Notifications.svelte` uses `shadow-toast`. `Card.svelte` default variant uses `shadow-card`, which resolves to `--inset-hi` in dark and `--shadow-card-light` in light. |
+| `--font-data`                                                                                                                        | ✅ Done     | Data role: the text face, tabular figures (`.num`, `font-data`); mono is code only (`.code`). See [`brand.md` § 5.1](./brand.md#51-families-and-roles).                                       |
 | `--ticker-h: 32px`                                                                                                                   | ✅ Done     | Declared in `:root`; nothing reads it today.                                                                                                                                                  |
 | Peach theme tokens                                                                                                                   | ✅ Done     | `[data-theme='peach']` defines the warm blush canvas, warm dark foreground, and deeper laurel accent swap.                                                                                    |
 | Film surface (`--film-bg`, `--film-back`, `--film-fg`, `--film-accent`, `--film-yes`, `--film-no`, `--film-cta`, `--film-cta-hover`) | ✅ Done     | Theme-stable tones for full-bleed footage cards (the landing deck). Footage is dark under every theme, so these do not follow the semantic aliases a light canvas flips.                      |
@@ -69,7 +70,7 @@ For spacing, sizing, radii, and most typography use Tailwind v4 utilities
 (`p-*`, `gap-*`, `text-*`, `tracking-*`, `leading-*`, `rounded-*`).
 Utility classes already exposed in `src/app.css`: `.eyebrow`, `.allcaps`,
 `.serif-italic`, `.display`, `.display-num`, `.lede`, `.surface`,
-`.surface-elevated`, `.hairline`, `.num`. Add tokens or helpers to
+`.surface-elevated`, `.hairline`, `.num`, `.code`. Add tokens or helpers to
 `src/app.css` only when a real consumer needs one.
 
 Card-system primitives in `src/app.css` (use these, don't re-style cards
@@ -79,7 +80,7 @@ per surface): `.card-surface` (self-contained tile, `--gap-card` stack,
 in the Markets list; the parent column owns the side padding and uses
 `gap: 0`), and `.card-empty` (the **only** dashed-border surface in product;
 pairs with `.c-eyebrow` / `.c-title` / `.c-body` for its type ramp).
-`.title-action` is the mono uppercase "See all" affordance (its trailing `→`
+`.title-action` is the uppercase "See all" affordance in the data face (its trailing `→`
 is appended via `::after`, so pass an arrow-free label). Selection state on
 `.chip.active` is parchment-on-elevated (`--bg-popover` / `--text-base` /
 `--border-strong`); laurel is reserved as an identity accent, never a
@@ -143,8 +144,9 @@ parchment are part of the brand. The in-product `Logo.svelte` resolves
 this automatically via `text-foreground` (`--text-base`), which swaps
 parchment → ink between dark and light themes.
 
-**Monogram (V).** Use when the wordmark won't fit: under 24 px tall on
-screen, under 12 mm in print. Same colour rules as the wordmark.
+**Monogram (V).** Use when the wordmark won't fit: below the `Logo`
+`xs` step on screen, under 12 mm in print. Same colour rules as the
+wordmark.
 
 **App icon.** Encapsulated mark: gold V on an ink tile, 14 px corner
 radius (proportional). **Laurel gold (`#E2B842`) is reserved for the
@@ -153,7 +155,7 @@ app-icon tile.** Do not apply it to the wordmark or monogram.
 **Clear space & minimum size.**
 
 - Clear space = the height of the **I** stem on all four sides.
-- Minimum digital height: 24 px (wordmark) · 16 px (monogram).
+- Minimum digital size: the `Logo` `xs` step (wordmark) · 16 px (monogram); see [`brand.md` § 3.3](./brand.md#33-six-application-surfaces).
 - Minimum print height: 12 mm (wordmark) · 8 mm (monogram).
 
 **Don't.**
@@ -169,8 +171,8 @@ app-icon tile.** Do not apply it to the wordmark or monogram.
 
 | Asset             | App target                                                                                                                                                                                                               | Status                                                                                                                                                                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wordmark          | [`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte) (type-set, live) · `static/branding/vici-wordmark-{black,parchment}.{svg,png}` (locked artwork for OG / partner / print use)                             | ✅ Done. In-product mark is type-set per §2.1; no SVG, no `drop-shadow`. The static SVG/PNG variants are for surfaces where typesetting isn't possible (link previews, partner assets).             |
-| Monogram          | `static/branding/vici-monogram-{black,parchment}.{svg,png}`                                                                                                                                                              | ✅ Done. Wrap in `IconViciMonogram.svelte` if a reusable in-product consumer appears (`≤ 24 px` tall placements per §2.1).                                                                          |
+| Wordmark          | [`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte) (type-set, live) · `static/branding/vici-wordmark-{black,parchment}.{svg,png}` (locked artwork for OG / partner / print use)                             | ✅ Done. Every DOM wordmark renders `Logo` (type-set per §2.1). The PNGs serve surfaces with no DOM font (share card, OG, email); the `<text>` SVGs are never an `<img>`.                           |
+| Monogram          | `static/branding/vici-monogram-{black,parchment}.{svg,png}`                                                                                                                                                              | ✅ Done. Wrap in `IconViciMonogram.svelte` if a reusable in-product consumer appears (placements below the `Logo` `xs` step per §2.1).                                                              |
 | App icon          | `static/branding/vici-favicon.svg` (favicon) · `vici-favicon-32.png` (legacy favicon) · `vici-favicon-192.png` (PWA / Android home-screen) · `vici-app-icon-{512,1024}.{svg,png}` (master) · `apple-touch-icon.png` 180² | ✅ Done. Wired in [`app.html`](../../../src/app.html) and [`manifest.webmanifest`](../../../static/manifest.webmanifest). Gold V on ink tile per §2.1; `apple-touch-icon.png` is derived from 512². |
 | Signal icons      | `IconSignalYes` / `IconSignalNo` (not in the repo)                                                                                                                                                                       | Not built. Add the components when an in-product consumer appears.                                                                                                                                  |
 | Streak-flame icon | [`StreakFlame`](../../../src/lib/components/characters/StreakFlame.svelte)                                                                                                                                               | ✅ Done. Distinct from `FlameChar.svelte` (the animated character).                                                                                                                                 |
@@ -213,6 +215,14 @@ Already implemented. **No work needed.**
 | Top header / frame | [`DesktopAppNav.svelte`](../../../src/lib/components/layout/DesktopAppNav.svelte) + `MobileNav`           | ✅ Done | Theme-aware translucent desktop nav, pill nav states, `t()` nav + sign-in, same active cascade as bottom nav.                                                                                                                                                                        |
 | Characters         | _see §3_                                                                                                  | ✅ Done |                                                                                                                                                                                                                                                                                      |
 
+### 4.1 Shared wording
+
+The app and the landing use the same words, each from one catalog key and one helper:
+
+- **Yes / No / Pass**, in sentence case, never shouted: `outcome.yes`, `outcome.no` and `flow.action.pass` are the only labels for the two sides and the swipe up, on Flow, the coach, the market detail, the trade sheet and the landing. No `text-transform: uppercase` or `allcaps` on a side label; the side's colour carries it. The `SKIP` value of `FlowAction` stays as the internal and analytics value.
+- **24h** for a price move: `priceMove24h` (the current price against the last trade at least a day old) worded by `formatPriceMove24h` ("+4 in 24h"), from [`market-price-move.utils.ts`](../../../src/lib/utils/market-price-move.utils.ts). Never "today".
+- **Settles** for when a market settles, never "Closes" or "{n}d": relative "Settles in 12 days" (`formatSettlesIn`: hours under a day, days up to two months, then months; "Settles within the hour", "Settling now" once the expiry has passed) and absolute "Settles on 31 Dec 2026" (`formatSettlesOn`, or `formatSettleDate` for the bare date beside a "Settles" label), always with the year, from [`market-settle.utils.ts`](../../../src/lib/utils/market-settle.utils.ts).
+
 ---
 
 ## 5. Screens
@@ -254,7 +264,7 @@ stays the address for that).
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Landing page                    | [`LandingPage.svelte`](../../../src/lib/components/pages/LandingPage.svelte) at `/`                                                                                                                                         | ✅ Done | Composes the pieces below. First visit: the deck introduces its gesture; a returning visitor (one who touched the deck before) gets no introduction. A `/?m=<param>` link opens the deck on that market, with no introduction. After three calls the last card is not thrown: a copy of it shrinks onto the Markets lead (620ms, the card's text leaving first, a cross-fade into the lead's artwork at the end) while Markets fades in; the switch to Markets does the same with a copy of the card on screen. Markets starts loading at the visitor's first move, so the first paint does not wait on it; a copy holds briefly if the lead is not there yet, then fades. A Yes / No in Markets is confirmed in the row, then the capsule opens with the line "Yes at N%. Calls open with the waitlist." A shared market link turns the claim button into "Shared. Claim a handle" for a few seconds. Calls are kept in memory and in browser storage (the latest ten, a week at most) for the claim. A deck with no card to show (no curated series open and priced) goes straight to Markets, with no switch. Reduced motion: no card floats, the views cross-fade. The waitlist behind the capsule's email and code steps is a placeholder that refuses ([`landing-waitlist.services.ts`](../../../src/lib/services/landing-waitlist.services.ts)). |
 | Landing top bar + claim capsule | [`LandingNav.svelte`](../../../src/lib/components/landing/LandingNav.svelte) + `LandingClaim`                                                                                                                               | ✅ Done | Wordmark, a one-word Cards / Markets switch (only the view you can go to shows; icons alone below 560px) and the gold "Claim your @handle" button, which widens into a glass capsule with a tray under it: handle (live public check), email beside the Privacy Policy, six-digit code, then "Handle claimed. You're on the waitlist." and the button reads @handle. One field at a time; Enter advances, Escape or a tap outside closes, a refused step shakes the capsule. The email and code steps call the page's `submit` adapter (the waitlist). Reduced motion swaps the widening for a fade; reduced transparency drops the blur.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Landing Markets view            | [`LandingMarkets.svelte`](../../../src/lib/components/landing/LandingMarkets.svelte)                                                                                                                                        | ✅ Done | Signed-out Markets on real data. Front page by default and always on phones: the most traded open market as the lead (art, price, today's move, the week's line, Yes / No), "Moving now" (the biggest real moves today; hidden when nothing moved), then sections by when markets settle (this year, early next year, later next year, beyond), a row opening in place with its call confirmed in the row. Above 900px a switch offers the table: a compact lead, one list soonest first, the detail in a floating side panel with a share button. After a call the visitor's call is echoed back, other calls step back and the note points at the waitlist. Ink ground with the lead's art blurred behind glass; Yes / No are the only colour. Reduced motion drops the entrances and the line draw; reduced transparency drops the blur. Traded volume is public, read server-side by the API; a market with none sends the lead to the one settling soonest.                                                                                                                                                                                                                                                                                                                                                                                        |
+| Landing Markets view            | [`LandingMarkets.svelte`](../../../src/lib/components/landing/LandingMarkets.svelte)                                                                                                                                        | ✅ Done | Signed-out Markets on real data. Front page by default and always on phones: the most traded open market as the lead (art, price, its 24h move, the week's line, Yes / No), "Moving now" (the biggest real moves in the last 24 hours; hidden when nothing moved), then sections by when markets settle (this year, early next year, later next year, beyond), a row opening in place with its call confirmed in the row. Above 900px a switch offers the table: a compact lead, one list soonest first, the detail in a floating side panel with a share button. After a call the visitor's call is echoed back, other calls step back and the note points at the waitlist. Ink ground with the lead's art blurred behind glass; Yes / No are the only colour. Reduced motion drops the entrances and the line draw; reduced transparency drops the blur. Traded volume is public, read server-side by the API; a market with none sends the lead to the one settling soonest.                                                                                                                                                                                                                                                                                                                                                                         |
 | Price chart                     | [`PriceChart.svelte`](../../../src/lib/components/market/PriceChart.svelte) + [`PriceChartPlot.svelte`](../../../src/lib/components/market/PriceChartPlot.svelte)                                                           | ✅ Done | One chart for the market detail page, the landing's Markets and the deck's card back: real market-wide history (1W / 1M / All), a flat line at the live price before the first trade, line coloured by the window's direction, guide lines in whole tens with the even-odds line dashed. Drag (mouse, touch) or arrow keys move a cursor that reads the price and how long ago; 44px targets on coarse pointers. On the detail page, 1W adds the market's events (a dot on the line and a dated row each under the axis, `PriceChartEvents`) when the window holds real trades. Colours are the theme tokens, and the landing pins them to its dark palette.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Landing footer                  | [`LandingFooter.svelte`](../../../src/lib/components/landing/LandingFooter.svelte)                                                                                                                                          | ✅ Done | At the end of the Markets list: the wordmark and the claim on the left, short link groups on the right (back to the cards, contact, Terms and Privacy on the app's `/info` pages), "© 2026 VICI Labs Limited. VICI is a registered trademark." on a hairline beneath. One column of groups in two on phones, 44px targets.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Link preview                    | `static/branding/landing-share.jpg` (1200×630)                                                                                                                                                                              | ✅ Done | The card chat apps show for a vici.app link, with the headline "VICI. Call it." Written into the shell at image build; see [`seo.md`](./seo.md#the-shell-head).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -378,7 +388,7 @@ through the named vocabulary (§7.9).
 Sound is the audio sibling of haptics and matters more on iOS Safari,
 which has no Vibration API. `FlowMode` fires the named cues from
 [`flow-sound.utils.ts`](../../../src/lib/utils/flow-sound.utils.ts):
-`flowTick()` on every committed YES / NO swipe (SKIP is silent),
+`flowTick()` on every committed Yes / No swipe (Pass is silent),
 `flowBeat(hard)` paired with the beat haptic (`hard` for any deck-gating
 beat), `flowWild()` on a wildcard treat in place of the beat cue, and
 `flowSummary()` as FlowEnd takes over. Cues lazy-init the `AudioContext`
@@ -402,7 +412,7 @@ Five stages on a day count:
 
 Rules:
 
-- Streak progresses on **any swipe** (YES, NO, SKIP all count) once per
+- Streak progresses on **any swipe** (Yes, No, Pass all count) once per
   local day.
 - **One missed day is forgiven.** The streak continues (and
   increments) as long as the gap since the last active day is within
@@ -440,7 +450,7 @@ is no lifetime-call gate; sizing is offered from the first call.
 | ---------------------------------------- | ---------------- | -------------------------------------------------------- |
 | Wrong call (resolution event, Portfolio) | `low-thud` (TBD) | Dim, no character                                        |
 | Streak break                             | `low-thud`       | "X ended. Fresh start." banner, fresh SPARK              |
-| Skip                                     | `soft-tick`      | Card flies up; session combo unchanged (skip is neutral) |
+| Pass                                     | `soft-tick`      | Card flies up; session combo unchanged (pass is neutral) |
 | Empty deck                               | none             | VICI in `thinking` mood + "Nothing here. Yet."           |
 
 ### 7.7 Character beats: priority resolver
@@ -512,8 +522,8 @@ nine named patterns. Call sites use the name, never raw ms numbers.
 | Pattern        | When                                         |
 | -------------- | -------------------------------------------- |
 | `light-tap`    | Ambient / background                         |
-| `soft-tick`    | Skip, softer than commit, reads "passed"     |
-| `firm-tap`     | YES / NO commit on a routine swipe           |
+| `soft-tick`    | Pass, softer than commit, reads "passed"     |
+| `firm-tap`     | Yes / No commit on a routine swipe           |
 | `double-pulse` | Swipe-count milestone (10 / 50 / 250 / 1000) |
 | `triple-tap`   | First call + streak tier-up                  |
 | `mischief`     | Trickster signature (staccato)               |
@@ -559,7 +569,7 @@ Every number on a Flow card and on the market-detail chart is read from
 real data. A value that is missing is hidden, never filled with a sample,
 a hash of the market id or a guess, the same rule as the public landing.
 
-- **Social line.** `N friends YES · M NO` needs both counts from
+- **Social line.** `N friends Yes · M No` needs both counts from
   `followedLean`; without them it falls back to `K predicting`. The
   `+N today` part is a real trade count over the hourly candles that
   opened in the last 24 hours (so the last 23 to 24 hours, never more than
@@ -639,9 +649,9 @@ chip, auth provider stack, escapes, legal fine print.
 - **Reward chip.** The starter-pack VXP and the event title are derived
   (`newUserVxpAmountMilestone1BaseUnits` and the `featuredEvent` store),
   never hardcoded.
-- **Auth.** `SignInProviderStack` locks the record (passkey / OAuth). A
-  guest button skips into preview and keeps the chosen handle; "Already a
-  member? Sign in" routes to sign-in.
+- **Auth.** `SignInProviderStack` locks the record (passkey / OAuth);
+  "Already a member? Sign in" routes to sign-in. A signed-in new user can
+  "Skip for now" into Flow, keeping the chosen handle.
 
 Team selection happens in the post-signup Profile, so the emitted
 handoff always carries `participantId` and `side` as `null`.

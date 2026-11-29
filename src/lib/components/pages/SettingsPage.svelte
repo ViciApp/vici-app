@@ -252,11 +252,11 @@
 		// the idle label. Deliberately outside the try: a `goto` abort (a
 		// concurrent redirect already taking us away) is not a sign-out failure
 		// and must not re-enable the controls.
-		await goto(resolve(PublicPath.SignIn), { replace: true });
+		await goto(resolve(PublicPath.Landing), { replace: true });
 	};
 
 	/**
-	 * Drop auth so the user lands on the sign-in screen. Reused both by
+	 * Drop auth so the user lands where a signed-out visitor goes. Reused by
 	 * the in-page sign-out confirm and as the `DeleteAccountFlow`'s
 	 * sign-out hook (after a successful delete or a 30-day pause).
 	 * `signOut()` clears local stores; `setAuthBusy` keeps the global
@@ -665,7 +665,7 @@
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--yes) 14%, transparent);
 		color: var(--yes);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
 		letter-spacing: var(--tracking-allcaps);
@@ -673,7 +673,7 @@
 	}
 
 	/* Language row trailing affordance: the active locale's short code
-	   (mono, muted) sitting beside the chevron, mirroring the row's
+	   (data face, muted) sitting beside the chevron, mirroring the row's
 	   `right` slot. */
 	.settings-lang-right {
 		display: inline-flex;
@@ -847,7 +847,7 @@
 		border-radius: var(--r-pill);
 		background: var(--bg-popover);
 		color: var(--text-base);
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		letter-spacing: var(--tracking-allcaps);
 		text-transform: uppercase;
 		font-size: var(--t-10);

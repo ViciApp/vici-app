@@ -2,7 +2,12 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { onMount, type Snippet } from 'svelte';
 	import type { ApiMe } from '#lib/api-client/client.ts';
-	import { loadSession, watchSession, sessionStore } from '#lib/api-client/session.ts';
+	import {
+		captureSession,
+		loadSession,
+		watchSession,
+		sessionStore
+	} from '#lib/api-client/session.ts';
 	import { SIGNED_IN_FLAG_KEY } from '#lib/constants/app.constants.ts';
 	import { resetIdentityScopedState } from '#lib/services/identity-reset.services.ts';
 	import { loadProfileShell } from '#lib/services/profile.services.ts';
@@ -57,10 +62,17 @@
 
 		resetIdentityScopedState({ ownerKey: me.id });
 
+		const isSameSession = captureSession();
+
 		try {
 			const user: User = { key: me.id, owner: me.id };
 			const email = me.identities.find((identity) => (identity.email ?? '') !== '')?.email ?? '';
 			const { profile, existed } = await loadProfileShell(me.id);
+
+			// The newer hydration (or the sign-out) owns the store now.
+			if (!isSameSession()) {
+				return false;
+			}
 
 			setSignedInFlag(true);
 
@@ -69,6 +81,10 @@
 			return true;
 		} catch (e: unknown) {
 			console.error('app-shell hydration failed', e);
+
+			if (!isSameSession()) {
+				return false;
+			}
 
 			userStore.update((data) => ({ ...data, authBusy: false }));
 

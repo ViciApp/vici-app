@@ -53,10 +53,10 @@
 		pickTrendingMarket,
 		sidePercents
 	} from '#lib/utils/landing-markets.utils.ts';
+	import { priceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
 	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
-	import { dailyPriceMove } from '#lib/utils/price-chart.utils.ts';
 	import { get as getStored, set as setStored } from '#lib/utils/storage.utils.ts';
 	import { vxpNetWin } from '#lib/utils/vxp-economy.utils.ts';
 
@@ -190,10 +190,15 @@
 
 		return isNullish(history)
 			? undefined
-			: dailyPriceMove({ ...history, livePercent: sidePercents(market.yesProbability)?.yes });
+			: priceMove24h({
+					yes: history.yes,
+					xs: history.xs,
+					windowMs: history.windowEndMs - history.windowStartMs,
+					currentPercent: sidePercents(market.yesProbability)?.yes
+				});
 	};
 
-	// Today's move is read for the most traded markets only: one history read
+	// The 24h move is read for the most traded markets only: one history read
 	// each, bounded however large the catalog.
 	const moverCandidates = $derived(
 		[...open]

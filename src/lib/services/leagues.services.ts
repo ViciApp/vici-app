@@ -45,8 +45,6 @@ import {
 import type { LeagueMemberDoc, LeagueMemberRole } from '#lib/types/league-member.ts';
 import {
 	LEAGUE_DESCRIPTION_MAX_LENGTH,
-	LEAGUE_INVITE_CODE_ALPHABET,
-	LEAGUE_INVITE_CODE_LENGTH,
 	LEAGUE_INVITE_CODE_REGEX,
 	LEAGUE_NAME_MAX_LENGTH,
 	LEAGUE_NAME_MIN_LENGTH,
@@ -251,25 +249,6 @@ const deriveLeagueId = ({ name, suffix }: { name: string; suffix: number | strin
 	const slug = hyphenateSlug(name.toLowerCase()).slice(0, 24);
 
 	return `${slug || 'league'}-${suffix}`;
-};
-
-/**
- * Generate a fresh {@link LEAGUE_INVITE_CODE_LENGTH}-char invite code via
- * the platform crypto. Matches `LEAGUE_INVITE_CODE_REGEX` from
- * `#lib/types/league.ts` at the length `createLeague` requires of a new
- * league, so the satellite accepts it on first write.
- */
-export const generateInviteCode = (): string => {
-	const buf = new Uint8Array(LEAGUE_INVITE_CODE_LENGTH);
-	crypto.getRandomValues(buf);
-
-	let code = '';
-
-	for (const byte of buf) {
-		code += LEAGUE_INVITE_CODE_ALPHABET[byte % LEAGUE_INVITE_CODE_ALPHABET.length];
-	}
-
-	return code;
 };
 
 /**

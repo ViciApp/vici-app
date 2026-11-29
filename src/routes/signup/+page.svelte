@@ -4,12 +4,11 @@
 	import { pageTitle } from '#lib/constants/brand.constants.ts';
 	import { PENDING_ONBOARDING_STORAGE_KEY } from '#lib/constants/profile.constants.ts';
 	import { AppPath, PublicPath } from '#lib/constants/routes.constants.ts';
-	import { userSignedIn } from '#lib/derived/user.derived.ts';
+	import { userSignedIn, userSignedOutResolved } from '#lib/derived/user.derived.ts';
 	import {
 		applyOnboardingPicks,
 		checkNicknameAvailability
 	} from '#lib/services/profile.services.ts';
-	import { startGuestSession } from '#lib/stores/guest.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { notificationsStore } from '#lib/stores/notification.store.ts';
 	import { setAuthBusy, userStore } from '#lib/stores/user.store.ts';
@@ -44,6 +43,15 @@
 			($userStore.profile?.preferences?.onboardingCompleted === true || $userStore.profileExisted)
 		) {
 			void goto(resolveAppPath(AppPath.Flow), { replace: true });
+		}
+	});
+
+	// Sign-in is team-only, so there is no public sign-up: a visitor without a
+	// session is sent to the landing. A team member's first sign-in still
+	// lands here, signed in, for the handle step.
+	$effect(() => {
+		if ($userSignedOutResolved) {
+			void goto(resolve(PublicPath.Landing), { replace: true });
 		}
 	});
 
@@ -257,16 +265,12 @@
 	<title>{pageTitle(t({ locale: $localeStore, key: 'seo.signup.title' }))}</title>
 </svelte:head>
 
-<Onboarding
-	{authenticated}
-	onComplete={handleComplete}
-	onPicksReady={handleCompletePreAuth}
-	onSignIn={() => void goto(resolve(PublicPath.SignIn))}
-	onSkip={(handle) => {
-		// Open the guest preview session (the handle rides through the
-		// pre-auth stash already, so conversion keeps the chosen name) and
-		// route into Flow, which the (app) layout now lets a guest reach.
-		startGuestSession(handle);
-		void goto(resolveAppPath(AppPath.Flow));
-	}}
-/>
+{#if $userSignedIn}
+	<Onboarding
+		{authenticated}
+		onComplete={handleComplete}
+		onPicksReady={handleCompletePreAuth}
+		onSignIn={() => void goto(resolve(PublicPath.SignIn))}
+		onSkip={() => void goto(resolveAppPath(AppPath.Flow))}
+	/>
+{/if}

@@ -11,7 +11,7 @@
 
 	/**
 	 * FlowCoach: first-run gesture map shown the first time any user
-	 * reaches the prediction card (the deck is open to guests too). It is
+	 * reaches the prediction card. It is
 	 * a NON-BLOCKING overlay: the card below stays fully readable and
 	 * swipeable, and only the opt-out button captures pointer events. The
 	 * coach teaches by doing: it does not hijack the card, run a timer,
@@ -19,9 +19,8 @@
 	 *
 	 * Dismissal is learn-by-doing: the coach clears itself the moment the
 	 * user places their FIRST real call, reacting to the `commitSignal`
-	 * counter. The deck only bumps that counter on a committed YES / NO,
-	 * which is reachable only when signed in, so for guests the "Got it"
-	 * opt-out is the dismissal path. On the first commit it flashes a
+	 * counter. The deck only bumps that counter on a committed YES / NO;
+	 * "Got it" is the other dismissal path. On the first commit it flashes a
 	 * short confirmation, then unmounts; "Got it" dismisses immediately,
 	 * without the flash. Either path persists the seen flag so the coach
 	 * never reappears.
@@ -133,8 +132,10 @@
 						stroke-linejoin="round"
 						stroke-width="2.6"
 						viewBox="0 0 24 24"
-						width="17"><path d="m5 12 5 5L20 7"></path></svg
+						width="17"
 					>
+						<path d="m5 12 5 5L20 7"></path>
+					</svg>
 				</span>
 				<span class="fc-confirm-text">{tr('flow.coach.confirm')}</span>
 			</div>
@@ -145,14 +146,14 @@
 				<div class="fc-cross">
 					<div class="fc-arm fc-arm-skip fc-secondary">
 						<span class="fc-glyph" aria-hidden="true">↑</span>
-						<span class="fc-label">{tr('flow.coach.skip')}</span>
-						<span class="fc-sub">{tr('flow.coach.skip_sub')}</span>
+						<span class="fc-label">{tr('flow.action.pass')}</span>
+						<span class="fc-sub">{tr('flow.coach.pass_sub')}</span>
 					</div>
 
 					<div class="fc-row">
 						<div class="fc-arm fc-arm-no fc-primary">
 							<span class="fc-glyph" aria-hidden="true">←</span>
-							<span class="fc-label">{tr('flow.coach.no')}</span>
+							<span class="fc-label">{tr('outcome.no')}</span>
 							<span class="fc-sub">{tr('flow.coach.no_sub')}</span>
 						</div>
 
@@ -179,7 +180,7 @@
 
 						<div class="fc-arm fc-arm-yes fc-primary">
 							<span class="fc-glyph" aria-hidden="true">→</span>
-							<span class="fc-label">{tr('flow.coach.yes')}</span>
+							<span class="fc-label">{tr('outcome.yes')}</span>
 							<span class="fc-sub">{tr('flow.coach.yes_sub')}</span>
 						</div>
 					</div>
@@ -284,11 +285,10 @@
 	}
 
 	.fc-label {
-		font-family: var(--font-mono);
+		font-family: var(--font-data);
 		font-size: 15px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 	}
 
 	.fc-sub {
@@ -297,8 +297,8 @@
 		color: var(--text-muted);
 	}
 
-	/* YES / NO are the committing actions: full token color carries the
-	   visual weight; SKIP / TAP stay neutral and de-emphasized. */
+	/* Yes / No are the committing actions: full token color carries the
+	   visual weight; Pass / Tap stay neutral and de-emphasized. */
 	.fc-arm-yes .fc-glyph,
 	.fc-arm-yes .fc-label {
 		color: var(--yes);
