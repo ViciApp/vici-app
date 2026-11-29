@@ -279,10 +279,11 @@
 		>
 			{#if marketsMounted}
 				<LandingMarkets
+					active={view === 'markets'}
 					calls={$landingCallsStore}
 					{focusSeriesId}
 					oncall={onMarketsCall}
-					onclaim={() => landingClaimStore.open({ source: 'markets' })}
+					onclaim={(ack) => landingClaimStore.open({ source: 'markets', ack })}
 					onclose={onMarketsClose}
 					onshare={onShare}
 				>

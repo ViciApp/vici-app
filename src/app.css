@@ -143,6 +143,10 @@ html[data-ios-bottom-bar] {
 	--friend-tone-sand: oklch(0.89 0.03 85);
 	--friend-tone-stone: #cfc8ba;
 
+	/* Live events on the landing: the dot, the clock, a Moment's ring. A
+	 * warm red that reads as "on air", apart from the No red. */
+	--live: oklch(0.72 0.19 25);
+
 	/* Brand role aliases: name the laurel ramp by its identity role so
 	 * call-sites can read `--brand` instead of the raw `--laurel`. */
 	--brand: var(--laurel);

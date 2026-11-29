@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
+	import type { Snippet } from 'svelte';
 	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
 	import LandingMarketsLead from '#lib/components/landing/LandingMarketsLead.svelte';
 	import LandingMarketsMovers from '#lib/components/landing/LandingMarketsMovers.svelte';
@@ -36,6 +37,8 @@
 		onselect: (market: Market) => void;
 		onpick: (market: Market) => void;
 		onsizechange: (size: number) => void;
+		/** "Live now", between Trending and Moving now. */
+		live?: Snippet;
 	}
 
 	const {
@@ -53,7 +56,8 @@
 		uid,
 		onselect,
 		onpick,
-		onsizechange
+		onsizechange,
+		live
 	}: Props = $props();
 
 	const table = $derived(layout === 'table');
@@ -96,13 +100,19 @@
 					{size}
 					{view}
 				/>
+				{@render live?.()}
 			{:else}
 				<LandingMarketsLead market={lead} {nowMs} {size} {view} />
+				{@render live?.()}
 				{#if movers.length > 0}
 					<LandingMarketsMovers headingId="{uid}-movers" {movers} {onpick} {view} />
 				{/if}
 			{/if}
 		</section>
+	{/if}
+
+	{#if isNullish(lead)}
+		{@render live?.()}
 	{/if}
 
 	{#if !empty}

@@ -2,6 +2,8 @@
 	import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import LandingLiveList from '#lib/components/landing/LandingLiveList.svelte';
+	import LandingLiveRail from '#lib/components/landing/LandingLiveRail.svelte';
 	import LandingMarketsBoard from '#lib/components/landing/LandingMarketsBoard.svelte';
 	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
 	import LandingMarketsFilters from '#lib/components/landing/LandingMarketsFilters.svelte';
@@ -26,6 +28,7 @@
 	} from '#lib/constants/market-taxonomy.constants.ts';
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
+	import { LandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketLanguagePreference } from '#lib/stores/market-language.store.ts';
 	import {
@@ -76,7 +79,10 @@
 	 */
 	interface Props {
 		oncall?: (call: LandingMarketsCall) => void;
-		onclaim?: () => void;
+		/** Open the claim, with a line of its own (`ack`) when the action asked for one. */
+		onclaim?: (ack?: string) => void;
+		/** Markets is the view on screen: the live replays run only then. */
+		active?: boolean;
 		/** Escape with nothing left to dismiss (no pending call, empty search). */
 		onclose?: () => void;
 		focusSeriesId?: string;
@@ -90,6 +96,7 @@
 	const {
 		oncall = () => {},
 		onclaim = () => {},
+		active = true,
 		onclose = () => {},
 		focusSeriesId,
 		calls = [],
@@ -127,6 +134,14 @@
 
 	const layout = $derived<LandingMarketsLayout>(phone.current ? 'front' : chosenLayout);
 
+	const rooms = new LandingLiveRooms();
+
+	$effect(() => {
+		if (active) {
+			return rooms.start();
+		}
+	});
+
 	const nowMs = $derived($minuteTick_ms);
 	const open = $derived(
 		isNullish(allMarkets) ? [] : callableMarkets({ markets: allMarkets, nowMs })
@@ -161,6 +176,17 @@
 		});
 
 	const filtering = $derived(nonNullish(category) || notEmptyString(query.trim()));
+
+	// A search hides the live events and leaves the live list; the live list starts at the top.
+	const searching = $derived(notEmptyString(query.trim()));
+
+	$effect(() => {
+		if (searching) {
+			untrack(() => (rooms.only = false));
+		} else if (rooms.only) {
+			untrack(scrollToTop);
+		}
+	});
 
 	const matches = (market: Market): boolean =>
 		(isNullish(category) || macrosOf(market.id).includes(category)) &&
@@ -434,6 +460,7 @@
 				{categories}
 				{category}
 				{layout}
+				live={rooms}
 				oncategory={(value) => (category = value)}
 				onlayout={setLayout}
 			/>
@@ -442,23 +469,33 @@
 				<LandingMarketsNote called {onclaim} />
 			{/if}
 
-			<LandingMarketsBoard
-				{filtering}
-				{layout}
-				lead={isNullish(allMarkets) ? undefined : lead}
-				loading={isNullish(allMarkets)}
-				{movers}
-				{nowMs}
-				onpick={(market) => pick(market.id)}
-				onselect={select}
-				onsizechange={(value) => (size = value)}
-				{panelId}
-				{sections}
-				selectedId={layout === 'table' ? (panelMarket?.id ?? selectedId) : selectedId}
-				{size}
-				{uid}
-				{view}
-			/>
+			{#if rooms.only}
+				<LandingLiveList onremind={onclaim} {rooms} {uid} />
+			{:else}
+				<LandingMarketsBoard
+					{filtering}
+					{layout}
+					lead={isNullish(allMarkets) ? undefined : lead}
+					loading={isNullish(allMarkets)}
+					{movers}
+					{nowMs}
+					onpick={(market) => pick(market.id)}
+					onselect={select}
+					onsizechange={(value) => (size = value)}
+					{panelId}
+					{sections}
+					selectedId={layout === 'table' ? (panelMarket?.id ?? selectedId) : selectedId}
+					{size}
+					{uid}
+					{view}
+				>
+					{#snippet live()}
+						{#if !searching}
+							<LandingLiveRail {category} headingId="{uid}-live" onremind={onclaim} {rooms} />
+						{/if}
+					{/snippet}
+				</LandingMarketsBoard>
+			{/if}
 
 			{#if nonNullish(allMarkets)}
 				<LandingMarketsNote {onclaim} />
