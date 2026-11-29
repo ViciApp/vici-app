@@ -1,13 +1,13 @@
+import { isNullish } from '@dfinity/utils';
+
 /**
- * Head tags of the built app shell, rewritten for a deployment whose
- * address and link preview differ from the ones `src/app.html` carries. The
- * app is a static shell, so a crawler or a chat app's link preview reads
- * these tags and nothing the app renders later.
+ * Head tags of the built app shell, filled with the values other modules own
+ * (the English catalog, the landing's share card), which `src/app.html`
+ * cannot import. The app is a static shell, so a crawler or a chat app's
+ * link preview reads these tags and nothing the app renders later.
  */
 
 export interface ShellHead {
-	/** The deployment's origin, without a trailing slash. */
-	origin: string;
 	title: string;
 	description: string;
 	/** Headline of the link preview. */
@@ -23,7 +23,7 @@ const metaProperty = (property: string): RegExp =>
 
 const metaName = (name: string): RegExp => new RegExp(`<meta\\s+name="${name}"[^>]*>`);
 
-const JSON_LD_PATTERN = /<script type="application\/ld\+json">[^<]*<\/script>/;
+const CANONICAL_PATTERN = /<link\s+rel="canonical"\s+href="([^"]+)"[^>]*>/;
 
 // A tag that is missing or doubled means the shell changed shape: the caller
 // must fail its build rather than ship a half-rewritten head.
@@ -47,23 +47,34 @@ const replaceOnce = ({
 	return html.replace(pattern, replacement);
 };
 
+// The site's origin is written once, in the shell's canonical link; the
+// link-preview image address is built on it.
+const shellOrigin = (shell: string): string => {
+	const matches = shell.match(new RegExp(CANONICAL_PATTERN, 'g'))?.length ?? 0;
+	const href = shell.match(CANONICAL_PATTERN)?.[1];
+
+	if (matches !== 1 || isNullish(href)) {
+		throw new Error(
+			`Shell head contract broken: canonical link matched ${matches} times (expected 1)`
+		);
+	}
+
+	return new URL(href).origin;
+};
+
 /**
- * `shell` with its title, description, canonical address, link-preview tags
- * and structured data pointing at `head`. `sourceOrigin` is the origin the
- * shell was written for. Throws when a tag it rewrites is not found exactly
- * once.
+ * `shell` with its title, description and link-preview tags set from `head`,
+ * the image addressed on the origin of the shell's canonical link. Throws
+ * when the canonical link or a tag it rewrites is not found exactly once.
  */
 export const rewriteShellHead = ({
 	shell,
-	sourceOrigin,
-	head: { origin, title, description, shareTitle, shareImage }
+	head: { title, description, shareTitle, shareImage }
 }: {
 	shell: string;
-	sourceOrigin: string;
 	head: ShellHead;
 }): string => {
-	const home = `${origin}/`;
-	const image = `${origin}${shareImage.path}`;
+	const image = `${shellOrigin(shell)}${shareImage.path}`;
 	const safeTitle = escapeHtml(title);
 	const safeDescription = escapeHtml(description);
 	const safeShareTitle = escapeHtml(shareTitle);
@@ -74,16 +85,6 @@ export const rewriteShellHead = ({
 			pattern: metaName('description'),
 			label: 'description meta',
 			tag: `<meta name="description" content="${safeDescription}" />`
-		},
-		{
-			pattern: /<link\s+rel="canonical"[^>]*>/,
-			label: 'canonical link',
-			tag: `<link rel="canonical" href="${home}" />`
-		},
-		{
-			pattern: metaProperty('og:url'),
-			label: 'og:url',
-			tag: `<meta property="og:url" content="${home}" />`
 		},
 		{
 			pattern: metaProperty('og:title'),
@@ -147,16 +148,9 @@ export const rewriteShellHead = ({
 		}
 	];
 
-	const retagged = tags.reduce(
+	return tags.reduce(
 		(html, { pattern, label, tag }) =>
 			replaceOnce({ html, pattern, label, replacement: () => tag }),
 		shell
 	);
-
-	return replaceOnce({
-		html: retagged,
-		pattern: JSON_LD_PATTERN,
-		label: 'structured data',
-		replacement: (block) => block.split(sourceOrigin).join(origin)
-	});
 };
