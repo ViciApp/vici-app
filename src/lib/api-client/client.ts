@@ -21,7 +21,6 @@ import {
 	type ApiLimitOrderWire,
 	type ApiPositionWire,
 	type ApiPriceCandleWire,
-	type ApiSeriesActivityWire,
 	type ApiSeriesTradePageWire,
 	type ApiSeriesTradedVolumeWire,
 	type ApiSeriesWire,
@@ -972,20 +971,6 @@ export const listEngineSeriesVolumes = async (
 	}
 
 	return results;
-};
-
-/** The activity behind a series' price: the notional traded in the last 24
- * hours, in clearing's USD base units, and how many accounts hold a call on
- * it now. Public and cached for a minute. */
-export const getEngineSeriesActivity = async (
-	seriesId: string
-): Promise<{ volume24h: bigint; callers: number }> => {
-	const { activity } = await request<{ activity: ApiSeriesActivityWire }>({
-		path: `/api/v1/engine/series/${encodeURIComponent(seriesId)}/activity`,
-		method: 'GET'
-	});
-
-	return { volume24h: BigInt(activity.volume24h), callers: activity.callers };
 };
 
 /** The authoritative settled (resolved) series ids from clearing. */

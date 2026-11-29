@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import { ZERO } from '#lib/constants/app.constants.ts';
 	import { getMarketActivity } from '#lib/services/market.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { Market, MarketActivity } from '#lib/types/market.ts';
@@ -7,9 +8,10 @@
 	import { t } from '#lib/utils/i18n.utils.ts';
 
 	/**
-	 * The activity behind the price: all-time volume, the last 24 hours of it
-	 * and how many people hold a call. Shown once the read answers, and left
-	 * out if it fails, so the panel never shows a figure it does not have.
+	 * The activity behind the price: the volume and the number of predictions
+	 * since the market opened. Shown once the read answers and the market has
+	 * traded, so the panel never shows a figure it does not have, nor a line of
+	 * zeros.
 	 */
 	interface Props {
 		market: Market;
@@ -37,7 +39,12 @@
 		};
 	});
 
-	const activity = $derived(loaded?.seriesId === seriesId ? loaded.activity : undefined);
+	const activity = $derived(
+		loaded?.seriesId === seriesId &&
+			(loaded.activity.totalVolume > ZERO || loaded.activity.predictions > ZERO)
+			? loaded.activity
+			: undefined
+	);
 
 	const vxp = (value: bigint): string =>
 		t({
@@ -56,12 +63,8 @@
 			<dd>{vxp(activity.totalVolume)}</dd>
 		</div>
 		<div>
-			<dt>{t({ locale: $localeStore, key: 'landing.markets.detail.volume_24h' })}</dt>
-			<dd>{vxp(activity.volume24h)}</dd>
-		</div>
-		<div>
-			<dt>{t({ locale: $localeStore, key: 'landing.markets.detail.callers' })}</dt>
-			<dd>{new Intl.NumberFormat($localeStore).format(activity.callers)}</dd>
+			<dt>{t({ locale: $localeStore, key: 'landing.markets.detail.predictions' })}</dt>
+			<dd>{new Intl.NumberFormat($localeStore).format(activity.predictions)}</dd>
 		</div>
 	</dl>
 {/if}
@@ -69,7 +72,7 @@
 <style lang="postcss">
 	.lma {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 12px;
 		margin: 0;
 		padding-top: 14px;

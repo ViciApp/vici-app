@@ -180,7 +180,7 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
 ### Markets and public engine reads
 
 - `market.services.ts`: the series catalog, per-series reads, settlement
-  status, traded volumes and a market's activity (24 hour volume and callers, `getMarketActivity`) ride the bridge (`/api/v1/engine/...`). The
+  status, traded volumes and a market's activity (total volume and number of trades, `getMarketActivity`) ride the bridge (`/api/v1/engine/...`). The
   tradeable-now filter stands in for `only_unexpired` (no series carries a
   future start gate). On the market detail the order book fails open (an
   empty book, priced as unknown) so an unreachable IC read never blanks the
