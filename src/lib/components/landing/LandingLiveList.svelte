@@ -51,7 +51,6 @@
 						<span class="lll-th" aria-hidden="true">
 							{categoryLabel({
 								category: config.category,
-								variant: 'full',
 								locale: $localeStore
 							}).charAt(0)}
 						</span>
@@ -95,7 +94,7 @@
 			<li>
 				<button class="lll-row" onclick={() => rooms.claim(event.remindAck)} type="button">
 					<span class="lll-th" aria-hidden="true">
-						{categoryLabel({ category: 'sports', variant: 'full', locale: $localeStore }).charAt(0)}
+						{categoryLabel({ category: 'sports', locale: $localeStore }).charAt(0)}
 					</span>
 					<span class="lll-tx">
 						<b>{event.name}</b>

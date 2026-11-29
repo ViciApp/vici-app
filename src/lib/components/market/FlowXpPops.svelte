@@ -60,8 +60,6 @@
 	}
 	.xp-pop-label {
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		opacity: 0.7;
 	}
 	/* Bonus pop: milestone reward (rarity ladder). Laurel ring, larger
@@ -88,7 +86,6 @@
 		font-weight: 400;
 		color: var(--text-muted);
 		letter-spacing: 0;
-		text-transform: none;
 		line-height: 1.1;
 	}
 	.xp-pop-amount {

@@ -195,9 +195,7 @@
 	const rowCategoryLabel = (marketId: string): string | null => {
 		const micro = primaryMicro($marketTags[marketId] ?? []);
 
-		return nonNullish(micro)
-			? categoryLabel({ category: micro, variant: 'short', locale: $localeStore })
-			: null;
+		return nonNullish(micro) ? categoryLabel({ category: micro, locale: $localeStore }) : null;
 	};
 
 	/**
@@ -645,8 +643,6 @@
 		font-family: var(--font-data);
 		font-size: 10px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		border-radius: var(--r-4);
@@ -676,8 +672,6 @@
 		font-family: var(--font-data);
 		font-size: 10px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		border-radius: var(--r-4);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		color: var(--text-muted);
@@ -706,8 +700,6 @@
 
 	.portfolio-row-prob {
 		font-size: var(--text-eyebrow, 11px);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -787,8 +779,6 @@
 		font-family: var(--font-data);
 		font-size: 9.5px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

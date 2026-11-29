@@ -72,7 +72,6 @@
 	.flow-funds-eyebrow {
 		margin: 0.625rem 0 0;
 		color: var(--laurel);
-		letter-spacing: 0.24em;
 	}
 	.flow-funds-title {
 		margin: 0.375rem 0 0;

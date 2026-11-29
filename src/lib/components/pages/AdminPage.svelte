@@ -18,7 +18,7 @@
 	</header>
 
 	<section class="space-y-3">
-		<h2 class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+		<h2 class="text-muted-foreground text-xs font-semibold">
 			{t({ locale: $localeStore, key: 'admin.diagnostics.title' })}
 		</h2>
 		<button

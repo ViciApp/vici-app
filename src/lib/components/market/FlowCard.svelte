@@ -597,7 +597,7 @@
 				>
 					<div class="flow-head-row">
 						<div class="flow-head-tags">
-							<span style:color={catColor} class="flow-cat-tag allcaps">
+							<span style:color={catColor} class="flow-cat-tag small-label">
 								{resolvedCategory}
 								{#if wcSuffixKey}
 									<span class="flow-cat-live">
@@ -734,14 +734,14 @@
 										+{winNo}
 										<span class="flow-probs-payout-unit">{unitLabel}</span>
 									</span>
-									<span class="flow-probs-role allcaps">
+									<span class="flow-probs-role small-label">
 										{yesIsFav
 											? t({ locale: $localeStore, key: 'card.long_shot' })
 											: t({ locale: $localeStore, key: 'card.favorite' })}
 									</span>
 								</div>
 								<div class="flow-probs-action flow-probs-action-yes">
-									<span class="flow-probs-role allcaps">
+									<span class="flow-probs-role small-label">
 										{yesIsFav
 											? t({ locale: $localeStore, key: 'card.favorite' })
 											: t({ locale: $localeStore, key: 'card.long_shot' })}
@@ -978,12 +978,10 @@
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		font-size: var(--text-micro);
 		font-weight: 700;
-		letter-spacing: 0.08em;
 	}
 
 	.flow-cat-live {
 		font-size: 9.5px;
-		letter-spacing: var(--tracking-allcaps);
 		opacity: 0.85;
 	}
 
@@ -1297,13 +1295,11 @@
 	.flow-probs-payout-unit {
 		font-size: 9.5px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 	.flow-probs-role {
 		font-size: 9px;
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
 		opacity: 0.75;
 	}
 
