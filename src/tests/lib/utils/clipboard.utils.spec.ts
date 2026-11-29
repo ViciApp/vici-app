@@ -97,7 +97,7 @@ describe('clipboard.utils', () => {
 
 			assert.deepEqual(
 				get(notificationsStore).map(({ title, message, type }) => ({ title, message, type })),
-				[{ title: 'Copy failed', message: 'Could not copy Address to clipboard.', type: 'error' }]
+				[{ title: 'Copy failed', message: 'Couldn’t copy Address. Try again.', type: 'error' }]
 			);
 		});
 

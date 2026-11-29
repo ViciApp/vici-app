@@ -106,5 +106,5 @@ can't predict there: direct trading is build-flag-off
 which needs an account. So a **live** market closes with "Claim your
 @handle" (`onTryFlow`), which opens the landing on that market with the claim
 capsule open (`landingHref({ market, claim: true })`). Signed-in members see
-"Predict in Flow". Search traffic joins the same funnel as every other
+"Make a call". Search traffic joins the same funnel as every other
 signed-out visitor.
