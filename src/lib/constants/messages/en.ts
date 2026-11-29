@@ -1103,6 +1103,9 @@ export const enMessages = {
 	'challenge.line.named_closed_no_position': '@{handle} challenged you on this one. It has closed.',
 	'challenge.line.anonymous_closed_no_position':
 		'A friend challenged you on this one. It has closed.',
+	'landing.cover.ask': 'Have an\nopinion?',
+	'landing.cover.call': 'Ca[l]l it.',
+	'landing.cover.tagline': 'The social prediction market',
 	'landing.deck.challenge.eyebrow': 'A challenge for you',
 	'landing.deck.back.crowd_says': 'The crowd says',
 	'landing.deck.back.flip_back': 'Tap to flip back',

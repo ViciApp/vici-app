@@ -7,6 +7,9 @@
  * nouns (VICI, VXP, Flow, FIFA, ワールドカップ) stay as-is.
  */
 export const jaMessages = {
+	'landing.cover.ask': '意見、\nある？',
+	'landing.cover.call': '言っ[て]みて。',
+	'landing.cover.tagline': 'ソーシャル予測市場',
 	'landing.claim.check_failed': '確認できませんでした。もう一度どうぞ。',
 	'landing.claim.checking': '@{handle} を確認中…',
 	'landing.claim.consent': 'メールはウェイトリストの順番を確保するために使います。',

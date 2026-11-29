@@ -47,7 +47,7 @@
 	);
 </script>
 
-<div class="body" aria-hidden={covered} inert={covered}>
+<div class="body" aria-hidden={covered} data-landing-deck-text inert={covered}>
 	<div>
 		<span class="cat">
 			{category ?? ''}

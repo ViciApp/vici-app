@@ -1,4 +1,9 @@
-import { LandingDeckCardMotion, type DeckCardFace } from '#lib/utils/landing-deck-motion.utils.ts';
+import { LANDING_DECK_CLIP_WAKE_MS } from '#lib/constants/landing.constants.ts';
+import {
+	LandingDeckCardMotion,
+	LandingDeckClipRest,
+	type DeckCardFace
+} from '#lib/utils/landing-deck-motion.utils.ts';
 import {
 	deckStampThreshold,
 	type DeckArm,
@@ -6,7 +11,7 @@ import {
 } from '#lib/utils/landing-deck.utils.ts';
 import { createFrameScheduler } from '#root/src/tests/utils/frame-scheduler.test-utils.ts';
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 const PHONE = { width: 390, height: 760 };
 const DESKTOP = { width: 1440, height: 900 };
@@ -350,5 +355,60 @@ describe('landing-deck-motion.utils', () => {
 
 			assert.equal(faces.length, 1);
 		});
+	});
+});
+
+describe('LandingDeckClipRest', () => {
+	beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+
+	afterEach(() => mock.timers.reset());
+
+	const setupRest = () => {
+		const { motion } = setup();
+		const changes: boolean[] = [];
+		const rest = new LandingDeckClipRest({
+			motion: () => motion,
+			onchange: (resting) => changes.push(resting)
+		});
+
+		return { motion, rest, changes };
+	};
+
+	it('rests at once and wakes a moment after the release', () => {
+		const { rest, changes } = setupRest();
+
+		rest.rest();
+		assert.deepEqual(changes, [true]);
+
+		rest.wake();
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS - 1);
+		assert.deepEqual(changes, [true]);
+
+		mock.timers.tick(1);
+		assert.deepEqual(changes, [true, false]);
+	});
+
+	it('keeps resting while the card is still held', () => {
+		const { motion, rest, changes } = setupRest();
+
+		rest.rest();
+		motion.press({ x: 200, y: 400, at_ms: 0 });
+		rest.wake();
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS * 3);
+		assert.deepEqual(changes, [true]);
+
+		motion.release();
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS);
+		assert.deepEqual(changes, [true, false]);
+	});
+
+	it('wakes no more once stopped', () => {
+		const { rest, changes } = setupRest();
+
+		rest.rest();
+		rest.wake();
+		rest.stop();
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS);
+		assert.deepEqual(changes, [true]);
 	});
 });
