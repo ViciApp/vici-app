@@ -52,6 +52,7 @@ export const jaMessages = {
 	'landing.markets.call_no': '「いいえ」を予測：{title}',
 	'landing.markets.call_yes': '「はい」を予測：{title}',
 	'landing.markets.categories': 'カテゴリー',
+	'landing.markets.categories_more': 'その他のカテゴリ',
 	'market.chart.even': '{pct} · 五分五分',
 	'market.chart.label': '「はい」の確率、{range}',
 	'market.chart.no_change': '変化なし、{range}',

@@ -2280,6 +2280,7 @@ export const frMessages = {
 	'landing.markets.call_no': 'Prédire Non : {title}',
 	'landing.markets.call_yes': 'Prédire Oui : {title}',
 	'landing.markets.categories': 'Catégories',
+	'landing.markets.categories_more': 'Plus de catégories',
 	'market.chart.even': '{pct} · égalité',
 	'market.chart.event_down': 'A fait baisser le Oui',
 	'market.chart.event_up': 'A fait monter le Oui',

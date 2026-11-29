@@ -135,6 +135,8 @@
 		leadSeriesId = deckCard ? seriesId : undefined;
 		deckReady = true;
 
+		// Markets opens the detail only for a market it lists, one that can be
+		// called: a closed or settled one leaves Markets on its own lead.
 		if (nonNullish(seriesId) && !deckCard) {
 			void openMarkets({ seriesId, detail: true });
 		} else if (
