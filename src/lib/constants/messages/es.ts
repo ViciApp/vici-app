@@ -2353,7 +2353,7 @@ export const esMessages = {
 	'landing.markets.no_match': 'Ningún mercado coincide. Prueba una búsqueda más corta.',
 	'landing.markets.none_open': 'No hay mercados abiertos ahora mismo.',
 	'landing.markets.search.label': 'Buscar mercados',
-	'landing.markets.size.label': 'Tamaño de la call',
+	'landing.markets.size.label': 'Tamaño de la predicción',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Predijiste {side} al {pct}%',
 	'landing.markets.called.earn': 'Si aciertas, ganas {amount} VXP.',

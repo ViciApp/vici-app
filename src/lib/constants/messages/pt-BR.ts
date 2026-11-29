@@ -2073,7 +2073,7 @@ export const ptBRMessages = {
 	'landing.markets.no_match': 'Nenhum mercado encontrado. Tente uma busca mais curta.',
 	'landing.markets.none_open': 'Nenhum mercado aberto agora.',
 	'landing.markets.search.label': 'Buscar mercados',
-	'landing.markets.size.label': 'Tamanho da call',
+	'landing.markets.size.label': 'Tamanho da previsão',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Você previu {side} a {pct}%',
 	'landing.markets.called.earn': 'Se acertar, você ganha {amount} VXP.',

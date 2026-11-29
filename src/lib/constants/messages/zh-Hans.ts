@@ -242,7 +242,7 @@ export const zhHansMessages = {
 	'tip.dash.title': '这是你的战绩',
 	'tip.dash.body': '你的准确率、连胜和排名会随每次预测更新。常回来看看变化。',
 	'tip.arena.title': '在这里一较高下',
-	'tip.arena.body': 'Arena 汇集你的联赛、好友和 Worlds 排行榜。看看你排在哪里。',
+	'tip.arena.body': 'Arena 汇集你的联盟、好友和 Worlds 排行榜。看看你排在哪里。',
 	'tip.profile.title': '你的身份在这里',
 	'tip.profile.body':
 		'这里有你的昵称、你的 Menagerie 和你的战队。随时选择一支战队，加入 Worlds 之争。',
@@ -671,7 +671,7 @@ export const zhHansMessages = {
 	'gst.call.sub': '滑动一张卡片',
 	'gst.team.label': '选择你的队伍',
 	'gst.team.sub': '加入 Worlds 竞赛',
-	'gst.league.label': '找到你的联赛',
+	'gst.league.label': '找到你的联盟',
 	'gst.league.sub': '看看你的排名',
 	'dash.accuracy.first_session': '首次会话',
 	'dash.dz.active_day1_pending_body': '目前没有等待结果的预测。',
