@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.72](https://github.com/ViciApp/vici-app/compare/v1.8.71...v1.8.72) (2026-11-29)
+
+
+### Bug Fixes
+
+* **i18n:** category, Yes / No and Why now labels in the viewer's language ([#1856](https://github.com/ViciApp/vici-app/issues/1856)) ([5852432](https://github.com/ViciApp/vici-app/commit/585243291659863687d85fe938057822ba566a32))
+
 ## [1.8.71](https://github.com/ViciApp/vici-app/compare/v1.8.70...v1.8.71) (2026-11-29)
 
 
