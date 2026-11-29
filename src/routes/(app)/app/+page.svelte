@@ -5,8 +5,8 @@
 </script>
 
 <svelte:head>
-	<title>{t({ locale: $localeStore, key: 'seo.home.title' })}</title>
-	<meta name="description" content={t({ locale: $localeStore, key: 'seo.home.description' })} />
+	<title>{t({ locale: $localeStore, key: 'seo.landing.title' })}</title>
+	<meta name="description" content={t({ locale: $localeStore, key: 'seo.landing.description' })} />
 </svelte:head>
 
 <MarketsPage />
