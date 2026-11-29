@@ -16,7 +16,7 @@ export const LANDING_DECK_SEEN_STORAGE_KEY = 'vici.landing.deck-seen.v1';
 /** How long the top-bar button reads "Shared" after a market's link was shared. */
 export const LANDING_SHARE_NUDGE_MS = 4200;
 
-/** A Markets call shows its confirmation before the claim capsule opens over it. */
+/** A Markets Yes / No shows its pressed state before the claim capsule opens over it. */
 export const LANDING_MARKETS_ACK_DELAY_MS = 170;
 
 /**

@@ -4,13 +4,13 @@ import {
 	callableMarkets,
 	compareBySoonest,
 	groupBySettlement,
+	leadChartLabels,
 	matchesSearchQuery,
 	normalizeSearchText,
 	pickMovers,
 	pickTrendingMarket,
 	settleGroupOf,
-	sidePercents,
-	sparklinePolyline
+	sidePercents
 } from '#lib/utils/landing-markets.utils.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -217,23 +217,34 @@ describe('landing-markets.utils', () => {
 		});
 	});
 
-	describe('sparklinePolyline', () => {
-		it('spans the box with 2px of room top and bottom', () => {
-			assert.equal(
-				sparklinePolyline({ values: [10, 20, 30], width: 72, height: 22 }),
-				'0.0,20.0 36.0,11.0 72.0,2.0'
-			);
+	describe('leadChartLabels', () => {
+		const scale = { lo: 30, hi: 70 };
+
+		it('puts each label above its point when the line meets it from below', () => {
+			const { start, end } = leadChartLabels({ values: [40, 35, 60], scale });
+
+			assert.deepEqual(start, { topPercent: 75, above: true });
+			assert.deepEqual(end, { topPercent: 25, above: true });
 		});
 
-		it('keeps a near-flat line near-flat', () => {
-			assert.equal(
-				sparklinePolyline({ values: [50, 51], width: 72, height: 22 }),
-				'0.0,20.0 72.0,11.0'
-			);
+		it('puts a label below when the line climbs away above it', () => {
+			const { start } = leadChartLabels({ values: [40, 55, 60], scale });
+
+			assert.equal(start.above, false);
 		});
 
-		it('draws nothing from fewer than two points', () => {
-			assert.equal(sparklinePolyline({ values: [50], width: 72, height: 22 }), '');
+		it('keeps a label near the top below its point and one near the bottom above it', () => {
+			assert.equal(leadChartLabels({ values: [68, 60], scale }).start.above, false);
+			assert.equal(leadChartLabels({ values: [32, 60], scale }).start.above, true);
+		});
+
+		it('marks even odds when it is in range and clear of the start label', () => {
+			assert.equal(leadChartLabels({ values: [65, 60], scale }).evenPercent, 50);
+			assert.equal(leadChartLabels({ values: [52, 60], scale }).evenPercent, undefined);
+			assert.equal(
+				leadChartLabels({ values: [60, 65], scale: { lo: 55, hi: 70 } }).evenPercent,
+				undefined
+			);
 		});
 	});
 });

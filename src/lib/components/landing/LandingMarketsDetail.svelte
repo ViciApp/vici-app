@@ -93,6 +93,7 @@
 </div>
 
 <LandingMarketsCallBar
+	held={view.heldOf(market)}
 	{market}
 	oncall={(side) => view.oncall({ market, side })}
 	{onsizechange}

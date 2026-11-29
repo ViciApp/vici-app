@@ -1,12 +1,23 @@
-/** The two ways the landing Markets view lays out: the front page (the default) or the table. */
+/**
+ * The two ways the landing Markets view lays out: the front page or the
+ * table. A wide screen opens on the table, a phone always shows the front
+ * page; a layout the visitor picked wins, and nothing switches on resize.
+ */
 export const LANDING_MARKETS_LAYOUTS = ['front', 'table'] as const;
 
 export type LandingMarketsLayout = (typeof LANDING_MARKETS_LAYOUTS)[number];
 
-export const LANDING_MARKETS_DEFAULT_LAYOUT: LandingMarketsLayout = 'front';
+/** Narrower than this, Markets is the phone layout: one column, the front page, the detail as a sheet. */
+export const LANDING_MARKETS_PHONE_QUERY = '(max-width: 900px)';
 
 /** Per-viewer convenience: the layout last picked on a wide screen. Device-level, not identity-scoped. */
 export const LANDING_MARKETS_LAYOUT_STORAGE_KEY = 'vici.landing.markets.layout';
+
+/**
+ * A tapped Yes / No stays held while the claim it opens is up; if the claim
+ * has not opened by then, it lets go.
+ */
+export const LANDING_MARKETS_HOLD_MS = 1500;
 
 /** Tiles in "Moving now". */
 export const LANDING_MOVERS_LIMIT = 4;

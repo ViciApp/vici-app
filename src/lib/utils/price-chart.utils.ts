@@ -1,3 +1,4 @@
+import type { AppLocale } from '#lib/constants/locale.constants.ts';
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 import type { MarketEvent } from '#lib/types/market-metadata.ts';
 import { isNullish } from '@dfinity/utils';
@@ -113,6 +114,16 @@ export const priceChartTicks = ({ lo, hi }: PriceChartScale): number[] => {
 };
 
 export const isEvenOddsTick = (value: number): boolean => value === EVEN_ODDS;
+
+/** The date under the left end of the time axis ("12 Oct"), in `locale`. */
+export const formatPriceChartStart = ({
+	windowStartMs,
+	locale
+}: {
+	windowStartMs: number;
+	locale: AppLocale;
+}): string =>
+	new Date(windowStartMs).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 
 /** Vertical position of a value as a fraction of the plot height, 0 at the top. */
 export const priceChartYFraction = ({
