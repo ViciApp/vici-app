@@ -328,6 +328,6 @@
 	.markets-eyebrow {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 	}
 </style>

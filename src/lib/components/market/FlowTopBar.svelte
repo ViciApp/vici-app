@@ -199,7 +199,7 @@
 		background: rgba(226, 184, 66, 0.1);
 		color: var(--color-accent);
 		font-family: var(--font-data);
-		font-size: 9px;
+		font-size: var(--t-11);
 		font-weight: 700;
 		line-height: 1;
 		border: 1px solid rgba(226, 184, 66, 0.3);

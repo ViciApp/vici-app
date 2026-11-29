@@ -157,7 +157,7 @@
 	.friends-sheet-sub {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 
@@ -183,7 +183,7 @@
 	.friends-sheet-lbl {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: 0.6rem;
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 

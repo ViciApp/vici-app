@@ -237,7 +237,7 @@
 		display: none;
 		align-items: center;
 		gap: 8px;
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--text-muted);
 		margin-top: 0.25rem;

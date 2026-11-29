@@ -320,7 +320,7 @@
 	}
 
 	.market-metadata-tag-primary {
-		font-size: var(--t-10, 10px);
+		font-size: var(--t-11);
 		font-weight: 700;
 		opacity: 0.8;
 		margin-right: 0.3rem;

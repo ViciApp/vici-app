@@ -905,7 +905,7 @@
 		backdrop-filter: blur(8px);
 		color: #f2ecdc;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 	}
 
 	/* Top scrim keeps the floating controls legible over any backdrop. */
@@ -1019,7 +1019,7 @@
 	.profile-hero-credibility {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		white-space: nowrap;
 	}
 
@@ -1104,7 +1104,7 @@
 	.profile-affiliations-eyebrow {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 
@@ -1201,7 +1201,7 @@
 	.affil-slot-label {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: 0.6rem;
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 
@@ -1391,7 +1391,7 @@
 		background: var(--bg-popover);
 		color: var(--text-base);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 		transform: translateX(-50%);
 		animation: profile-toast-rise var(--d-state, 200ms) ease-out both;

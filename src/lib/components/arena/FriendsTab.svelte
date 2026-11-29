@@ -1490,7 +1490,7 @@
 		gap: 0.35rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 
@@ -1526,7 +1526,7 @@
 		margin-left: 0.35rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 
@@ -1667,7 +1667,7 @@
 		gap: 0.5rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 
@@ -1693,7 +1693,7 @@
 		background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 		color: var(--color-primary);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 		cursor: pointer;
 		transition:
@@ -1986,7 +1986,7 @@
 	.feed-when {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 
@@ -2188,7 +2188,7 @@
 	.global-link-eyebrow {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 

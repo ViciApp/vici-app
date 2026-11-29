@@ -59,7 +59,7 @@
 	{:else}
 		<table class="w-full text-left text-sm">
 			<thead>
-				<tr class="border-border text-muted-foreground bg-foreground/5 border-b text-[10px]">
+				<tr class="border-border text-muted-foreground bg-foreground/5 border-b text-[11px]">
 					<th class="px-4 py-3 font-bold">
 						{t({ locale: $localeStore, key: 'wallet.history.col.date' })}
 					</th>
@@ -96,7 +96,7 @@
 								{type}
 								{#if source === 'clearing'}
 									<span
-										class="border-border bg-foreground/5 text-muted-foreground rounded-md border px-1.5 py-0.5 text-[9px] font-black"
+										class="border-border bg-foreground/5 text-muted-foreground rounded-md border px-1.5 py-0.5 text-[11px] font-black"
 									>
 										{t({ locale: $localeStore, key: 'wallet.history.source.clearing' })}
 									</span>

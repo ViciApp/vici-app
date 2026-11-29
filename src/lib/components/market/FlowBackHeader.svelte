@@ -114,7 +114,7 @@
 		padding: 3px 7px;
 		border-radius: 4px;
 		background: color-mix(in srgb, var(--text-base) 8%, transparent);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		color: var(--cat-color);
 		font-weight: 700;
 	}

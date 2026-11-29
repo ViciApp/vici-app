@@ -554,7 +554,7 @@
 	.avatar-editor-group-label {
 		margin: 2px 0 10px;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		color: var(--text-muted);
 	}
 

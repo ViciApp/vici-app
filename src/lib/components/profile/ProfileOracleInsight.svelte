@@ -98,7 +98,7 @@
 		margin: 0;
 		color: var(--color-primary);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 

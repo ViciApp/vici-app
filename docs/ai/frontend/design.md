@@ -104,6 +104,13 @@ on a swiped landing card (they are stamps), and machine strings a person
 reads or types (invite, league and school codes), which keep their own
 case and tracking.
 
+Lower case reads smaller than capitals at the same size, so no small
+label goes under 11px (`--t-11`): the dense ones (`.eyebrow-xs`, `.tag`,
+`.t-eyebrow`, row and chip labels, `Badge` `xs` / `sm`) sit at 11px, a
+standalone eyebrow at 12px. The share card (`share-card.utils`) follows
+the same rule: every word comes from the viewer's catalog, and only the
+wordmark is in capitals.
+
 ---
 
 ## 1.1 Themes

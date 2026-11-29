@@ -666,7 +666,7 @@
 		background: color-mix(in srgb, var(--yes) 14%, transparent);
 		color: var(--yes);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 	}
 
@@ -742,7 +742,7 @@
 
 	.settings-about {
 		margin: 0.25rem 0 0;
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		text-align: center;
 		color: var(--text-muted);
 	}
@@ -843,7 +843,7 @@
 		background: var(--bg-popover);
 		color: var(--text-base);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 		transform: translateX(-50%);
 		pointer-events: none;

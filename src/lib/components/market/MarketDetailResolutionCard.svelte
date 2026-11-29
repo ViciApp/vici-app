@@ -71,7 +71,7 @@
 	.market-resolution-eyebrow {
 		display: block;
 		color: var(--text-muted);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 	}
 
@@ -103,7 +103,7 @@
 
 	.market-resolution-foot-row dt {
 		color: var(--text-muted);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 	}
 

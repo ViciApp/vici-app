@@ -19,7 +19,7 @@
 		align-items: center;
 		padding: 0.2rem 0.45rem;
 		border-radius: var(--r-pill);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 		background: color-mix(in srgb, var(--no) 10%, transparent);
 		color: var(--no);

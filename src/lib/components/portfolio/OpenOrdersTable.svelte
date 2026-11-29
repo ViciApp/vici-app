@@ -222,7 +222,7 @@
 		align-items: center;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 9.5px;
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--text-muted);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
@@ -250,7 +250,7 @@
 		align-items: center;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 9.5px;
+		font-size: var(--t-11);
 		font-weight: 700;
 		border-radius: var(--r-4);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
@@ -282,7 +282,7 @@
 	:global(.portfolio-row-cancel) {
 		flex: 0 0 auto;
 		padding: 0.25rem 0.625rem;
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--no);
 		background: var(--no-wash);

@@ -398,7 +398,7 @@
 	.challenge-sheet-eyebrow {
 		margin-bottom: -0.375rem;
 		font-family: var(--font-mono);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		color: var(--fg-faint);
 	}
 

@@ -470,7 +470,7 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0.25rem;
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		color: var(--text-base);
 		animation: flow-spark-event-in 220ms var(--ease-stage) both;
 	}
