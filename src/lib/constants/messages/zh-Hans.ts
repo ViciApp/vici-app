@@ -2253,6 +2253,7 @@ export const zhHansMessages = {
 	'landing.live.moment': '时刻',
 	'landing.live.chart.you': '你',
 	'landing.live.chart.at': '{side} {pct}%',
+	'landing.live.chart.summary': '“是”的概率，当前：{now}',
 	'landing.live.feed.title': '比赛动态',
 	'landing.live.feed.friend': '@{who} 预测了“{side}” {pct}%',
 	'landing.live.you': '你',

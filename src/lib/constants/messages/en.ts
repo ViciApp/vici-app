@@ -2333,6 +2333,7 @@ export const enMessages = {
 	'landing.live.moment': 'Moment',
 	'landing.live.chart.you': 'You',
 	'landing.live.chart.at': '{side} at {pct}%',
+	'landing.live.chart.summary': 'Chance of Yes, now: {now}',
 	'landing.live.feed.title': 'Match feed',
 	'landing.live.feed.friend': '@{who} called {side} at {pct}%',
 	'landing.live.you': 'You',

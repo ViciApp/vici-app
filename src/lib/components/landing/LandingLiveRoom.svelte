@@ -33,9 +33,11 @@
 		replay: LandingLiveState;
 		expanded: boolean;
 		onexpand: () => void;
+		/** The id the container's `aria-labelledby` names: the room's title. */
+		titleId: string;
 	}
 
-	const { rooms, config, replay, expanded, onexpand }: Props = $props();
+	const { rooms, config, replay, expanded, onexpand, titleId }: Props = $props();
 
 	const wide = new MediaQuery('(min-width: 901px)');
 
@@ -89,14 +91,10 @@
 	);
 </script>
 
-<div
-	class="llr-room"
-	class:is-done={replay.done}
-	class:is-expanded={expanded}
-	aria-label={t({ locale: $localeStore, key: 'landing.live.room_label', params: { event } })}
-	role="region"
-	tabindex="-1"
->
+<div class="llr-room" class:is-done={replay.done} class:is-expanded={expanded} tabindex="-1">
+	<h3 id={titleId} class="sr-only">
+		{t({ locale: $localeStore, key: 'landing.live.room_label', params: { event } })}
+	</h3>
 	<header class="llr-head">
 		<LandingLiveDot
 			done={replay.done}
@@ -175,7 +173,7 @@
 		</div>
 
 		<div class="llr-c2">
-			<div class="llr-rc" aria-live="polite">
+			<div class="llr-rc">
 				{#if replay.done}
 					<LandingLiveRecap
 						{config}
@@ -185,7 +183,9 @@
 						takeReveal={() => rooms.takeRecapReveal(config.id)}
 					/>
 				{:else}
-					<LandingLiveReceipts {config} onclaim={waitlist} {replay} />
+					<div class="llr-receipts" aria-live="polite">
+						<LandingLiveReceipts {config} onclaim={waitlist} {replay} />
+					</div>
 				{/if}
 			</div>
 			{#if nonNullish(moment)}
@@ -385,8 +385,14 @@
 		order: 2;
 	}
 
-	.llr-rc:empty {
+	.llr-rc:empty,
+	.llr-rc:has(> .llr-receipts:empty) {
 		display: none;
+	}
+
+	.llr-receipts {
+		display: grid;
+		gap: 10px;
 	}
 
 	.llr-c2 > :global(.llm) {

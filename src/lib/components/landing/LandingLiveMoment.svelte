@@ -43,7 +43,23 @@
 		t({ locale: $localeStore, key: side === 'yes' ? 'outcome.yes' : 'outcome.no' });
 </script>
 
-<section class="llm" aria-live="polite">
+<section class="llm">
+	<span class="sr-only" aria-atomic="true" aria-live="polite">
+		{open
+			? ''
+			: [
+					t({ locale: $localeStore, key: 'landing.live.moment.locked' }),
+					...(nonNullish(rival)
+						? [
+								t({
+									locale: $localeStore,
+									key: 'landing.live.moment.you_vs',
+									params: { who: rival }
+								})
+							]
+						: [])
+				].join('. ')}
+	</span>
 	<div class="llm-head">
 		<small>{t({ locale: $localeStore, key: 'landing.live.moment' })}</small>
 		<span>

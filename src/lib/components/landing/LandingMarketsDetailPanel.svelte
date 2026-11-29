@@ -78,6 +78,7 @@
 				onexpand={() => live.setExpanded(!live.expanded)}
 				{replay}
 				rooms={live}
+				{titleId}
 			/>
 		{/key}
 	</LandingMarketsPanel>

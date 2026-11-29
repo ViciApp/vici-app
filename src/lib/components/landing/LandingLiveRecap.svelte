@@ -52,6 +52,19 @@
 		t({ locale: $localeStore, key: side === 'yes' ? 'outcome.yes' : 'outcome.no' });
 	const who = (name: string): string => landingLiveWho({ who: name, locale: $localeStore });
 
+	const head = $derived(
+		t({
+			locale: $localeStore,
+			key: 'landing.live.recap.head',
+			params: {
+				end: t({ locale: $localeStore, key: config.endLabel }),
+				home: config.home,
+				away: config.away,
+				score: replay.score.join('–')
+			}
+		})
+	);
+
 	const line = $derived.by(() => {
 		const place = standings.findIndex((row) => row.who === 'you');
 
@@ -88,13 +101,17 @@
 		untrack(() => takeReveal()) && !new MediaQuery('(prefers-reduced-motion: reduce)').current;
 	let played = $state(false);
 	let counted = $state<number | undefined>(undefined);
+	// Read once the count is done, never its passing totals.
+	let announced = $state(false);
 	let card = $state<HTMLElement | undefined>(undefined);
 
 	$effect(() => {
 		card?.scrollIntoView({ block: 'nearest' });
 
 		if (!playing) {
-			return;
+			const now = setTimeout(() => (announced = true));
+
+			return () => clearTimeout(now);
 		}
 
 		const total = untrack(() => standings[0].points);
@@ -120,6 +137,7 @@
 		const end = setTimeout(() => {
 			played = true;
 			counted = undefined;
+			announced = true;
 		}, REVEAL_MS);
 
 		return () => {
@@ -156,17 +174,11 @@
 	class:is-play={playing && !played}
 	class:is-won={standings[0].who === 'you'}
 >
+	<span class="sr-only" aria-atomic="true" aria-live="polite">
+		{announced ? `${head}. ${line}` : ''}
+	</span>
 	<small>
-		{t({
-			locale: $localeStore,
-			key: 'landing.live.recap.head',
-			params: {
-				end: t({ locale: $localeStore, key: config.endLabel }),
-				home: config.home,
-				away: config.away,
-				score: replay.score.join('–')
-			}
-		})}
+		{head}
 	</small>
 	<b class="llrp-line">{line}</b>
 	<div class="llrp-podium">

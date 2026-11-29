@@ -2369,6 +2369,7 @@ export const frMessages = {
 	'landing.live.moment': 'Moment',
 	'landing.live.chart.you': 'Vous',
 	'landing.live.chart.at': '{side} à {pct} %',
+	'landing.live.chart.summary': 'Chance du Oui, maintenant : {now}',
 	'landing.live.feed.title': 'Fil du match',
 	'landing.live.feed.friend': '@{who} a prédit {side} à {pct} %',
 	'landing.live.you': 'Vous',

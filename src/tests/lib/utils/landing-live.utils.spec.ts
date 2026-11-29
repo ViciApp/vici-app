@@ -93,6 +93,10 @@ describe('landing-live.utils', () => {
 
 		assert.equal(currentLandingLiveMoment({ config: FOOTBALL, state: open })?.id, 0);
 
+		const paused = { ...open, paused: true };
+
+		assert.equal(callLandingLiveMoment({ config: FOOTBALL, state: paused, side: 'yes' }), paused);
+
 		const called = callLandingLiveMoment({ config: FOOTBALL, state: open, side: 'yes' });
 
 		assert.deepEqual(called.momentCalls[0], { side: 'yes', percent: 41, at: open.at });

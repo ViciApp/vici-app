@@ -29,7 +29,7 @@
 	const placeOf = (who: string): number => standings.findIndex((row) => row.who === who);
 	const pointsOf = (who: string): number => standings.find((row) => row.who === who)?.points ?? 0;
 
-	const calls = $derived(Object.values(replay.friendCalls));
+	const calls = $derived([replay.call, ...Object.values(replay.friendCalls)]);
 	const yes = $derived(calls.filter((call) => call?.side === 'yes').length);
 	const no = $derived(calls.filter((call) => call?.side === 'no').length);
 </script>

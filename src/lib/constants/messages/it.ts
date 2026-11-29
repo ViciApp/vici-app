@@ -2359,6 +2359,7 @@ export const itMessages = {
 	'landing.live.moment': 'Momento',
 	'landing.live.chart.you': 'Tu',
 	'landing.live.chart.at': '{side} al {pct}%',
+	'landing.live.chart.summary': 'Probabilità del Sì, ora: {now}',
 	'landing.live.feed.title': 'Cronaca',
 	'landing.live.feed.friend': '@{who} ha previsto {side} al {pct}%',
 	'landing.live.you': 'Tu',
