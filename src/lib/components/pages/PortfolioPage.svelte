@@ -27,6 +27,7 @@
 	import { vxpHoldingsTotal } from '#lib/derived/vxp-holdings.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { displayMarkets } from '#lib/stores/market-translations.store.ts';
+	import { myGlobalRankStore } from '#lib/stores/menagerie.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
 	import type { Position, ResolvedPosition } from '#lib/types/position.ts';
 	import { displayAccuracyPct } from '#lib/utils/accuracy.utils.ts';
@@ -67,8 +68,10 @@
 	 *   limit price + qty in place of the entry → current strip, plus
 	 *   an inline cancel button.
 	 *
-	 * Rank: rendered as `EMPTY_VALUE` placeholder, mirroring the Dash
-	 * page treatment; the API's rank route is not read here.
+	 * Rank: the viewer's place on the global leaderboard, the same API
+	 * self-rank read behind the profile's "Top X%" line
+	 * (`myGlobalRankStore`); `EMPTY_VALUE` while it loads or when the
+	 * viewer is not ranked yet.
 	 */
 
 	const refreshing = $derived(
@@ -172,6 +175,16 @@
 			initialized: !$resolvedPositionsNotInitialized
 		})}%`
 	);
+
+	// The app layout's Menagerie host hydrates the store for the signed-in
+	// viewer, so the page reads it without a fetch of its own.
+	const rankDisplay = $derived.by((): string => {
+		const rank = $myGlobalRankStore?.rank;
+
+		return isNullish(rank)
+			? EMPTY_VALUE
+			: t({ locale: $localeStore, key: 'portfolio.stat.rank_value', params: { rank } });
+	});
 
 	// ── Active-call row helpers ──────────────────────────────────────
 
@@ -334,6 +347,7 @@
 
 	<PortfolioHero
 		{accuracyDisplay}
+		{rankDisplay}
 		{unrealizedPnlDirection}
 		{unrealizedPnlDisplay}
 		{vxpBalanceDisplay}

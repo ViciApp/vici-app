@@ -87,3 +87,60 @@ export const formatSettlesIn = ({
 		? t({ locale, key: 'market.settles.in_days_one' })
 		: t({ locale, key: 'market.settles.in_days', params: { count: days } });
 };
+
+// Midnight of `ms`'s day in the viewer's own time zone.
+const startOfLocalDay = (ms: number): number => {
+	const day = new Date(ms);
+
+	day.setHours(0, 0, 0, 0);
+
+	return day.getTime();
+};
+
+/**
+ * The landing's countdown on a market's tagline, after the category or the
+ * price ("Sport · settles in 17 days"): "settles today", "settles tomorrow",
+ * then calendar days up to two months and rounded months beyond, counted in
+ * the viewer's time zone. `short` is the list row's form, which drops
+ * "settles in" ("17 days"); today and tomorrow read the same in both. Once
+ * the expiry has passed it is "settling now".
+ */
+export const formatSettlesCountdown = ({
+	expiryMs,
+	nowMs,
+	locale,
+	short = false
+}: {
+	expiryMs: number;
+	nowMs: number;
+	locale: AppLocale;
+	short?: boolean;
+}): string => {
+	if (!Number.isFinite(expiryMs - nowMs) || expiryMs <= nowMs) {
+		return t({ locale, key: 'landing.settles.now' });
+	}
+
+	const days = Math.round((startOfLocalDay(expiryMs) - startOfLocalDay(nowMs)) / DAY_IN_MS);
+
+	if (days <= 0) {
+		return t({ locale, key: 'landing.settles.today' });
+	}
+
+	if (days === 1) {
+		return t({ locale, key: 'landing.settles.tomorrow' });
+	}
+
+	if (days >= COUNTDOWN_DAYS_LIMIT) {
+		return t({
+			locale,
+			key: short ? 'landing.settles.months' : 'landing.settles.in_months',
+			params: { count: Math.round(days / DAYS_PER_MONTH) }
+		});
+	}
+
+	return t({
+		locale,
+		key: short ? 'landing.settles.days' : 'landing.settles.in_days',
+		params: { count: days }
+	});
+};
