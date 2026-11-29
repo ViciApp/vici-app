@@ -14,8 +14,9 @@ name: Deploy
 # Every release tag ships to staging on its own: release-please cuts the tags
 # with the bot app token, so the tag push starts this run. Production ships
 # only by hand:
-#   gh workflow run deploy.yml -f environment=production -f tag=vX.Y.Z -f mode=coming-soon
-# and staging re-runs the same way with -f environment=staging.
+#   gh workflow run deploy.yml -f environment=production -f mode=coming-soon
+# ships the latest release (-f tag=vX.Y.Z picks another), and staging re-runs
+# the same way with -f environment=staging.
 #
 # Each FLY_API_TOKEN_* secret is a `fly tokens create deploy` token scoped to
 # ONE app (least privilege). Per-app runtime secrets/env live on Fly; CI only
@@ -36,8 +37,8 @@ on:
           - staging
           - production
       tag:
-        description: 'Release tag to ship (vX.Y.Z)'
-        required: true
+        description: 'Release tag to ship (vX.Y.Z); empty ships the latest release'
+        required: false
         type: string
       mode:
         description: 'What vici.app serves (production only; staging always runs the full app)'
@@ -95,6 +96,9 @@ jobs:
             fi
             environment="${INPUT_ENVIRONMENT}"
             tag="${INPUT_TAG}"
+            if [[ -z "${tag}" ]]; then
+              tag="$(gh release view --repo "${REPO}" --json tagName --jq .tagName)"
+            fi
           fi
           if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::only a release tag vX.Y.Z ships, got '${tag}'"
