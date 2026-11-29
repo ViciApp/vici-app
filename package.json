@@ -36,7 +36,6 @@
 	"devDependencies": {
 		"@dfinity/eslint-config-oisy-wallet": "^0.5.1",
 		"@icp-sdk/bindgen": "^0.4.1",
-		"@junobuild/config": "^3.0.1",
 		"@playwright/test": "^1.62.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.0",

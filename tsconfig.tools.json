@@ -3,6 +3,6 @@
 	"compilerOptions": {
 		"noEmit": true
 	},
-	"include": ["scripts/**/*.ts", "e2e/**/*.ts", "juno.config.ts", "playwright.config.ts"],
+	"include": ["scripts/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"],
 	"exclude": []
 }

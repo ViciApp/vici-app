@@ -2324,5 +2324,37 @@ export const ptMessages = {
 		'Isto é a pré-visualização. Reserva o teu @handle para continuares a prever quando o VICI abrir.',
 	'landing.markets.pending': '{side} a {pct}% com {amount} VXP. Se acertares, ganhas {earns} VXP',
 	'landing.markets.share.label': 'Partilhar esta pergunta',
-	'landing.markets.share.text': '{question} A comunidade diz {pct}%. Qual é a tua previsão?'
+	'landing.markets.share.text': '{question} A comunidade diz {pct}%. Qual é a tua previsão?',
+	'challenge.action.label': 'Desafia um amigo',
+	'challenge.action.short': 'Desafiar',
+	'challenge.share.loading': 'A preparar o teu link',
+	'challenge.share.preview_label': 'O que o teu amigo vê',
+	'challenge.share.current_position_note':
+		'O link mostra sempre a tua posição atual neste mercado.',
+	'challenge.share.consent_label': 'Mostrar o meu @handle e a minha previsão neste link',
+	'challenge.share.consent_note':
+		'Ativado, quem tiver o link vê o teu @handle e esta previsão, mesmo que o teu perfil seja privado.',
+	'challenge.share.send': 'Enviar',
+	'challenge.share.copy': 'Copiar link',
+	'challenge.share.copied': 'Link do desafio copiado.',
+	'challenge.share.text_named': '@{handle} desafiou-te no VICI. Achas que está errado?',
+	'challenge.share.text_anonymous': 'Um amigo desafiou-te no VICI. Achas que está errado?',
+	'challenge.share.revoke': 'Desativar este link',
+	'challenge.share.revoke_confirm': 'Desativar este link? Quem o abrir não vai encontrar nada.',
+	'challenge.share.revoke_confirm_cta': 'Desativar',
+	'challenge.share.revoke_cancel': 'Manter',
+	'challenge.share.revoke_note':
+		'As conversas que já mostram uma pré-visualização do link mantêm-na: desativar o link ou esconder o teu @handle não a retira.',
+	'challenge.share.revoked_title': 'Link desativado',
+	'challenge.share.revoked': 'O teu link de desafio já não abre.',
+	'challenge.share.error.title': 'Desafio indisponível',
+	'challenge.share.error.no_position': 'Já não tens uma previsão neste mercado.',
+	'challenge.share.error.market_closed': 'Este mercado já não aceita previsões.',
+	'challenge.share.error.rate_limited': 'Demasiados links de desafio por agora. Tenta mais tarde.',
+	'challenge.share.error.generic':
+		'Não foi possível preparar o teu link de desafio. Tenta daqui a pouco.',
+	'inbox.challenge_answer.title': 'O teu amigo respondeu',
+	'inbox.challenge_answer.body':
+		'@{handle} previu {side} a {pct}%. Tu disseste {mySide} a {myPct}%.',
+	'inbox.challenge_answer.body_no_position': '@{handle} previu {side} a {pct}% no teu desafio.'
 } as const;
