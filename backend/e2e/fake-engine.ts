@@ -356,7 +356,8 @@ const accountState = ({
 
 /** Executed fills per engine principal, written by the E2E server's
  * `POST /__e2e/fill`: the trade history a challenge link is issued from and
- * answered with. Nothing else in the stack trades. */
+ * answered with, and the positions the app reads. Nothing else in the stack
+ * trades. */
 const fills = new Map<string, ClearingDid.Event[]>();
 
 let nextFillId = 1;
@@ -388,6 +389,25 @@ export const recordE2eFill = ({
 	fills.set(owner, [...(fills.get(owner) ?? []), event]);
 };
 
+/** Net binary positions per series, from the account's fills. */
+const positionsOf = (owner: Principal): ClearingDid.Position[] => {
+	const net = new Map<string, bigint>();
+
+	for (const { series_id, qty } of fills.get(owner.toText()) ?? []) {
+		net.set(series_id, (net.get(series_id) ?? ZERO) + qty);
+	}
+
+	return [...net]
+		.filter(([, qty]) => qty !== ZERO)
+		.map(([series_id, net_qty]) => ({
+			series_id,
+			net_qty,
+			outcome_id: toNullable(),
+			user: owner,
+			reserved_margin_usd: ZERO
+		}));
+};
+
 const accountMethods = (caller: Principal): Partial<Record<keyof ClearingService, unknown>> => {
 	const read = (domain: ClearingDid.BalanceDomain): ClearingDid.GetAccountStateResult => {
 		const held = collateral.get(caller.toText());
@@ -400,7 +420,8 @@ const accountMethods = (caller: Principal): Partial<Record<keyof ClearingService
 		get_account_state: ({ domain }: ClearingDid.GetAccountStateParams) =>
 			Promise.resolve(read(fromNullable(domain) ?? { Settlement: null })),
 		get_account_state_query: () => Promise.resolve(read({ Settlement: null })),
-		get_trade_history: () => Promise.resolve(fills.get(caller.toText()) ?? [])
+		get_trade_history: () => Promise.resolve(fills.get(caller.toText()) ?? []),
+		get_positions: () => Promise.resolve(positionsOf(caller))
 	};
 };
 
@@ -436,9 +457,11 @@ const clearingMethods: Partial<Record<keyof ClearingService, unknown>> = {
 	get_series_price_history: () => Promise.resolve({ candles: [] }),
 	list_series_trade_history: () => Promise.resolve({ items: [], next_cursor: toNullable() }),
 	list_series_traded_volumes: () => Promise.resolve([]),
+	get_usd_decimals: () => Promise.resolve(4),
+	aggregate_lean: ({ series_id }: ClearingDid.AggregateLeanParams) =>
+		Promise.resolve({ series_id, total: ZERO, outcomes: [] }),
 	list_leaderboard: () => Promise.resolve({ items: [], total: ZERO, next_cursor: toNullable() }),
 	aggregate_settlement_accuracy: () => Promise.resolve([]),
-	get_positions: () => Promise.resolve([]),
 	get_position: () => Promise.resolve(toNullable()),
 	get_orders: () => Promise.resolve([]),
 	list_orders: () => Promise.resolve([]),

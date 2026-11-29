@@ -152,12 +152,12 @@ on a throwaway Postgres. Specs live under
   deterministic fakes in `backend/e2e/fake-engine.ts` (fixture catalog, one
   settled market, the VXP collateral asset, ledgers and collateral deposits
   that enforce the real allowance and domain rules, every account the
-  never-deposited empty one until a deposit lands; every other method, other
-  writes included, rejects), and email lands in an in-memory outbox. Both
+  never-deposited empty one until a deposit lands, no trades until a spec
+  seeds a fill through `POST /__e2e/fill` (`backend.fill`); every other
+  method, other writes included, rejects), and email lands in an in-memory outbox. Both
   servers boot from Playwright's
   `webServer` (migrate, seed, serve; then build, preview).
-- **Seed:** `backend/e2e/seed.ts` writes two legacy accounts (provisional,
-  `matched_via = 'etl'`) with their legacy identities, and an admin account. Fixture values live in
+- **Seed:** `backend/e2e/seed.ts` writes an admin account. Fixture values live in
   `backend/e2e/fixtures.ts`, import-free so the specs read the same data.
   The catalog also serves the landing deck's curated markets
   (`E2E_LANDING_DECK_SERIES`, mirroring `LANDING_DECK_SERIES`): a page that
@@ -189,8 +189,8 @@ e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
 ├── support/fixtures.ts     # network seal, stack health, backend + admin helpers
 ├── support/urls.ts         # the two local origins
-├── adoption.spec.ts        # legacy email adopts the imported account
-├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers, legacy hold, ?e=legacy
+├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email
+├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
@@ -204,8 +204,8 @@ e2e/
 
 - **Assertions, no screenshots.** The suite pins behaviour, not pixels.
 - **Fresh identities per test** (`uniqueEmail`, `uniqueHandle`): runs share
-  one database, locally re-runs included. Seeded accounts are written so a
-  re-run converges (an adopted account stays adopted).
+  one database, locally re-runs included. The seeded admin account is
+  written so a re-run converges.
 - **Wait on the onboarding handoff** (`AppPage.signUp` does) before a
   full page load after sign-up: the claimed handle is written by an async
   drain, and reloading mid-write re-hydrates a profile-less account.

@@ -3,7 +3,9 @@
 This spec follows the workflow defined in
 `docs/ai/spec-driven-development/workflow.md`.
 
-Status: Draft
+Status: Abandoned
+
+vici.app migrates no legacy account (decided 2026-11-27): the import this spec makes rule aware was removed, sign-in on vici.market is off, and migration `0034` dropped the `users.claim_pending` flag the `imported_handle` backfill below relies on. Kept as the record of the design.
 
 Part R3 of three. The split table and the rule are in [`2026-11-27-impr-handle-rule-and-lookalikes.md`](./2026-11-27-impr-handle-rule-and-lookalikes.md) (R1); the rename planner, the `handle_renames` table and the rollout order are in [`2026-11-27-impr-handle-rename-existing.md`](./2026-11-27-impr-handle-rename-existing.md) (R2). PR title: `feat(satellite): handle rule on the legacy app and in the import`. Builds on R1 and R2.
 

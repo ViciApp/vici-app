@@ -17,8 +17,6 @@ export class AppPage {
 	readonly codeInput: Locator;
 	readonly codeSubmit: Locator;
 	readonly betaClosedMessage: Locator;
-	readonly legacyPendingMessage: Locator;
-	readonly legacyAppLink: Locator;
 	readonly onboarding: Locator;
 	readonly onboardingHandleInput: Locator;
 	/** The handle step's Finish button, rendered only for a signed-in session. */
@@ -26,6 +24,8 @@ export class AppPage {
 	readonly appMain: Locator;
 	readonly marketFeed: Locator;
 	readonly marketCard: Locator;
+	/** The market detail page's price chart section. */
+	readonly marketChart: Locator;
 	/** Desktop nav handle or mobile pillnav tab, whichever the viewport shows. */
 	readonly userMenu: Locator;
 	readonly profileHandle: Locator;
@@ -42,14 +42,15 @@ export class AppPage {
 		this.codeInput = page.getByLabel(enMessages['signin.otp.aria']);
 		this.codeSubmit = page.getByRole('button', { name: enMessages['signin.otp.verify_cta'] });
 		this.betaClosedMessage = page.getByText(enMessages['signin.beta_closed']);
-		this.legacyPendingMessage = page.getByText(enMessages['signin.legacy_pending.body']);
-		this.legacyAppLink = page.getByRole('link', { name: enMessages['signin.legacy_pending.cta'] });
 		this.onboarding = page.getByTestId(TestId.Onboarding);
 		this.onboardingHandleInput = page.getByTestId(TestId.OnboardingHandleInput);
 		this.onboardingFinish = page.getByTestId(TestId.OnboardingPrimary);
 		this.appMain = page.getByTestId(TestId.AppMain);
 		this.marketFeed = page.getByTestId(TestId.MarketFeed);
 		this.marketCard = page.getByTestId(TestId.MarketCard);
+		this.marketChart = this.appMain.getByRole('region', {
+			name: enMessages['market.detail.chart.eyebrow']
+		});
 		this.userMenu = page.locator(`[data-tid="${TestId.UserMenu}"]:visible`);
 		this.profileHandle = this.appMain.locator('.profile-hero-handle');
 		this.signOutButton = page.getByTestId(TestId.SignOutButton);

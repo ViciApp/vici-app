@@ -1837,9 +1837,6 @@ export const ptMessages = {
 	'signin.footer.cta.signup': 'Criar uma conta →',
 	'signin.footer.prompt.signin': 'Já tens uma conta?',
 	'signin.footer.prompt.signup': 'Novo na VICI?',
-	'signin.legacy_pending.body':
-		'Já tens uma conta VICI. Continua a usar o vici.market até ao dia da mudança, quando a tua conta passar para aqui.',
-	'signin.legacy_pending.cta': 'Ir para o vici.market',
 	'signin.legal':
 		'Ao continuar, aceitas os Termos e a Política de Privacidade. A VICI usa dinheiro fictício durante a pré-visualização. Não é aconselhamento financeiro.',
 	'signin.legal.line1':
@@ -2288,6 +2285,9 @@ export const ptMessages = {
 	'market.chart.ranges': 'Período',
 	'market.chart.summary': 'De {from}% a {to}%. Agora {to}% de probabilidade do Sim.',
 	'landing.markets.detail.full_rule': 'Regra completa',
+	'landing.markets.detail.volume': 'Volume',
+	'landing.markets.detail.volume_24h': '24 horas',
+	'landing.markets.detail.callers': 'Previsores',
 	'landing.markets.detail.sub': 'probabilidade · {settles}',
 	'landing.markets.earns': 'ganha {amount} VXP',
 	'landing.markets.earns_unknown': 'ainda sem preço',
@@ -2324,5 +2324,37 @@ export const ptMessages = {
 		'Isto é a pré-visualização. Reserva o teu @handle para continuares a prever quando o VICI abrir.',
 	'landing.markets.pending': '{side} a {pct}% com {amount} VXP. Se acertares, ganhas {earns} VXP',
 	'landing.markets.share.label': 'Partilhar esta pergunta',
-	'landing.markets.share.text': '{question} A comunidade diz {pct}%. Qual é a tua previsão?'
+	'landing.markets.share.text': '{question} A comunidade diz {pct}%. Qual é a tua previsão?',
+	'challenge.action.label': 'Desafia um amigo',
+	'challenge.action.short': 'Desafiar',
+	'challenge.share.loading': 'A preparar o teu link',
+	'challenge.share.preview_label': 'O que o teu amigo vê',
+	'challenge.share.current_position_note':
+		'O link mostra sempre a tua posição atual neste mercado.',
+	'challenge.share.consent_label': 'Mostrar o meu @handle e a minha previsão neste link',
+	'challenge.share.consent_note':
+		'Ativado, quem tiver o link vê o teu @handle e esta previsão, mesmo que o teu perfil seja privado.',
+	'challenge.share.send': 'Enviar',
+	'challenge.share.copy': 'Copiar link',
+	'challenge.share.copied': 'Link do desafio copiado.',
+	'challenge.share.text_named': '@{handle} desafiou-te no VICI. Achas que está errado?',
+	'challenge.share.text_anonymous': 'Um amigo desafiou-te no VICI. Achas que está errado?',
+	'challenge.share.revoke': 'Desativar este link',
+	'challenge.share.revoke_confirm': 'Desativar este link? Quem o abrir não vai encontrar nada.',
+	'challenge.share.revoke_confirm_cta': 'Desativar',
+	'challenge.share.revoke_cancel': 'Manter',
+	'challenge.share.revoke_note':
+		'As conversas que já mostram uma pré-visualização do link mantêm-na: desativar o link ou esconder o teu @handle não a retira.',
+	'challenge.share.revoked_title': 'Link desativado',
+	'challenge.share.revoked': 'O teu link de desafio já não abre.',
+	'challenge.share.error.title': 'Desafio indisponível',
+	'challenge.share.error.no_position': 'Já não tens uma previsão neste mercado.',
+	'challenge.share.error.market_closed': 'Este mercado já não aceita previsões.',
+	'challenge.share.error.rate_limited': 'Demasiados links de desafio por agora. Tenta mais tarde.',
+	'challenge.share.error.generic':
+		'Não foi possível preparar o teu link de desafio. Tenta daqui a pouco.',
+	'inbox.challenge_answer.title': 'O teu amigo respondeu',
+	'inbox.challenge_answer.body':
+		'@{handle} previu {side} a {pct}%. Tu disseste {mySide} a {myPct}%.',
+	'inbox.challenge_answer.body_no_position': '@{handle} previu {side} a {pct}% no teu desafio.'
 } as const;
