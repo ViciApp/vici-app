@@ -17,21 +17,21 @@ export type FlowArtCategory = MacroId | 'wc';
 /**
  * Internal render bucket: the six bespoke generative visual languages. Each
  * macro maps onto exactly one bucket via {@link MACRO_ART_BUCKET}: macros
- * without a bespoke language (e.g. `world`, `economy`) share the closest
+ * without a bespoke language (e.g. `world`, `gaming`) share the closest
  * relative, so the renderer / palette tables stay keyed by these six plus
  * the separately-dispatched `wc`.
  */
-export type FlowArtBucket = 'macro' | 'crypto' | 'sports' | 'politics' | 'tech' | 'culture';
+export type FlowArtBucket = 'economics' | 'crypto' | 'sport' | 'politics' | 'tech' | 'culture';
 
 /** Macro → render bucket. `wc` is handled outside this map (editorial). */
 export const MACRO_ART_BUCKET: Record<MacroId, FlowArtBucket> = {
 	politics: 'politics',
 	world: 'politics',
-	economy: 'macro',
+	economics: 'economics',
 	crypto: 'crypto',
 	tech: 'tech',
 	culture: 'culture',
-	sports: 'sports',
+	sport: 'sport',
 	gaming: 'tech',
 	art: 'culture'
 };

@@ -98,7 +98,7 @@
 			<li>
 				<button class="lll-row" onclick={() => rooms.claim(event.remindAck)} type="button">
 					<span class="lll-th" aria-hidden="true">
-						{categoryLabel({ category: 'sports', locale: $localeStore }).charAt(0)}
+						{categoryLabel({ category: 'sport', locale: $localeStore }).charAt(0)}
 					</span>
 					<span class="lll-tx">
 						<b>{event.name}</b>
