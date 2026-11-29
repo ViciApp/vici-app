@@ -47,9 +47,12 @@
 			transform 140ms var(--ease-vici);
 	}
 
-	.landing-challenge:hover {
-		background: color-mix(in srgb, currentColor 10%, transparent);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent);
+	/* A touch leaves :hover stuck on the chip after the claim capsule closes. */
+	@media (hover: hover) and (pointer: fine) {
+		.landing-challenge:hover {
+			background: color-mix(in srgb, currentColor 10%, transparent);
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent);
+		}
 	}
 
 	.landing-challenge:active {
