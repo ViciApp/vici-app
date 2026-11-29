@@ -2272,6 +2272,7 @@ export const enMessages = {
 	'landing.markets.call_no': 'Call No: {title}',
 	'landing.markets.call_yes': 'Call Yes: {title}',
 	'landing.markets.categories': 'Categories',
+	'landing.markets.categories_more': 'More categories',
 	'market.chart.even': '{pct} · even',
 	'market.chart.event_down': 'Pushed Yes down',
 	'market.chart.event_up': 'Pushed Yes up',

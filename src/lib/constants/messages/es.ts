@@ -2305,6 +2305,7 @@ export const esMessages = {
 	'landing.markets.call_no': 'Predecir No: {title}',
 	'landing.markets.call_yes': 'Predecir Sí: {title}',
 	'landing.markets.categories': 'Categorías',
+	'landing.markets.categories_more': 'Más categorías',
 	'market.chart.even': '{pct} · parejo',
 	'market.chart.event_down': 'Hizo bajar el Sí',
 	'market.chart.event_up': 'Hizo subir el Sí',

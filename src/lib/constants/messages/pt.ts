@@ -2297,6 +2297,7 @@ export const ptMessages = {
 	'landing.markets.call_no': 'Prever Não: {title}',
 	'landing.markets.call_yes': 'Prever Sim: {title}',
 	'landing.markets.categories': 'Categorias',
+	'landing.markets.categories_more': 'Mais categorias',
 	'market.chart.even': '{pct} · empate',
 	'market.chart.event_down': 'Fez descer o Sim',
 	'market.chart.event_up': 'Fez subir o Sim',
