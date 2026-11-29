@@ -3,7 +3,7 @@
 This spec follows the workflow defined in
 `docs/ai/spec-driven-development/workflow.md`.
 
-Status: In progress (#1787)
+Status: Implemented (#1787)
 
 Part 1 of 2. Part 2 is [`2026-11-27-feat-team-only-signin-app.md`](./2026-11-27-feat-team-only-signin-app.md) (the app's routes and entry points). The two build in parallel: this part is the boundary, part 2 only removes the doors.
 
@@ -17,7 +17,7 @@ vici.app is a new product. Until the waitlist admits people, only the VICI team 
 - **The beta gate.** `betaGateVerdict` (`backend/src/auth/beta-gate.ts`) already runs at those four points, reading the admin-editable `beta_gate` app setting. Its refusal is `403 { error: 'beta_closed' }`, one body for every address, and `/signin?e=beta` on the OAuth redirects. It is a rollout valve over sign-in only; established sessions are untouched, and it is off unless an admin turns it on.
 - **Sessions.** `requireUser` (`backend/src/auth/guard.ts`) is the one place a session cookie resolves to a user; every authenticated route and `/me` goes through it.
 - **Env.** `loadEnv` (`backend/src/env.ts`) is the one reader of `process.env`; tests mutate `env` groups with `Object.assign` (`backend/tests/beta-gate.test.ts`).
-- **E2E.** `playwright.web2.config.ts` boots the API with `NODE_ENV=test`; specs sign in with per-run addresses on `E2E_EMAIL_DOMAIN` (`backend/e2e/fixtures.ts`) through `uniqueEmail`.
+- **E2E.** `playwright.config.ts` boots the API with `NODE_ENV=test`; specs sign in with per-run addresses on `E2E_EMAIL_DOMAIN` (`backend/e2e/fixtures.ts`) through `uniqueEmail`.
 
 ## Scope
 
@@ -27,7 +27,7 @@ vici.app is a new product. Until the waitlist admits people, only the VICI team 
 4. **Session refusal.** `requireUser` resolves a session only when its account has at least one `auth_identities` row whose email passes the allowlist (gate off: unchanged). An existing session of a non-team account reads as signed out (`401 unauthenticated`), on every route and `/me`; the row is left to expire, so a later allowlist change restores it without a new sign-in.
 5. **Refusal landing path.** The OAuth refusal and the sign-in error redirects land on the team sign-in path that part 2 adds, `/team` (`TEAM_SIGNIN_PATH` in `backend/src/auth/team-gate.ts`), since `/signin` becomes a redirect to `/` for the public.
 6. **Docs.** `backend/README.md` (env table + a "Team-only sign-in" section next to "Beta access gate"), `docs/ai/PRODUCT.md`, `docs/ai/backend/reusability.md` (`isTeamEmail`).
-7. **E2E.** `playwright.web2.config.ts` sets `TEAM_SIGNIN_EMAILS=@vici-e2e.test` (from `E2E_EMAIL_DOMAIN`), so every existing spec signs in with an allowlisted address; a new spec checks that an address on another domain gets the neutral refusal and never a code.
+7. **E2E.** `playwright.config.ts` sets `TEAM_SIGNIN_EMAILS=@vici-e2e.test` (from `E2E_EMAIL_DOMAIN`), so every existing spec signs in with an allowlisted address; a new spec checks that an address on another domain gets the neutral refusal and never a code.
 
 ### Out of scope
 
@@ -60,7 +60,7 @@ None. The refusals are 403s on anonymous calls and carry an email (PII); the onl
 3. `backend/src/routes/auth.ts`: the team check at the four points; refusal paths on `TEAM_SIGNIN_PATH`.
 4. `backend/src/auth/guard.ts`: the identity clause in `requireUser`.
 5. `backend/tests/team-gate.test.ts`: predicate, each sign-in point refused and admitted, no code mailed and no account created on refusal, an existing non-team session refused, a team session (and `/admin`) still served, gate off unchanged.
-6. E2E config and `e2e-web2/team-gate.spec.ts`.
+6. E2E config and `e2e/team-gate.spec.ts`.
 
 ## Acceptance criteria
 
@@ -71,7 +71,7 @@ None. The refusals are 403s on anonymous calls and carry an email (PII); the onl
 - [ ] A session whose account has no listed email answers `401 unauthenticated` on `/me` and every authenticated route.
 - [ ] In production an unset or empty `TEAM_SIGNIN_EMAILS` admits nobody; outside production it leaves sign-in as today.
 - [ ] A malformed entry fails boot.
-- [ ] The web2 E2E suite passes with the allowlist on.
+- [ ] The E2E suite passes with the allowlist on.
 
 ## Decisions
 

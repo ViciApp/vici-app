@@ -1,5 +1,5 @@
 import { E2E_ADMIN_EMAIL, E2E_LEGACY_PENDING } from '../backend/e2e/fixtures';
-import { Web2AppPage, uniqueEmail } from './pages/web2-app.page';
+import { AppPage, uniqueEmail } from './pages/app.page';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -12,11 +12,11 @@ test.describe('beta access gate', () => {
 		page,
 		admin
 	}) => {
-		const app = new Web2AppPage(page);
+		const app = new AppPage(page);
 
 		await admin.setBetaGate({ enabled: true, emails: [E2E_ADMIN_EMAIL] });
 
-		await page.goto('/signin');
+		await app.openSignIn();
 		await app.requestCode(uniqueEmail('closed'));
 
 		await expect(app.betaClosedMessage).toBeVisible();
@@ -29,21 +29,21 @@ test.describe('beta access gate', () => {
 		admin,
 		backend
 	}) => {
-		const app = new Web2AppPage(page);
+		const app = new AppPage(page);
 
 		await admin.setBetaGate({ enabled: true, emails: [E2E_ADMIN_EMAIL], allowNewUsers: true });
 
 		// A new person gets a code and a session, and is asked for a handle.
 		const newcomer = uniqueEmail('newcomer');
 
-		await page.goto('/signin');
+		await app.openSignIn();
 		await app.requestCode(newcomer);
 		await app.enterCode({ email: newcomer, backend });
 		await app.waitForNewAccountHandleStep();
 
 		// An address with a legacy account is told to stay on the legacy app.
 		await page.context().clearCookies();
-		await page.goto('/signin');
+		await app.openSignIn();
 		await app.requestCode(E2E_LEGACY_PENDING.email);
 
 		await expect(app.legacyPendingMessage).toBeVisible();
@@ -52,12 +52,12 @@ test.describe('beta access gate', () => {
 	});
 
 	test('the OAuth refusal marker renders the legacy message and is stripped', async ({ page }) => {
-		const app = new Web2AppPage(page);
+		const app = new AppPage(page);
 
-		await page.goto('/signin?e=legacy');
+		await app.openSignIn('?e=legacy');
 
 		await expect(app.legacyPendingMessage).toBeVisible();
 		await expect(app.legacyAppLink).toBeVisible();
-		await expect(page).toHaveURL(/\/signin$/);
+		await expect(page).toHaveURL(/\/team$/);
 	});
 });

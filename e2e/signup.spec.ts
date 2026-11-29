@@ -1,18 +1,18 @@
-import { Web2AppPage, uniqueEmail, uniqueHandle } from './pages/web2-app.page';
+import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { apiUrl, expect, test, type MeBody } from './support/fixtures';
 
 /**
- * A brand-new person signs up with an email one-time code: the `/signup`
- * onboarding claims a handle, the API mints the account on the verified
- * address, and the onboarding handoff writes the claimed handle onto the new
- * profile once the app shell hydrates the session.
+ * A brand-new team member signs in with an email one-time code on `/team`: the
+ * API mints the account on the verified address. The app then sends that
+ * account, which has no handle yet, to the `/signup` handle step, and that
+ * step writes the claimed handle onto the new profile.
  */
 test.describe('email sign-up', () => {
 	test('a new user signs up with a code and lands in the app with the claimed handle', async ({
 		page,
 		backend
 	}) => {
-		const app = new Web2AppPage(page);
+		const app = new AppPage(page);
 		const email = uniqueEmail('signup');
 		const handle = uniqueHandle();
 
@@ -36,7 +36,7 @@ test.describe('email sign-up', () => {
 		page,
 		backend
 	}) => {
-		const app = new Web2AppPage(page);
+		const app = new AppPage(page);
 		const handle = uniqueHandle();
 		const typed = `${handle.slice(0, 3).toUpperCase()}.${handle.slice(3)}`;
 

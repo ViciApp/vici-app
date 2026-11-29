@@ -2,6 +2,14 @@
 	import { nonNullish } from '@dfinity/utils';
 	import { ChevronRight, Mail } from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import {
+		getProviders,
+		googleSignInUrl,
+		verifyOtp,
+		ApiError,
+		type ApiProviders
+	} from '#lib/api-client/client.ts';
+	import { adoptSession } from '#lib/api-client/session.ts';
 	import IconApple from '#lib/components/icons/IconApple.svelte';
 	import IconGoogle from '#lib/components/icons/IconGoogle.svelte';
 	import IconPasskey from '#lib/components/icons/IconPasskey.svelte';
@@ -13,14 +21,6 @@
 	} from '#lib/services/email-sign-in.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import {
-		getProviders,
-		googleSignInUrl,
-		verifyOtp,
-		Web2ApiError,
-		type Web2Providers
-	} from '#lib/web2/client.ts';
-	import { adoptWeb2Session } from '#lib/web2/session.ts';
 
 	interface Props {
 		onSuccess?: () => void;
@@ -34,8 +34,8 @@
 	// Optimistic defaults so the stack renders immediately; the real statuses
 	// arrive from `/auth/providers` on mount. Apple ships disabled either way
 	// (the address flow is not wired on the client yet), and passkey has no
-	// web2 counterpart at all, so both read as "coming soon".
-	let providers = $state<Web2Providers>({
+	// API counterpart at all, so both read as "coming soon".
+	let providers = $state<ApiProviders>({
 		email: 'available',
 		google: 'available',
 		apple: 'coming_soon'
@@ -54,7 +54,8 @@
 		| 'signin.otp.bot_check_unavailable'
 		| 'signin.otp.rate_limited'
 		| 'signin.beta_closed'
-		| 'signin.legacy_pending.body';
+		| 'signin.legacy_pending.body'
+		| 'signin.oauth_failed';
 	let errorKey = $state<ErrorKey | null>(null);
 
 	const CODE_REQUEST_ERROR_KEYS: Record<EmailSignInCodeRefusal, ErrorKey> = {
@@ -71,7 +72,7 @@
 	// account on the legacy app (held there until the move). Map each to its
 	// own message instead of the generic retry copy.
 	const errorKeyFor = (err: unknown): ErrorKey => {
-		if (!(err instanceof Web2ApiError)) {
+		if (!(err instanceof ApiError)) {
 			return 'signin.otp.error';
 		}
 
@@ -86,8 +87,10 @@
 		return 'signin.otp.error';
 	};
 
-	// The OAuth callbacks cannot carry a JSON error body, so a gated refusal
-	// lands back on `/signin?e=<marker>`.
+	// The OAuth callbacks cannot carry a JSON error body, so a refusal or a
+	// failed handshake lands back on the team sign-in screen as
+	// `/team?e=<marker>`: `beta` and `legacy` are the gate's refusals, `state`,
+	// `google` and `apple` a callback that did not complete.
 	const errorKeyForMarker = (marker: string | null): ErrorKey | null => {
 		if (marker === 'beta') {
 			return 'signin.beta_closed';
@@ -95,6 +98,10 @@
 
 		if (marker === 'legacy') {
 			return 'signin.legacy_pending.body';
+		}
+
+		if (marker === 'state' || marker === 'google' || marker === 'apple') {
+			return 'signin.oauth_failed';
 		}
 
 		return null;
@@ -180,7 +187,7 @@
 		try {
 			const user = await verifyOtp({ email: email.trim(), code: code.trim() });
 
-			adoptWeb2Session(user);
+			adoptSession(user);
 
 			// Mirror the on-chain stack: fire at the success boundary so the event
 			// carries the now-authenticated session. The address is never a prop.

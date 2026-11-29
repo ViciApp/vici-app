@@ -25,16 +25,16 @@ layer is generated **at deploy time** instead:
     The plain-id routes (`/markets/{id}`, `/m/{id}`) deliberately get no
     copies; see the file-count constraint below.
 
-## The web2 shell head
+## The shell head
 
 `src/app.html` carries the head of the on-chain deployment: canonical,
 `og:url`, `og:image` and the structured data all name vici.market, and the
 per-market generator above rewrites that same head by pattern. The source
-therefore stays as it is, and the web2 image (vici.app) gets its own head
+therefore stays as it is, and the web image (vici.app) gets its own head
 in a build step instead:
 
-- [`scripts/build/generate-web2-head.ts`](../../../scripts/build/generate-web2-head.ts)
-  (`npm run seo:web2-head`) runs in [`Dockerfile.web`](../../../Dockerfile.web)
+- [`scripts/build/generate-shell-head.ts`](../../../scripts/build/generate-shell-head.ts)
+  (`npm run seo:shell-head`) runs in [`Dockerfile.web`](../../../Dockerfile.web)
   right after `npm run build` and rewrites `build/index.html` in place:
   title and description (the English `seo.landing.*` catalog entries),
   canonical and `og:url` (`https://vici.app/`), the link-preview headline and
@@ -46,7 +46,7 @@ in a build step instead:
   [`shell-head.utils.ts`](../../../src/lib/utils/shell-head.utils.ts): every
   tag must match exactly once, or it throws and the image build fails. The
   tags it names are the same contract the per-market generator relies on.
-- The web2 image serves one shell for every address, so this head is the
+- The web image serves one shell for every address, so this head is the
   landing page's everywhere: a link to any vici.app page previews as the
   landing card. `static/robots.txt` still names the vici.market sitemap;
   vici.app has no sitemap of its own yet.
@@ -54,9 +54,19 @@ in a build step instead:
 A link preview is read without running the app, so a page's
 `<svelte:head>` never reaches it: change the shell, not the page.
 
+## Unlinked pages
+
+`/team`, the team's sign-in while sign-in on vici.app is team-only, is meant
+to stay out of search: no page links to it, the sitemap never names it (the
+generator emits only `/` and the market pages), and the page sets
+`<meta name="robots" content="noindex, nofollow">` in its `<svelte:head>`.
+That tag only reaches a crawler that runs the app, which is enough for a page
+nothing links to; never add the path to `static/robots.txt`, which would
+publish it. A new unlinked page follows the same three rules.
+
 ## Runtime head include for challenge links
 
-A challenge link (`/c/<id>`) is created at runtime, so no deploy step can write its head. The web2 image fills it per request instead, through an nginx server-side include (SSI):
+A challenge link (`/c/<id>`) is created at runtime, so no deploy step can write its head. The web image fills it per request instead, through an nginx server-side include (SSI):
 
 - [`src/app.html`](../../../src/app.html) keeps every link-preview tag (title, description, canonical, `og:*`, `twitter:*`) together inside an SSI block named `generic_preview`, followed by an include of `/__challenge_head/$challenge_id` that names the block as its stub. SSI directives are HTML comments, so wherever SSI is off (every other path, the on-chain build, local dev) the shell reads as before. New preview tags go inside the block.
 - [`nginx.web.conf`](../../../nginx.web.conf) turns SSI on only in the `/c/<id>` location (the id pattern of [`challenge.constants.ts`](../../../src/lib/constants/challenge.constants.ts), case-insensitive), which serves the shell with `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`. The include goes to an `internal` location that proxies `GET /api/v1/challenges/:id/head` on the API ([`backend/README.md`](../../../backend/README.md)) with sub-second timeouts and a 60 second micro-cache per id, without the visitor's headers. The API origin and the DNS resolver are filled into the config when the container starts (`CHALLENGE_HEAD_UPSTREAM` in [`Dockerfile.web`](../../../Dockerfile.web), the public `https://api.vici.app`).
