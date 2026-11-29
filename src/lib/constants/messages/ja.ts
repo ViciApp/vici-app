@@ -7,6 +7,9 @@
  * nouns (VICI, VXP, Flow, FIFA, ワールドカップ) stay as-is.
  */
 export const jaMessages = {
+	'landing.cover.ask': '意見、\nある？',
+	'landing.cover.call': '言っ[て]みて。',
+	'landing.cover.tagline': 'ソーシャル予測市場',
 	'landing.claim.check_failed': '確認できませんでした。もう一度どうぞ。',
 	'landing.claim.checking': '@{handle} を確認中…',
 	'landing.claim.consent': 'メールはウェイトリストの順番を確保するために使います。',
@@ -63,6 +66,9 @@ export const jaMessages = {
 	'market.chart.ranges': '期間',
 	'market.chart.summary': '{from}% から {to}% へ。現在「はい」の確率は {to}%。',
 	'landing.markets.detail.full_rule': '詳しいルール',
+	'landing.markets.detail.volume': '取引量',
+	'landing.markets.detail.volume_24h': '24時間',
+	'landing.markets.detail.callers': '予測した人',
 	'landing.markets.detail.sub': 'の確率 · {settles}',
 	'landing.markets.earns': '{amount} VXP 獲得',
 	'landing.markets.earns_unknown': 'まだ価格なし',

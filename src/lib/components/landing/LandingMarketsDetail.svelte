@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingMarketsActivity from '#lib/components/landing/LandingMarketsActivity.svelte';
 	import LandingMarketsCallBar from '#lib/components/landing/LandingMarketsCallBar.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
@@ -14,9 +15,10 @@
 
 	/**
 	 * Market detail, in the order a visitor decides: the question and its
-	 * price, the price history to drag through, the 24h move, the full rule,
-	 * then Yes / No with the call size in a bar fixed under the scrolling
-	 * body. It fills `LandingMarketsPanel`, the one detail container.
+	 * price, the price history to drag through, the 24h move, the activity
+	 * behind the price, the full rule, then Yes / No with the call size in a
+	 * bar fixed under the scrolling body. It fills `LandingMarketsPanel`, the
+	 * one detail container.
 	 */
 	interface Props {
 		market: Market;
@@ -65,6 +67,8 @@
 	{#if nonNullish(move)}
 		<p class="lmd-why">{formatPriceMove24h({ move, locale: $localeStore })}</p>
 	{/if}
+
+	<LandingMarketsActivity {market} />
 
 	<details class="lmd-more">
 		<summary>{t({ locale: $localeStore, key: 'landing.markets.detail.full_rule' })}</summary>
