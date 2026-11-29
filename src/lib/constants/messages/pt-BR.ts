@@ -701,6 +701,16 @@ export const ptBRMessages = {
 	'footer.terms': 'Termos',
 	'friends.add.error.empty': 'Insira primeiro um Principal ID.',
 	'hero.live': 'Ao vivo',
+	'inbox.battle_accepted.title': 'Duelo aceito',
+	'inbox.battle_accepted.body': '{opponent} aceitou seu duelo.',
+	'inbox.battle_declined.title': 'Duelo recusado',
+	'inbox.battle_declined.body': '{opponent} recusou seu duelo.',
+	'inbox.battle_incoming.title': 'Novo duelo de liga',
+	'inbox.battle_incoming.body':
+		'{opponent} desafiou sua liga para um duelo de precisão de {days} dias.',
+	'seo.landing.title': 'VICI, o mercado social de previsões',
+	'seo.landing.description':
+		'O VICI é um mercado social de previsões. Preveja o que acontece a seguir a um preço ao vivo, com dinheiro de jogo, de qualquer lugar.',
 	'inbox.friend_request.body': '{user} quer adicionar você como amigo.',
 	'inbox.friend_request.title': 'Pedido de amizade',
 	'inbox.just_now': 'Agora mesmo',
