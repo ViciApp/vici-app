@@ -1,7 +1,9 @@
 import type { MacroId, MicroId } from '#lib/constants/market-taxonomy.constants.ts';
 import type { ChallengeView } from '#lib/types/challenge.ts';
 import type { Market } from '#lib/types/market.ts';
+import type { MessageKey } from '#lib/utils/i18n.utils.ts';
 import type { MarketPriceSeries } from '#lib/utils/market-price-history.utils.ts';
+import type { PathnameWithSearchOrHash } from '$app/types';
 
 /** The side a landing visitor calls: lower-case, as the landing callbacks carry it. */
 export type LandingDeckSide = 'yes' | 'no';
@@ -11,8 +13,24 @@ export type LandingDeckMediaKey = 'gta' | 'btc' | 'barca';
 
 export type LandingDeckOrientation = 'tall' | 'wide';
 
-/** The landing's information sheets, opened from the top bar and the footer. */
-export type LandingSheetKind = 'how' | 'investors';
+/** The landing's sheets, opened from the footer. */
+export type LandingSheetKind = 'how' | LandingInfoKind;
+
+/** The footer's information sheets, all drawn from `LANDING_INFO_SHEETS`. */
+export type LandingInfoKind = 'contact' | 'investors' | 'terms' | 'privacy';
+
+/**
+ * What one information sheet holds, top to bottom: a line, a way into the
+ * data room, an address to write to, a short list, the full document.
+ */
+export interface LandingInfoSheetContent {
+	title: MessageKey;
+	body?: MessageKey;
+	room?: { href: string; label: MessageKey; after: MessageKey };
+	mail?: { email: string; subject?: MessageKey };
+	points?: MessageKey[];
+	doc?: { path: `/${PathnameWithSearchOrHash}`; label: MessageKey };
+}
 
 /** One cut of a card's footage: the still that paints first and the looping clip over it. */
 export interface LandingDeckMediaCut {
