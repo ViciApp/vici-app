@@ -839,11 +839,11 @@ While vici.app is closed to the public, the app has no public way in. No page sh
 
 ### vici.market after the cutover
 
-vici.market, the retired legacy app, is closed for good: every route says the
-site has shut down and that vici.app is a brand new VICI to sign up on, and
-sends the visitor to the vici.app landing, with a link as a fallback. Nothing
-moves across: vici.app starts with no legacy account. Its satellite accepts
-no user write. Its state and operations:
+vici.market, the retired legacy app, is closed for good: every address on
+vici.market and www.vici.market answers with a permanent redirect (301) to
+the vici.app landing, with no page of its own. Nothing moves across: vici.app
+starts with no legacy account. Its satellite is stopped and kept, with its
+snapshots, as the record of the legacy data. Its state and operations:
 [`retired-satellite.md`](../../.agents/workflows/retired-satellite.md).
 
 ### Onboarding: one screen, claim a handle and sign up
