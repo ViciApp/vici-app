@@ -110,7 +110,9 @@
 			value={whyKind}
 		>
 			{#each Object.values(MarketWhyNowKind) as kind (kind)}
-				<option value={kind}>{kind}</option>
+				<option value={kind}>
+					{t({ locale: $localeStore, key: `market.metadata.why_now_kind.${kind}` })}
+				</option>
 			{/each}
 		</select>
 		<input
