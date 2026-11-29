@@ -162,7 +162,7 @@ interface DailyStreakBump {
  * lastActiveDay and a fresh "now". Stateless: callers (FlowMode,
  * profile sync, etc.) decide when to persist the result.
  *
- * Rules: streak progresses on any swipe (YES / NO / SKIP all count);
+ * Rules: streak progresses on any swipe (YES / NO / PASS all count);
  * one fully-missed day is forgiven (the streak still increments), but
  * a gap of two or more fully-missed days resets to SPARK 1 with the
  * break choreography. Flame never goes dark: it returns to SPARK.
