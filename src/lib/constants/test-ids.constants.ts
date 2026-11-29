@@ -26,6 +26,8 @@ export enum TestId {
 	PrincipalDisplay = 'principal-display',
 	// The Flow deck's shell (`FlowMode`), mounted only for a session.
 	FlowMode = 'flow-mode',
+	// The landing's title cover, up only while it plays.
+	LandingCover = 'landing-cover',
 	// Onboarding (`/signup`): the outer wrapper, the handle input, the skip
 	// escape, and the primary CTA (claim / finish).
 	Onboarding = 'onboarding',
