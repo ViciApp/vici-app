@@ -97,19 +97,18 @@ const EMULATOR_SATELLITE_ID = 'jx5yt-yyaaa-aaaal-abzbq-cai';
  * Legacy shutdown for the cutover to vici.app, switched on only by
  * `VITE_LEGACY_SHUTDOWN=true juno config apply` (see
  * `.agents/workflows/cutover.md`), so merging a change here never alters the
- * live satellite. It turns every collection writable by controllers only:
- * no user write lands after the final ETL export, while the satellite's own
- * admin writes and every read keep working, which that export needs. Rules
- * change through `set_rule` alone, without a functions upgrade, and stay
- * reversible: applying again without the flag restores today's rules.
+ * live satellite. It turns every collection writable by controllers only,
+ * while the satellite's own admin writes keep working. Rules change through
+ * `set_rule` alone, without a functions upgrade, and stay reversible:
+ * applying again without the flag restores the earlier rules.
  *
- * The same apply also locks sign-in ({@link legacySignInLock}), and the same
- * variable builds the frontend's moved screen (`isLegacyShutDown` in
- * `new-app-redirect.services.ts`), so one switch covers all three. A hosting
- * redirect is not used: the satellite serves an existing asset before any
- * redirect, puts the configured location in `Location` verbatim (no path),
- * and certifies a redirect only at its literal source path, so a `**`
- * redirect would not cover the app's routes.
+ * The same apply also locks sign-in ({@link legacySignInLock}). The moved
+ * screen vici.market serves was built from an earlier commit with the same
+ * variable; this repo no longer builds it (the runbook says where it lives).
+ * A hosting redirect is not used: the satellite serves an existing asset
+ * before any redirect, puts the configured location in `Location` verbatim
+ * (no path), and certifies a redirect only at its literal source path, so a
+ * `**` redirect would not cover the app's routes.
  *
  * Read when the config is evaluated, not when the module loads, so a test can
  * evaluate both states.
@@ -134,7 +133,7 @@ const SATELLITE_IDS = {
  *   "everyone", so the list holds only the satellite ids, principals no user
  *   identity can have. Juno-js sign-in reads or creates the caller's `#user`
  *   doc, so it fails for everyone; controllers and admin access keys are exempt
- *   (the ETL and the Console keep working), and hosting is served by
+ *   (the Console keeps working), and hosting is served by
  *   `http_request`, which this rule does not gate, so the moved screen loads.
  * - Google is left out, so the satellite stops minting OpenID delegations,
  *   whose `allowedTargets: null` would otherwise let a new session call other
@@ -159,11 +158,10 @@ export default defineConfig(({ mode }) => ({
 		ids: SATELLITE_IDS,
 		hosting: {
 			source: 'build',
-			// `seo:assets` rewrites the built shell into per-market crawler pages
-			// (+ sitemap); see `scripts/build/generate-seo-assets.ts`. It must run
-			// on EVERY hosting deploy: `--prune` deletes any asset missing from
-			// `build/`, so skipping it would wipe the deployed SEO surface.
-			predeploy: ['npm run build', 'npm run seo:assets']
+			// vici.market serves the moved screen, which this repo no longer
+			// builds, so a hosting deploy from this tree stops before it uploads
+			// anything (see the script).
+			predeploy: ['node scripts/refuse-hosting-deploy.mjs']
 		},
 		authentication: isLegacyShutdown()
 			? legacySignInLock()
