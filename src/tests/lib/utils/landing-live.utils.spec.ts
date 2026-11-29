@@ -144,7 +144,7 @@ describe('landing-live.utils', () => {
 			who: 'gio',
 			side: 'yes',
 			percent: 31,
-			question: 'landing.live.football.moment_another_goal'
+			question: { key: 'landing.live.football.moment_another_goal' }
 		});
 		assert.equal(landingLiveBestCall({ config: FOOTBALL, state, who: 'you' }), undefined);
 	});

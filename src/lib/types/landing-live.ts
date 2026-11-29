@@ -50,7 +50,7 @@ export type LandingLiveStep =
 /** A short question inside the event, at a fixed 50 VXP. */
 export interface LandingLiveMoment {
 	id: number;
-	question: MessageKey;
+	question: LandingLiveText;
 	/** Opens for calls, locks, and settles, on the event's own clock. */
 	open: number;
 	close: number;
@@ -74,8 +74,8 @@ export interface LandingLiveEventConfig {
 	home: string;
 	away: string;
 	/** The anchor question, and its short form on the tile. */
-	question: MessageKey;
-	tileLabel: MessageKey;
+	question: LandingLiveText;
+	tileLabel: LandingLiveText;
 	unit: LandingLiveUnit;
 	/** The stretch replayed, on the event's own clock, and how long the replay takes. */
 	from: number;
@@ -111,7 +111,7 @@ export type LandingLiveFeedItem = { id: number; at: number } & (
 	| { kind: 'friend'; who: LandingLiveSquadFriend; side: LandingLiveSide; percent: number }
 	| { kind: 'mine'; side: LandingLiveSide; percent: number; moment: boolean }
 	| { kind: 'reveal'; picks: ReadonlyArray<readonly [LandingLiveSquadFriend, LandingLiveSide]> }
-	| { kind: 'settled'; result: LandingLiveSide; question: MessageKey }
+	| { kind: 'settled'; result: LandingLiveSide; question: LandingLiveText }
 	| { kind: 'end'; score: LandingLiveScore }
 );
 
@@ -174,5 +174,5 @@ export interface LandingLiveBestCall {
 	who: LandingLiveSquadFriend | 'you';
 	side: LandingLiveSide;
 	percent: number;
-	question: MessageKey;
+	question: LandingLiveText;
 }
