@@ -427,7 +427,7 @@
 		gap: 0.25rem;
 		padding: 0.15rem 0.4rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 		border-radius: var(--r-4, 0.25rem);
 	}
@@ -657,7 +657,7 @@
 		display: block;
 		margin-top: 0.55rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--laurel);
 	}

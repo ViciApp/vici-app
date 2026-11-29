@@ -107,7 +107,7 @@
 	gap: 4px;
 	padding: 3px 7px;
 	border-radius: 4px;
-	font-size: 10px;
+	font-size: var(--t-11);
 	font-weight: 700;
 	background: rgba(242, 236, 220, 0.06);
 	color: var(--fg-mute);
@@ -693,33 +693,9 @@
 }
 .flow-probs-role {
 	font-family: var(--font-data);
-	font-size: 9px;
+	font-size: var(--t-11);
 	color: var(--fg-mute);
 	font-weight: 600;
-}
-
-.flow-card .overlay {
-	position: absolute;
-	top: 22px;
-	padding: 8px 12px;
-	border: 2px solid currentColor;
-	border-radius: 6px;
-	font-family: var(--font-sans);
-	font-weight: 800;
-	font-size: 18px;
-	letter-spacing: 0.18em;
-	pointer-events: none;
-	z-index: 5;
-}
-.flow-card .overlay.yes {
-	right: 22px;
-	color: var(--yes);
-	transform: rotate(8deg);
-}
-.flow-card .overlay.no {
-	left: 22px;
-	color: var(--no);
-	transform: rotate(-8deg);
 }
 
 /* ─── Flow demo ─── */
@@ -774,7 +750,7 @@
 	pointer-events: none;
 }
 .lp-flow-caption {
-	font-size: 10px;
+	font-size: var(--t-11);
 	text-align: center;
 	font-weight: 700;
 	opacity: 0.55;
@@ -1314,7 +1290,7 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 	align-items: center;
 	gap: 10px;
 	font-family: var(--font-data);
-	font-size: 10.5px;
+	font-size: var(--t-11);
 	color: var(--fg-mute);
 }
 .lp-trust svg {
@@ -1339,7 +1315,7 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 .lp-eyebrow-bridge {
 	margin: 20px 24px 4px;
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	color: var(--fg-mute);
 }
 
@@ -1400,7 +1376,7 @@ html[data-ios][data-theme='peach'] .lp-nav .lp-pill.open {
 }
 .lp-appearance-lbl {
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	color: var(--fg-mute);
 }
 .lp-appearance-dots {
@@ -2394,7 +2370,7 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	position: relative;
 	z-index: 2;
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	font-weight: 700;
 	color: var(--accent);
 	animation: lpc-rise-in 0.4s ease both 0.28s;
@@ -2519,7 +2495,7 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 	position: relative;
 	z-index: 2;
 	font-family: var(--font-data);
-	font-size: 10.5px;
+	font-size: var(--t-11);
 	color: var(--fg-faint);
 }
 .lpc-payoff.climbed .lpc-celebrate-char,
@@ -3037,7 +3013,7 @@ html[data-ios][data-theme='peach'] .dnav.is-scrolled {
 }
 .lpc-footer-h {
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	font-weight: 700;
 	color: var(--fg-faint);
 	margin-bottom: 3px;

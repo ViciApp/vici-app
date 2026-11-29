@@ -375,7 +375,7 @@
 		color: var(--fg-faint, var(--text-muted));
 		cursor: pointer;
 		font-family: var(--font-data);
-		font-size: 9px;
+		font-size: var(--t-11);
 		font-weight: 500;
 		transition:
 			color 180ms var(--ease-vici, ease),

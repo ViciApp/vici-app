@@ -972,7 +972,7 @@
 
 	.market-detail-settled-eyebrow {
 		color: var(--fg-dim);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 	}
 

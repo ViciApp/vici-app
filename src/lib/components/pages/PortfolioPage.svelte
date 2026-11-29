@@ -641,7 +641,7 @@
 		gap: 4px;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 10px;
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--text-muted);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
@@ -670,7 +670,7 @@
 		gap: 4px;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 10px;
+		font-size: var(--t-11);
 		font-weight: 700;
 		border-radius: var(--r-4);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
@@ -777,7 +777,7 @@
 
 	.portfolio-history-result {
 		font-family: var(--font-data);
-		font-size: 9.5px;
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--text-muted);
 	}

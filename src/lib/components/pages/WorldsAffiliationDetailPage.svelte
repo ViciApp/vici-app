@@ -782,7 +782,7 @@
 		padding: 0.5rem 1rem;
 		font: inherit;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
 		color: var(--text-muted);
 		background: none;

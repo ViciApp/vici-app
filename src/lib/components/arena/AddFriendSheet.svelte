@@ -129,7 +129,7 @@
 		margin: 0.55rem 0 0.85rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
 	}
 	/* Shared `.friends-sheet-remove` / `-primary` / `-close` button styles

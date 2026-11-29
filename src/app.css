@@ -942,7 +942,7 @@ html[data-app='1'] body {
  */
 .eyebrow-xs {
 	font-family: var(--font-display);
-	font-size: 10px;
+	font-size: var(--t-11);
 	font-weight: 700;
 }
 
@@ -1929,7 +1929,7 @@ html[data-app='1'] body {
 	gap: 4px;
 	padding: 3px 7px;
 	border-radius: 4px;
-	font-size: 10px;
+	font-size: var(--t-11);
 	font-weight: 700;
 	background: color-mix(in srgb, var(--text-base) 8%, transparent);
 	color: var(--text-muted);
@@ -2188,7 +2188,7 @@ a.title-action::after {
 }
 .signin-eyebrow {
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	margin-top: 28px;
 	margin-bottom: 8px;
@@ -2245,7 +2245,7 @@ a.title-action::after {
 	font-size: var(--text-body);
 }
 .xp-toast-side {
-	font-size: 9px;
+	font-size: var(--t-11);
 	font-weight: 700;
 	opacity: 0.9;
 	padding-right: 6px;
@@ -2258,7 +2258,7 @@ a.title-action::after {
 }
 .xp-toast em {
 	font-style: normal;
-	font-size: 9px;
+	font-size: var(--t-11);
 	opacity: 0.85;
 	padding-left: 6px;
 	border-left: 1px solid rgba(14, 13, 11, 0.25);
@@ -2380,7 +2380,7 @@ a.title-action::after {
 }
 
 .t-eyebrow {
-	font-size: 10px;
+	font-size: var(--t-11);
 }
 
 .fw-600 {
@@ -3191,7 +3191,7 @@ a.title-action::after {
 }
 .flow-loading .eyebrow-mute {
 	font-family: var(--font-data);
-	font-size: 9px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .flow-loading .line {
@@ -3960,7 +3960,7 @@ a.title-action::after {
 }
 .ob-lock {
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	margin: 2px 0 12px;
 	flex-shrink: 0;
@@ -4021,7 +4021,7 @@ a.title-action::after {
 }
 .share-chan-label {
 	font-family: var(--font-data);
-	font-size: 9.5px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	font-weight: 600;
 }
@@ -4113,7 +4113,7 @@ a.title-action::after {
 }
 .db-lbl {
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .db-big {
@@ -4305,7 +4305,7 @@ a.title-action::after {
 }
 .db-wallet .db-k {
 	font-family: var(--font-data);
-	font-size: 9.5px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -4334,7 +4334,7 @@ a.title-action::after {
 }
 .db-stat .db-kk {
 	font-family: var(--font-data);
-	font-size: 9px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -4411,7 +4411,7 @@ a.title-action::after {
 }
 .db-sec-label {
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .db-seg {
@@ -4625,7 +4625,7 @@ a.title-action::after {
 }
 .db-sheet-title {
 	font-family: var(--font-data);
-	font-size: 10px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .db-sheet-bal {
@@ -4730,7 +4730,7 @@ a.title-action::after {
 	background: transparent;
 	cursor: pointer;
 	font-family: var(--font-data);
-	font-size: 9.5px;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	padding: 4px 2px;
 	transition: color 140ms var(--ease-vici);

@@ -1,6 +1,9 @@
 import { CONTACT_DOMAIN } from '#lib/constants/contact.constants.ts';
+import type { AppLocale } from '#lib/constants/locale.constants.ts';
 import type { CallSide } from '#lib/types/market.ts';
 import type { FlowArtCategory } from '#lib/utils/flow-art.utils.ts';
+import { t } from '#lib/utils/i18n.utils.ts';
+import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 import { tagColor } from '#lib/utils/tag-color.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
 
@@ -15,6 +18,9 @@ import { isNullish, nonNullish } from '@dfinity/utils';
  * reads best on the brand "ink" background. Fonts are the self-hosted
  * faces declared in `app.css`; we await `document.fonts.ready` so the
  * canvas picks them up instead of falling back to a system face.
+ *
+ * Every word on the card comes from the viewer's catalog, in its own
+ * sentence case: only the VICI wordmark is set in capitals.
  */
 
 /** Fixed brand palette for the rendered card (theme-independent). */
@@ -129,11 +135,13 @@ const setLetterSpacing = (ctx: CanvasRenderingContext2D, value: string): void =>
 export const renderPredictionCard = async ({
 	market,
 	priorCall,
-	identity
+	identity,
+	locale
 }: {
 	market: ShareCardMarket;
 	priorCall?: ShareCardPriorCall | null;
 	identity: ShareCardIdentity;
+	locale: AppLocale;
 }): Promise<ShareCardResult | null> => {
 	if (typeof document === 'undefined') {
 		return null;
@@ -184,13 +192,12 @@ export const renderPredictionCard = async ({
 	ctx.font = '700 48px "Hanken Grotesk", system-ui, sans-serif';
 	setLetterSpacing(ctx, '8px');
 	ctx.fillText('VICI', PAD, 188);
-	setLetterSpacing(ctx, '4px');
-	ctx.font = '700 27px "Hanken Grotesk", system-ui, sans-serif';
-	const cat = String(market.category || 'MARKET').toUpperCase();
+	setLetterSpacing(ctx, '0px');
+	ctx.font = '700 30px "Hanken Grotesk", system-ui, sans-serif';
+	const cat = categoryLabel({ category: market.category, locale });
 	const cw = ctx.measureText(cat).width;
 	ctx.fillStyle = accent;
 	ctx.fillText(cat, W - PAD - cw, 184);
-	setLetterSpacing(ctx, '0px');
 	ctx.strokeStyle = hexA(CARD_FG, 0.1);
 	ctx.lineWidth = 2;
 	ctx.beginPath();
@@ -213,22 +220,17 @@ export const renderPredictionCard = async ({
 	const blockY = Math.max(qy + 80, 1120);
 
 	if (priorCall) {
-		const side = String(priorCall.side).toUpperCase();
-		const col = side === 'YES' ? CARD_YES : CARD_NO;
+		const isYes = priorCall.side === 'YES';
 		ctx.fillStyle = CARD_MUTE;
-		ctx.font = '700 30px "Hanken Grotesk", system-ui, sans-serif';
-		setLetterSpacing(ctx, '6px');
-		ctx.fillText('MY CALL', PAD, blockY);
-		setLetterSpacing(ctx, '0px');
-		ctx.fillStyle = col;
+		ctx.font = '700 34px "Hanken Grotesk", system-ui, sans-serif';
+		ctx.fillText(t({ locale, key: 'market.detail.stats.my_call' }), PAD, blockY);
+		ctx.fillStyle = isYes ? CARD_YES : CARD_NO;
 		ctx.font = 'italic 168px "Instrument Serif", Georgia, serif';
-		ctx.fillText(side, PAD - 4, blockY + 168);
+		ctx.fillText(t({ locale, key: isYes ? 'outcome.yes' : 'outcome.no' }), PAD - 4, blockY + 168);
 	} else {
 		ctx.fillStyle = CARD_MUTE;
-		ctx.font = '700 30px "Hanken Grotesk", system-ui, sans-serif';
-		setLetterSpacing(ctx, '6px');
-		ctx.fillText('CONSENSUS', PAD, blockY);
-		setLetterSpacing(ctx, '0px');
+		ctx.font = '700 34px "Hanken Grotesk", system-ui, sans-serif';
+		ctx.fillText(t({ locale, key: 'flow.share.card.consensus' }), PAD, blockY);
 		ctx.fillStyle = CARD_FG;
 		ctx.font = 'italic 168px "Instrument Serif", Georgia, serif';
 		const pctStr = `${yes}%`;
@@ -236,7 +238,7 @@ export const renderPredictionCard = async ({
 		const pctW = ctx.measureText(pctStr).width;
 		ctx.fillStyle = CARD_YES;
 		ctx.font = '600 46px "Hanken Grotesk", system-ui, sans-serif';
-		ctx.fillText('YES', PAD - 4 + pctW + 20, blockY + 130);
+		ctx.fillText(t({ locale, key: 'outcome.yes' }), PAD - 4 + pctW + 20, blockY + 130);
 	}
 
 	// Consensus bar.
@@ -251,14 +253,22 @@ export const renderPredictionCard = async ({
 	ctx.fill();
 	ctx.fillStyle = CARD_MUTE;
 	ctx.font = '600 26px "Hanken Grotesk", system-ui, sans-serif';
-	ctx.fillText(`${yes}% YES`, PAD, barY + 64);
-	const noLabel = `${100 - yes}% NO`;
+	ctx.fillText(
+		t({ locale, key: 'flow.share.card.yes_pct', params: { pct: `${yes}` } }),
+		PAD,
+		barY + 64
+	);
+	const noLabel = t({ locale, key: 'flow.share.card.no_pct', params: { pct: `${100 - yes}` } });
 	ctx.fillText(noLabel, W - PAD - ctx.measureText(noLabel).width, barY + 64);
 
 	// Identity + footer.
 	const handle = `@${identity.handle || 'predictor'}`;
 	const acc = nonNullish(identity.accuracy)
-		? `${Math.round(identity.accuracy * 100)}% accuracy`
+		? t({
+				locale,
+				key: 'flow.share.card.accuracy',
+				params: { pct: `${Math.round(identity.accuracy * 100)}` }
+			})
 		: '';
 	ctx.fillStyle = CARD_FG;
 	ctx.font = '600 38px "Hanken Grotesk", system-ui, sans-serif';
@@ -277,10 +287,8 @@ export const renderPredictionCard = async ({
 	ctx.lineTo(W - PAD, H - 168);
 	ctx.stroke();
 	ctx.fillStyle = CARD_MUTE;
-	ctx.font = '700 26px "Hanken Grotesk", system-ui, sans-serif';
-	setLetterSpacing(ctx, '5px');
-	ctx.fillText('VENI · VIDI · VICI', PAD, H - 110);
-	setLetterSpacing(ctx, '0px');
+	ctx.font = '700 28px "Hanken Grotesk", system-ui, sans-serif';
+	ctx.fillText('Veni · Vidi · Vici', PAD, H - 110);
 	ctx.fillStyle = accent;
 	ctx.font = '600 32px "Hanken Grotesk", system-ui, sans-serif';
 	const dom = CONTACT_DOMAIN;

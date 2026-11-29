@@ -1196,7 +1196,7 @@
 	.affil-picker-divider {
 		padding: 0.6rem 0.5rem 0.35rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 600;
 		color: var(--laurel);
 	}

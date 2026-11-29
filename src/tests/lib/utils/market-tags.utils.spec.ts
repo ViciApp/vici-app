@@ -33,6 +33,13 @@ describe('categoryLabel', () => {
 		assert.ok(translated.length > 0);
 	});
 
+	it('reads the wc artwork category as the World Cup label', () => {
+		assert.equal(
+			categoryLabel({ category: 'wc', locale: 'en' }),
+			t({ locale: 'en', key: microLabelKey('world-cup') })
+		);
+	});
+
 	it('reads an id outside the taxonomy as itself', () => {
 		assert.equal(categoryLabel({ category: 'legacy-tag', locale: 'en' }), 'legacy-tag');
 	});

@@ -473,7 +473,7 @@
 	}
 
 	.men-step-tier {
-		font-size: 10px;
+		font-size: var(--t-11);
 		font-family: var(--font-data);
 		color: var(--text-muted);
 	}
