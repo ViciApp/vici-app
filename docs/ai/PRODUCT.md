@@ -611,7 +611,8 @@ only recounts its verified members: the row's name, country, domains
 and status stay as they are, and it turns public only when the count
 first crosses `SCHOOL_VERIFIED_PUBLIC_THRESHOLD`, so a school an admin
 held back stays held back. A typed name is capped at
-`SCHOOL_NAME_MAX_LENGTH` and the country is a two-letter code.
+`MAX_SCHOOL_NAME_LENGTH` (`backend/src/school/verification.ts`) and the
+country is a two-letter code.
 
 ### Battles: accuracy face-offs that resolve themselves
 
