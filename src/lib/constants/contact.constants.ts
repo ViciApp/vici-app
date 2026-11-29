@@ -56,5 +56,10 @@ export const HELLO_EMAIL = buildEmail('hello');
 /** Resolution-dispute filings (referenced from the resolution rules). */
 export const RESOLUTION_EMAIL = buildEmail('resolution');
 
+const buildAppEmail = (local: string): string => `${local}${reverse(REVERSED_AT_APP_DOMAIN)}`;
+
 /** The founders' inbox: investors write here for a data room access code. */
-export const FOUNDERS_EMAIL = `founders${reverse(REVERSED_AT_APP_DOMAIN)}`;
+export const FOUNDERS_EMAIL = buildAppEmail('founders');
+
+/** The info inbox on the app's own domain, the contact of the coming-soon page. */
+export const APP_INFO_EMAIL = buildAppEmail('info');

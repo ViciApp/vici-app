@@ -4,6 +4,10 @@
 > Juno hosting deploy, which is retired. The web image (`Dockerfile.web`) runs
 > only the landing head step, so vici.app has no per-market pages or sitemap
 > until the generator is wired into the web build.
+>
+> vici.app itself ships the web image in `coming-soon` mode (`WEB_MODE` in
+> `fly.web.toml`): one static `noindex` page, no app shell, so none of the
+> heads below reach search from there until it ships the `app` mode.
 
 > Higher up the chain: [`README.md`](./README.md) → [`docs/ai/`](../README.md).
 

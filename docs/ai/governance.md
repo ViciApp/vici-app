@@ -92,7 +92,7 @@ row added or removed here changes that list in the same PR.
 | `local-rules/**`, `eslint-local-rules.cjs`, `.prettierignore`         | Custom lint rules and format scope, the same policy as `eslint.config.js`.     | repo maintainers |
 | `.node-version`, `.npmrc`                                             | Toolchain pins: the Node CI and the web image build on, npm install policy.    | repo maintainers |
 | `release-please-config.json`, `.release-please-manifest.json`         | Release versioning policy.                                                     | repo maintainers |
-| `fly.web.toml`, `Dockerfile.web`, `nginx.web.conf`                    | SPA image, its nginx config and deploy.                                        | repo maintainers |
+| `fly.web.toml`, `Dockerfile.web`, `nginx.*.conf`                      | Web image (SPA or coming-soon page), its nginx config and deploy.              | repo maintainers |
 | `eslint-suppressions.json`                                            | Generated lint baseline. Only ever shrinks, via `--prune-suppressions`.        | repo maintainers |
 | `scripts/build/**`, `scripts/lib/**`, `scripts/init/**`               | Reproducible-build + bootstrap pipeline. Touch only when prompted.             | repo maintainers |
 | `scripts/*`, `scripts/test/**`                                        | Deploy canisters, move tokens, act as the dfx identity, gate CI or releases.   | repo maintainers |

@@ -777,6 +777,8 @@ export const esMessages = {
 	'flow.call_size.warning.wont_finish':
 		'Esto deja muy poco para terminar tu flow. Prueba un tamaño menor.',
 	'flow.streak_combo': 'Racha ×{count}',
+	'coming_soon.contact': 'Escríbenos a',
+	'coming_soon.title': 'Muy pronto',
 	'footer.privacy': 'Privacidad',
 	'footer.terms': 'Términos',
 	'friends.add.error.empty': 'Introduce primero un Principal ID.',

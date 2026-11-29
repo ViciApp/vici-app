@@ -776,6 +776,8 @@ export const ptMessages = {
 	'flow.call_size.warning.wont_finish':
 		'Assim sobra muito pouco para terminar o teu flow. Tenta um valor menor.',
 	'flow.streak_combo': 'Sequência ×{count}',
+	'coming_soon.contact': 'Escreve-nos para',
+	'coming_soon.title': 'Brevemente',
 	'footer.privacy': 'Privacidade',
 	'footer.terms': 'Termos',
 	'friends.add.error.empty': 'Insere primeiro um Principal ID.',
