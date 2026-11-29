@@ -119,7 +119,7 @@
 			onclick={() => onselect(category)}
 			type="button"
 		>
-			{categoryLabel({ category, variant: 'full', locale: $localeStore })}
+			{categoryLabel({ category, locale: $localeStore })}
 		</button>
 	{/each}
 </div>

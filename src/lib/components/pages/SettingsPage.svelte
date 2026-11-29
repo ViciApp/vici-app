@@ -668,8 +668,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	/* Language row trailing affordance: the active locale's short code
@@ -686,7 +684,6 @@
 	.settings-lang-short {
 		font-size: var(--t-11);
 		font-weight: 600;
-		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
@@ -746,8 +743,6 @@
 	.settings-about {
 		margin: 0.25rem 0 0;
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		text-align: center;
 		color: var(--text-muted);
 	}
@@ -848,8 +843,6 @@
 		background: var(--bg-popover);
 		color: var(--text-base);
 		font-family: var(--font-data);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		font-size: var(--t-10);
 		box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 		transform: translateX(-50%);

@@ -277,7 +277,7 @@
 			</span>
 		{/if}
 		<div class="worlds-detail-identity-text">
-			<span class="num allcaps worlds-detail-identity-eyebrow">
+			<span class="num small-label worlds-detail-identity-eyebrow">
 				{t({
 					locale: $localeStore,
 					key: isCountry ? 'worlds.detail.season_nation' : 'worlds.detail.season_founded'
@@ -304,19 +304,19 @@
 
 	<div class="worlds-detail-rank-row">
 		<div class="worlds-detail-rank-cell">
-			<span class="num allcaps worlds-detail-rank-label">
+			<span class="num small-label worlds-detail-rank-label">
 				{t({ locale: $localeStore, key: 'worlds.detail.rank_month' })}
 			</span>
 			<span class="num worlds-detail-rank-value">{monthRankLabel}</span>
 		</div>
 		<div class="worlds-detail-rank-cell is-wc">
-			<span class="num allcaps worlds-detail-rank-label">
+			<span class="num small-label worlds-detail-rank-label">
 				{t({ locale: $localeStore, key: 'worlds.detail.rank_wc' })}
 			</span>
 			<span class="num worlds-detail-rank-value">{wcRankLabel}</span>
 		</div>
 		<div class="worlds-detail-rank-cell">
-			<span class="num allcaps worlds-detail-rank-label">
+			<span class="num small-label worlds-detail-rank-label">
 				{t({ locale: $localeStore, key: 'worlds.detail.rank_acc' })}
 			</span>
 			<span class="num worlds-detail-rank-value">{accuracyPctLifetime}</span>
@@ -350,7 +350,7 @@
 				<span class="eyebrow worlds-detail-split-eyebrow">
 					{t({ locale: $localeStore, key: 'worlds.detail.activity_eyebrow' })}
 				</span>
-				<span class="num allcaps worlds-detail-split-count">
+				<span class="num small-label worlds-detail-split-count">
 					{t({
 						locale: $localeStore,
 						key: 'worlds.detail.activity_calls',
@@ -359,13 +359,13 @@
 				</span>
 			</div>
 			<div class="row-between worlds-detail-split-line">
-				<span class="num allcaps worlds-detail-split-label">
+				<span class="num small-label worlds-detail-split-label">
 					{t({ locale: $localeStore, key: 'worlds.detail.split_wc' })}
 				</span>
 				<span class="num worlds-detail-split-value worlds-detail-acc">{accuracyPctLifetime}</span>
 			</div>
 			<div class="row-between worlds-detail-split-line">
-				<span class="num allcaps worlds-detail-split-label">
+				<span class="num small-label worlds-detail-split-label">
 					{t({ locale: $localeStore, key: 'worlds.detail.split_month' })}
 				</span>
 				<span class="num worlds-detail-split-value">{accuracyPctMonth}</span>
@@ -379,7 +379,7 @@
 				{t({ locale: $localeStore, key: 'worlds.detail.champions_eyebrow' })}
 			</span>
 			{#if championCount > 0}
-				<span class="num allcaps worlds-detail-split-count">
+				<span class="num small-label worlds-detail-split-count">
 					{t({
 						locale: $localeStore,
 						key: 'worlds.detail.champions_cups',
@@ -534,7 +534,6 @@
 
 	.worlds-detail-identity-eyebrow {
 		font-size: var(--t-10);
-		letter-spacing: 0.18em;
 		color: var(--text-muted);
 	}
 
@@ -575,7 +574,6 @@
 		max-width: 100%;
 		overflow: hidden;
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -619,7 +617,6 @@
 
 	.worlds-detail-split-count {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--laurel);
 	}
 
@@ -629,7 +626,6 @@
 
 	.worlds-detail-split-label {
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 
@@ -788,8 +784,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		background: none;
 		border: 0;

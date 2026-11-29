@@ -323,7 +323,7 @@
 	{#if loading}
 		<div class="leaderboard-loading">
 			<div class="leaderboard-spinner"></div>
-			<p class="allcaps">{t({ locale: $localeStore, key: 'leaderboard.loading' })}</p>
+			<p class="small-label">{t({ locale: $localeStore, key: 'leaderboard.loading' })}</p>
 		</div>
 	{:else if loadFailed}
 		<div class="leaderboard-empty" role="alert">
@@ -336,7 +336,7 @@
 		</div>
 	{:else if rankedRows.length === 0 && provisionalRows.length === 0}
 		<div class="leaderboard-empty">
-			<p class="allcaps">{t({ locale: $localeStore, key: 'leaderboard.empty' })}</p>
+			<p class="small-label">{t({ locale: $localeStore, key: 'leaderboard.empty' })}</p>
 			<p class="leaderboard-empty-sub">
 				{t({ locale: $localeStore, key: 'leaderboard.empty_sub' })}
 			</p>
@@ -368,7 +368,7 @@
 						type="button"
 						in:fly={prefersReducedMotion() ? { duration: 0 } : { y: 24, delay: i * 100 }}
 					>
-						<div class="leaderboard-podium-rank num allcaps">#{row.displayRank}</div>
+						<div class="leaderboard-podium-rank num small-label">#{row.displayRank}</div>
 						<div class="leaderboard-podium-avatar-wrap">
 							<Avatar
 								class={i === 0 ? 'leaderboard-podium-avatar-lg' : 'leaderboard-podium-avatar-md'}
@@ -458,10 +458,10 @@
 		{#if provisionalRows.length > 0}
 			<div class="leaderboard-provisional">
 				<div class="leaderboard-provisional-head">
-					<span class="allcaps">
+					<span class="small-label">
 						{t({ locale: $localeStore, key: 'leaderboard.provisional.title' })}
 					</span>
-					<span class="num allcaps leaderboard-provisional-min">
+					<span class="num small-label leaderboard-provisional-min">
 						{t({
 							locale: $localeStore,
 							key: 'leaderboard.provisional.min_calls',
@@ -487,7 +487,7 @@
 								type="button"
 							>
 								<span class="leaderboard-row-left">
-									<span class="leaderboard-prov-badge allcaps">
+									<span class="leaderboard-prov-badge small-label">
 										{t({ locale: $localeStore, key: 'leaderboard.provisional.badge' })}
 									</span>
 									<Avatar
@@ -717,7 +717,6 @@
 	.leaderboard-podium-rank {
 		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 
@@ -870,7 +869,6 @@
 
 	.leaderboard-row-meta {
 		font-size: 0.65rem;
-		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
@@ -899,7 +897,6 @@
 		padding: 0.25rem 0.125rem;
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 
@@ -920,7 +917,6 @@
 		padding: 0.15rem 0.4rem;
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 		background: var(--bg-elevated);
 		border: 1px solid var(--border-base);
@@ -942,16 +938,13 @@
 		color: var(--text-muted);
 		font-size: 0.7rem;
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
 	}
 
 	.leaderboard-empty-sub {
 		max-width: 18rem;
 		font-size: var(--t-12);
 		font-weight: 500;
-		letter-spacing: normal;
 		text-align: center;
-		text-transform: none;
 		color: var(--text-muted);
 	}
 
@@ -1015,8 +1008,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.lb-sheet-stats {
@@ -1041,8 +1032,6 @@
 		font-family: var(--font-data);
 		font-size: 0.6rem;
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.lb-sheet-val {

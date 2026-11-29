@@ -65,7 +65,7 @@
 	</header>
 
 	<div class="info-body">
-		<div class="info-eyebrow allcaps">{eyebrow}</div>
+		<div class="info-eyebrow small-label">{eyebrow}</div>
 
 		<article class="info-article">
 			{#each doc.blocks as block, i (i)}
@@ -181,7 +181,6 @@
 		margin: 0.75rem 0 1rem;
 		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.16em;
 		color: var(--color-primary);
 	}
 

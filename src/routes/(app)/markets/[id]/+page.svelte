@@ -675,7 +675,7 @@
 			<div class="market-detail-chip-row">
 				{#if nonNullish(primaryTag)}
 					<span style:color={tagColor(primaryTag)} class="market-detail-tag">
-						{categoryLabel({ category: primaryTag, variant: 'full', locale: $localeStore })}
+						{categoryLabel({ category: primaryTag, locale: $localeStore })}
 					</span>
 				{/if}
 				{#if isLive}
@@ -938,8 +938,6 @@
 	.market-detail-tag {
 		font-size: 11px;
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-detail-tag-resolved {
@@ -956,8 +954,6 @@
 	.market-detail-tag-outcome {
 		font-size: 11px;
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	/* Settled banner: framed panel directly under the hero, its border
@@ -978,8 +974,6 @@
 		color: var(--fg-dim);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-detail-settled-line {

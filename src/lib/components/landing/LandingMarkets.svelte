@@ -149,7 +149,7 @@
 	const tagsOf = (id: string): string[] => tagsById[id] ?? [];
 	const macrosOf = (id: string): MacroId[] => classificationMacros(tagsOf(id));
 	const labelOf = (macro: MacroId): string =>
-		categoryLabel({ category: macro, variant: 'full', locale: $localeStore });
+		categoryLabel({ category: macro, locale: $localeStore });
 
 	const categories = $derived(
 		MACRO_IDS.filter((macro) => open.some(({ id }) => macrosOf(id).includes(macro)))

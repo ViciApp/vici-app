@@ -74,7 +74,7 @@
 		<!-- Rendered unconditionally so the layout doesn't reflow; disabled (and
 		     dimmed) when there is nothing unread. -->
 		<button
-			class="notifications-mark-read allcaps"
+			class="notifications-mark-read small-label"
 			disabled={!hasUnread}
 			onclick={markAll}
 			type="button"
@@ -154,7 +154,6 @@
 		font: inherit;
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 		cursor: pointer;
 		transition: color var(--d-hover) var(--ease-vici);

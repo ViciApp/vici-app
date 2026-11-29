@@ -67,7 +67,7 @@
 		class="border-border bg-card flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6 {extraClass}"
 		aria-label={t({ locale: $localeStore, key: 'a11y.pagination' })}
 	>
-		<p class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase tabular-nums">
+		<p class="text-muted-foreground text-[11px] font-bold tabular-nums">
 			{t({
 				locale: $localeStore,
 				key: 'ui.pagination.range',
@@ -77,7 +77,7 @@
 
 		<div class="flex items-center gap-1">
 			<BaseButton
-				class="border-border text-foreground hover:bg-foreground/5 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase"
+				class="border-border text-foreground hover:bg-foreground/5 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold"
 				aria-label={t({ locale: $localeStore, key: 'a11y.previous_page' })}
 				onclick={() => goTo(safePage - 1)}
 				status={canPrev ? 'enabled' : 'disabled'}
@@ -134,7 +134,7 @@
 			</ul>
 
 			<BaseButton
-				class="border-border text-foreground hover:bg-foreground/5 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold tracking-wider uppercase"
+				class="border-border text-foreground hover:bg-foreground/5 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold"
 				aria-label={t({ locale: $localeStore, key: 'a11y.next_page' })}
 				onclick={() => goTo(safePage + 1)}
 				status={canNext ? 'enabled' : 'disabled'}
