@@ -2,6 +2,7 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { CategoryAccuracySignal, PriorCallSignal } from '#lib/types/market-signals.ts';
+	import { callSideLabel } from '#lib/utils/call-side.utils.ts';
 	import type { FlowArtCategory } from '#lib/utils/flow-art.utils.ts';
 	import { probabilityToPercent } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
@@ -63,7 +64,7 @@
 		</span>
 		<span class="flow-back-prior-line num">
 			<span class={priorCall.side === 'YES' ? 'text-yes' : 'text-no'}>
-				{t({ locale: $localeStore, key: priorCall.side === 'YES' ? 'outcome.yes' : 'outcome.no' })}
+				{callSideLabel({ side: priorCall.side, locale: $localeStore })}
 			</span>
 			{#if nonNullish(priorDrift)}
 				<span class="flow-back-prior-dim">
