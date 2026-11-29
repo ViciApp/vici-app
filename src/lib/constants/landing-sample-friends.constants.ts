@@ -4,6 +4,13 @@
  * are sample data (the footer says so), each with a generated portrait
  * served from `static/landing/friends/<handle>.jpg` (192px). The order is the
  * order of their ring tokens, `--friend-ring-1` to `--friend-ring-7`.
+ *
+ * Provenance: the portraits are AI-generated, supplied by the product owner
+ * on 2026-11-28 and made to a brief of adults only, nobody resembling a
+ * public figure, no text or logos; no real person's photo is used. The
+ * generator and its licence terms are not recorded yet and must be
+ * confirmed by the owner before the landing shows them publicly. To
+ * replace them, swap the seven files: the handles and rings stay.
  */
 export const LANDING_SAMPLE_FRIENDS = [
 	'gio',
