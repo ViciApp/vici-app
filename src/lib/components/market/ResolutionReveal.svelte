@@ -198,7 +198,14 @@
 							? ' is-neutral'
 							: ''}"
 				>
-					<span class="reso-row-side {it.sideKey}">{it.side}</span>
+					<span class="reso-row-side {it.sideKey}">
+						{it.sideKey === 'hold'
+							? it.side
+							: t({
+									locale: $localeStore,
+									key: it.sideKey === 'yes' ? 'outcome.yes' : 'outcome.no'
+								})}
+					</span>
 					{#if titlesPending}
 						<span
 							class="reso-row-q-skeleton"
