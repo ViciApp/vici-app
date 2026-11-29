@@ -181,7 +181,7 @@ const round = ({
  */
 const ESPORTS: LandingLiveEventConfig = {
 	id: 'esports',
-	category: 'sports',
+	category: 'gaming',
 	kind: 'landing.live.esports.kind',
 	home: KESTREL,
 	away: HALDEN,

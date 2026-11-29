@@ -157,9 +157,8 @@ export interface TournamentMatchDoc {
 }
 
 /**
- * Canonical key builder for `tournament_matches`. The assert checks
- * that the embedded `tournamentId / round / index` agree with the
- * key: same drift-protection as `vxpAwardKey`.
+ * Canonical key builder for `tournament_matches`, so every caller spells
+ * the composite the same way.
  */
 export const tournamentMatchKey = ({
 	tournamentId,

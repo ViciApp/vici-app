@@ -30,10 +30,9 @@ export const isAffiliationKind = (value: string): value is AffiliationKind =>
 	(AFFILIATION_KINDS as readonly string[]).includes(value);
 
 export interface AffiliationDoc {
-	/** Member principal text. Matches the prefix in the doc key. */
+	/** Member principal text. */
 	member: string;
-	/** Which slot. Part of the doc key so a user can hold one of each
-	 *  kind at once. */
+	/** Which slot. A user holds one of each kind at once. */
 	kind: AffiliationKind;
 	/** External identifier: university slug (`mit`, `usp`) or
 	 *  ISO-3166 alpha-2 country code. */
@@ -49,17 +48,3 @@ export interface AffiliationDoc {
  * Lock window: 90 days.
  */
 export const AFFILIATION_LOCK_MS = 90 * DAY_IN_MS;
-
-/**
- * Canonical key for one affiliation: member, slot and identifier, so
- * every caller spells the composite the same way.
- */
-export const affiliationKey = ({
-	memberPrincipal,
-	kind,
-	affiliationIdentifier
-}: {
-	memberPrincipal: string;
-	kind: AffiliationKind;
-	affiliationIdentifier: string;
-}): string => `${memberPrincipal}/${kind}/${affiliationIdentifier}`;

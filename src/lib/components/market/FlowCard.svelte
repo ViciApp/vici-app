@@ -695,6 +695,7 @@
 						<MarketArtwork
 							bleed
 							category={resolvedCategory}
+							cover={market.coverUrl}
 							seed={market.id}
 							size={420}
 							state="neutral"

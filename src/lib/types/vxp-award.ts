@@ -1,5 +1,3 @@
-import type { Principal } from '@icp-sdk/core/principal';
-
 /**
  * Categories of server-fired VXP award. Each maps to a separate API
  * trigger (`backend/src/vxp/`):
@@ -47,69 +45,3 @@ export type VxpAwardType =
  * again cannot collect it a second time. The API keeps the same list, pinned by its drift test.
  */
 export const REPEATABLE_VXP_AWARD_TYPES: readonly VxpAwardType[] = ['flow_overtime'];
-
-/**
- * Payout lifecycle for a single award. Once `paid`, the award is final: no
- * API transition leaves `paid`.
- */
-export type VxpAwardStatus = 'pending' | 'paid' | 'failed';
-
-/**
- * Shape of an award in the API's `vxp_awards` table. The unique
- * `(recipient, awardType, awardKey)` triple is the idempotency: a retried
- * trigger collides instead of paying twice.
- *
- * Amounts and ledger block indexes are decimal strings so they survive
- * JSON intact (JSON has no bigint).
- */
-export interface VxpAwardDoc {
-	/** Principal text of the recipient. Encoded in the doc key too. */
-	recipient: string;
-	/** Award category: which API trigger fired it. */
-	awardType: VxpAwardType;
-	/**
-	 * Stable sub-identifier within `awardType`. Encoded in the doc key too.
-	 *
-	 *  - `streak`: one of `'streak_3' | 'streak_7' | 'streak_14' | 'streak_30'`.
-	 *  - `calibration`: the resolved market's `seriesId` (one per market).
-	 *  - `referral`: the referee principal text.
-	 *  - `worlds_podium`: `'<YYYY-MM>_<kind>_<place>'`, one per month, affiliation kind
-	 *                     and place (`gold` / `silver` / `bronze`); older awards carry
-	 *                     `'<YYYY-MM>_<place>'`.
-	 *  - `flow_milestone`: the crossed threshold as text: `'10' | '100' | '500' | '1000'`.
-	 *  - `flow_overtime`: the Flow daily-counter day key
-	 *                     `'<YYYY-MM-DD>'` (the client local day `recordFlowSwipe` uses).
-	 *  - `league_founder`: the founded league's id (one per league owned).
-	 */
-	awardKey: string;
-	/** Payout amount in VXP base units, decimal string. */
-	amountBaseUnits: string;
-	/** Lifecycle status. Transitions `pending → paid | failed` only. */
-	status: VxpAwardStatus;
-	/** When the award became eligible (ms since epoch). */
-	earnedAtMs: number;
-	/** When the ledger transfer completed (ms since epoch). Set on `paid`. */
-	paidAtMs?: number;
-	/** Ledger block index of the payout, decimal string. Set on `paid`. */
-	blockIndex?: string;
-	/** Short reason the payout failed. Set on `failed`. */
-	errorMessage?: string;
-}
-
-/**
- * Builds the canonical key for an award, so every caller spells the
- * composite the same way.
- */
-export const vxpAwardKey = ({
-	recipient,
-	awardType,
-	awardKey
-}: {
-	recipient: Principal | string;
-	awardType: VxpAwardType;
-	awardKey: string;
-}): string => {
-	const recipientText = typeof recipient === 'string' ? recipient : recipient.toText();
-
-	return `${recipientText}/${awardType}/${awardKey}`;
-};

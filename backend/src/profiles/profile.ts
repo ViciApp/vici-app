@@ -278,6 +278,22 @@ export const isPubliclyHidden = (
 export const PUBLICLY_VISIBLE_PROFILE_SQL =
 	'p.deleted_at_ms is null and p.hibernated_at_ms is null';
 
+/**
+ * A sharing opt-out as SQL over a `profiles` row aliased `p`: only a stored
+ * JSON `false` opts out, the same reading {@link sanitizePreferences} gives
+ * the profile, and a missing profile counts as opted in. It compares jsonb
+ * instead of casting the text, so a malformed stored value can never fail
+ * the query.
+ */
+const sharingOptedInSql = (flag: 'leaderboardOptIn' | 'worldsOptIn'): string =>
+	`(p.preferences #> '{sharing,${flag}}') is distinct from 'false'::jsonb`;
+
+/** "Show on global leaderboard": the filter of every public leaderboard. */
+export const LEADERBOARD_OPTED_IN_SQL = sharingOptedInSql('leaderboardOptIn');
+
+/** "Show in Worlds Universities": the roster filter of the Worlds standings. */
+export const WORLDS_OPTED_IN_SQL = sharingOptedInSql('worldsOptIn');
+
 /** The owner's own profile: the public shape plus the private email. Only
  * the /me surface and an owner-scoped read may ever serialize this; every
  * public read (leaderboard, search, by-id for others) uses shapeProfile,
