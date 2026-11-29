@@ -87,6 +87,9 @@
 	let marketsMounted = $state(false);
 	let focusSeriesId = $state<string>();
 	let shared = $state(false);
+	// The deck is done and Markets is about to rise: the card under the passed
+	// one takes no input in between.
+	let deckHandedOver = $state(false);
 
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;
@@ -205,6 +208,8 @@
 
 	// A passed card has flown off: Markets rises in after it, with no card.
 	const riseIntoMarkets = (): void => {
+		deckHandedOver = false;
+
 		if (view !== 'cards') {
 			return;
 		}
@@ -224,6 +229,7 @@
 
 	const onDeckDone = ({ seriesId, exit }: { seriesId: string; exit: DeckExit }): void => {
 		if (exit === 'pass') {
+			deckHandedOver = true;
 			riseTimer = setTimeout(
 				riseIntoMarkets,
 				prefersReducedMotion() ? 0 : LANDING_MARKETS_RISE_DELAY_MS
@@ -331,7 +337,7 @@
 	<main>
 		{#if deckReady && !deckEmpty}
 			<LandingDeck
-				active={view === 'cards'}
+				active={view === 'cards' && !deckHandedOver}
 				{attract}
 				held={covered}
 				{leadSeriesId}
