@@ -1,6 +1,8 @@
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 import { track } from '#lib/services/analytics.services.ts';
 import {
+	hasSessionFlag,
+	setSessionFlag,
 	get as storageGet,
 	has as storageHas,
 	set as storageSet
@@ -185,7 +187,7 @@ export const shouldAutoPrompt = (calls: number): boolean => {
 		return false;
 	}
 
-	if (storageHas({ key: KEY_INSTALLED }) || hasSessionFlag(KEY_SHOWN)) {
+	if (storageHas({ key: KEY_INSTALLED }) || hasSessionFlag({ key: KEY_SHOWN })) {
 		return false;
 	}
 
@@ -205,7 +207,7 @@ export const shouldAutoPrompt = (calls: number): boolean => {
 /** Record a dismissal: starts the cool-off and marks this session shown. */
 export const markDismissed = (): void => {
 	storageSet({ key: KEY_DISMISSED, value: Date.now() });
-	setSessionFlag(KEY_SHOWN);
+	setSessionFlag({ key: KEY_SHOWN });
 };
 
 /** Record an install: suppresses every future prompt. */
@@ -244,28 +246,12 @@ export const nativePrompt = async (): Promise<'accepted' | 'dismissed' | 'unavai
 	}
 };
 
-const hasSessionFlag = (key: string): boolean => {
-	try {
-		return browser && nonNullish(sessionStorage.getItem(key));
-	} catch {
-		return false;
-	}
-};
-
-const setSessionFlag = (key: string): void => {
-	try {
-		sessionStorage.setItem(key, '1');
-	} catch {
-		// Private-mode / blocked storage: the flag is best-effort.
-	}
-};
-
 /**
  * Bump the distinct-visit counter once per tab-session. Guards on a
  * sessionStorage flag so a within-tab navigation never double-counts.
  */
 const countSession = (): void => {
-	if (hasSessionFlag(KEY_SESSION_COUNTED)) {
+	if (hasSessionFlag({ key: KEY_SESSION_COUNTED })) {
 		state.update((s) => ({ ...s, sessionCount: storageGet<number>({ key: KEY_SESSIONS }) ?? 0 }));
 
 		return;
@@ -273,7 +259,7 @@ const countSession = (): void => {
 
 	const next = (storageGet<number>({ key: KEY_SESSIONS }) ?? 0) + 1;
 	storageSet({ key: KEY_SESSIONS, value: next });
-	setSessionFlag(KEY_SESSION_COUNTED);
+	setSessionFlag({ key: KEY_SESSION_COUNTED });
 	state.update((s) => ({ ...s, sessionCount: next }));
 };
 

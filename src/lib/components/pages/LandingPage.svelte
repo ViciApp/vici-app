@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { onMount, tick, untrack } from 'svelte';
+	import LandingCover from '#lib/components/landing/LandingCover.svelte';
 	import LandingDeck from '#lib/components/landing/LandingDeck.svelte';
 	import LandingDeckChallengeLine from '#lib/components/landing/LandingDeckChallengeLine.svelte';
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
@@ -10,6 +11,7 @@
 	import LandingNav from '#lib/components/landing/LandingNav.svelte';
 	import PriceChart from '#lib/components/market/PriceChart.svelte';
 	import {
+		LANDING_COVER_PLAYED_SESSION_KEY,
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
 		LANDING_MARKETS_ACK_DELAY_MS,
@@ -25,9 +27,15 @@
 	import type { LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { landLandingCard, liftLandingCard } from '#lib/utils/landing-float.utils.ts';
+	import { landingCoverPlays } from '#lib/utils/landing-page.utils.ts';
 	import { parseLandingLink } from '#lib/utils/landing-share.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
-	import { has as hasStored, set as setStored } from '#lib/utils/storage.utils.ts';
+	import {
+		hasSessionFlag,
+		has as hasStored,
+		setSessionFlag,
+		set as setStored
+	} from '#lib/utils/storage.utils.ts';
 	import { page } from '$app/state';
 
 	interface Props {
@@ -51,6 +59,19 @@
 	// Read once: a visitor who touches the deck mid-visit is not re-introduced
 	// to it, and one who has not is not cut short.
 	const attract = !hasStored({ key: LANDING_DECK_SEEN_STORAGE_KEY });
+
+	// Decided before the first frame, so the first card never shows uncovered.
+	const coverPlays = landingCoverPlays({
+		search: page.url.search,
+		linked: nonNullish(untrack(() => opening)),
+		played: hasSessionFlag({ key: LANDING_COVER_PLAYED_SESSION_KEY })
+	});
+
+	if (coverPlays) {
+		setSessionFlag({ key: LANDING_COVER_PLAYED_SESSION_KEY });
+	}
+
+	let covered = $state(coverPlays);
 
 	let root = $state<HTMLDivElement>();
 	let marketsLayer = $state<HTMLDivElement>();
@@ -249,20 +270,24 @@
 <div bind:this={root} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
-	<LandingNav
-		canSwitch={!deckEmpty}
-		nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
-		onhow={() => (sheet = 'how')}
-		onview={onView}
-		submit={landingWaitlistSubmit}
-		{view}
-	/>
+	<!-- Under the title cover the bar can be neither focused nor pressed. -->
+	<div class="lp-top" inert={covered}>
+		<LandingNav
+			canSwitch={!deckEmpty}
+			nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
+			onhow={() => (sheet = 'how')}
+			onview={onView}
+			submit={landingWaitlistSubmit}
+			{view}
+		/>
+	</div>
 
 	<main>
 		{#if deckReady && !deckEmpty}
 			<LandingDeck
 				active={view === 'cards'}
 				{attract}
+				held={covered}
 				{leadSeriesId}
 				oncall={onDeckCall}
 				ondone={onDeckDone}
@@ -277,6 +302,10 @@
 
 		{#if nonNullish(challenge)}
 			<LandingDeckChallengeLine active={view === 'cards'} {challenge} />
+		{/if}
+
+		{#if coverPlays}
+			<LandingCover onlift={() => (covered = false)} />
 		{/if}
 
 		<div
@@ -333,6 +362,10 @@
 		--bg-base: var(--ink);
 		--color-success: var(--yes);
 		--color-destructive: var(--no);
+	}
+
+	.lp-top {
+		display: contents;
 	}
 
 	.lp-markets {

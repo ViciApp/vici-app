@@ -75,7 +75,7 @@
 	};
 </script>
 
-<nav class="ln" class:is-claiming={claiming}>
+<nav class="ln" class:is-claiming={claiming} data-landing-cover-wait>
 	<span class="ln-mark"><Logo plain tone="parchment" /></span>
 	<div class="ln-r">
 		{#if nonNullish(onhow)}
