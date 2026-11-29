@@ -16,7 +16,7 @@
  */
 
 import { BRAND_WORDMARK, pageTitle } from '#lib/constants/brand.constants.ts';
-import { APP_INFO_EMAIL } from '#lib/constants/contact.constants.ts';
+import { INFO_EMAIL } from '#lib/constants/contact.constants.ts';
 import { PRIVACY, TERMS } from '#lib/constants/legal-docs.constants.ts';
 import { PublicPath } from '#lib/constants/routes.constants.ts';
 import type { InfoDoc } from '#lib/types/info-doc.ts';
@@ -222,7 +222,7 @@ const renderComingSoon = (): string =>
 		body: `<main class="soon">
 	<span class="wordmark">${BRAND_WORDMARK}</span>
 	<h1>${escapeHtml(en('coming_soon.title'))}</h1>
-	<p>${escapeHtml(en('coming_soon.contact'))} <a href="mailto:${APP_INFO_EMAIL}">${APP_INFO_EMAIL}</a></p>
+	<p>${escapeHtml(en('coming_soon.contact'))} <a href="mailto:${INFO_EMAIL}">${INFO_EMAIL}</a></p>
 </main>
 ${renderFooter()}`
 	});

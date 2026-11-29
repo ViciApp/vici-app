@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingLiveSides from '#lib/components/landing/LandingLiveSides.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type {
 		LandingLiveEventConfig,
@@ -8,7 +9,7 @@
 	} from '#lib/types/landing-live.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { landingLiveWhen } from '#lib/utils/landing-live-words.utils.ts';
-	import { landingLiveEarns, landingLiveSidePrice } from '#lib/utils/landing-live.utils.ts';
+	import { landingLiveEarns } from '#lib/utils/landing-live.utils.ts';
 
 	/**
 	 * The room's call bar on the anchor question: Yes / No with what each
@@ -66,20 +67,7 @@
 	{:else if replay.paused}
 		<p class="llcb-paused">{t({ locale: $localeStore, key: 'landing.live.paused' })}</p>
 	{:else}
-		{#each ['yes', 'no'] as const as side (side)}
-			<button class="llcb-side is-{side}" onclick={() => oncall(side)} type="button">
-				<b>{sideWord(side)}</b>
-				<span>
-					{t({
-						locale: $localeStore,
-						key: 'landing.markets.earns',
-						params: {
-							amount: landingLiveEarns(landingLiveSidePrice({ side, yes: replay.percent }))
-						}
-					})}
-				</span>
-			</button>
-		{/each}
+		<LandingLiveSides {oncall} yesPercent={replay.percent} />
 	{/if}
 </div>
 
@@ -88,38 +76,6 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 10px;
-	}
-
-	.llcb-side {
-		display: grid;
-		gap: 5px;
-		align-content: center;
-		justify-items: center;
-		height: 60px;
-		border: 0;
-		border-radius: 16px;
-		font: 500 13px/1 var(--font-display);
-		font-variant-numeric: tabular-nums;
-		cursor: pointer;
-		transition: transform 140ms ease;
-	}
-
-	.llcb-side b {
-		font: 700 17px/1 var(--font-display);
-	}
-
-	.llcb-side:active {
-		transform: scale(0.97);
-	}
-
-	.llcb-side.is-yes {
-		background: color-mix(in srgb, var(--film-yes) 18%, transparent);
-		color: var(--film-yes);
-	}
-
-	.llcb-side.is-no {
-		background: color-mix(in srgb, var(--film-no) 18%, transparent);
-		color: var(--film-no);
 	}
 
 	.llcb-said,
@@ -166,11 +122,5 @@
 	.llcb button:focus-visible {
 		outline: 2px solid var(--parchment);
 		outline-offset: 2px;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.llcb-side {
-			transition: none;
-		}
 	}
 </style>

@@ -6,9 +6,9 @@
 	import { t } from '#lib/utils/i18n.utils.ts';
 
 	/**
-	 * A landing information sheet: the shared bottom sheet (a centred card on
-	 * wide screens) in the landing's dark glass, with its title and a close
-	 * button. The landing stays dark whatever the app theme, so the sheet
+	 * A landing information sheet: the shared bottom sheet, on the bottom edge
+	 * at every width and at most 600px wide, in the landing's dark glass, with
+	 * its title and a close button. The landing stays dark whatever the app theme, so the sheet
 	 * sets the theme tokens the shared sheet reads.
 	 */
 	interface Props {
@@ -24,14 +24,7 @@
 </script>
 
 <div class="lsh">
-	<BottomSheet
-		desktopCentered
-		{isOpen}
-		labelledBy="{uid}-title"
-		maxWidth="600px"
-		{onClose}
-		sidePadding="24px"
-	>
+	<BottomSheet {isOpen} labelledBy="{uid}-title" maxWidth="600px" {onClose} sidePadding="24px">
 		<div class="lsh-body">
 			<h2 id="{uid}-title" class="lsh-title">{title}</h2>
 			<button

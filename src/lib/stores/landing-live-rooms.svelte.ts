@@ -34,6 +34,8 @@ export class LandingLiveRooms {
 		Object.fromEntries(LANDING_LIVE_EVENTS.map((config) => [config.id, startLandingLive(config)]))
 	);
 	readonly #running = new SvelteSet<string>();
+	// The result card plays its reveal once per replay.
+	readonly #recapShown = new SvelteSet<string>();
 	/** Markets shows the live events only (the Live chip is on). */
 	only = $state(false);
 	/** What Markets is filtered by, as the live events follow it: the category bar's choice and whether a search is typed. */
@@ -121,15 +123,26 @@ export class LandingLiveRooms {
 
 		if (this.#states[id].done) {
 			this.#states[id] = startLandingLive(config);
+			this.#recapShown.delete(id);
 		}
 
 		this.#running.add(id);
+	}
+
+	/** Whether the result card is yet to play its reveal; asking marks it played. */
+	takeRecapReveal(id: string): boolean {
+		const fresh = !this.#recapShown.has(id);
+
+		this.#recapShown.add(id);
+
+		return fresh;
 	}
 
 	replay(id: string): void {
 		const config = this.config(id);
 
 		if (nonNullish(config)) {
+			this.#recapShown.delete(id);
 			this.#states[id] = startLandingLive(config);
 			this.#running.add(id);
 		}
