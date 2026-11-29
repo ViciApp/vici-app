@@ -100,7 +100,9 @@ both the interface and the figures. Restraint in everything else.
 
 ### 2.3 Canonical strings
 
-Kept word for word:
+Kept word for word (older lines such as "Nothing here. Yet.", "Fresh
+start." and "Bold." are not canon: each screen that still shows one gets it
+rewritten in its area's pass):
 
 - `Call it.` and `Have an opinion? Call it.`: the brand line and the
   footer tagline.
