@@ -22,17 +22,10 @@ import {
 	previousMonthAnchor,
 	recentMonthWindowSoFar
 } from '../lib/time';
+import { WORLDS_OPTED_IN_SQL } from '../profiles/profile';
 import { AFFILIATION_KINDS, type AffiliationKind } from './affiliations';
 
 export class AffiliationStatsError extends Error {}
-
-/**
- * The roster filter on `profiles p`: only a stored JSON `false` opts a member
- * out, the same reading `sanitizePreferences` gives the profile, and a
- * missing profile counts as opted in. It compares jsonb instead of casting
- * the text, so a malformed stored value can never fail the query.
- */
-const WORLDS_OPTED_IN = `(p.preferences #> '{sharing,worldsOptIn}') is distinct from 'false'::jsonb`;
 
 /** Minimum resolved calls before an affiliation can rank; below this the
  * accuracy is too noisy to compare. */
@@ -110,7 +103,7 @@ const aggregateMembersLifetime = async ({
 		 where a.kind = $1
 		   and ($2::text is null or a.affiliation_identifier = $2)
 		   and p.total_trades > 0
-		   and ${WORLDS_OPTED_IN}
+		   and ${WORLDS_OPTED_IN_SQL}
 		 group by a.affiliation_identifier`,
 		[kind, affiliationIdentifier ?? null]
 	);
@@ -154,7 +147,7 @@ const settledMonthTallies = async ({
 		 left join profiles p on p.user_id = a.member_user_id
 		 where a.kind = $1
 		   and a.joined_at_ms < $2
-		   and ${WORLDS_OPTED_IN}`,
+		   and ${WORLDS_OPTED_IN_SQL}`,
 		[kind, window.toMs]
 	);
 	const settled = await settledTotalsByUser({

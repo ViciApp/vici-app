@@ -11,7 +11,12 @@ import { app } from '../src/index';
 import { DAY_IN_MS, monthEndMs, monthStartMs } from '../src/lib/time';
 import { getMonthlyLeaderboard, MONTHLY_MIN_CALLS, upsertUserStats } from '../src/profiles/stats';
 import { createTestUser, ensureMigrated, linkUnparseablePrincipal } from './helpers/auth';
-import { createTestProfile, hibernateProfile, softDeleteProfile } from './helpers/profiles';
+import {
+	createTestProfile,
+	hibernateProfile,
+	optOutOfLeaderboard,
+	softDeleteProfile
+} from './helpers/profiles';
 import { stubSettledHistory, type SettledHistoryStub } from './helpers/settlements';
 import { dbAvailable } from './helpers/setup';
 
@@ -35,11 +40,11 @@ describe.if(dbAvailable)('user stats guard', () => {
 
 		const stats = await upsertUserStats({
 			userId,
-			categoryStats: { sports: { calls: 10, wins: 6 } },
+			categoryStats: { sport: { calls: 10, wins: 6 } },
 			recentSettlements: [
 				{
 					marketId: 'srs_1',
-					tag: 'sports',
+					tag: 'sport',
 					win: true,
 					settledAtMs: 1,
 					vxp: 12.5,
@@ -49,12 +54,12 @@ describe.if(dbAvailable)('user stats guard', () => {
 			computedAtMs: Date.now()
 		});
 
-		expect(stats.categoryStats.sports?.wins).toBe(6);
+		expect(stats.categoryStats.sport?.wins).toBe(6);
 
 		expect(
 			upsertUserStats({
 				userId,
-				categoryStats: { sports: { calls: 5, wins: 6 } },
+				categoryStats: { sport: { calls: 5, wins: 6 } },
 				recentSettlements: [],
 				computedAtMs: Date.now()
 			})
@@ -79,7 +84,7 @@ describe.if(dbAvailable)('user stats guard', () => {
 			expect(
 				upsertUserStats({
 					userId,
-					categoryStats: { sports: { calls, wins: 0 } },
+					categoryStats: { sport: { calls, wins: 0 } },
 					recentSettlements: [],
 					computedAtMs: Date.now()
 				})
@@ -89,7 +94,7 @@ describe.if(dbAvailable)('user stats guard', () => {
 		expect(
 			upsertUserStats({
 				userId,
-				categoryStats: { sports: { calls: 1, wins: Number.NaN } },
+				categoryStats: { sport: { calls: 1, wins: Number.NaN } },
 				recentSettlements: [],
 				computedAtMs: Date.now()
 			})
@@ -328,6 +333,37 @@ describe.if(dbAvailable)('monthly leaderboard', () => {
 		});
 
 		expect(sharpestEye.map((entry) => entry.userId)).toEqual([active]);
+	});
+
+	test('leaves out an account that turned off "Show on global leaderboard"', async () => {
+		const monthAnchor = await uniqueMonthAnchor();
+		const listed = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 20 });
+		const optedOut = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 40 });
+
+		await optOutOfLeaderboard(optedOut);
+
+		const { sharpestEye } = await getMonthlyLeaderboard({
+			monthAnchor,
+			nowMs: afterClose(monthAnchor)
+		});
+
+		expect(sharpestEye.map((entry) => entry.userId)).toEqual([listed]);
+	});
+
+	test('an opt-out leaves the podium at once, even while the month is cached', async () => {
+		const monthAnchor = await uniqueMonthAnchor();
+		const listed = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 20 });
+		const late = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 40 });
+		const read = async (): Promise<string[]> =>
+			(
+				await getMonthlyLeaderboard({ monthAnchor, nowMs: afterClose(monthAnchor) })
+			).sharpestEye.map((entry) => entry.userId);
+
+		expect(await read()).toEqual([late, listed]);
+
+		await optOutOfLeaderboard(late);
+
+		expect(await read()).toEqual([listed]);
 	});
 
 	test('a linked principal that does not parse is left out, not fatal', async () => {

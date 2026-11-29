@@ -69,14 +69,14 @@ export const LANDING_DECK_SERIES: readonly LandingDeckSeries[] = [
 	{
 		seriesId: 'e3f25f5843d422a460bd7ba82501747032a22318bacce84feedfaa00c18de161',
 		media: 'btc',
-		category: 'economy',
+		category: 'economics',
 		wideFocus: '50% 50%',
 		seam: 0.743
 	},
 	{
 		seriesId: 'acf88eb24cddee183bd10473a7dbb15157b072e1a8d348d9c416d7bcf31c9504',
 		media: 'barca',
-		category: 'sports',
+		category: 'sport',
 		wideFocus: '50% 50%'
 	}
 ];

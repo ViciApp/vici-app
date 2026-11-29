@@ -34,7 +34,7 @@ describe.if(dbAvailable)('market tag index', () => {
 		expect(await seriesIdsForTag('soccer')).toContain(seriesId);
 		expect(await seriesIdsForTag('nba')).toContain(seriesId);
 		// Both micros roll up to the same macro exactly once.
-		expect((await seriesIdsForTag('sports')).filter((id) => id === seriesId)).toHaveLength(1);
+		expect((await seriesIdsForTag('sport')).filter((id) => id === seriesId)).toHaveLength(1);
 		expect(await seriesIdsForTag('custom-free-tag')).toEqual([]);
 	});
 
@@ -45,7 +45,7 @@ describe.if(dbAvailable)('market tag index', () => {
 		await upsertMarketMetadata({ user: admin, seriesId, body: { tags: ['bitcoin'] } });
 
 		expect(await seriesIdsForTag('soccer')).not.toContain(seriesId);
-		expect(await seriesIdsForTag('sports')).not.toContain(seriesId);
+		expect(await seriesIdsForTag('sport')).not.toContain(seriesId);
 		expect(await seriesIdsForTag('bitcoin')).toContain(seriesId);
 		expect(await seriesIdsForTag('crypto')).toContain(seriesId);
 	});
@@ -63,7 +63,7 @@ describe.if(dbAvailable)('market tag index', () => {
 		const tags = buckets.map(({ tag }) => tag);
 
 		expect(tags).toContain('tennis');
-		expect(tags).toContain('sports');
+		expect(tags).toContain('sport');
 		expect(buckets.every(({ seriesIds }) => seriesIds.length > 0)).toBe(true);
 
 		// Canonical order: the result is a subsequence of ALL_INDEX_KEYS.

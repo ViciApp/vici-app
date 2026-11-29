@@ -74,7 +74,7 @@ export const MARKET_TAXONOMY = [
 		]
 	},
 	{
-		id: 'economy',
+		id: 'economics',
 		micros: [
 			'fed-rates',
 			'inflation',
@@ -90,7 +90,7 @@ export const MARKET_TAXONOMY = [
 			'gold',
 			'housing',
 			'trade',
-			'economy-other'
+			'economics-other'
 		]
 	},
 	{
@@ -152,7 +152,6 @@ export const MARKET_TAXONOMY = [
 			'kanye-west',
 			'tv-streaming',
 			'netflix',
-			'gaming',
 			'social-media',
 			'mentions',
 			'weather',
@@ -161,7 +160,7 @@ export const MARKET_TAXONOMY = [
 		]
 	},
 	{
-		id: 'sports',
+		id: 'sport',
 		micros: [
 			'soccer',
 			'premier-league',
@@ -187,12 +186,19 @@ export const MARKET_TAXONOMY = [
 			'rugby',
 			'college-football',
 			'college-basketball',
-			'esports',
 			'olympics',
 			'chess',
 			'darts',
-			'sports-other'
+			'sport-other'
 		]
+	},
+	{
+		id: 'gaming',
+		micros: ['video-games', 'esports']
+	},
+	{
+		id: 'art',
+		micros: ['auctions', 'museums', 'art-other']
 	}
 ] as const satisfies ReadonlyArray<{ id: string; micros: readonly string[] }>;
 
@@ -236,11 +242,13 @@ export const microLabelKey = (micro: MicroId): MessageKey => `market.micro.${mic
 const MACRO_COLORS = {
 	politics: '#FF6B6B',
 	world: '#E2B842',
-	economy: '#7EB6FF',
+	economics: '#7EB6FF',
 	crypto: '#F7931A',
 	tech: '#B49CFF',
 	culture: '#FFB066',
-	sports: '#6FE0B6'
+	sport: '#6FE0B6',
+	gaming: '#5FD3F3',
+	art: '#F2A1C4'
 } as const satisfies Record<MacroId, string>;
 
 export const macroColor = (macro: MacroId): string => MACRO_COLORS[macro];

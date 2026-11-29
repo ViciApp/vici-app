@@ -457,17 +457,20 @@ record:
 
 The server-side ranking behind the global leaderboard
 (`GET /api/v1/leaderboard`), the viewer's rank and ranked
-population (`/leaderboard/rank/:userId`: the profile's "Top X%" line and
-the Goat trophy) use the same two guards: every visible
-profile with at least the qualify minimum of settled calls, ordered by
+population (`/leaderboard/rank/:userId`: the profile's "Top X%" line,
+the Portfolio hero's Rank stat, `#N` or `EMPTY_VALUE` while unranked, and the Goat
+trophy) use the same two guards: every visible profile that has
+not opted out (see the sharing opt-outs below) with at least the qualify minimum of settled calls, ordered by
 the same shrinkage score over its all-time settled history read from the
 clearing canister (more settled calls, then the account id, break a
 tie). A profile below the gate is unranked there too, so the "Top X%"
 line is the viewer's place among
 ranked predictors. The client-written `points` never decides a rank.
 The ranking is read at most once per public read window
-(`rankedUserIds` in
-[`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts)).
+(`rankedUsers` in
+[`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts));
+who is listed (hidden or opted out) is read fresh on every request, so an
+opt-out takes effect at once. The monthly awards board works the same way.
 
 ### Privacy: leaderboard & Worlds sharing opt-outs
 
@@ -478,7 +481,14 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
   ranked and provisional lists **other people** see; ranks below them
   compress with no gap. They keep their own rank: their `You` row and
   the Arena "Global ranking" card (`ownGlobalStanding`) still resolve,
-  and their top-decile achievement is unaffected. Enforced FE-side by one predicate,
+  and their top-decile achievement is unaffected. The API enforces it on
+  every leaderboard read (`/api/v1/leaderboard`, the monthly awards
+  board and `/leaderboard/rank/:userId`, in
+  [`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts)
+  and `stats.ts`): an opted-out profile is not listed, does not count in
+  the ranked population and has no rank, except for its own session, which
+  reads the place it would hold among the listed profiles, counted in
+  (the profile's "Top X%" line and the Goat trophy). On the app's boards it is also enforced by one predicate,
   `isShownOnGlobalLeaderboard` (`visibility.utils`), applied to the
   global leaderboard (`globalStandingsRows`), **failing closed**: a non-self row appears only once its profile is loaded and
   not opted out, so an opted-out predictor never flashes onto a list
@@ -490,14 +500,18 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
   market detail waits for that hydration before it probes, and
   re-probes whenever the candidate set changes (sign-in, sign-out, an
   opt-out). The clearing canister
-  still publishes raw P&L + principals, so this is a display opt-out,
-  not a data-hiding guarantee (canister-level hiding is a tracked
+  still publishes raw P&L + principals (the engine leaderboard read
+  passes them through), so on that board this is a display opt-out, not
+  a data-hiding guarantee (canister-level hiding is a tracked
   fast-follow).
 - **Show in Worlds Universities** off → the user drops out of their
-  school / country standings. Enforced at read time in the Worlds
-  aggregators (`cohort.services`), which recompute every window over the
+  school / country standings. Enforced at read time by the API's Worlds
+  standings
+  ([`backend/src/worlds/affiliation-stats.ts`](../../backend/src/worlds/affiliation-stats.ts)),
+  which recompute every live window over the
   current opted-in roster; so, unlike the leaderboard's display filter,
-  this retracts **past** contribution too, not just future. See
+  this retracts **past** contribution too, not just future (a closed
+  month stays frozen as it was at close). See
   _Worlds Universities: standings reflect the current opted-in roster_
   below for the full behaviour.
 
@@ -518,7 +532,13 @@ came from, affiliations, relations and league
 memberships; owned leagues are disbanded or handed to a member. On the
 API an account that still holds funds (in its wallet, as real-money
 collateral or trading gains, or in a withdrawal in progress) cannot be deleted: the app
-asks the user to withdraw first. An account that receives funds during the
+asks the user to withdraw first. Once the delete commits, the API cancels every
+open order the account still has on a book, in the same request, so closing the
+tab cannot leave one open; a cancel that fails is logged and that order rests until
+its market settles (a repeated delete retries it). Until it recovers, the
+account places no new order (the order routes answer `account_deleted`), and
+an order that lands while the delete runs is cancelled too. A recovery does
+not bring the orders back. An account that receives funds during the
 recovery window is not purged while it holds them, and signing back in
 after the window restores it so the funds can be withdrawn. Like the
 global leaderboard, the monthly awards board lists no soft-deleted,
@@ -973,9 +993,10 @@ record:
 
 ### Market categories: three-layer taxonomy
 
-Markets are classified in three layers: a **macro** category (7: Politics,
-World, Economy, Crypto, Tech, Culture, Sports), a **micro** subcategory (127,
-each belonging to one macro, e.g. Crypto → Bitcoin, Sports → Soccer), and
+Markets are classified in three layers: a **macro** category (9: Politics,
+World, Economics, Crypto, Tech, Culture, Sport, Gaming, Art; the labels are the
+landing design's), a **micro** subcategory (130, each belonging to one macro,
+e.g. Crypto → Bitcoin, Sport → Soccer, Gaming → Esports), and
 optional free **tags** (event/entity level, e.g. `world-cup`, `bitcoin-etf`).
 A market carries one or more micros: the first is its **primary** (driving
 card accent, artwork, detail chip, and category stats); its macros are

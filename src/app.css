@@ -218,14 +218,6 @@ html[data-ios-bottom-bar] {
 	 * `--color-accent`. */
 	--accent: var(--laurel);
 
-	/* Tag accents */
-	--cat-macro: #7eb6ff;
-	--cat-crypto: #f7931a;
-	--cat-politics: #ff6b6b;
-	--cat-tech: #b49cff;
-	--cat-sports: #6fe0b6;
-	--cat-culture: #ffb066;
-
 	/* Character accents */
 	--char-vici: #b7b0e8;
 	--char-vici-deep: #6f66b3;
@@ -1423,10 +1415,10 @@ html[data-app='1'] body {
    ============================================================ */
 
 /* ── A. Per-category Flow card breathers ────────────────────── */
-.art-macro {
-	animation: macro-breathe 7s ease-in-out infinite alternate;
+.art-economics {
+	animation: economics-breathe 7s ease-in-out infinite alternate;
 }
-@keyframes macro-breathe {
+@keyframes economics-breathe {
 	0% {
 		transform: scale(1);
 	}
@@ -1447,10 +1439,10 @@ html[data-app='1'] body {
 	}
 }
 
-.art-sports {
-	animation: sports-drift 6s ease-in-out infinite alternate;
+.art-sport {
+	animation: sport-drift 6s ease-in-out infinite alternate;
 }
-@keyframes sports-drift {
+@keyframes sport-drift {
 	0% {
 		transform: translateX(-2px);
 	}
@@ -1875,9 +1867,9 @@ html[data-app='1'] body {
 /* Reduced-motion guard: keep the visual structure but disable
    the looping kinetic envelopes from this block. */
 @media (prefers-reduced-motion: reduce) {
-	.art-macro,
+	.art-economics,
 	.art-crypto,
-	.art-sports,
+	.art-sport,
 	.art-politics,
 	.art-tech,
 	.art-culture {

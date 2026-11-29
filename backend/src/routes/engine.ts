@@ -6,6 +6,7 @@
 
 import { isNullish, toNullable } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
+import { cancelOrderIfDeleted, isAccountDeleted } from '../account/lifecycle';
 import { requireUser, unauthenticated } from '../auth/guard';
 import {
 	claimCollateralOperation,
@@ -77,6 +78,14 @@ const runCollateralOperation = async ({
 
 /** Answers a refused order with its stable code. A fault keeps propagating to
  * the app's error mapping, which answers 500 without the engine's text. */
+/** A soft-deleted account places no order while it waits out its recovery
+ * window: the delete cancelled its book, and nothing new may rest there. */
+const accountDeleted = (set: StatusContext): { error: string } => {
+	set.status = 403;
+
+	return { error: 'account_deleted' };
+};
+
 const runOrderCall = async <T>({
 	set,
 	run
@@ -334,6 +343,10 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 				return unauthenticated(set);
 			}
 
+			if (await isAccountDeleted(user.id)) {
+				return accountDeleted(set);
+			}
+
 			const qty = BigInt(body.qty);
 			const decimal = { value: BigInt(body.priceValue), decimals: body.priceDecimals };
 
@@ -351,8 +364,8 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 
 			return await runOrderCall({
 				set,
-				run: async () => ({
-					filled: await clearing.submitLimitOrder({
+				run: async () => {
+					const filled = await clearing.submitLimitOrder({
 						userId: user.id,
 						params: {
 							order_id: body.orderId,
@@ -362,8 +375,14 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 							qty,
 							price: { timestamp: toNullable(), oracle_id: toNullable(), decimal }
 						}
-					})
-				})
+					});
+
+					// A delete that committed while this order was on its way
+					// may have read the book before it landed.
+					await cancelOrderIfDeleted({ userId: user.id, orderId: body.orderId });
+
+					return { filled };
+				}
 			});
 		},
 		{
@@ -391,6 +410,10 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 
 			if (isNullish(user)) {
 				return unauthenticated(set);
+			}
+
+			if (await isAccountDeleted(user.id)) {
+				return accountDeleted(set);
 			}
 
 			const qty = optionalBigInt(body.qty);

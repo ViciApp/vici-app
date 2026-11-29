@@ -55,7 +55,7 @@ const MONTEBRIO = 'Montebrio';
  */
 const FOOTBALL: LandingLiveEventConfig = {
 	id: 'football',
-	category: 'sports',
+	category: 'sport',
 	kind: 'landing.live.football.kind',
 	home: CORVANA,
 	away: MONTEBRIO,
@@ -181,7 +181,7 @@ const round = ({
  */
 const ESPORTS: LandingLiveEventConfig = {
 	id: 'esports',
-	category: 'sports',
+	category: 'gaming',
 	kind: 'landing.live.esports.kind',
 	home: KESTREL,
 	away: HALDEN,

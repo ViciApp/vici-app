@@ -1,6 +1,6 @@
 import type { RenderArgs } from '#lib/utils/flow-art/types.ts';
 
-export const renderSports = ({ rng, p, state, uid }: RenderArgs): string => {
+export const renderSport = ({ rng, p, state, uid }: RenderArgs): string => {
 	let s = '';
 	s += `<defs>
       <linearGradient id="swash-${uid}" x1="0" x2="1" y1="0.5" y2="0.5">
