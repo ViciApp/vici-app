@@ -15,8 +15,9 @@ repository builds or deploys it any more.
   The rules were set directly with `set_rule` by the `av` identity, a
   satellite controller; reads are unchanged.
 - **Snapshots:** `000000000000014900000000016095e00101` is the final state,
-  taken after the freeze; `000000000000014800000000016095e00101` is the one
-  before it.
+  taken after the freeze, and the only one to restore.
+  `000000000000014800000000016095e00101` predates the freeze: restoring it
+  would reopen user writes.
 - **Controls:** `av` is an Administrator access key and IC controller, so
   every operation below works with dfx, without the Juno Console.
 - **Cycles:** idle consumption is about 0.04T a day; check with
@@ -29,10 +30,22 @@ repository builds or deploys it any more.
   `dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
   Keep the canister, its snapshots and its cycles: they are the record of the
   legacy data.
-- **Restoring a snapshot** (only after data loss on the satellite):
-  `dfx canister stop`, then
-  `dfx canister snapshot load 7scay-7yaaa-aaaal-asxqa-cai <snapshot-id>`, then
-  `dfx canister start`, each with `--network ic --identity av`.
+- **Restoring a snapshot** (only after data loss on the satellite), always
+  the final frozen one:
+
+  ```bash
+  dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av
+  dfx canister snapshot load 7scay-7yaaa-aaaal-asxqa-cai 000000000000014900000000016095e00101 --network ic --identity av
+  dfx canister start 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av
+  ```
+
+  The snapshot was taken after the freeze, so the rules come back frozen.
+  Confirm it after `start`: every collection should write as `Controllers`.
+
+  ```bash
+  dfx canister call 7scay-7yaaa-aaaal-asxqa-cai list_rules '(variant { Db }, record { matcher = null })' --query --network ic --identity av
+  ```
+
 - **Reading the legacy data:** the collections are still publicly readable
   where they always were; a controller reads the rest with the datastore list
   API.
