@@ -1,11 +1,14 @@
 // The open orders an account delete cancels on the server: every resting
 // order of the account once the soft-delete commits, past a refused cancel
-// or a failed read, and none when the delete is refused.
+// or a failed read, and none when the delete is refused; then no new order
+// from the deleted account, and an order placed during the delete cancelled.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { fakeEngineActorProvider } from '../e2e/fake-engine';
-import { deleteMyAccount } from '../src/account/lifecycle';
+import { cancelOrderIfDeleted, deleteMyAccount } from '../src/account/lifecycle';
+import { createSession } from '../src/auth/sessions';
 import { setEngineActorProvider, type EngineActorProvider } from '../src/engine/actors';
+import { app } from '../src/index';
 import { createLeague } from '../src/leagues/leagues';
 import { joinLeagueByInvite } from '../src/leagues/members';
 import { userIcPrincipalText } from '../src/lib/keys';
@@ -43,6 +46,8 @@ const engineWithOrders = (book: OrderBook): EngineActorProvider => ({
 				book.readFails
 					? Promise.reject(new Error('clearing unavailable'))
 					: Promise.resolve((book.orders.get(principal) ?? []).map((order_id) => ({ order_id }))),
+			submit_limit_order: () => Promise.resolve({ Ok: false }),
+			submit_market_order: () => Promise.resolve({ Ok: true }),
 			cancel_limit_order: ({ order_id }: { order_id: string }) => {
 				book.cancels.push({ principal, orderId: order_id });
 
@@ -141,5 +146,48 @@ describe.if(dbAvailable)('account delete: open orders', () => {
 
 		expect(await deleteWith(book, userId)).toEqual({ ok: true, softDeleted: true });
 		expect(book.cancels).toEqual([]);
+	});
+
+	test('a deleted account places no new order', async () => {
+		const book = newBook();
+		const { userId } = await createTestProfile();
+		const cookie = `vici_session=${await createSession(userId)}`;
+
+		expect(await deleteWith(book, userId)).toEqual({ ok: true, softDeleted: true });
+
+		const post = async (path: string, body: unknown): Promise<Response> =>
+			await app.handle(
+				new Request(`http://localhost/api/v1/engine/orders/${path}`, {
+					method: 'POST',
+					headers: { cookie, 'content-type': 'application/json' },
+					body: JSON.stringify(body)
+				})
+			);
+		const limit = await post('limit', {
+			orderId: 'o-new',
+			seriesId: 's1',
+			side: 'buy',
+			qty: '10',
+			priceValue: '50',
+			priceDecimals: 2
+		});
+		const market = await post('market', { tradeId: 't-new', matchingOrderId: 'o-maker' });
+
+		expect([limit.status, market.status]).toEqual([403, 403]);
+		expect(await limit.json()).toEqual({ error: 'account_deleted' });
+		expect(await market.json()).toEqual({ error: 'account_deleted' });
+	});
+
+	test('an order that lands while the account is deleted is cancelled, one on a live account is not', async () => {
+		const book = newBook();
+		const { userId: deleted } = await createTestProfile();
+		const { userId: live } = await createTestProfile();
+
+		expect(await deleteWith(book, deleted)).toEqual({ ok: true, softDeleted: true });
+
+		await cancelOrderIfDeleted({ userId: deleted, orderId: 'o-raced' });
+		await cancelOrderIfDeleted({ userId: live, orderId: 'o-live' });
+
+		expect(book.cancels).toEqual([{ principal: userIcPrincipalText(deleted), orderId: 'o-raced' }]);
 	});
 });

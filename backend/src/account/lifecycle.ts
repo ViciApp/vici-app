@@ -360,6 +360,44 @@ const purgeExpiredAccount = async (userId: string): Promise<boolean> => {
 	return true;
 };
 
+/** Whether the account is soft-deleted, inside its recovery window: it can
+ * still sign in to recover, but places no order until it does. */
+export const isAccountDeleted = async (userId: string): Promise<boolean> => {
+	const rows = await query<{ deleted: boolean }>(
+		`select deleted_at_ms is not null as deleted from profiles where user_id = $1`,
+		[userId]
+	);
+
+	return rows[0]?.deleted === true;
+};
+
+/**
+ * Cancels an order just placed if the account was deleted while it was being
+ * placed: that order may have reached the book after the delete read the
+ * open orders, so neither side would cancel it otherwise. Best effort, like
+ * {@link cancelOpenOrders}.
+ */
+export const cancelOrderIfDeleted = async ({
+	userId,
+	orderId
+}: {
+	userId: string;
+	orderId: string;
+}): Promise<void> => {
+	if (!(await isAccountDeleted(userId))) {
+		return;
+	}
+
+	try {
+		await cancelLimitOrder({ userId, params: { order_id: orderId } });
+	} catch (error: unknown) {
+		logger.warn(
+			`deleted account ${userId}: order ${orderId} placed meanwhile not cancelled:`,
+			error
+		);
+	}
+};
+
 /**
  * Cancels every resting order of an account that was just soft-deleted, on
  * the server, so a closed tab cannot leave one on a book. Best effort: the
@@ -402,10 +440,11 @@ const cancelOpenOrders = async (userId: string): Promise<void> => {
  *  3. Refuse if any owned league still has another member.
  *  4. Mark the profile deleted (earliest mark wins, so re-deleting can
  *     never reset the recovery clock).
- *  5. Append the anonymous exit signal, once per departure (skipped on a
+ *  5. Cancel the account's open orders ({@link cancelOpenOrders}); a
+ *     re-delete retries any that are left, and the order routes refuse a
+ *     deleted account ({@link isAccountDeleted}).
+ *  6. Append the anonymous exit signal, once per departure (skipped on a
  *     re-delete inside the recovery window).
- *  6. Cancel the account's open orders ({@link cancelOpenOrders}); a
- *     re-delete retries any that are left.
  *
  * Recovery restores identity-keyed rows only, never the league-ownership
  * decisions the user explicitly made at delete time nor the cancelled
@@ -482,6 +521,11 @@ export const deleteMyAccount = async ({
 		return { softDeleted: true, alreadyDeleted: nonNullish(prev[0].deleted_at_ms) };
 	});
 
+	// Before any later write that could fail: the account is deleted now.
+	if (softDeleted) {
+		await cancelOpenOrders(userId);
+	}
+
 	// The exit signal is anonymous by design: no user reference in the row,
 	// a random id, and only the UTC day as its time (both columns), so it
 	// outlives the account while no timestamp joins it to the soft-delete
@@ -498,10 +542,6 @@ export const deleteMyAccount = async ({
 			{ name: 'delete_succeeded', userId },
 			{ name: 'exit_signal', props: { label: validated.reason } }
 		]);
-	}
-
-	if (softDeleted) {
-		await cancelOpenOrders(userId);
 	}
 
 	return { ok: true, softDeleted };
