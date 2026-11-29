@@ -21,6 +21,8 @@ import { toJson } from '../engine/serialize';
 import { ZERO } from '../lib/constants';
 import { badRequest, type StatusContext } from '../lib/http';
 import { logger } from '../lib/logger';
+import { SECOND_IN_MS } from '../lib/time';
+import { getMarketActivity, MARKET_ACTIVITY_TTL_MS } from '../markets/activity';
 import { limitOrderCallSizeRefused, marketLegCallSizeRefused } from '../vxp/call-size';
 
 /** Runs a collateral call under its id's claim. A finished id answers without
@@ -175,6 +177,13 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 		});
 
 		return { candles: toJson(candles) };
+	})
+	.get('/series/:id/activity', async ({ params, set }) => {
+		const activity = await getMarketActivity(params.id);
+
+		set.headers['cache-control'] = `public, max-age=${MARKET_ACTIVITY_TTL_MS / SECOND_IN_MS}`;
+
+		return { activity: toJson(activity) };
 	})
 	.get('/series/:id/trades', async ({ params, query: qs }) => {
 		const page = await clearing.listSeriesTradeHistory({
