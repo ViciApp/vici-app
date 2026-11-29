@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { isNullish } from '@dfinity/utils';
+	import type { Snippet } from 'svelte';
 	import type { MacroId } from '#lib/constants/market-taxonomy.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
@@ -8,17 +9,23 @@
 
 	/**
 	 * Category filter above the Markets list: "All", then every category
-	 * that has an open market. The selected one is underlined. When the bar
-	 * overflows, each cut edge fades, the mouse wheel scrolls it sideways, and
-	 * on wide screens an arrow after it scrolls it on.
+	 * that has an open market. The selected one is underlined. `afterAll`
+	 * goes right after "All" (the Live chip); while it is the filter in
+	 * use (`othersOff`), no category is underlined. When the bar overflows,
+	 * each cut edge fades, the mouse wheel scrolls it sideways, and on wide
+	 * screens an arrow after it scrolls it on.
 	 */
 	interface Props {
 		categories: MacroId[];
 		selected?: MacroId;
 		onselect: (category: MacroId | undefined) => void;
+		afterAll?: Snippet;
+		othersOff?: boolean;
 	}
 
-	const { categories, selected, onselect }: Props = $props();
+	const { categories, selected, onselect, afterAll, othersOff = false }: Props = $props();
+
+	const allOn = $derived(isNullish(selected) && !othersOff);
 
 	// Sub-pixel rounding leaves a few pixels of scroll on a bar that fits.
 	const SLACK_PX = 4;
@@ -97,17 +104,18 @@
 	role="group"
 >
 	<button
-		class:is-on={isNullish(selected)}
-		aria-pressed={isNullish(selected)}
+		class:is-on={allOn}
+		aria-pressed={allOn}
 		onclick={() => onselect(undefined)}
 		type="button"
 	>
 		{t({ locale: $localeStore, key: 'market.category.all' })}
 	</button>
+	{@render afterAll?.()}
 	{#each categories as category (category)}
 		<button
-			class:is-on={selected === category}
-			aria-pressed={selected === category}
+			class:is-on={selected === category && !othersOff}
+			aria-pressed={selected === category && !othersOff}
 			onclick={() => onselect(category)}
 			type="button"
 		>

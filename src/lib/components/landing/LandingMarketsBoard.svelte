@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
+	import LandingLiveList from '#lib/components/landing/LandingLiveList.svelte';
+	import LandingLiveRail from '#lib/components/landing/LandingLiveRail.svelte';
 	import LandingMarketsLead from '#lib/components/landing/LandingMarketsLead.svelte';
 	import LandingMarketsMovers from '#lib/components/landing/LandingMarketsMovers.svelte';
 	import LandingMarketsRow from '#lib/components/landing/LandingMarketsRow.svelte';
 	import type { LandingMarketsLayout } from '#lib/constants/landing-markets.constants.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -11,7 +14,8 @@
 	import type { SettleGroup } from '#lib/utils/landing-markets.utils.ts';
 
 	/**
-	 * The Markets board under the filters. Both layouts open on the lead
+	 * The Markets board under the filters; with the Live chip on, the live
+	 * events only (`LandingLiveList`). Both layouts open on the lead
 	 * ("Trending") and "Moving now". Front page: then the list in sections by
 	 * when markets settle. Table: a compact lead, then one list soonest first.
 	 * The lead, a tile or a row opens its market in the detail panel. While
@@ -50,6 +54,11 @@
 		onselect
 	}: Props = $props();
 
+	// The live events: "Live now" between Trending and Moving now, those of
+	// the category; hidden while a search is typed.
+	const live = getLandingLiveRooms();
+	const liveShown = $derived(nonNullish(live) && !live.searching);
+
 	const table = $derived(layout === 'table');
 	const empty = $derived(sections.every(({ markets }) => markets.length === 0));
 
@@ -68,7 +77,15 @@
 		});
 </script>
 
-{#if loading}
+{#snippet liveRail()}
+	{#if liveShown && nonNullish(live)}
+		<LandingLiveRail category={live.category} headingId="{uid}-live" rooms={live} />
+	{/if}
+{/snippet}
+
+{#if liveShown && live?.only === true}
+	<LandingLiveList rooms={live} {uid} />
+{:else if loading}
 	<div class="lmb-skeleton is-lead" aria-busy="true"></div>
 	{#each [0, 1, 2, 3, 4] as row (row)}
 		<div class="lmb-skeleton" aria-hidden="true"></div>
@@ -88,6 +105,7 @@
 				selected={selectedId === lead.id}
 				{view}
 			/>
+			{@render liveRail()}
 			{#if movers.length > 0}
 				<LandingMarketsMovers
 					controls={panelId}
@@ -99,6 +117,10 @@
 				/>
 			{/if}
 		</section>
+	{/if}
+
+	{#if isNullish(lead)}
+		{@render liveRail()}
 	{/if}
 
 	{#if !empty}

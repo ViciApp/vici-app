@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { nonNullish } from '@dfinity/utils';
+	import LandingLiveChip from '#lib/components/landing/LandingLiveChip.svelte';
 	import LandingMarketsChips from '#lib/components/landing/LandingMarketsChips.svelte';
 	import type { LandingMarketsLayout } from '#lib/constants/landing-markets.constants.ts';
 	import type { MacroId } from '#lib/constants/market-taxonomy.constants.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -20,11 +23,31 @@
 	}
 
 	const { categories, category, oncategory, layout, canSwitch, onlayout }: Props = $props();
+
+	// The live events' chip goes right after "All"; choosing a category leaves them.
+	const live = getLandingLiveRooms();
+
+	const pickCategory = (value: MacroId | undefined): void => {
+		live?.pickCategory(value);
+
+		oncategory(value);
+	};
 </script>
 
 <div class="lmf">
-	{#if categories.length > 0}
-		<LandingMarketsChips {categories} onselect={oncategory} selected={category} />
+	{#if categories.length > 0 || nonNullish(live)}
+		<LandingMarketsChips
+			{categories}
+			onselect={pickCategory}
+			othersOff={live?.only}
+			selected={category}
+		>
+			{#snippet afterAll()}
+				{#if nonNullish(live)}
+					<LandingLiveChip rooms={live} />
+				{/if}
+			{/snippet}
+		</LandingMarketsChips>
 	{:else}
 		<span class="lmf-fill"></span>
 	{/if}

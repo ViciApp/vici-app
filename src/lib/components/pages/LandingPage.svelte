@@ -27,6 +27,7 @@
 	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { landingCallsStore } from '#lib/stores/landing-calls.store.ts';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
+	import { LandingLiveRooms, setLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
@@ -105,6 +106,13 @@
 	let deckHandedOver = $state(false);
 
 	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
+
+	// The live replays run only while Markets is on screen.
+	const liveRooms = setLandingLiveRooms(
+		new LandingLiveRooms({ onclaim: (ack) => landingClaimStore.open({ source: 'markets', ack }) })
+	);
+
+	$effect(() => (view === 'markets' ? liveRooms.start() : undefined));
 
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;

@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -19,6 +21,8 @@
 	const { query, onquery, onready }: Props = $props();
 
 	const uid = $props.id();
+	// A search sets the live events aside while it is there.
+	const live = getLandingLiveRooms();
 
 	let input = $state<HTMLInputElement | undefined>(undefined);
 
@@ -26,6 +30,13 @@
 		if (input) {
 			onready?.(input);
 		}
+	});
+
+	// From the query itself, so a search cleared by Escape brings them back too.
+	$effect(() => {
+		const typed = query;
+
+		untrack(() => live?.search(typed));
 	});
 </script>
 
