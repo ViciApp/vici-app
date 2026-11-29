@@ -10,19 +10,6 @@ const ProfileVisibilitySchema = z.enum(ProfileVisibility);
 
 export const NicknameSchema = z.string();
 
-/**
- * Owner-private profile data: one doc per principal in the
- * `profile_private` collection (key = owner principal text). Holds the
- * fields that must never land on the publicly-readable `profiles` doc.
- * Today that's the account `email`, captured from an OpenID provider or
- * the email-signup flow; the collection is `managed`, so only the owner
- * and controllers can read it.
- */
-export const ProfilePrivateSchema = z.strictObject({
-	owner: PrincipalTextSchema,
-	email: z.string().default('')
-});
-
 // Read only for primitive leaves: an object or array default calls
 // `defaultPreferences()` on each decode, so no two decoded profiles share one.
 const PREFERENCE_DEFAULTS = defaultPreferences();

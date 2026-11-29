@@ -36,9 +36,9 @@
 	 *      Returning users (a profile already existed at sign-in) skip this
 	 *      and join directly, even if their legacy profile never flipped
 	 *      `onboardingCompleted` to `true`.
-	 *   3. **Signed-in & onboarded**: resolve the league, join it (or
-	 *      route straight in if already a member), then land on the
-	 *      league detail page.
+	 *   3. **Signed-in & onboarded**: resolve the league, join it (the
+	 *      API join returns an existing membership unchanged), then land
+	 *      on the league detail page.
 	 *
 	 * A league invite also implies a friend invite. The sharer's referral
 	 * code rides along as `?ref={code}` (see `buildLeagueShareUrl`); we route
@@ -158,21 +158,16 @@
 					duration: 3500
 				});
 			} catch (err: unknown) {
-				const message = err instanceof Error ? err.message : '';
+				console.error('League invite join failed', err);
+				notificationsStore.add({
+					title: t({ locale: $localeStore, key: 'league_invite.error_title' }),
+					message: t({ locale: $localeStore, key: 'league_invite.error_body' }),
+					type: 'error',
+					duration: 4000
+				});
+				goLeaguesList();
 
-				// Already a member is a no-op success: fall through and route in.
-				if (message !== 'Already a member of this league.') {
-					console.error('League invite join failed', err);
-					notificationsStore.add({
-						title: t({ locale: $localeStore, key: 'league_invite.error_title' }),
-						message: t({ locale: $localeStore, key: 'league_invite.error_body' }),
-						type: 'error',
-						duration: 4000
-					});
-					goLeaguesList();
-
-					return;
-				}
+				return;
 			}
 
 			// A league invite implies a friend invite. A signed-in returning user
