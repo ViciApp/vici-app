@@ -1092,7 +1092,7 @@ export const enMessages = {
 	'leagues.card.create_title': 'Create a league',
 	'leagues.card.friend_overlap_suffix_many': '+ {count} friends',
 	'leagues.card.friend_overlap_suffix_one': '+ {count} friend',
-	'leagues.card.join_invite': 'Use a 6-letter code',
+	'leagues.card.join_invite': 'Use an invite code',
 	'leagues.card.join_title': 'Join with code',
 	'leagues.card.member_count_many': '{count} members',
 	'leagues.card.incoming_battle_one': 'New challenge',

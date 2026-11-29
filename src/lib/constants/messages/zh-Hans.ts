@@ -1059,7 +1059,7 @@ export const zhHansMessages = {
 	'leagues.card.create_title': '创建联盟',
 	'leagues.card.friend_overlap_suffix_many': '+ {count} 位好友',
 	'leagues.card.friend_overlap_suffix_one': '+ {count} 位好友',
-	'leagues.card.join_invite': '使用 6 位邀请码',
+	'leagues.card.join_invite': '使用邀请码',
 	'leagues.card.join_title': '用邀请码加入',
 	'leagues.card.member_count_many': '{count} 位成员',
 	'leagues.card.incoming_battle_one': '新挑战',

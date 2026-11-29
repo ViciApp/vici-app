@@ -994,7 +994,7 @@ export const ptBRMessages = {
 	'leagues.card.create_title': 'Criar uma liga',
 	'leagues.card.friend_overlap_suffix_many': '+ {count} amigos',
 	'leagues.card.friend_overlap_suffix_one': '+ {count} amigo',
-	'leagues.card.join_invite': 'Use um código de 6 letras',
+	'leagues.card.join_invite': 'Use um código de convite',
 	'leagues.card.join_title': 'Entre com um código',
 	'leagues.card.member_count_many': '{count} membros',
 	'leagues.card.incoming_battle_one': 'Novo desafio',

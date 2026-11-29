@@ -1127,7 +1127,7 @@ export const deMessages = {
 	'leagues.card.create_title': 'Liga gründen',
 	'leagues.card.friend_overlap_suffix_many': '+ {count} Freunde',
 	'leagues.card.friend_overlap_suffix_one': '+ {count} Freund',
-	'leagues.card.join_invite': 'Nutze einen Code mit 6 Zeichen',
+	'leagues.card.join_invite': 'Nutze einen Einladungscode',
 	'leagues.card.join_title': 'Mit Code beitreten',
 	'leagues.card.member_count_many': '{count} Mitglieder',
 	'leagues.card.incoming_battle_one': 'Neue Herausforderung',

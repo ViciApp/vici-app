@@ -1114,7 +1114,7 @@ export const esMessages = {
 	'leagues.card.create_title': 'Crear una liga',
 	'leagues.card.friend_overlap_suffix_many': '+ {count} amigos',
 	'leagues.card.friend_overlap_suffix_one': '+ {count} amigo',
-	'leagues.card.join_invite': 'Usa un código de 6 letras',
+	'leagues.card.join_invite': 'Usa un código de invitación',
 	'leagues.card.join_title': 'Únete con un código',
 	'leagues.card.member_count_many': '{count} miembros',
 	'leagues.card.incoming_battle_one': 'Nuevo reto',

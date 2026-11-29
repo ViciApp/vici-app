@@ -1111,7 +1111,7 @@ export const itMessages = {
 	'leagues.card.create_title': 'Crea una lega',
 	'leagues.card.friend_overlap_suffix_many': '+ {count} amici',
 	'leagues.card.friend_overlap_suffix_one': '+ {count} amico',
-	'leagues.card.join_invite': 'Usa un codice di 6 lettere',
+	'leagues.card.join_invite': 'Usa un codice invito',
 	'leagues.card.join_title': 'Entra con un codice',
 	'leagues.card.member_count_many': '{count} membri',
 	'leagues.card.incoming_battle_one': 'Nuova sfida',

@@ -969,7 +969,7 @@ export const frMessages = {
 	'league_invite.error_body': 'Réessaie dans un instant.',
 	'league_invite.error_title': 'Impossible de rejoindre',
 	'league_invite.invalid_body':
-		'Ce lien d’invitation à la ligue ne semble pas valide. Demandes-en un nouveau.',
+		'Ce lien d’invitation à la ligue ne semble pas valide. Demande-en un nouveau.',
 	'league_invite.invalid_title': 'Lien d’invitation invalide',
 	'league_invite.joined_body': 'C’est fait. Tu apparais maintenant dans son classement.',
 	'league_invite.joined_title': 'Bienvenue dans {name}',
@@ -1118,7 +1118,7 @@ export const frMessages = {
 	'leagues.card.create_title': 'Créer une ligue',
 	'leagues.card.friend_overlap_suffix_many': '+ {count} amis',
 	'leagues.card.friend_overlap_suffix_one': '+ {count} ami',
-	'leagues.card.join_invite': 'Utilise un code de 6 lettres',
+	'leagues.card.join_invite': 'Utilise un code d’invitation',
 	'leagues.card.join_title': 'Rejoindre avec un code',
 	'leagues.card.member_count_many': '{count} membres',
 	'leagues.card.incoming_battle_one': 'Nouveau défi',
