@@ -54,7 +54,7 @@ export const TERMS: InfoDoc = {
 		},
 		{
 			kind: 'p',
-			text: 'These Terms of Service ("Terms") govern your access to and use of Vici at vici.market and our applications (together, the "Service"). By accessing or using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, do not use the Service.'
+			text: 'These Terms of Service ("Terms") govern your access to and use of Vici at vici.app and our applications (together, the "Service"). By accessing or using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, do not use the Service.'
 		},
 		{ kind: 'h', text: '2. Eligibility' },
 		{
@@ -465,7 +465,7 @@ export const COOKIE: InfoDoc = {
 		{ kind: 'h', text: '1. What this policy covers' },
 		{
 			kind: 'lede',
-			text: 'This Cookie Policy explains how Vici, operated by Wholesome Capital Limited (see Legal Notice), uses cookies and similar technologies (such as local storage and SDKs) on vici.market and our applications. It should be read together with our Privacy Policy.'
+			text: 'This Cookie Policy explains how Vici, operated by Wholesome Capital Limited (see Legal Notice), uses cookies and similar technologies (such as local storage and SDKs) on vici.app and our applications. It should be read together with our Privacy Policy.'
 		},
 		{ kind: 'h', text: '2. The categories we use' },
 		{
@@ -651,7 +651,7 @@ export const AVISO_MX: InfoDoc = {
 		{ kind: 'h', text: '8. Cambios al Aviso de Privacidad' },
 		{
 			kind: 'p',
-			text: 'Podemos actualizar este Aviso de Privacidad. Cuando lo hagamos, publicaremos la versión vigente en vici.market y actualizaremos la fecha de "Última actualización".'
+			text: 'Podemos actualizar este Aviso de Privacidad. Cuando lo hagamos, publicaremos la versión vigente en vici.app y actualizaremos la fecha de "Última actualización".'
 		},
 		{ kind: 'h', text: '9. Edad mínima' },
 		{
@@ -760,7 +760,7 @@ export const AVISO_BR: InfoDoc = {
 		{ kind: 'h', text: '9. Alterações e idade mínima' },
 		{
 			kind: 'p',
-			text: 'Podemos atualizar este Aviso de Privacidade. Quando o fizermos, publicaremos a versão vigente em vici.market e atualizaremos a data de "Última atualização". O Vici destina-se exclusivamente a pessoas maiores de 18 anos e não tratamos conscientemente dados pessoais de crianças e adolescentes.'
+			text: 'Podemos atualizar este Aviso de Privacidade. Quando o fizermos, publicaremos a versão vigente em vici.app e atualizaremos a data de "Última atualização". O Vici destina-se exclusivamente a pessoas maiores de 18 anos e não tratamos conscientemente dados pessoais de crianças e adolescentes.'
 		},
 		{ kind: 'h', text: '10. Contato' },
 		{ kind: 'p', text: 'Wholesome Capital Limited' },
