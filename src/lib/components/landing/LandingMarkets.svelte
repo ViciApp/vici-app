@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import LandingMarketsBoard from '#lib/components/landing/LandingMarketsBoard.svelte';
 	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
 	import LandingMarketsFilters from '#lib/components/landing/LandingMarketsFilters.svelte';
 	import LandingMarketsGround from '#lib/components/landing/LandingMarketsGround.svelte';
 	import LandingMarketsLoader from '#lib/components/landing/LandingMarketsLoader.svelte';
-	import LandingMarketsNote from '#lib/components/landing/LandingMarketsNote.svelte';
 	import LandingMarketsPanel from '#lib/components/landing/LandingMarketsPanel.svelte';
 	import LandingMarketsSearch from '#lib/components/landing/LandingMarketsSearch.svelte';
 	import {
-		LANDING_MARKETS_DEFAULT_LAYOUT,
+		LANDING_MARKETS_HOLD_MS,
 		LANDING_MARKETS_LAYOUT_STORAGE_KEY,
 		LANDING_MARKETS_LAYOUTS,
+		LANDING_MARKETS_PHONE_QUERY,
 		LANDING_MOVERS_CANDIDATES,
 		LANDING_MOVERS_LIMIT,
 		type LandingMarketsLayout
@@ -26,20 +26,18 @@
 	} from '#lib/constants/market-taxonomy.constants.ts';
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
+	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketLanguagePreference } from '#lib/stores/market-language.store.ts';
 	import {
 		hydrate as hydrateMarketTranslations,
 		marketTranslations
 	} from '#lib/stores/market-translations.store.ts';
-	import type {
-		LandingCall,
-		LandingCallSide,
-		LandingMarketsCall
-	} from '#lib/types/landing-call.ts';
+	import type { LandingCall, LandingCallSide } from '#lib/types/landing-call.ts';
 	import type {
 		LandingMarketsCalled,
 		LandingMarketsHistory,
+		LandingMarketsHistoryRequest,
 		LandingMarketsView
 	} from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -56,28 +54,27 @@
 	import { priceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
-	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
 	import { get as getStored, set as setStored } from '#lib/utils/storage.utils.ts';
 	import { vxpNetWin } from '#lib/utils/vxp-economy.utils.ts';
 
 	/**
 	 * The landing Markets view: every open market on real data, for a
-	 * signed-out visitor. The front page (the default, and the only layout on
-	 * phones): the most traded market as the lead, "Moving now", the list in
-	 * sections by when markets settle, a row opening in place with the call
-	 * confirmed in the row. On wide screens a switch offers the table: the
-	 * list with a side panel. It places no order: a confirmed call goes to the
-	 * page through `oncall` and the claim through `onclaim`; after one call,
-	 * further calls lead to the claim. `focusSeriesId` makes a market the lead
-	 * (a deck card floating in, landing on the lead's artwork,
-	 * `[data-landing-markets-lead-art]`); `calls` shows calls already made
-	 * elsewhere on the page. It fills its positioned parent; the page's top bar floats
+	 * signed-out visitor. Both layouts open on the same top sections: the
+	 * most traded market as the lead ("Trending") and "Moving now". The
+	 * front page (the only layout on phones) then lists the markets in
+	 * sections by when they settle, a row opening in place; the table (the
+	 * default on wide screens) lists them soonest first, a row opening the
+	 * side panel. It is look-only: calls open with the waitlist, so a Yes /
+	 * No goes to the page through `oncall` (which opens the claim) and the
+	 * tapped side is held while the claim is up. `focusSeriesId` makes a
+	 * market the lead (a deck card floating in, landing on the lead's
+	 * artwork, `[data-landing-markets-lead-art]`); `calls` shows calls made
+	 * on the deck. It fills its positioned parent; the page's top bar floats
 	 * over its first 72px (124px on phones), where the search sits.
 	 */
 	interface Props {
-		oncall?: (call: LandingMarketsCall) => void;
-		onclaim?: () => void;
-		/** Escape with nothing left to dismiss (no pending call, empty search). */
+		oncall?: (call: { seriesId: string; side: LandingCallSide }) => void;
+		/** Escape with nothing left to dismiss (empty search). */
 		onclose?: () => void;
 		focusSeriesId?: string;
 		calls?: LandingCall[];
@@ -89,7 +86,6 @@
 
 	const {
 		oncall = () => {},
-		onclaim = () => {},
 		onclose = () => {},
 		focusSeriesId,
 		calls = [],
@@ -101,27 +97,29 @@
 	const panelId = `${uid}-panel`;
 	const titleId = `${uid}-title`;
 
-	const phone = new MediaQuery('(max-width: 900px)');
+	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
 
+	// Decided once, from the screen Markets first opens on.
 	const readLayout = (): LandingMarketsLayout => {
 		const stored = getStored<string>({ key: LANDING_MARKETS_LAYOUT_STORAGE_KEY });
 
 		return (
-			LANDING_MARKETS_LAYOUTS.find((value) => value === stored) ?? LANDING_MARKETS_DEFAULT_LAYOUT
+			LANDING_MARKETS_LAYOUTS.find((value) => value === stored) ??
+			(phone.current ? 'front' : 'table')
 		);
 	};
 
 	let allMarkets = $state<Market[] | undefined>(undefined);
 	let tagsById = $state<Record<string, string[]>>({});
 	let histories = $state<Record<string, LandingMarketsHistory>>({});
+	let months = $state<Record<string, LandingMarketsHistory>>({});
 	let query = $state('');
 	let category = $state<MacroId | undefined>(undefined);
 	let size = $state<number>(VXP_DEFAULT_CALL_SIZE);
 	let chosenLayout = $state<LandingMarketsLayout>(readLayout());
 	let selectedId = $state<string | undefined>(undefined);
 	let leadId = $state<string | undefined>(undefined);
-	let pending = $state<{ id: string; side: LandingCallSide } | undefined>(undefined);
-	let madeCalls = $state<Record<string, LandingMarketsCalled>>({});
+	let held = $state<{ id: string; side: LandingCallSide } | undefined>(undefined);
 	let searchInput: HTMLInputElement | undefined;
 	let mainEl = $state<HTMLElement | undefined>(undefined);
 
@@ -209,23 +207,25 @@
 	);
 
 	const movers = $derived(
-		layout === 'front' && !filtering
-			? pickMovers({
+		filtering
+			? []
+			: pickMovers({
 					candidates: moverCandidates
 						.filter(({ id }) => id !== lead?.id)
 						.map((market) => ({ market, move: moveOf(market) })),
 					limit: LANDING_MOVERS_LIMIT
 				}).map(({ market }) => market)
-			: []
 	);
 
-	const historyIds = $derived(
-		[
-			lead?.id,
-			selectedId,
-			...(layout === 'front' ? moverCandidates.map(({ id }) => id) : [])
-		].filter(nonNullish)
-	);
+	const historyRequests = $derived<LandingMarketsHistoryRequest[]>([
+		...[lead?.id, selectedId, ...moverCandidates.map(({ id }) => id)]
+			.filter(nonNullish)
+			.map((seriesId) => ({ seriesId, period: '7d' as const })),
+		// Only the front page draws the lead's month.
+		...(nonNullish(lead) && layout === 'front'
+			? [{ seriesId: lead.id, period: '30d' as const }]
+			: [])
+	]);
 
 	// The table always shows a detail: the lead's until a row is picked.
 	const panelMarket = $derived(
@@ -252,12 +252,10 @@
 	const pick = (id: string): void => {
 		leadId = id;
 		selectedId = undefined;
-		pending = undefined;
 		scrollToTop();
 	};
 
 	const select = (market: Market): void => {
-		pending = undefined;
 		selectedId = layout === 'front' && selectedId === market.id ? undefined : market.id;
 	};
 
@@ -265,39 +263,52 @@
 		chosenLayout = next;
 		setStored({ key: LANDING_MARKETS_LAYOUT_STORAGE_KEY, value: next });
 		selectedId = undefined;
-		pending = undefined;
 		scrollToTop();
 	};
 
-	const focusRow = async (id: string): Promise<void> => {
-		await tick();
-		mainEl
-			?.querySelector<HTMLElement>(`[data-series-id="${CSS.escape(id)}"]`)
-			?.focus({ preventScroll: true });
+	// The held side lets go once the claim it opened closes, or if it never opens.
+	let claimSeen = false;
+	let holdTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const release = (): void => {
+		clearTimeout(holdTimer);
+		held = undefined;
 	};
 
-	const used = $derived(Object.keys(madeCalls).length > 0);
+	$effect(() => {
+		const claimOpen = $landingClaimStore.open;
 
-	const makeCall = ({ market, side }: { market: Market; side: LandingCallSide }): void => {
-		const percents = sidePercents(market.yesProbability);
-
-		if (isNullish(percents)) {
+		if (untrack(() => isNullish(held))) {
 			return;
 		}
 
-		const pricePercent = side === 'yes' ? percents.yes : percents.no;
-		const action = side === 'yes' ? 'YES' : 'NO';
-		const earnsVxp = vxpNetWin({
-			amount: size,
-			pWin: resolveOutcomeExecutionPrice({ market, action })
-		});
+		if (claimOpen) {
+			claimSeen = true;
+			clearTimeout(holdTimer);
+		} else if (claimSeen) {
+			untrack(release);
+		}
+	});
 
-		madeCalls[market.id] = { side, pricePercent, amountVxp: size, earnsVxp };
-		pending = undefined;
-		oncall({ seriesId: market.id, side, pricePercent, amountVxp: size, atMs: Date.now() });
+	$effect(() => () => clearTimeout(holdTimer));
+
+	const callOn = ({ market, side }: { market: Market; side: LandingCallSide }): void => {
+		if (isNullish(sidePercents(market.yesProbability))) {
+			return;
+		}
+
+		clearTimeout(holdTimer);
+		claimSeen = $landingClaimStore.open;
+		held = { id: market.id, side };
+		holdTimer = setTimeout(() => {
+			if (!claimSeen) {
+				release();
+			}
+		}, LANDING_MARKETS_HOLD_MS);
+		oncall({ seriesId: market.id, side });
 	};
 
-	const earlierCall = (market: Market): LandingMarketsCalled | undefined => {
+	const deckCall = (market: Market): LandingMarketsCalled | undefined => {
 		const call = calls.findLast(({ seriesId }) => seriesId === market.id);
 
 		if (isNullish(call)) {
@@ -325,36 +336,10 @@
 		},
 		moveOf,
 		historyOf: (market) => histories[market.id],
-		calledOf: (market) => madeCalls[market.id] ?? earlierCall(market),
-		pendingOf: (market) => (pending?.id === market.id ? pending.side : undefined),
-		used: () => used,
-		onside: ({ market, side }) => {
-			if (used) {
-				onclaim();
-
-				return;
-			}
-
-			pending = { id: market.id, side };
-		},
-		onconfirm: () => {
-			const market = open.find(({ id }) => id === pending?.id);
-
-			if (nonNullish(market) && nonNullish(pending)) {
-				makeCall({ market, side: pending.side });
-				void focusRow(market.id);
-			}
-		},
-		oncancel: () => {
-			const id = pending?.id;
-
-			pending = undefined;
-
-			if (nonNullish(id)) {
-				void focusRow(id);
-			}
-		},
-		oncall: ({ market, side }) => (used ? onclaim() : makeCall({ market, side }))
+		monthOf: (market) => months[market.id],
+		calledOf: deckCall,
+		heldOf: (market) => (held?.id === market.id ? held.side : undefined),
+		oncall: callOn
 	};
 
 	const isTypingTarget = (target: EventTarget | null): boolean =>
@@ -377,9 +362,7 @@
 			return;
 		}
 
-		if (nonNullish(pending)) {
-			view.oncancel();
-		} else if (event.target === searchInput && notEmptyString(query)) {
+		if (event.target === searchInput && notEmptyString(query)) {
 			query = '';
 		} else {
 			onclose();
@@ -409,8 +392,14 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <LandingMarketsLoader
-	{historyIds}
-	onhistory={({ seriesId, history }) => (histories[seriesId] = history)}
+	histories={historyRequests}
+	onhistory={({ seriesId, period, history }) => {
+		if (period === '30d') {
+			months[seriesId] = history;
+		} else {
+			histories[seriesId] = history;
+		}
+	}}
 	onmarkets={(markets) => (allMarkets = markets)}
 	ontags={(tags) => (tagsById = tags)}
 />
@@ -438,10 +427,6 @@
 				onlayout={setLayout}
 			/>
 
-			{#if used}
-				<LandingMarketsNote called {onclaim} />
-			{/if}
-
 			<LandingMarketsBoard
 				{filtering}
 				{layout}
@@ -449,7 +434,6 @@
 				loading={isNullish(allMarkets)}
 				{movers}
 				{nowMs}
-				onpick={(market) => pick(market.id)}
 				onselect={select}
 				onsizechange={(value) => (size = value)}
 				{panelId}
@@ -459,10 +443,6 @@
 				{uid}
 				{view}
 			/>
-
-			{#if nonNullish(allMarkets)}
-				<LandingMarketsNote {onclaim} />
-			{/if}
 
 			{@render footer?.()}
 		</div>

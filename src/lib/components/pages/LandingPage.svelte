@@ -234,7 +234,19 @@
 		);
 	};
 
-	const onMarketsCall = keepAndClaim;
+	// Markets is look-only: calls open with the waitlist, so a Yes / No there
+	// records nothing and opens the claim saying so.
+	const onMarketsCall = (): void => {
+		clearTimeout(ackTimer);
+		ackTimer = setTimeout(
+			() =>
+				landingClaimStore.open({
+					source: 'markets',
+					ack: t({ locale: $localeStore, key: 'landing.markets.waitlist' })
+				}),
+			LANDING_MARKETS_ACK_DELAY_MS
+		);
+	};
 
 	// The answer to a challenge goes straight to the claim, with the call kept
 	// for it; every other card plays on as the deck does.
@@ -319,7 +331,6 @@
 					calls={$landingCallsStore}
 					{focusSeriesId}
 					oncall={onMarketsCall}
-					onclaim={() => landingClaimStore.open({ source: 'markets' })}
 					onclose={onMarketsClose}
 					onshare={onShare}
 				>
