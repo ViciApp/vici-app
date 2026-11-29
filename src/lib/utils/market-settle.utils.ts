@@ -13,6 +13,10 @@ const COUNTDOWN_DAYS_LIMIT = 60;
 const DAYS_PER_MONTH = 30;
 const HOURS_PER_DAY = 24;
 
+// English reads day first ("31 Dec 2026", as the landing words it), which
+// Intl gives only for British English; every other locale keeps its own order.
+const settleDateLocale = (locale: AppLocale): string => (locale === 'en' ? 'en-GB' : locale);
+
 /** The settle date, always with the year: "31 Dec 2026", in `locale`'s order. */
 export const formatSettleDate = ({
 	expiryMs,
@@ -21,7 +25,7 @@ export const formatSettleDate = ({
 	expiryMs: number;
 	locale: AppLocale;
 }): string =>
-	new Date(expiryMs).toLocaleDateString(locale, {
+	new Date(expiryMs).toLocaleDateString(settleDateLocale(locale), {
 		day: 'numeric',
 		month: 'short',
 		year: 'numeric'
