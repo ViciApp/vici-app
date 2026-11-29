@@ -1977,7 +1977,7 @@ export const frMessages = {
 	'arena.friends.add.sheet_title': 'Ajouter un ami',
 	'arena.friends.empty.quote': 'Pas encore d’amis.',
 	'arena.friends.empty.sub':
-		'Ajoutes-en un avec son handle ou invite quelqu’un. Vous recevez {amount} VXP chacun après sa première prédiction.',
+		'Ajoute-en un avec son handle ou invite quelqu’un. Vous recevez {amount} VXP chacun après sa première prédiction.',
 	'arena.friends.empty.add_first': 'Ajoute ton premier ami',
 	'arena.friends.empty.invite_now': 'Envoyer une invitation',
 	'arena.friends.error.accept_failed': 'Impossible d’accepter la demande. Réessaie.',
