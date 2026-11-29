@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { CallSide } from '#lib/types/market.ts';
+	import { callSideLabel } from '#lib/utils/call-side.utils.ts';
 	/**
 	 * A single call row in the Calls zone; a status dot, the market question,
 	 * an optional side chip + context line, and an end value (live timer or
@@ -12,7 +14,7 @@
 		dot: 'pending' | 'won' | 'lost';
 		/** Market question / title. */
 		question: string;
-		/** Optional YES/NO side chip. */
+		/** Optional side chip, worded "Yes" / "No". */
 		side?: CallSide;
 		/** Context line (category, time-ago, crowd %, …). */
 		context: string;
@@ -32,7 +34,9 @@
 		<div class="db-q">{question}</div>
 		<div class="db-ctx">
 			{#if side}
-				<span class="db-side {side.toLowerCase()}">{side}</span>
+				<span class="db-side {side.toLowerCase()}">
+					{callSideLabel({ side, locale: $localeStore })}
+				</span>
 			{/if}
 			<span>{context}</span>
 		</div>

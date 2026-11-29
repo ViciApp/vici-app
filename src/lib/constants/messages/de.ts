@@ -611,7 +611,7 @@ export const deMessages = {
 	'card.predicting_count': '{count} sagen voraus',
 	'card.momentum_delta': '+{count} heute',
 	'card.tap_depth': 'TAP FÜR DETAILS',
-	'card.you_called_eyebrow': 'DEIN CALL',
+	'card.you_called_eyebrow': 'Dein Call',
 	'card.your_accuracy_line': 'Deine Trefferquote in {category}: {pct}% · {calls} Calls',
 	'common.error.generic': 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
 	'companion.oracle.called_it': 'Genau richtig.',
