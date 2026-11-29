@@ -17,7 +17,7 @@ import {
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const [FOOTBALL] = LANDING_LIVE_EVENTS;
+const [FOOTBALL, ESPORTS] = LANDING_LIVE_EVENTS;
 
 const runUntil = ({ state, at }: { state: LandingLiveState; at: number }): LandingLiveState => {
 	let next = state;
@@ -143,6 +143,23 @@ describe('landing-live.utils', () => {
 			question: 'landing.live.football.moment_another_goal'
 		});
 		assert.equal(landingLiveBestCall({ config: FOOTBALL, state, who: 'you' }), undefined);
+	});
+
+	it('plays a map in rounds with the same engine, settling Yes', () => {
+		let state = startLandingLive(ESPORTS);
+
+		while (!state.done) {
+			state = advanceLandingLive({ config: ESPORTS, state, step_ms: LANDING_LIVE_STEP_MS });
+		}
+
+		assert.equal(state.at, 24);
+		assert.equal(state.percent, 100);
+		assert.deepEqual(state.score, [13, 11]);
+		assert.deepEqual(state.settled, [0, 1, 2, 3]);
+		assert.deepEqual(
+			state.pins.map(({ label }) => label),
+			['landing.live.esports.pin_ace', 'landing.live.esports.pin_clutch']
+		);
 	});
 
 	it('pays a right 50 VXP call by its price', () => {

@@ -1,5 +1,9 @@
 import type { LandingSampleFriend } from '#lib/constants/landing-sample-friends.constants.ts';
-import type { LandingLiveEventConfig } from '#lib/types/landing-live.ts';
+import type {
+	LandingLiveEventConfig,
+	LandingLiveScore,
+	LandingLiveStep
+} from '#lib/types/landing-live.ts';
 import type { MessageKey } from '#lib/utils/i18n.utils.ts';
 
 /** The replay advances in steps of this length, on a timer. */
@@ -145,5 +149,153 @@ const FOOTBALL: LandingLiveEventConfig = {
 	pauseFeed: 'landing.live.football.pause_feed'
 };
 
+const KESTREL = 'Kestrel';
+const HALDEN = 'Halden';
+
+/** A round won with nothing more to it: a line in the feed and a step of the score. */
+const round = ({
+	n,
+	team,
+	score
+}: {
+	n: number;
+	team: string;
+	score: LandingLiveScore;
+}): LandingLiveStep => ({
+	at: n,
+	kind: 'play',
+	text: { key: 'landing.live.esports.round', params: { round: n, team, score: score.join('–') } },
+	cause: { key: 'landing.live.esports.cause_round', params: { round: n } },
+	score
+});
+
+/**
+ * An esports map, rounds 16 to 24, with generated footage in place of the
+ * stream. The clock counts rounds played (15 is after round 15); a Moment
+ * opens in the pause before every other round and settles when that round
+ * ends. The teams are invented. It settles Yes.
+ */
+const ESPORTS: LandingLiveEventConfig = {
+	id: 'esports',
+	category: 'sports',
+	kind: 'landing.live.esports.kind',
+	home: KESTREL,
+	away: HALDEN,
+	question: 'landing.live.esports.question',
+	tileLabel: 'landing.live.esports.tile',
+	unit: 'round',
+	from: 15,
+	to: 24,
+	duration_ms: REPLAY_MS,
+	score: [8, 7],
+	chance: [
+		[15, 56],
+		[15.99, 55],
+		[16, 47],
+		[16.99, 48],
+		[17, 58],
+		[17.99, 57],
+		[18, 70],
+		[18.99, 69],
+		[19, 60],
+		[19.99, 60],
+		[20, 49],
+		[20.99, 50],
+		[21, 62],
+		[21.99, 61],
+		[22, 50],
+		[22.99, 51],
+		[23, 74],
+		[23.99, 76],
+		[24, 100]
+	],
+	script: [
+		{ at: 15.4, kind: 'friend', who: 'ella', side: 'yes' },
+		round({ n: 16, team: HALDEN, score: [8, 8] }),
+		{ at: 16.5, kind: 'friend', who: 'gio', side: 'no' },
+		round({ n: 17, team: KESTREL, score: [9, 8] }),
+		{
+			at: 18,
+			kind: 'play',
+			text: { key: 'landing.live.esports.ace', params: { score: '10–8' } },
+			cause: { key: 'landing.live.esports.cause_ace' },
+			pin: 'landing.live.esports.pin_ace',
+			receipt: true,
+			score: [10, 8]
+		},
+		{ at: 18.3, kind: 'friend', who: 'lena', side: 'yes' },
+		round({ n: 19, team: HALDEN, score: [10, 9] }),
+		round({ n: 20, team: HALDEN, score: [10, 10] }),
+		round({ n: 21, team: KESTREL, score: [11, 10] }),
+		{ at: 21.3, kind: 'pause' },
+		round({ n: 22, team: HALDEN, score: [11, 11] }),
+		{
+			at: 23,
+			kind: 'play',
+			text: { key: 'landing.live.esports.clutch', params: { score: '12–11' } },
+			cause: { key: 'landing.live.esports.cause_clutch' },
+			pin: 'landing.live.esports.pin_clutch',
+			receipt: true,
+			score: [12, 11]
+		},
+		{ at: 24, kind: 'end', score: [13, 11] }
+	],
+	moments: [
+		{
+			id: 0,
+			question: 'landing.live.esports.moment_kestrel_17',
+			open: 16.05,
+			close: 16.6,
+			settle: 17,
+			result: 'yes',
+			yesPercent: 52
+		},
+		{
+			id: 1,
+			question: 'landing.live.esports.moment_halden_19',
+			open: 18.05,
+			close: 18.6,
+			settle: 19,
+			result: 'yes',
+			yesPercent: 44
+		},
+		{
+			id: 2,
+			question: 'landing.live.esports.moment_halden_21',
+			open: 20.05,
+			close: 20.6,
+			settle: 21,
+			result: 'no',
+			yesPercent: 47
+		},
+		{
+			id: 3,
+			question: 'landing.live.esports.moment_clutch_23',
+			open: 22.05,
+			close: 22.6,
+			settle: 23,
+			result: 'yes',
+			yesPercent: 22
+		}
+	],
+	squadPicks: {
+		ella: ['yes', 'no', 'no', 'no'],
+		gio: ['no', 'yes', 'yes', 'no'],
+		lena: ['yes', 'yes', 'no', 'yes']
+	},
+	result: 'yes',
+	endLabel: 'landing.live.esports.end',
+	endText: { key: 'landing.live.esports.end_text' },
+	startFeed: { key: 'landing.live.esports.start' },
+	pause: [21.3, 22],
+	pauseLabel: 'landing.live.esports.pause',
+	pauseFeed: 'landing.live.esports.pause_feed',
+	footage: {
+		poster: '/landing/live/esports.jpg',
+		webm: '/landing/live/esports.webm',
+		mp4: '/landing/live/esports.mp4'
+	}
+};
+
 /** The live rooms, in the order of the rail. */
-export const LANDING_LIVE_EVENTS: readonly LandingLiveEventConfig[] = [FOOTBALL];
+export const LANDING_LIVE_EVENTS: readonly LandingLiveEventConfig[] = [FOOTBALL, ESPORTS];
