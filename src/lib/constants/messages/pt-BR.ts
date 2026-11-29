@@ -1011,7 +1011,6 @@ export const ptBRMessages = {
 	'leagues.eyebrow.start_or_join': 'Criar ou entrar',
 	'leagues.error.generic': 'Não foi possível carregar suas ligas. Tente novamente em instantes.',
 	'leagues.join.cta': 'Insira um código válido',
-	'leagues.join.error_already_member': 'Você já está nessa liga.',
 	'leagues.join.error_not_found': 'Nenhuma liga com esse código. Confira.',
 	'leagues.join.error_rate_limited': 'Muitos códigos sem liga. Tente de novo em uma hora.',
 	'leagues.join.label_code': 'Código de convite',

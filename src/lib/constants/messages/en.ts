@@ -1117,7 +1117,6 @@ export const enMessages = {
 	'leagues.error.generic': 'Could not load your leagues. Try again in a moment.',
 	'leagues.join.cta': 'Enter a valid code',
 	'leagues.join.cta_named': 'Join {name}',
-	'leagues.join.error_already_member': "You're already in this league.",
 	'leagues.join.error_not_found': 'No league with that code. Double-check it.',
 	'leagues.join.error_rate_limited': 'Too many codes that matched no league. Try again in an hour.',
 	'leagues.join.label_code': 'Invite code',

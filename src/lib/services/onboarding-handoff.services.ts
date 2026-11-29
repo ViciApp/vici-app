@@ -85,7 +85,6 @@ const TERMINAL_REFERRAL_REASONS = [
 	'already redeemed',
 	'Unknown referral code',
 	'cannot redeem your own',
-	'cannot use your own',
 	'Create your profile'
 ];
 

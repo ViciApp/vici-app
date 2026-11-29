@@ -1138,7 +1138,6 @@ export const frMessages = {
 	'leagues.eyebrow.start_or_join': 'Créer ou rejoindre',
 	'leagues.error.generic': 'Impossible de charger tes ligues. Réessaie dans un instant.',
 	'leagues.join.cta': 'Saisis un code valide',
-	'leagues.join.error_already_member': 'Tu es déjà dans cette ligue.',
 	'leagues.join.error_not_found': 'Aucune ligue avec ce code. Revérifie-le.',
 	'leagues.join.error_rate_limited': 'Trop de codes sans ligue. Réessaie dans une heure.',
 	'leagues.join.label_code': "Code d'invitation",
