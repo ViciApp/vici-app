@@ -32,7 +32,7 @@
 		reducedMotion: boolean;
 		/** Transform the card rises from when it becomes the top card. */
 		enterFrom?: string;
-		/** The first card of the visit: it settles in and its prices count up. */
+		/** The first card of the visit: it settles in. */
 		first?: boolean;
 		/** Whether the footage may be a clip at all (off for data saver and reduced motion). */
 		clip?: boolean;
@@ -41,6 +41,8 @@
 		/** Reduced-motion introduction: both stamps shown at once, nothing moves. */
 		posed?: boolean;
 		backChart?: Snippet<[{ seriesId: string }]>;
+		/** "Challenge a friend" on the back; the row is left out without it. */
+		onchallenge?: () => void;
 		onpress?: () => void;
 		onrelease?: (release: DeckPointerRelease) => void;
 		/** How far the card is toward a stamp, 0 to 1, on every frame it is the top card. */
@@ -60,6 +62,7 @@
 		hand,
 		posed = false,
 		backChart,
+		onchallenge,
 		onpress = () => {},
 		onrelease = () => {},
 		onprogress = () => {}
@@ -67,14 +70,12 @@
 
 	const PROMOTE_MS = 280;
 	const PROMOTE_EASING = 'cubic-bezier(.23,1,.32,1)';
-	const COUNT_UP_MS = 520;
 	const POSED_STAMP_OPACITY = 0.9;
 
 	let element = $state<HTMLDivElement>();
 	let face = $state<DeckCardFace>(untrack(() => motion.face));
 	let arm = $state<DeckArm>();
 	let settledIn = $state(false);
-	let counting = $state(false);
 	let pointerId: number | undefined;
 
 	const display = $derived($marketDisplay(card.market));
@@ -150,10 +151,8 @@
 				return;
 			}
 
-			counting = !reducedMotion;
 			// Two frames: the zoomed-in start has to paint before it can ease out.
 			requestAnimationFrame(() => requestAnimationFrame(() => (settledIn = true)));
-			setTimeout(() => (counting = false), COUNT_UP_MS + 80);
 		});
 	});
 
@@ -258,7 +257,6 @@
 
 	<LandingDeckCardFront
 		{card}
-		countUp_ms={counting ? COUNT_UP_MS : undefined}
 		covered={face.back}
 		{moveLabel}
 		onflip={() => motion.toggleFlip()}
@@ -269,12 +267,11 @@
 	<LandingDeckCardBack
 		{backChart}
 		{card}
-		{moveLabel}
+		{onchallenge}
 		onflip={() => motion.toggleFlip()}
 		resolution={display.resolution}
 		shown={face.back && place === 'top'}
 		title={display.title}
-		trend={moveTrend}
 	/>
 
 	<LandingDeckStamps {hit} noEarns={card.noEarns} yesEarns={card.yesEarns} />
