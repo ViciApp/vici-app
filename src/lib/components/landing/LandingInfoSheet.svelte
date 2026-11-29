@@ -26,7 +26,8 @@
 
 	const content = $derived(LANDING_INFO_SHEETS[kind]);
 
-	let copied = $state(false);
+	// The address last copied, so the label follows it and not the sheet.
+	let copiedEmail = $state<string>();
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
 	// Only a write that landed says "Copied". A refused clipboard leaves the
@@ -36,9 +37,9 @@
 			return;
 		}
 
-		copied = true;
+		copiedEmail = email;
 		clearTimeout(copiedTimer);
-		copiedTimer = setTimeout(() => (copied = false), LANDING_COPIED_MS);
+		copiedTimer = setTimeout(() => (copiedEmail = undefined), LANDING_COPIED_MS);
 	};
 
 	const writeHref = ({ email, subject }: { email: string; subject?: string }): string =>
@@ -84,7 +85,7 @@
 				<span aria-live="polite">
 					{t({
 						locale: $localeStore,
-						key: copied ? 'landing.info.copied' : 'landing.info.copy'
+						key: copiedEmail === email ? 'landing.info.copied' : 'landing.info.copy'
 					})}
 				</span>
 			</button>
