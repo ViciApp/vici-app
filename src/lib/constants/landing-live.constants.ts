@@ -1,6 +1,6 @@
 import type { LandingSampleFriend } from '#lib/constants/landing-sample-friends.constants.ts';
-import type { MessageKey } from '#lib/utils/i18n.utils.ts';
 import type { LandingLiveEventConfig } from '#lib/types/landing-live.ts';
+import type { MessageKey } from '#lib/utils/i18n.utils.ts';
 
 /** The replay advances in steps of this length, on a timer. */
 export const LANDING_LIVE_STEP_MS = 500;
