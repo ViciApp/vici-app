@@ -4,8 +4,8 @@
  * The app ships as a single static shell (`adapter-static` with an
  * `index.html` fallback and `ssr = false`), so every URL serves identical
  * HTML: crawlers and link unfurlers never see a market's question. This
- * script runs as the second `predeploy` step (after `npm run build`, see
- * `juno.config.ts`) and emits into `build/`:
+ * script ran as the second `predeploy` step of the retired Juno hosting
+ * deploy (after `npm run build`) and emits into `build/`:
  *
  *   - `sitemap.xml`: the public static routes plus one URL per visible
  *     market, so search engines discover the catalog at all.

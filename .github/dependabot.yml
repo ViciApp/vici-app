@@ -43,9 +43,6 @@ updates:
           - 'eslint-plugin-svelte'
           - 'typescript-eslint'
           - 'globals'
-      juno-kit:
-        patterns:
-          - '@junobuild/config'
 
   # The backend is a standalone Bun project with its own bun.lock. It is not a
   # workspace of the root package.json, so the npm entry above never sees it.

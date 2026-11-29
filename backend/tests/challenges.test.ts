@@ -199,6 +199,37 @@ describe.if(dbAvailable)('challenge links', () => {
 		});
 	});
 
+	describe('owner list', () => {
+		test('a series filter returns only the link on that series, with its consent', async () => {
+			const maya = await player();
+			const kept = newSeries();
+			const other = newSeries();
+
+			fill({ userId: maya.userId, seriesId: kept, qty: 10, priceCents: 38 });
+			fill({ userId: maya.userId, seriesId: other, qty: 10, priceCents: 61 });
+
+			const { id } = await create({ who: maya, seriesId: kept, showIdentity: false });
+
+			await create({ who: maya, seriesId: other });
+
+			const mine = async (path: string): Promise<OwnChallengeBody[]> => {
+				const res = await call({ method: 'GET', path, token: maya.token });
+
+				expect(res.status).toBe(200);
+
+				return ((await res.json()) as { items: OwnChallengeBody[] }).items;
+			};
+
+			expect((await mine('/mine')).map(({ seriesId }) => seriesId).sort()).toEqual(
+				[kept, other].sort()
+			);
+			expect(await mine(`/mine?seriesId=${encodeURIComponent(kept)}`)).toMatchObject([
+				{ id, seriesId: kept, showIdentity: false }
+			]);
+			expect(await mine(`/mine?seriesId=${encodeURIComponent(newSeries())}`)).toEqual([]);
+		});
+	});
+
 	describe('current state', () => {
 		test('a flip and a close reach the link through the trade trigger', async () => {
 			const maya = await player();
