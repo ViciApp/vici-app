@@ -4,6 +4,8 @@
 	import LandingDeck from '#lib/components/landing/LandingDeck.svelte';
 	import LandingDeckChallengeLine from '#lib/components/landing/LandingDeckChallengeLine.svelte';
 	import LandingFooter from '#lib/components/landing/LandingFooter.svelte';
+	import LandingHowSheet from '#lib/components/landing/LandingHowSheet.svelte';
+	import LandingInvestorsSheet from '#lib/components/landing/LandingInvestorsSheet.svelte';
 	import LandingMarkets from '#lib/components/landing/LandingMarkets.svelte';
 	import LandingNav from '#lib/components/landing/LandingNav.svelte';
 	import PriceChart from '#lib/components/market/PriceChart.svelte';
@@ -20,7 +22,7 @@
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
-	import type { LandingOpening } from '#lib/types/landing.ts';
+	import type { LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { landLandingCard, liftLandingCard } from '#lib/utils/landing-float.utils.ts';
 	import { parseLandingLink } from '#lib/utils/landing-share.utils.ts';
@@ -62,6 +64,7 @@
 	let marketsMounted = $state(false);
 	let focusSeriesId = $state<string>();
 	let shared = $state(false);
+	let sheet = $state<LandingSheetKind>();
 
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
 	let ackTimer: ReturnType<typeof setTimeout> | undefined;
@@ -230,6 +233,10 @@
 		}
 	};
 
+	const closeSheet = (): void => {
+		sheet = undefined;
+	};
+
 	const onShare = (): void => {
 		shared = true;
 		clearTimeout(sharedTimer);
@@ -245,6 +252,7 @@
 	<LandingNav
 		canSwitch={!deckEmpty}
 		nudge={shared ? t({ locale: $localeStore, key: 'landing.nav.shared' }) : undefined}
+		onhow={() => (sheet = 'how')}
 		onview={onView}
 		submit={landingWaitlistSubmit}
 		{view}
@@ -290,12 +298,24 @@
 						<LandingFooter
 							oncards={deckEmpty ? undefined : () => onView('cards')}
 							onclaim={() => landingClaimStore.open({ source: 'footer' })}
+							onhow={() => (sheet = 'how')}
+							oninvestors={() => (sheet = 'investors')}
 						/>
 					{/snippet}
 				</LandingMarkets>
 			{/if}
 		</div>
 	</main>
+
+	<LandingHowSheet
+		isOpen={sheet === 'how'}
+		onClose={closeSheet}
+		onmarkets={() => {
+			closeSheet();
+			onView('markets');
+		}}
+	/>
+	<LandingInvestorsSheet isOpen={sheet === 'investors'} onClose={closeSheet} />
 </div>
 
 <style lang="postcss">

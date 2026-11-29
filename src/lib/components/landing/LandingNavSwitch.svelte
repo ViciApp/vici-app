@@ -72,6 +72,7 @@
 	}
 
 	.lns-btn {
+		position: relative;
 		grid-area: 1 / 1;
 		display: inline-flex;
 		align-items: center;
@@ -122,13 +123,42 @@
 		}
 	}
 
+	/* Phones: the view you can go to is a small glass pill with its name, so
+	   it reads as a control over the footage rather than a stray word. */
 	@media (max-width: 560px) {
 		.lns-btn {
-			min-width: 44px;
-			gap: 0;
+			height: 40px;
+			gap: 6px;
+			padding: 0 13px 0 11px;
+			border-radius: 999px;
+			background: color-mix(in srgb, var(--ink-deep) 50%, transparent);
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 24%, transparent);
+			backdrop-filter: blur(16px) saturate(160%);
+			-webkit-backdrop-filter: blur(16px) saturate(160%);
+			font-size: 14px;
+			text-shadow: none;
 		}
 
-		/* Phones show the icon alone; the hidden name still labels the button. */
+		/* A finger-sized target around the pill without growing it. */
+		.lns-btn::after {
+			content: '';
+			position: absolute;
+			inset: -2px;
+		}
+
+		.lns-btn:active {
+			background: color-mix(in srgb, var(--ink-deep) 70%, transparent);
+		}
+	}
+
+	/* The narrowest phones keep the icon alone; the hidden name still labels the button. */
+	@media (max-width: 359px) {
+		.lns-btn {
+			width: 40px;
+			gap: 0;
+			padding: 0;
+		}
+
 		.lns-label {
 			position: absolute;
 			width: 1px;
@@ -139,10 +169,11 @@
 		}
 	}
 
-	@media (max-width: 520px) {
+	@media (max-width: 560px) and (prefers-reduced-transparency: reduce) {
 		.lns-btn {
-			padding: 0 6px;
-			font-size: 14px;
+			background: color-mix(in srgb, var(--ink-deep) 92%, transparent);
+			backdrop-filter: none;
+			-webkit-backdrop-filter: none;
 		}
 	}
 

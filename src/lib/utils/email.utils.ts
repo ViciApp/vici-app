@@ -21,3 +21,12 @@ const REVERSED_SCHEME = ':otliam';
 const scheme = REVERSED_SCHEME.split('').reverse().join('');
 
 export const mailtoHref = (email: string): string => `${scheme}${email}`;
+
+/** The same link with its subject line filled in. */
+export const mailtoHrefWithSubject = ({
+	email,
+	subject
+}: {
+	email: string;
+	subject: string;
+}): string => `${mailtoHref(email)}?subject=${encodeURIComponent(subject)}`;

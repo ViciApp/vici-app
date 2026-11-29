@@ -41,6 +41,12 @@ const reverse = (value: string): string => value.split('').reverse().join('');
 const REVERSED_AT_DOMAIN = 'tekram.iciv@';
 const buildEmail = (local: string): string => `${local}${reverse(REVERSED_AT_DOMAIN)}`;
 
+/**
+ * `@vici.app`, stored REVERSED for the same reason. The founders' group has
+ * no address on the apex domain above, only on the app's own domain.
+ */
+const REVERSED_AT_APP_DOMAIN = 'ppa.iciv@';
+
 /** General info / support / help inbox: the public-facing contact address. */
 export const INFO_EMAIL = buildEmail('info');
 
@@ -49,3 +55,6 @@ export const HELLO_EMAIL = buildEmail('hello');
 
 /** Resolution-dispute filings (referenced from the resolution rules). */
 export const RESOLUTION_EMAIL = buildEmail('resolution');
+
+/** The founders' inbox: investors write here for a data room access code. */
+export const FOUNDERS_EMAIL = `founders${reverse(REVERSED_AT_APP_DOMAIN)}`;
