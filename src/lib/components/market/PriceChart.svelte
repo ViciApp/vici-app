@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import { untrack } from 'svelte';
 	import PriceChartPlot from '#lib/components/market/PriceChartPlot.svelte';
 	import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 	import { loadMarketPriceCandles } from '#lib/services/trade.services.ts';
@@ -95,15 +96,21 @@
 	// same series and window (a refresh) can resolve after a newer one.
 	let loadGeneration = 0;
 
+	// A host passes `market.id`, which reads its whole market again on every
+	// price refresh; the load follows the id's value, so it runs once per
+	// series and window, not once per refresh.
+	const loadSeriesId = $derived(seriesId);
+
 	$effect(() => {
 		// A refresh reloads the same window; the line stays up until it lands.
 		void refreshKey;
-		const requested = { seriesId, range };
+		const requested = { seriesId: loadSeriesId, range };
 		const { startTimeNs, endTimeNs } = priceHistoryQueryWindow(requested.range);
 		const windowEndMs = Number(endTimeNs / MILLISECOND_IN_NANOSECONDS);
+		// When trading opened only dates a cold start; it never asks for a reload.
 		const coldStartMs = nonNullish(startTimeNs)
 			? Number(startTimeNs / MILLISECOND_IN_NANOSECONDS)
-			: openedAtMs;
+			: untrack(() => openedAtMs);
 
 		const generation = ++loadGeneration;
 		const isCurrent = (): boolean => generation === loadGeneration;
