@@ -1078,7 +1078,6 @@ export const zhHansMessages = {
 	'leagues.eyebrow.start_or_join': '创建或加入',
 	'leagues.error.generic': '联盟列表加载失败,请稍后再试。',
 	'leagues.join.cta': '请输入有效的邀请码',
-	'leagues.join.error_already_member': '你已经在这个联盟里。',
 	'leagues.join.error_not_found': '没有这个邀请码对应的联盟,再核对一下。',
 	'leagues.join.error_rate_limited': '太多邀请码没有对应的联盟,请一小时后再试。',
 	'leagues.join.label_code': '邀请码',

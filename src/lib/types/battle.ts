@@ -25,9 +25,8 @@
  */
 
 import { MACRO_IDS, type MacroId } from '#lib/constants/market-taxonomy.constants.ts';
-import { DAY_IN_MS, MINUTE_IN_MS } from '#lib/constants/time.constants.ts';
+import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 import type { CategoryStatsBucket } from '#lib/types/user-stats.ts';
-import { isNullish } from '@dfinity/utils';
 
 export type BattleKind = 'league' | 'duel';
 
@@ -76,14 +75,6 @@ export const BATTLE_RESPOND_BY_MS = 3 * DAY_IN_MS;
  */
 export const BATTLE_MAX_CONCURRENT_IN_FLIGHT = 100;
 
-/**
- * Tolerance for a check that an accept stamped `kickoffMs ≈ now`: wide
- * enough to absorb client/server clock skew, tiny next to a multi-day
- * window, so a backdated window can't slip through. The API stamps the
- * kickoff from its own clock on accept, so no check reads this today.
- */
-export const BATTLE_ACCEPT_CLOCK_TOLERANCE_MS = 5 * MINUTE_IN_MS;
-
 export interface BattleDoc {
 	/** Stable battle id: matches the doc key. */
 	id: string;
@@ -115,8 +106,7 @@ export interface BattleDoc {
 	 * [{@link BATTLE_AMOUNT_MIN}, {@link BATTLE_AMOUNT_MAX}]. `0` (the
 	 * default) means pride only. Chosen at proposal time and immutable
 	 * thereafter. Absent on legacy rows; callers fall back to
-	 * {@link BATTLE_AMOUNT_DEFAULT}. Read stored docs through
-	 * {@link readBattleDoc}: older ones carry it under another name.
+	 * {@link BATTLE_AMOUNT_DEFAULT}.
 	 */
 	amount?: number;
 	/**
@@ -164,87 +154,3 @@ export interface BattleDoc {
 	/** When the battle resolved (ms since epoch). Write-once at `resolved`. */
 	resolvedAtMs?: number;
 }
-
-/**
- * A battle doc as an API release from before the rename served it, with
- * the amount under `wager`. The current API copies every `wager` into
- * `amount` and serves only `amount`.
- */
-type StoredBattleDoc = BattleDoc & { wager?: number };
-
-/**
- * The one read path for a stored battle doc: takes `amount`, falls back to
- * the legacy `wager`, and returns the doc without `wager`, so a doc spread
- * back into a write stores only `amount`.
- */
-export const readBattleDoc = ({ wager, ...doc }: StoredBattleDoc): BattleDoc => {
-	const amount = doc.amount ?? wager;
-
-	return isNullish(amount) ? doc : { ...doc, amount };
-};
-
-/**
- * Window accuracy as a 0–100 percentage from a counter delta. A side
- * with no calls in the window scores 0 (it forfeits the face-off).
- */
-export const battleAccuracyPct = ({ calls, wins }: CategoryStatsBucket): number =>
-	calls > 0 ? Math.round((wins / calls) * 100) : 0;
-
-/**
- * Derive the winner from both sides' window results. Accuracy-first
- * (matching the league-rank metric), tie-broken on prediction volume
- * (`calls`), then a draw. Two sides with zero windowed calls is a void
- * face-off → `draw`. The API's `deriveBattleWinner` in
- * `backend/src/leagues/battles.ts` applies the same rule when it
- * resolves a battle.
- */
-export const deriveBattleWinner = ({
-	scoreA,
-	scoreB,
-	callsA,
-	callsB
-}: {
-	scoreA: number;
-	scoreB: number;
-	callsA: number;
-	callsB: number;
-}): BattleWinner => {
-	if (scoreA !== scoreB) {
-		return scoreA > scoreB ? 'A' : 'B';
-	}
-
-	if (callsA !== callsB) {
-		return callsA > callsB ? 'A' : 'B';
-	}
-
-	return 'draw';
-};
-
-export const BATTLE_STATES: ReadonlySet<BattleState> = new Set<BattleState>([
-	'proposed',
-	'accepted',
-	'in_flight',
-	'resolved',
-	'declined',
-	'expired'
-]);
-
-export const BATTLE_KINDS: ReadonlySet<BattleKind> = new Set<BattleKind>(['league', 'duel']);
-
-/**
- * Forward-only transition map. `current → allowed-next`. Terminal
- * states (`resolved`, `declined`, `expired`) have no outgoing edges.
- *
- * A `proposed` battle can: be accepted (duels go through `accepted`,
- * then a separate kickoff), kick off directly (league accept fuses the
- * kickoff; the window starts at acceptance), be declined by the
- * challenged side, or expire once `respondByMs` passes.
- */
-export const BATTLE_TRANSITIONS: Readonly<Record<BattleState, ReadonlySet<BattleState>>> = {
-	proposed: new Set<BattleState>(['accepted', 'in_flight', 'declined', 'expired']),
-	accepted: new Set<BattleState>(['in_flight']),
-	in_flight: new Set<BattleState>(['resolved']),
-	resolved: new Set<BattleState>(),
-	declined: new Set<BattleState>(),
-	expired: new Set<BattleState>()
-};

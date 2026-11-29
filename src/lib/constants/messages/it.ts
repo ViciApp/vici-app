@@ -1134,7 +1134,6 @@ export const itMessages = {
 	'leagues.eyebrow.start_or_join': 'Crea o unisciti',
 	'leagues.error.generic': 'Impossibile caricare le tue leghe. Riprova tra un momento.',
 	'leagues.join.cta': 'Inserisci un codice valido',
-	'leagues.join.error_already_member': 'Sei già in questa lega.',
 	'leagues.join.error_not_found': 'Nessuna lega con questo codice. Ricontrollalo.',
 	'leagues.join.error_rate_limited': "Troppi codici senza lega. Riprova tra un'ora.",
 	'leagues.join.label_code': 'Codice invito',
