@@ -6,7 +6,6 @@
 	"scripts": {
 		"dev": "vite dev --force",
 		"build": "tsc --noEmit && vite build",
-		"seo:assets": "tsx scripts/build/generate-seo-assets.ts",
 		"seo:shell-head": "tsx scripts/build/generate-shell-head.ts",
 		"prepare": "svelte-kit sync",
 		"preview": "vite preview",

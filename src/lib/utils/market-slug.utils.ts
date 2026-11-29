@@ -11,22 +11,16 @@ import { notEmptyString } from '@dfinity/utils';
  *
  *   - Registry titles are immutable, so a slug derived from one is stable
  *     forever, but two titles can normalize to the same slug. The 8-hex
- *     suffix disambiguates without deploy-time collision bookkeeping or
- *     coordination between the share sheet (which only has one market in
- *     hand) and the SEO generator (which has the whole catalog). It cannot
+ *     suffix disambiguates without collision bookkeeping: whoever builds
+ *     a link needs only the one market in hand, never the catalog. It cannot
  *     *guarantee* uniqueness: resolution therefore requires exactly one
  *     catalog match and otherwise treats the link as unresolvable, so a
  *     suffix collision can never redirect to the wrong market.
  *   - `~` separates slug from suffix: URL-unreserved (RFC 3986), never
  *     produced by the slug alphabet (`a-z0-9-`), never part of a hex id.
  *
- * Resolution order for an incoming param lives in the `/m/[id]` route: an
- * id embedded by the deploy-time SEO page wins, then a full-hex param
- * (legacy links), then the `~` suffix matched against the catalog.
- *
- * Shared by the FE share sheet and `scripts/build/generate-seo-assets.ts`:
- * both sides must produce the identical param for the same market, or
- * shared links and the emitted crawler pages stop agreeing on URLs.
+ * An incoming param resolves in the `/m/[id]` route: a full-hex param
+ * (legacy links) or the `~` suffix, matched against the catalog.
  */
 
 const SLUG_ID_SEPARATOR = '~';
@@ -106,8 +100,7 @@ export const MARKET_SHARE_PATH = '/m';
  * The one share link of a market, from every surface (the landing's Markets,
  * the Flow share sheet, the market detail page): `<origin>/m/{slug~id8}`,
  * with `?ref=<code>` when the sharer has a referral code. `title` is the
- * original (registry) title, never a translation: the deploy-time SEO page
- * is emitted under the slug of that title, and a link must read the same
+ * original (registry) title, never a translation: a link must read the same
  * for everyone.
  */
 export const marketShareUrl = ({
