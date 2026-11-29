@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsArt from '#lib/components/landing/LandingMarketsArt.svelte';
 	import LandingMarketsRowAct from '#lib/components/landing/LandingMarketsRowAct.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
@@ -83,7 +84,7 @@
 					})}
 				</em>
 			{/if}
-			<small>{settlesIn}</small>
+			<small><LandingFriendsLine after={settlesIn} seriesId={market.id} variant="row" /></small>
 		</span>
 		<span class="lmr-price">
 			{#if nonNullish(percents)}

@@ -1,0 +1,166 @@
+<script lang="ts">
+	import { isNullish, nonNullish } from '@dfinity/utils';
+	import LandingAvatar from '#lib/components/landing/LandingAvatar.svelte';
+	import { localeStore } from '#lib/stores/locale.store.ts';
+	import { t } from '#lib/utils/i18n.utils.ts';
+	import { landingSampleFriendsOf } from '#lib/utils/landing-sample-friends.utils.ts';
+
+	/**
+	 * Who called a market, from the sample friends: "@gio and 120 others".
+	 * The same people for the same series on every surface. `front` (deck
+	 * card front) stacks two faces, `panel` (market detail) three with the
+	 * side they took, `back`, `lead` and `row` one; `row` is the short form
+	 * with what follows it on the row's line (`after`).
+	 */
+	interface Props {
+		seriesId: string;
+		variant: 'front' | 'back' | 'lead' | 'row' | 'panel';
+		/** The market's Yes price: the panel says the side the friends took. */
+		yesPercent?: number;
+		/** `row` only: the rest of the row's small line, after a separator. */
+		after?: string;
+	}
+
+	const { seriesId, variant, yesPercent, after }: Props = $props();
+
+	const friends = $derived(landingSampleFriendsOf(seriesId));
+	const faces = $derived(
+		variant === 'panel'
+			? friends.handles
+			: variant === 'front'
+				? [friends.handles[0], friends.handles[2]]
+				: [friends.handles[0]]
+	);
+	const params = $derived({ handle: friends.handles[0], count: friends.others });
+	const text = $derived(
+		variant !== 'row'
+			? t({ locale: $localeStore, key: 'landing.friends.line', params })
+			: isNullish(after)
+				? t({ locale: $localeStore, key: 'landing.friends.short', params })
+				: t({
+						locale: $localeStore,
+						key: 'landing.friends.short_then',
+						params: { ...params, after }
+					})
+	);
+	const calledSide = $derived(
+		variant === 'panel' && nonNullish(yesPercent)
+			? t({ locale: $localeStore, key: yesPercent >= 50 ? 'outcome.yes' : 'outcome.no' })
+			: undefined
+	);
+</script>
+
+<span class="lfl is-{variant}">
+	<span class="lfl-faces">
+		{#each faces as handle (handle)}
+			<LandingAvatar {handle} />
+		{/each}
+	</span>
+	{#if variant === 'panel'}
+		<span class="lfl-who">
+			<b>{text}</b>
+			{#if nonNullish(calledSide)}
+				<small>
+					{t({ locale: $localeStore, key: 'landing.friends.called', params: { side: calledSide } })}
+				</small>
+			{/if}
+		</span>
+	{:else}
+		<span class="lfl-text">{text}</span>
+	{/if}
+</span>
+
+<style lang="postcss">
+	.lfl {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		min-width: 0;
+	}
+
+	.lfl-faces {
+		display: flex;
+		flex: none;
+	}
+
+	.lfl-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* The deck card's front: over footage, so the faces get a dark
+	   separation ring and the words a shadow. */
+	.lfl.is-front {
+		--lav-size: 22px;
+		margin-top: 10px;
+		color: color-mix(in srgb, var(--film-fg) 88%, transparent);
+		font: 500 14px/1.3 var(--font-display);
+		text-shadow: 0 1px 10px color-mix(in srgb, var(--ink-deep) 70%, transparent);
+	}
+
+	.lfl.is-front .lfl-faces > :global(.lav) {
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink-deep) 85%, transparent);
+	}
+
+	.lfl.is-front .lfl-faces > :global(.lav + .lav) {
+		margin-left: -6px;
+	}
+
+	.lfl.is-back {
+		--lav-size: 24px;
+		font: 500 14px/1.35 var(--font-display);
+	}
+
+	.lfl.is-lead {
+		--lav-size: 20px;
+		color: var(--parchment-mute);
+		font: 500 14px/1.4 var(--font-display);
+	}
+
+	/* A step taller than the row's 13px text, so the face sits inside the line box. */
+	.lfl.is-row {
+		--lav-size: 14px;
+		display: inline-flex;
+		gap: 0.45em;
+		max-width: 100%;
+		vertical-align: -0.2em;
+	}
+
+	.lfl.is-panel {
+		--lav-size: 26px;
+		gap: 10px;
+		font: 500 14px/1.35 var(--font-display);
+	}
+
+	.lfl.is-panel .lfl-faces > :global(.lav) {
+		box-shadow: 0 0 0 2px var(--ink-raised);
+	}
+
+	.lfl.is-panel .lfl-faces > :global(.lav + .lav) {
+		margin-left: -7px;
+	}
+
+	.lfl-who {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.lfl-who b {
+		font-weight: 600;
+	}
+
+	.lfl-who small {
+		color: var(--parchment-mute);
+		font: 500 13px/1.3 var(--font-display);
+	}
+
+	/* Short screens keep the card's front to the question and the prices. */
+	@media (max-height: 620px) {
+		.lfl.is-front {
+			display: none;
+		}
+	}
+</style>

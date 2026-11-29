@@ -2352,6 +2352,10 @@ export const frMessages = {
 	'landing.markets.layout.label': 'Affichage',
 	'landing.markets.layout.table': 'Tableau',
 	'landing.markets.moving_now': 'En mouvement',
+	'landing.friends.line': '@{handle} et {count} autres',
+	'landing.friends.short': '@{handle} +{count}',
+	'landing.friends.short_then': '@{handle} +{count} · {after}',
+	'landing.friends.called': 'ont prédit {side}',
 	'landing.markets.share.label': 'Partager cette question',
 	'landing.markets.share.text':
 		'{question} La communauté dit {pct} %. Et vous, quelle est votre prédiction ?',

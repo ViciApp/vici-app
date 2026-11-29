@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsActivity from '#lib/components/landing/LandingMarketsActivity.svelte';
 	import LandingMarketsCallBar from '#lib/components/landing/LandingMarketsCallBar.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
@@ -60,12 +61,15 @@
 		</p>
 	</div>
 
-	<!-- The social row: "Challenge a friend", on the markets the deck has a card for. -->
-	{#if hasDeckCard({ market, now: nowMs })}
-		<div class="lmd-soc">
+	<!-- The social row: who called it, and "Challenge a friend" on the markets the deck has a card for. -->
+	<div class="lmd-soc">
+		<span class="lmd-friends">
+			<LandingFriendsLine seriesId={market.id} variant="panel" yesPercent={percents?.yes} />
+		</span>
+		{#if hasDeckCard({ market, now: nowMs })}
 			<LandingChallengeButton onclick={() => view.onchallenge(market)} />
-		</div>
-	{/if}
+		{/if}
+	</div>
 
 	<PriceChart
 		livePercent={percents?.yes}
@@ -125,6 +129,11 @@
 		justify-content: space-between;
 		padding: 12px 0;
 		border-block: 1px solid var(--lm-line);
+	}
+
+	.lmd-friends {
+		flex: 1 1 180px;
+		min-width: 0;
 	}
 
 	.lmd-head h3 {

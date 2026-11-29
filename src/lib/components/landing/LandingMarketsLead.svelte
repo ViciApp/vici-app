@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsArt from '#lib/components/landing/LandingMarketsArt.svelte';
 	import LandingMarketsLeadCall from '#lib/components/landing/LandingMarketsLeadCall.svelte';
 	import LandingMarketsLeadChart from '#lib/components/landing/LandingMarketsLeadChart.svelte';
@@ -81,6 +82,7 @@
 			{/if}
 			<span>{t({ locale: $localeStore, key: 'outcome.yes' })}</span>
 		</div>
+		<LandingFriendsLine seriesId={market.id} variant="lead" />
 		{#if !compact && nonNullish(month)}
 			<LandingMarketsLeadChart history={month} livePercent={percents?.yes} />
 		{/if}

@@ -2,6 +2,7 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import type { Snippet } from 'svelte';
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
@@ -78,6 +79,7 @@
 			{/if}
 		</div>
 		<div class="facts">
+			<LandingFriendsLine seriesId={card.entry.seriesId} variant="back" />
 			{#if nonNullish(onchallenge)}
 				<!-- A press here sends the challenge: the card neither drags nor flips. -->
 				<div class="challenge" data-landing-deck-no-gesture>
