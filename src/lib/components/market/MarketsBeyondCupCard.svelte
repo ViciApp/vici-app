@@ -69,17 +69,16 @@
 	const accuracyPctRaw = $derived($userStore.profile?.accuracy ?? 0);
 	const settledCount = $derived($decisiveSettledCount);
 
-	// Headline percent and remaining points are both derived from the same raw
-	// value the lock state uses, so the headline can never read "75% / 0 to go"
-	// while still locked (74.6 → rounds to 75 but is below the 0.75 bar). The
-	// percent rounds DOWN so it never overshoots the unrounded comparison.
+	// The headline percent is derived from the same raw value the lock state
+	// uses, so it can never read 75% while still locked (74.6 rounds to 75 but
+	// is below the 0.75 bar). It rounds DOWN so it never overshoots the
+	// unrounded comparison.
 	const target = $derived(Math.round(UNLOCK_ACC * 100));
 	const pct = $derived(Math.floor(accuracyPctRaw));
 	const unlocked = $derived(
 		settledCount >= BEYOND_CUP_MIN_CALLS && accuracyPctRaw / 100 >= UNLOCK_ACC
 	);
 	const progress = $derived(Math.max(0, Math.min(1, accuracyPctRaw / 100 / UNLOCK_ACC)));
-	const remaining = $derived(Math.max(0, target - pct));
 
 	// Locked categories: the full macro board that unlocking opens.
 	const lockedCategories = $derived<MacroId[]>([...MACRO_IDS]);
@@ -161,7 +160,7 @@
 						{t({
 							locale: $localeStore,
 							key: 'markets.beyond.locked_copy',
-							params: { pct: target, remaining }
+							params: { pct: target }
 						})}
 					{/if}
 				</p>

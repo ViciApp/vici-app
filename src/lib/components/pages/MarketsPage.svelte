@@ -271,7 +271,7 @@
 		</div>
 	{/if}
 
-	<!-- Resolving soon: the soonest-closing available lines first. -->
+	<!-- Settling soon: the soonest-closing available lines first. -->
 	{#if resolvingSoon.length > 0}
 		<div class="section-h">
 			<h3>{t({ locale: $localeStore, key: 'markets.section.resolving_soon' })}</h3>
@@ -284,7 +284,7 @@
 		</div>
 	{/if}
 
-	<!-- Available predictions: the rest of the available board. -->
+	<!-- Open markets: the rest of the available board. -->
 	<div bind:this={mainListEl} style="scroll-margin-top: 12px;" class="section-h">
 		<h3>{t({ locale: $localeStore, key: 'markets.section.available' })}</h3>
 		<span class="mute t-sub">{restMarkets.length}</span>
