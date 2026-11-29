@@ -183,9 +183,9 @@
 
 	// Profile-visibility write. The settings-grouped source of truth is
 	// `preferences.sharing.profileVisibility`; the top-level
-	// `profile.visibility` enum is mirrored on every write because that is
-	// the field the satellite wire format reads for leaderboard / search
-	// filtering. Both go through the serialized patch queue
+	// `profile.visibility` enum is mirrored on every write because the API
+	// falls back to it for the sharing choice when a profile has no stored
+	// `sharing` slice. Both go through the serialized patch queue
 	// (`persistPreferences`) as a leaf-level `sharing` patch so this can't
 	// revert a sibling preference (e.g. the onboarding-picked favourite
 	// team) written concurrently to the same doc.
@@ -224,8 +224,8 @@
 
 		// Emit + flush BEFORE the auth drop: `flushEvents` is fire-and-forget
 		// (it never blocks or fails the sign-out), but starting it while the
-		// session is still live lets the satellite stitch the principal onto
-		// the event; after `signOut()` the batch would land anonymous.
+		// session is still live lets the API link the batch to the user; after
+		// `signOut()` the batch would land anonymous.
 		track({ name: 'signed_out', source: 'settings' });
 		void flushEvents();
 

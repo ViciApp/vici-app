@@ -67,7 +67,7 @@ describe('shared drift: VXP award types', () => {
 
 	test('backend award types are the app union plus the onboarding starter', () => {
 		// The backend books the onboarding starter through the same awards
-		// table, while the satellite tracked it in a dedicated collection, so
+		// table, and the app never names it as an award type, so
 		// 'onboarding' is the single deliberate backend-only member.
 		const backend: string[] = [...VXP_AWARD_TYPES];
 

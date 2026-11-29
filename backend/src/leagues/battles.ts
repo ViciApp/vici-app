@@ -1,11 +1,10 @@
 // Battles: time-bound competitions between two leagues or two users (duels),
 // driven by a forward-only state machine
 // (proposed -> accepted -> in_flight -> resolved, with declined / expired as
-// proposal terminals). The per-transition authorisation and the write-once
-// field discipline the satellite assert enforced are applied here inside one
-// transaction per transition; league scores come from settlement history via
-// the resolution module, duel scores are manual with the winner derived from
-// the arithmetic.
+// proposal terminals). Each transition checks its caller and keeps the
+// write-once fields frozen inside one transaction; league scores come from
+// settlement history via the resolution module, duel scores are manual with
+// the winner derived from the arithmetic.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { query, tx, type TxQuery } from '../db/client';

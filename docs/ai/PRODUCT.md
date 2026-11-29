@@ -36,10 +36,8 @@ Terminology: always **"prediction"**, never "bet".
   available until a prediction backs it.
 - **Profile / leaderboard "VXP"** is the lifetime points score that
   drives level. It only ever grows and is **not** the token balance.
-  The client writes it, so it is display copy: on the API no rank
-  reads it (see
-  [Global leaderboard](#global-leaderboard-qualify-gate--confidence-adjusted-ranking));
-  the satellite still ranks its points leaderboard by it.
+  The client writes it, so it is display copy: no rank reads it (see
+  [Global leaderboard](#global-leaderboard-qualify-gate--confidence-adjusted-ranking)).
 
 VXP has 4 decimals: compare and transfer in base units
 (`vxpBaseUnits`), display in whole VXP.
@@ -111,26 +109,23 @@ still use the `Activity` model. See
 
 ### Friend-readable resolved results: the per-participant outcome feed
 
-When a market resolves, the satellite records one **per-participant**
-result row in the `resolved_results` collection: that participant's
-outcome (win / loss), the side they held, their signed net VXP, and the
-resolution time, keyed `${owner}#${marketId}`. The rows are written
-server-side from the clearing settlement plan at resolution time
-(controllers-write, mirroring `activity_reaction_counts`), so a user
-cannot forge a win for themselves or a friend. Only a role that can
-settle (or a controller) may post the settlement activity that triggers
-the write, on both stacks, and posting it again keeps every row's first
-resolution time. The collection is
-controllers-read: on the satellite a client reads it only through `listFriendResolvedResults`, which answers the caller's own rows and those of their active friends whose account is neither deleted nor hibernated, any other requested principal reading as having no results (a single owner-prefix scan over
-a caller's friend set, never one call per friend) and is the data source
-for the friend results digest. The API answers only the rows of the
-caller's active friends whose account is neither deleted nor hibernated;
-any other requested id reads as having no results. There is **no source for a friend's
-per-call outcome otherwise**: clearing trade-history is caller-scoped, and
-the single settlement activity row is the resolver's market-level result,
+When a market resolves, the API records one **per-participant** result
+row in the `resolved_results` table: that participant's outcome
+(win / loss), the side they held, their signed net VXP, and the
+resolution time, one row per (user, market). The rows are written
+server-side from the clearing settlement plan at resolution time, never
+from a client, so a user cannot forge a win for themselves or a friend.
+Only a role that can settle may post the settlement activity that
+triggers the write, and posting it again keeps every row's first
+resolution time. A client reads the rows only through the friend results
+digest route, which answers the rows of the caller's active friends whose
+account is neither deleted nor hibernated; any other requested id reads
+as having no results. There is **no source for a friend's per-call
+outcome otherwise**: clearing trade-history is caller-scoped, and the
+single settlement activity row is the resolver's market-level result,
 not a per-participant one. Rows past the retention horizon
 (`RESOLVED_RESULTS_RETENTION_MS`, a calendar month plus a grace margin)
-are pruned by a controllers-only cleanup. The collection has no
+are pruned by a worker job and an admin-only route. The table has no
 user-visible surface on its own; the digest that renders it ships
 separately. See
 [`specs/2026-06-25-feat-resolved-results-collection.md`](./spec-driven-development/specs/2026-06-25-feat-resolved-results-collection.md).
@@ -317,7 +312,7 @@ service.
 - **Invites.** Inviting by link rewards both sides via the referral
   bonuses in
   [`referral.constants.ts`](../../src/lib/constants/referral.constants.ts).
-  A referral code is private to the satellite: the app resolves one code
+  A referral code is private to the API: the app resolves one code
   at a time (the invite landing, the redeem, the friendship claim) and
   reads the user's own code, but no one can list the codes or who owns
   them.
@@ -455,8 +450,8 @@ known, deliberate inconsistency until accuracy ranking moves into the
 canister). The Arena Friends "Global ranking" card reads the viewer's own
 all-time position from this same partition (`ownGlobalStanding`), so it
 shows the shrinkage rank, or **Provisional** when the viewer is below the
-gate, and can never disagree with the board it links into (it previously
-showed the satellite points rank, which could read a phantom #1). Decision
+gate, and can never disagree with the board it links into (a points rank
+could read a phantom #1). Decision
 record:
 [`specs/2026-06-25-impr-leaderboard-integrity.md`](./spec-driven-development/specs/2026-06-25-impr-leaderboard-integrity.md).
 
@@ -533,25 +528,23 @@ hibernated or deleted account. What stays, by design:
   (onboarding grant, referee bonus, milestones, achievements, founder
   awards and the others in
   [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)):
-  a one-way digest of the sign-in identity (on the API each provider
-  subject and verified address, keyed with a server secret; on the
-  satellite the principal) plus the award type and key. No name, email,
+  a one-way digest of the sign-in identity (each provider subject and
+  verified address, keyed with a server secret) plus the award type and
+  key. No name, email,
   user id or principal is stored. Signing up again with the same
   identity is a fresh account in every other way, but it cannot collect
   those awards a second time, and the league-founder and referrer
   lifetime counts carry over.
-- **Referral history the referrer's lifetime count needs**: on the
-  satellite a referral record that has started paying (keyed by the
-  referee principal); on the API the rows naming the deleted account
-  as referrer (with the id of the challenge link a redemption came
+- **Referral history the referrer's lifetime count needs**: the rows
+  naming the deleted account as referrer (with the id of the challenge link a redemption came
   through, if any, as plain text), and a referrer's award for a deleted
   referee.
 - **Shared audit rows** the account took part in (activities, battles,
   analytics), orphaned and immutable.
 - **The anonymous exit signal**: the reason and optional note picked at
   deletion, under a random key, dated only by the UTC day the account
-  left, with no reference to the account. Only satellite controllers and
-  the API's database read it.
+  left, with no reference to the account. Only the API's database reads
+  it.
 
 ### Worlds Universities: standings reflect the current opted-in roster
 
@@ -559,9 +552,8 @@ A school's / country's Worlds standing is its **current members'** record,
 not a running tally that outlives them. The live windows, the all-time
 board and the current-month column, are recomputed on read over the
 affiliation's present roster: the all-time accuracy sums each member's
-lifetime, the month sums each member's `USER_MONTHLY_STATS` for the current
-month on the satellite, and each member's settled calls so far this month on
-the API (refreshed every few minutes). So the instant a member leaves (allowed after the 90-day affiliation
+lifetime, and the month sums each member's settled calls so far this month
+(refreshed every few minutes). So the instant a member leaves (allowed after the 90-day affiliation
 lock) or turns off the **Worlds** sharing toggle
 (`preferences.sharing.worldsOptIn`), their contribution drops out of the
 next read: a member can no longer pump a school and keep crediting it after
@@ -577,8 +569,7 @@ recorded by the clearing engine (the same source league battles are scored
 from), counting only members whose slot was joined before the month closed,
 and captured as an immutable snapshot; the podium payout and the champion
 cup read from it thereafter. The live month column is a view (the members'
-own synced monthly stats on the satellite, their settled history so far on
-the API) and never decides a payout. A later leave does not rewrite
+settled history so far) and never decides a payout. A later leave does not rewrite
 a month that has already ended, so awards and cups stay stable and can't
 drift between two people claiming the same month. The podium award goes
 to a member at month-end whatever their join date, but only for a slot
@@ -622,7 +613,7 @@ ends of an unaccepted proposal. A league may run **any number of battles
 at once** (a far client-side rail of 100 simultaneous live battles
 guards against abuse); incoming challenges surface as a "Battle requests"
 list on the league page even while other battles are live, so a busy
-league can still accept or decline. Because Juno docs aren't pushed live
+league can still accept or decline. Because the app pushes no updates live
 across users, both sides of the battle are told what they'd otherwise miss
 via inbox notifications derived from the battle's own state: the challenged
 league's owner gets an **incoming-challenge** card ("{opponent} challenged
@@ -660,40 +651,32 @@ privacy just removes the league from future challenge search.
 
 **The invite code is the only way into a league, Open or Private.** No
 read returns a league's code except to its own members (`listMyLeagues`),
-who share it: the satellite keeps codes in the controllers-only
-`league_invites` collection, never on the public league doc, and adds a
-member only through `joinLeagueByInvite` once the code checks out. A new
-league gets a ten-character code on both stacks; a league founded with
-the older six-character code keeps it and stays joinable. Looking a code up and
-joining with one need a signed-in account, and on the satellite an
-account that has tried `LEAGUE_INVITE_MISSES_PER_HOUR` codes within the
-hour that opened no league is refused every code, a right one included,
-until its oldest miss is an hour old (the API bounds the same calls
-with its own per-account rate limit).
+who share it, and the API adds a member only through the invite join once
+the code checks out. A new league gets a ten-character code; a league
+founded with the older six-character code keeps it and stays joinable.
+Looking a code up and joining with one need a signed-in account, and the
+API bounds both calls with a per-account hourly rate limit.
 
 **The score is each league's prediction accuracy over the window, and
 nobody types it.** Each side's score is its **current members'**
 settled-call win rate inside the battle window, read from the clearing
 canister's settlement history: every settled position a side's members
 held in `[kickoff, settle)`, scoped to the battle's category (`'all'`, or
-a single **macro** category whose series the satellite resolves from
-market metadata): `accuracy = wins / settled`, as a percentage, where a **win**
+a single **macro** category whose series the API reads from its tag
+index): `accuracy = wins / settled`, as a percentage, where a **win**
 is a net-positive settlement. Higher accuracy wins; an equal-accuracy tie
 breaks toward the side with **more** settled calls; a remaining tie, or
 both sides settling nothing in the window (a **void** face-off), is a
 draw. This is the same win/total metric the leaderboard uses, so a battle
-and the leaderboard tell the same story. Because Juno has no scheduler, a
-settled battle resolves **lazily**: the first time a member of either
+and the leaderboard tell the same story. No worker job resolves battles, so
+a settled battle resolves **lazily**: the first time a member of either
 side opens the battle after the window closes. Reading from real
 settlement history means a battle accepted before kickoff baselines
 existed resolves exactly like any other; there is **no separate
 legacy-restart path**, and a long-overdue battle no longer hangs in
-`Finalizing…`. Resolution is **controller-trusted**: an assert cannot make
-the inter-canister call to re-derive the figure, so a controller-only
-satellite endpoint reads clearing, computes the scoreline, and writes the
-resolved doc as a controller: the `battles` assert accepts an
-`in_flight → resolved` league write **only from a controller** and checks
-it is internally consistent, so no client can post a fabricated result.
+`Finalizing…`. Resolution is **server-side**: the API reads clearing,
+computes the scoreline, and writes the resolved battle itself; a league
+battle refuses manual scores, so no client can post a fabricated result.
 **Known limitations (by design):** membership is read at resolve time, so
 a member who joined or left mid-window is scored by their current
 membership rather than their membership when each call settled; and the
@@ -705,24 +688,22 @@ leagues on resolution. Decision records:
 ### Flow daily swipe cap: server-authoritative
 
 The Flow daily cap (15 swipes/day, the daily-ten goal plus the +5
-Push-to-15 overtime) is counted on the **satellite**, not the client. A
-committed swipe calls `recordFlowSwipe`, sending only the client's local
+Push-to-15 overtime) is counted on the **API**, not the client. A
+committed swipe calls `POST /profiles/flow-swipe`, sending only the client's local
 day key (`YYYY-MM-DD`); the server reads the caller's own profile, rolls
 over by that key, and writes the capped increment **itself**: the client
 never sends a count, so it can't reset or inflate the total. The count
-is server-owned outright: on the satellite `recordFlowSwipe` writes it
-signing as a controller, and the `profiles` assert rejects any client write
-that changes the stored count or day; on the API a profile write keeps
-the stored count and day, and only `POST /profiles/flow-swipe` moves them.
+is server-owned outright: a profile write keeps the stored count and day,
+and only `POST /profiles/flow-swipe` moves them.
 The result: the "come back tomorrow" takeover holds across reloads, cleared
 storage, sign-outs, and device switches, losing the localStorage mirror
 (now only an offline hint that can never raise the count above the server
 value) no longer hands a fresh allotment. **Known limitation (by
 design):** Flow orders go from the client straight to the agnostic
 clearing engine, so this fixes the reported honest-client reset leak, not
-adversarial bypass: a crafted client that skips the satellite call (or
+adversarial bypass: a crafted client that skips the swipe call (or
 forges a different day key) could still place an order. Closing that would
-require routing orders through the satellite or an engine-side limit, a
+require routing orders through the API or an engine-side limit, a
 separate larger change. Decision record:
 [`specs/2026-06-15-fix-flow-daily-cap-server-authoritative.md`](./spec-driven-development/specs/2026-06-15-fix-flow-daily-cap-server-authoritative.md).
 
@@ -732,13 +713,12 @@ Two Flow grants now credit real VXP, not just a display number. Crossing a
 lifetime call-count milestone (10 / 100 / 500 / 1000 → 50 / 100 / 250 / 500
 VXP) pays once each ever; reaching the daily hard cap ("overtime") pays 25
 VXP once per local day. Both mint through the existing `vxp_awards`
-pending→paid path: the milestone from a `profiles` hook off the lifetime
-call count, the overtime inline in `recordFlowSwipe` (its counter write
-fires no hook). The lifetime call count is client-trusted, the same model
-as the streak and Worlds-podium awards; the daily count behind the overtime
-is the satellite's own (only recorded swipes move it), and the day key is
-client-set, so the overtime mint carries a rolling-window cap to bound
-farming. Earlier these grants were display-only by design (the
+pending→paid path: the milestone off the caller's executed predictions
+in the engine (never the profile's client-written call count), evaluated
+on each trade activity, the overtime inline in the flow-swipe route. The
+daily count behind the overtime is the API's own (only recorded swipes
+move it), and the day key is client-set, so the overtime mint carries a
+rolling-window cap to bound farming. Earlier these grants were display-only by design (the
 "deflation-safe economy pass" deliberately withheld the credit); this is the
 deferred real-credit path. Decision record:
 [`specs/2026-06-20-feat-flow-milestone-overtime-vxp-credit.md`](./spec-driven-development/specs/2026-06-20-feat-flow-milestone-overtime-vxp-credit.md).

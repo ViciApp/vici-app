@@ -1,24 +1,19 @@
 /**
  * School-email verification submissions: backend item B.1.
  *
- * One doc per pending (member, email, school) verification attempt, in
- * the server-owned `school_submissions` collection. The satellite is the
- * ONLY writer (the collection is controllers-scoped); a client never
- * reads or writes these directly. The doc never stores the plaintext
- * 6-digit code: only an `FNV-1a(code|salt)` digest, mirroring the
- * existing referral code-generation idiom (the Sputnik runtime exposes
- * no cryptographic hash). The plaintext code lives only in the email
- * and the single outbound HTTPS-outcall body to `vici-courier`.
+ * One row per pending (member, email, school) verification attempt, in
+ * the API's `school_submissions` table. The API
+ * (`backend/src/school/verification.ts`) is the ONLY writer; a client
+ * never reads or writes these directly. A row never stores the plaintext
+ * 6-digit code, only a salted digest: the plaintext lives only in the
+ * email.
  *
- * The doc key (see {@link schoolSubmissionKey}) doubles as the opaque
- * `submissionId` handed back to the FE. It carries a per-send random
- * nonce so every send is an IMMUTABLE new row; a resend never overwrites
- * a prior attempt (in particular it can't clobber an already-`verified`
- * row back to `awaiting` and undercount a school). Spam is bounded by the
- * per-principal / per-email daily rate limit instead. The `${member}/`
- * prefix authorizes verification (only the owner can verify) and scopes
- * the rate-limit + registry scans; the `${schoolId}/` segment scopes the
- * "has this member already verified this school?" check.
+ * Every send is an IMMUTABLE new row, whose id is the opaque
+ * `submissionId` handed back to the FE; a resend never overwrites a prior
+ * attempt (in particular it can't clobber an already-`verified` row back
+ * to `awaiting` and undercount a school). Spam is bounded by the per-user
+ * / per-email daily rate limit instead. Only the submitting member can
+ * verify a row.
  */
 
 import { fnv1a64Hex } from '#lib/utils/hash.utils.ts';
@@ -47,7 +42,7 @@ export interface SchoolSubmissionDoc {
 	isNew: boolean;
 	/** `FNV-1a(code|salt)` hex digest. Never the plaintext code. */
 	codeHash: string;
-	/** Per-submission 128-bit salt (32 hex chars), seeded from `raw_rand`. */
+	/** Per-submission random 128-bit salt (32 hex chars). */
 	salt: string;
 	/** Wall-clock ms after which the code is dead (~30 min). */
 	expiresAtMs: number;
@@ -65,9 +60,10 @@ export interface SchoolSubmissionDoc {
  * Digest a code under a per-submission salt for storage / comparison.
  * FNV-1a 64 is cheap and deterministic, adequate to compare a submitted
  * 6-digit code against the stored digest. NOT a cryptographic hash: a
- * 6-digit space is brute-forceable offline, so on-chain storage is not the
- * secrecy boundary (the code only ever leaves via the email + the courier
- * outcall). The real defenses are the attempt cap, TTL, and rate limit.
+ * 6-digit space is brute-forceable offline, so the stored digest is not the
+ * secrecy boundary (the code only ever leaves in the email). The real
+ * defenses are the attempt cap, TTL, and rate limit. The API digests with
+ * salted SHA-256 instead, so this digest never matches one it stored.
  */
 export const hashSchoolCode = ({ code, salt }: { code: string; salt: string }): string =>
 	fnv1a64Hex(`${code}|${salt}`);
@@ -76,7 +72,7 @@ export const hashSchoolCode = ({ code, salt }: { code: string; salt: string }): 
  * Unique submission key / `submissionId`: `${member}/${schoolId}/${nonce}`.
  * The `${member}/` prefix binds the row to its owner (verify auth) and
  * scopes per-principal scans; `${schoolId}/` scopes the per-school
- * "already verified?" check; `nonce` (per-send `raw_rand`) makes every
+ * "already verified?" check; `nonce` (random per send) makes every
  * send a distinct immutable row so a resend never overwrites a prior,
  * possibly `verified`, attempt.
  */

@@ -1,5 +1,6 @@
-// Kept free of imports so modules that must load without the app's runtime
-// dependencies (the satellite, the backend shared-drift suite) can read it.
+// Kept free of imports so the backend shared-drift suite can load app modules
+// that value-import it (e.g. `#lib/types/tournament.ts`) without the app's
+// runtime dependencies.
 
 export const SECOND_IN_NANOSECONDS = 1_000_000_000n;
 export const MILLISECOND_IN_NANOSECONDS = 1_000_000n;

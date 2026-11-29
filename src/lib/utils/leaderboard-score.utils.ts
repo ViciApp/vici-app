@@ -22,9 +22,9 @@ export interface SettledRecord {
  * `accuracy`, so the blend doesn't compress at the rounding. Returns the prior
  * mean for a zero-settled record (no evidence at all).
  *
- * The one formula behind the visible board (`standings.derived`) and the
- * satellite's stored ranking (`leaderboard.services`); the API's copy is
- * pinned to the same constants by a drift test.
+ * The formula behind the visible board (`standings.derived`); the API ranks
+ * rank lookups with its own copy in `backend/src/profiles/leaderboard.ts`,
+ * pinned to the same constants by the shared-drift suite.
  */
 export const rankScore = ({ winCount, settledCount }: SettledRecord): number => {
 	// No evidence → the prior mean, explicitly. Guards the documented contract

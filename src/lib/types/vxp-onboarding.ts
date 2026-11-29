@@ -28,8 +28,9 @@ export interface VxpMilestoneState {
 }
 
 /**
- * Per-user new-user VXP ladder (Juno `vxp_onboarding` collection).
- * `tradeCount` counts qualifying trade activities processed by the satellite hook (not registration).
+ * Per-user new-user VXP ladder. The API stores no such doc: each milestone is a `vxp_awards` row
+ * (`onboarding`, keyed `m1` / `m2` / `m3`) granted by `backend/src/vxp/onboarding.ts`, m1 on
+ * registration and m2 / m3 at the first and fifth trade.
  */
 export interface VxpOnboardingDoc {
 	version: 1;

@@ -26,8 +26,9 @@ interface DefaultAmountPrefs {
  *
  * `profileVisibility` is the settings-grouped source for who can see the
  * profile; it is mirrored to the top-level `profile.visibility` enum on
- * every write because that field is what the satellite wire format reads
- * for leaderboard / search filtering.
+ * every write because that is the field the API stores in its checked
+ * `visibility` column (and derives `profileVisibility` from when a row has
+ * no sharing slice).
  *
  * `leaderboardOptIn` and `worldsOptIn` are opt-out flags (default `true`,
  * matching the always-shown behaviour). `leaderboardOptIn` is enforced
@@ -40,7 +41,7 @@ export interface SharingPrefs {
 	profileVisibility: SettingsVisibility;
 	/**
 	 * Kept so stored profiles keep decoding (the profile schema is
-	 * strict). The schema defaults, the satellite's preference merge and
+	 * strict). The schema defaults, the API's `sanitizePreferences` and
 	 * `hydrateSharing` still read and carry it so legacy rows round-trip,
 	 * but no control sets it and no surface is gated on it, since there
 	 * is no public call-history surface.

@@ -157,8 +157,8 @@
 	const emblem = $derived(league ? leagueEmblem(league) : '◆');
 
 	// A league owner or admin holds the same battle authority: initiate,
-	// accept, decline, expire. The satellite assert enforces the same
-	// owner-or-admin predicate, so these gates and the backend never drift.
+	// accept, decline, expire. The API enforces the same owner-or-admin
+	// predicate, so these gates and the backend never drift.
 	const isLeagueAdmin = $derived(myRole === 'owner' || myRole === 'admin');
 	const canSeeInvite = $derived(isLeagueAdmin);
 	const canLeave = $derived(myRole !== 'owner' && nonNullish(myRole));
@@ -688,8 +688,8 @@
 		(battle.sideA === leagueId || battle.sideB === leagueId) &&
 		Date.now() >= battle.settleMs;
 
-	// Any member of this league can trigger the write: the satellite
-	// re-derives the scores, so the writer's identity can't skew them.
+	// Any member of this league can trigger the write: the API derives the
+	// scores itself, so the writer's identity can't skew them.
 	const canResolveBattle = (battle: BattleDoc): boolean =>
 		nonNullish(myRole) && isBattleFinalizing(battle);
 
@@ -771,8 +771,9 @@
 		}
 	};
 
-	// Lazily expire a stale proposal (Juno has no scheduler). Background
-	// sweep: failures stay silent rather than flashing the error banner.
+	// Lazily expire a stale proposal (no background job expires them).
+	// Background sweep: failures stay silent rather than flashing the error
+	// banner.
 	const handleExpireBattle = async (battle: BattleDoc) => {
 		if (nonNullish(actingBattleId)) {
 			return;
@@ -795,8 +796,8 @@
 		}
 	};
 
-	// Resolve in one tap: scores are each league's window accuracy,
-	// computed by the service and re-verified by the satellite assert.
+	// Resolve in one tap: scores are each league's window accuracy, which
+	// the API derives from settlement history.
 	const handleResolveBattle = async ({
 		battle,
 		source
@@ -841,10 +842,11 @@
 		}
 	};
 
-	// Lazy maintenance (Juno has no scheduler): a settled battle resolves
-	// the first time any member of either side opens the league, and stale
-	// proposals expire the first time an owner does. One write per pass:
-	// the effect re-runs after the refresh and picks up the next candidate.
+	// Lazy maintenance (no background job resolves or expires battles): a
+	// settled battle resolves the first time any member of either side opens
+	// the league, and stale proposals expire the first time an owner does.
+	// One write per pass: the effect re-runs after the refresh and picks up
+	// the next candidate.
 	$effect(() => {
 		if (isNullish(myRole) || nonNullish(actingBattleId)) {
 			return;
@@ -861,7 +863,7 @@
 			return;
 		}
 
-		// Expiry is owner-or-admin: the satellite gate for proposed->expired
+		// Expiry is owner-or-admin: the API gate for proposed->expired
 		// admits a side owner or admin, so a plain member's attempt would be
 		// rejected.
 		if (!isLeagueAdmin) {
@@ -977,8 +979,8 @@
 	});
 
 	// Owner-only promote/demote control in the member sheet. Shown for a
-	// member that is neither the owner nor the caller; the satellite assert
-	// re-enforces the owner gate, so this is a convenience guard. Promotion
+	// member that is neither the owner nor the caller; the API re-enforces
+	// the owner gate, so this is a convenience guard. Promotion
 	// only ever toggles member ↔ admin (the owner role is reserved for the
 	// owner principal).
 	let roleSaving = $state(false);

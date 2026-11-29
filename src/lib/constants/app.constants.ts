@@ -31,11 +31,14 @@ export const RESOLUTION_CLAUSE_MAX_LENGTH = 1024;
 export const EMPTY_VALUE = '–';
 
 /**
- * Retention horizon for the `resolved_results` collection, in milliseconds.
+ * Retention horizon for the `resolved_results` table, in milliseconds.
  *
  * The friend-readable results feed accrues one row per participant of every
- * resolved market and would grow unbounded without a cap, so the satellite's
- * controllers-only cleanup prunes rows whose `resolvedAtMs` is older than this.
+ * resolved market and would grow unbounded without a cap, so the API's
+ * `prune-resolved-results` worker job deletes rows whose `resolvedAtMs` is
+ * older than this, and the feed read skips them meanwhile. The API keeps its
+ * own copy (`backend/src/social/resolved-results.ts`), pinned equal by the
+ * shared-drift suite.
  * The horizon must not be shorter than the digest's active `StandingsWindow`
  * (the longest bounded window the consumer reads is `'month'`); it is sized at
  * 45 days (a calendar month plus a ~2-week grace margin) so a row stays

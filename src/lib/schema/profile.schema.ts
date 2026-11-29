@@ -27,18 +27,20 @@ export const ProfilePrivateSchema = z.strictObject({
 // `defaultPreferences()` on each decode, so no two decoded profiles share one.
 const PREFERENCE_DEFAULTS = defaultPreferences();
 
+// The API holds the same profile shape: `parseProfileInput` in
+// `backend/src/profiles/profile-write.ts` validates a write, and `shapeProfile` /
+// `sanitizePreferences` in `backend/src/profiles/profile.ts` shape a read. Change a
+// field there in the same change.
 export const UserProfileSchema = z.strictObject({
 	owner: PrincipalTextSchema,
 	nickname: NicknameSchema.default(''),
 	avatar: z.string().default(''),
 	// The user's faceted-avatar picks, serialized to a compact JSON string
 	// (the seven catalog keys: see `serializeParts` in
-	// `#lib/utils/vici-avatar.utils.ts`). Stored as a plain string (not a nested
-	// object) so it round-trips through the satellite JsonData→Candid encoder
-	// without the `Option<Struct>` limitation; empty string = "no saved picks"
+	// `#lib/utils/vici-avatar.utils.ts`). A plain string (not a nested object):
+	// the API stores it as-is in a text column; empty string = "no saved picks"
 	// (the surface falls back to a deterministic face seeded by the
-	// principal). Uploaded avatar images still win over this. Mirror any
-	// change here in `src/satellite/api-schemas.ts`.
+	// principal). Uploaded avatar images still win over this.
 	avatarParts: z.string().default(''),
 	pnl: z.number().default(0),
 	visibility: ProfileVisibilitySchema.default(ProfileVisibility.FRIENDS_ONLY),
@@ -52,7 +54,6 @@ export const UserProfileSchema = z.strictObject({
 	// `recordActivity` path). Drives the "Longest {N}" readout on the dash
 	// streak hero. Defaults to 0 so legacy rows decode without a migration
 	// and self-heal up to their current `dailyStreak` on the next bump.
-	// Mirror any change here in `src/satellite/api-schemas.ts`.
 	longestStreak: z.number().default(0),
 	// Daily-goal counter: predictions committed on `dailyGoalDate`
 	// (local `YYYY-MM-DD`). `dailyGoalDone` rolls back to 0 the first
@@ -74,8 +75,7 @@ export const UserProfileSchema = z.strictObject({
 	// default: a default would force every legacy/active row to look
 	// soft-deleted, and absence is the meaningful "still active" state.
 	// Within the recovery window the owner can `recoverMyAccount` to clear
-	// it; past the window the admin sweep hard-deletes the account. Mirror
-	// any change here in `src/satellite/api-schemas.ts`.
+	// it; past the window the admin sweep hard-deletes the account.
 	deletedAtMs: z.number().optional(),
 	// Hibernation marker (the reversible sibling of soft-delete).
 	// PRESENCE = the account is hibernated (the wall-clock ms at which
@@ -85,8 +85,7 @@ export const UserProfileSchema = z.strictObject({
 	// reversible (no data is ever removed): stats freeze (the account is
 	// inactive) and the profile hides from public reads, but the owner can
 	// `resumeMyAccount` at any time to clear it. Mutually exclusive with
-	// `deletedAtMs` (a soft-deleted account can't be hibernated). Mirror any
-	// change here in `src/satellite/api-schemas.ts`.
+	// `deletedAtMs` (a soft-deleted account can't be hibernated).
 	hibernatedAtMs: z.number().optional(),
 	// IDs of achievements the user has ever unlocked (append-only). Source of
 	// truth for the achievement system: `evaluateAchievements` re-derives
@@ -147,13 +146,11 @@ export const UserProfileSchema = z.strictObject({
 	// `top-decile` achievement. Bumped at most once per local day in
 	// `calculateAndSyncStats` (mirrors the `dailyStreak` once-per-day
 	// pattern) and reset to 0 the first time a sync on a new day finds the
-	// user outside the top decile. Mirror any change here in
-	// `src/satellite/api-schemas.ts`.
+	// user outside the top decile.
 	topDecileStreak: z.number().default(0),
 	// Local `YYYY-MM-DD` of the last day `topDecileStreak` was evaluated:
 	// the once-per-day guard for the streak bump. `optional()` with no
-	// default so a never-evaluated profile reads as absent. Mirror any
-	// change here in `src/satellite/api-schemas.ts`.
+	// default so a never-evaluated profile reads as absent.
 	lastTopDecileDay: z.string().optional(),
 	// Best monthly sharpest-eye placement the user has ever earned:
 	// `'gold'` (#1), `'silver'` (#2), or `'bronze'` (#3). Drives the
@@ -162,21 +159,17 @@ export const UserProfileSchema = z.strictObject({
 	// `getMonthlyLeaderboard` places the user top-3. `optional()` with NO
 	// default: absence means "never placed", which is the meaningful
 	// backward-compatible state for every legacy row. A single field (not
-	// per-month history) is the v1 storage shape. Mirror any change here in
-	// `src/satellite/api-schemas.ts`.
+	// per-month history) is the v1 storage shape.
 	sharpestEyeBestTier: z.string().optional(),
 	// Verification state of the owner's Alma Mater (university affiliation):
 	// `'unverified'` | `'pending'` | `'verified'`. Drives the verification
-	// pill on the profile's Alma Mater slot. Stored as a loose string (not an
-	// enum) so it round-trips through JsonData→Candid without the
-	// `Option<Enum>` limitation. `optional()` with NO default: absence is the
-	// meaningful "no school / never set" state, and a default would force every
-	// legacy row to look like it had a verification status. When a university
-	// affiliation exists but this field is absent, the surface treats it as
-	// `'unverified'`. Membership-email verification (the path that would move
-	// this to `'verified'`) is deferred to its own roadmap item; until then the
-	// only reachable state for a set school is `'unverified'`. Mirror any
-	// change here in `src/satellite/api-schemas.ts`.
+	// pill on the profile's Alma Mater slot. Only the API's school-email
+	// verification writes it (`'verified'` on a confirmed code); a client
+	// profile write keeps the stored value. `optional()` with NO default: absence
+	// is the meaningful "no school / never set" state, and a default would force
+	// every legacy row to look like it had a verification status. When a
+	// university affiliation exists but this field is absent, the surface treats
+	// it as `'unverified'`.
 	schoolStatus: z.string().optional(),
 	// Celebrated Menagerie tier keys (the achievement "trophy layer"). Each
 	// entry is a `${slug}:${tier}` string (e.g. `owl:gold`) the owner has
@@ -188,8 +181,7 @@ export const UserProfileSchema = z.strictObject({
 	// "first-ever load → seed silently" (so a fully-stocked profile doesn't
 	// spam a dozen celebrations on its first visit). A default of `[]` would
 	// instead make every legacy row look like it had explicitly celebrated
-	// nothing, turning that first load into a celebration storm. Mirror any
-	// change here in `src/satellite/api-schemas.ts`.
+	// nothing, turning that first load into a celebration storm.
 	earnedMenagerie: z.array(z.string()).optional(),
 	// Wall-clock ms at which the owner last CHANGED their handle (nickname).
 	// Drives the {@link HANDLE_COOLDOWN_DAYS}-day handle-change cooldown: a
@@ -197,17 +189,14 @@ export const UserProfileSchema = z.strictObject({
 	// prior change is on record; ABSENCE = no prior change ("changeable").
 	// Intentionally `optional()` with NO default so every legacy row decodes
 	// without a migration and reads as never-changed (immediately
-	// changeable). The set-profile assert is the authority; it sets this to
-	// the message time on a change and rejects any other movement. Mirror any
-	// change here in `src/satellite/api-schemas.ts`.
+	// changeable). The API's profile write is the authority: on a handle
+	// change it requires this to be ~now, and it rejects any other movement.
 	handleLastChangeMs: z.number().optional(),
 	// `preferences` carries every cross-device user setting. Defaults are
-	// applied at every leaf because the satellite-side encoder traps with
-	// `missing field X` the moment `app_list_leaderboard` / `app_get_profile`
-	// / `app_search_profiles` encounter a partial `preferences` shape (the
-	// inner `strictObject` requires every declared field). Defaulting each
-	// leaf lets legacy rows decode cleanly without a data migration. Mirror
-	// every change here in `src/satellite/api-schemas.ts`.
+	// applied at every leaf because the inner `strictObject` requires every
+	// declared field: a partial `preferences` shape (a legacy row missing a
+	// newer leaf) still decodes without a data migration. The API's
+	// `sanitizePreferences` fills every leaf on its side too.
 	//
 	// `defaultAmount` is the wallet-side default call-amount preference; the rest
 	// of the fields are the user-experience preferences (notifications,
@@ -239,10 +228,10 @@ export const UserProfileSchema = z.strictObject({
 			// row must decode cleanly. `profileVisibility` is stored as a
 			// loose string (the `public|friends|private` settings union) and
 			// is mirrored to the top-level `visibility` enum on write, which
-			// is the field the satellite wire format reads. `leaderboardOptIn`
-			// / `worldsOptIn` default to `true` to match the current
-			// always-shown behaviour. Mirror any change here in
-			// `src/satellite/api-schemas.ts`.
+			// is the field the API stores in its checked `visibility` column
+			// (and derives `profileVisibility` from when a row has no sharing
+			// slice). `leaderboardOptIn` / `worldsOptIn` default to `true` to
+			// match the current always-shown behaviour.
 			sharing: z
 				.strictObject({
 					profileVisibility: z.string().default(PREFERENCE_DEFAULTS.sharing.profileVisibility),

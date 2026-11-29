@@ -132,15 +132,16 @@ export const LEAGUE_LEGACY_INVITE_CODE_LENGTH = 6;
  * Invite-code shape: {@link LEAGUE_INVITE_CODE_ALPHABET} characters, either
  * {@link LEAGUE_INVITE_CODE_LENGTH} long (every new league) or
  * {@link LEAGUE_LEGACY_INVITE_CODE_LENGTH} (a league founded before codes
- * grew, still joinable). The join flow expects exactly this pattern, so the
- * satellite enforces it on every write and lookup.
+ * grew, still joinable). The join flow expects exactly this pattern; the
+ * API's copy in `backend/src/leagues/leagues.ts` (pinned by the shared-drift
+ * suite) and the `leagues` table check hold every stored code to it.
  */
 export const LEAGUE_INVITE_CODE_REGEX = /^(?:[A-Z0-9]{10}|[A-Z0-9]{6})$/;
 
 /**
- * A league's invite code in the controllers-only `league_invites`
- * collection, keyed by the league id. The code is also the Juno doc's
- * description, which a join matches on to find the league.
+ * A league's invite code paired with its league id: the API keeps the code
+ * in the `leagues` table's unique `invite_code` column, which a join
+ * matches on to find the league.
  */
 export interface LeagueInviteDoc {
 	leagueId: string;

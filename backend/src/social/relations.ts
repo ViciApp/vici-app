@@ -200,12 +200,11 @@ interface FriendRequestAnswerParams {
 }
 
 /**
- * Only the recipient answers, and only a request still PENDING, as the
- * satellite's `readPendingFriendRequest` does: accepting an old rejection
- * would make a friendship the sender never asked for again, rejecting an
- * ACTIVE friendship would put the former friend behind the cooldown
- * (unfriending is the way out of one), and a follow edge has no recipient
- * answer at all.
+ * Only the recipient answers, and only a request still PENDING: accepting an
+ * old rejection would make a friendship the sender never asked for again,
+ * rejecting an ACTIVE friendship would put the former friend behind the
+ * cooldown (unfriending is the way out of one), and a follow edge has no
+ * recipient answer at all.
  */
 const answerFriendRequest = async ({
 	relationId,

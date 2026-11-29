@@ -495,9 +495,9 @@
 		void loadMyMenagerieSignals();
 
 		// Fetch the viewer's referral code so the hero's "Invite Friends" CTA can
-		// build the canonical `/join/{code}` share URL. The code is assigned by the
-		// satellite profile hook on first profile create (backfilled on the next
-		// save for older accounts), if it's missing the CTA simply hides.
+		// build the canonical `/join/{code}` share URL. The API assigns the code on
+		// first read, so older accounts get one too; if it can't be resolved the
+		// CTA simply hides.
 		void (async () => {
 			try {
 				inviteCode = await getMyReferralCode();

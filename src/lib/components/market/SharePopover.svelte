@@ -90,7 +90,7 @@
 	);
 	const accuracy = $derived($userStore.profile?.accuracy);
 
-	// Referral code resolved from the satellite; the share URL carries it
+	// Referral code resolved from the API; the share URL carries it
 	// so a friend's signup is attributed to the sharer. Falls back to the
 	// handle until the code loads (or if it's unavailable), so the link is
 	// always shareable.
@@ -213,13 +213,13 @@
 				const items = await listMyReferrals();
 
 				if (alive) {
-					// The satellite's tier counts every earlier redemption, whatever
+					// The API's tier counts every earlier redemption, whatever
 					// its payout state, so the next friend's place is the row count.
 					priorRedemptions = items.length;
 				}
 			} catch {
 				// Keep the optimistic top-tier figure on failure; the footer is a
-				// soft nudge, and the satellite is authoritative on the real payout.
+				// soft nudge, and the API is authoritative on the real payout.
 			}
 		})();
 

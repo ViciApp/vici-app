@@ -11,8 +11,8 @@ import { writable } from 'svelte/store';
  * - `original`: always show the on-chain original language.
  *
  * Client-persisted in `localStorage` (identity-agnostic, like the theme
- * preference) rather than the satellite `preferences` schema, which would
- * require a Candid + Rust binding regen. Cross-device sync is a later change.
+ * preference) rather than the profile `preferences`, which would need the
+ * API's profile shape to carry it too. Cross-device sync is a later change.
  */
 type MarketLanguagePreference = 'translated' | 'original';
 

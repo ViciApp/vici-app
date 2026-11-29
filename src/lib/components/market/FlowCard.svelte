@@ -321,7 +321,7 @@
 
 	// Subtitle resolution order:
 	//   1. Explicit `subtitle` prop (parent override)
-	//   2. `metadata.subtitle` from the satellite (admin-curated)
+	//   2. `metadata.subtitle` from the API (admin-curated)
 	//   3. Curated WC-market lookup (`wc-market-subtitles.constants.ts`):
 	//      the tentpole markets the deck ships with
 	//   4. Description blurb; only when it differs from the settlement

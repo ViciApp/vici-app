@@ -44,8 +44,9 @@ export interface ReferralDoc {
 
 /**
  * Row shape returned by `listMyReferrals`. Combines the stored {@link ReferralDoc} with the
- * doc key (the referee's principal text) so the FE can render the per-friend list without a
- * second lookup. Not stored: synthesised in the satellite query handler.
+ * referee so the FE can render the per-friend list without a second lookup. Not stored: the
+ * API's `/referrals/mine` route returns each row with its referee, and the service restores the
+ * referrer from the session.
  */
 export interface ReferralListItem extends ReferralDoc {
 	referee: PrincipalText;

@@ -292,7 +292,7 @@ Static brand assets that aren't components live in `static/branding/`:
 | `routes.constants` | Route paths: never hard-code routes. |
 | `nav.constants` | Navigation config (entries, icons, paths). |
 | `canisters.constants` | Canister IDs per network. Shell scripts read the ICP and VXP ledger ids with `npx tsx scripts/lib/ledger-id.ts icp` (or `vxp [vite-mode]`, which resolves `VITE_VXP_LEDGER_CANISTER_ID` through `vxpLedgerCanisterIdFor` from the env Vite loads for that mode). |
-| `controllers.constants` | Human engine admins `init:icdc-engine` registers (read by `scripts/lib/satellite-controllers.ts`). |
+| `engine-admins.constants` | Human engine admins `init:icdc-engine` registers (read by `scripts/lib/engine-human-admins.ts`). |
 | `icdc.constants` | `VICI_ENGINE_ID` (= `eng_0`) and oracle IDs. |
 | `tokens/` directory | Per-token configuration (decimals, symbols, ledger IDs). |
 | `events.constants` | Custom-event names. |

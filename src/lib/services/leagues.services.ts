@@ -74,7 +74,7 @@ export interface LeagueWithRole {
 
 // ─── Reads ───────────────────────────────────────────────────────────────
 
-/** The error a refused join or lookup throws, by the satellite's refusal reason. */
+/** The error a refused join or lookup throws, by refusal reason. */
 export const JOIN_LEAGUE_ERRORS: Record<JoinLeagueRefusalReason, string> = {
 	not_found: 'No league found for that invite code.',
 	already_member: 'Already a member of this league.',
@@ -83,16 +83,15 @@ export const JOIN_LEAGUE_ERRORS: Record<JoinLeagueRefusalReason, string> = {
 
 /**
  * List every league the caller is a member of, paired with their
- * role. Sorted newest-join first per the satellite query.
+ * role. Sorted newest-join first by the API.
  */
 export const listMyLeagues = async (): Promise<LeagueWithRole[]> => await listMyLeaguesApi();
 
 /**
- * Retroactively back-pay the "Founder +100 VXP" reward for any league the
- * caller owns that predates the founder-award hook. New leagues are paid
- * by the satellite hook on creation; this self-heal endpoint covers the
- * backlog and is idempotent (it shares the hook's dedupe key, so a league
- * already paid is never double-credited).
+ * Pay the "Founder +100 VXP" reward for every league the caller owns that
+ * still lacks it. The API's create-league route does not pay it: this
+ * self-heal endpoint does, and it is idempotent (one award per league id,
+ * so a league already paid is never double-credited).
  *
  * Returns how many rewards were newly settled this call, so the Leagues
  * screen can surface a one-off beat. Best-effort: a transport error
@@ -101,8 +100,8 @@ export const listMyLeagues = async (): Promise<LeagueWithRole[]> => await listMy
  */
 export const settleFounderAwards = async (): Promise<number> => {
 	try {
-		// The API also runs founder settlement from its worker; the lazy
-		// page-mount trigger stays and is idempotent server-side.
+		// The API's worker only retries awards already recorded but unpaid,
+		// so this page-mount trigger is what grants a new founder award.
 		const { settled } = await settleFounderAwardsApi();
 
 		return settled;
@@ -115,7 +114,7 @@ export const settleFounderAwards = async (): Promise<number> => {
  * List the leagues the caller can challenge to a battle; the opponent
  * pool for the create-battle picker. Publicly listed (Open) leagues plus
  * the caller's own memberships, minus leagues the caller owns. Sorted
- * alphabetically by name per the satellite query.
+ * alphabetically by name by the API.
  */
 export const listChallengeableLeagues = async (): Promise<LeagueDoc[]> =>
 	await listChallengeableLeaguesApi();
@@ -136,7 +135,7 @@ export interface FriendRecommendedLeague {
  * List Open and Invite-only leagues the caller's confirmed friends are in
  * but the caller is not: the "Friends are in" recommendations row at the
  * foot of the Leagues list. Private leagues are never surfaced. Sorted by
- * friend-overlap count descending per the satellite query.
+ * friend-overlap count descending by the API.
  */
 export const listFriendRecommendedLeagues = async (): Promise<FriendRecommendedLeague[]> =>
 	await listFriendRecommendedLeaguesApi();
@@ -157,8 +156,9 @@ export const listLeagueMembers = async ({
 /**
  * Resolve an invite code to its league, or `undefined` if no league
  * carries that code. Callers should treat the undefined branch as
- * "invalid code" UX, not an error. Throws once the caller has missed too
- * many codes this hour (the satellite's cap; the API answers 429).
+ * "invalid code" UX, not an error. Throws once the caller has tried too
+ * many codes this hour (the API's per-account budget, shared with the join;
+ * it answers 429).
  */
 export const lookupLeagueByInvite = async ({
 	inviteCode
@@ -211,8 +211,8 @@ export const loadLeaguesByIds = async ({ ids }: { ids: string[] }): Promise<void
 // ─── Writes ──────────────────────────────────────────────────────────────
 
 /**
- * Validate a league name + description per the same rules the
- * satellite assert enforces. Surfaced so the FE form can show
+ * Validate a league name + description per the same rules the API
+ * enforces on create and rename. Surfaced so the FE form can show
  * inline errors before submitting.
  */
 export const validateLeagueDraft = ({
@@ -252,9 +252,9 @@ const deriveLeagueId = ({ name, suffix }: { name: string; suffix: number | strin
 };
 
 /**
- * Create a new league + write the owner-membership row. The
- * satellite assert enforces caller-binds-owner on both writes, so
- * the FE just signs and submits.
+ * Create a new league + write the owner-membership row. The API
+ * stamps the owner from the session and writes both rows in one
+ * transaction, so the FE only sends the draft.
  *
  * Returns the created `LeagueDoc` so the caller can route to the
  * detail page or update their local list optimistically.
@@ -305,24 +305,20 @@ export const createLeague = async ({
 
 /**
  * Edit an owner-mutable league field. Only the current owner can call
- * this; the satellite assert hard-rejects anyone else. On the edit path
- * `id`, `createdAtMs`, `inviteCode`, and `emblem` stay frozen: `name`,
+ * this; the API rejects anyone else. On the edit path `id`,
+ * `createdAtMs`, `inviteCode`, and `emblem` stay frozen: `name`,
  * `privacy`, and `imageUrl` are the mutable fields.
  *
  * Pass `name` to rename (trimmed + re-validated against the same
  * `LEAGUE_NAME_MIN_LENGTH`–`LEAGUE_NAME_MAX_LENGTH` window the create
  * flow enforces; an invalid name throws before
- * any write). Pass `privacy` to change the league's visibility (any of
- * the three variants; the assert range-checks it). Pass `imageUrl` to
- * set or change the cover image, or `''` to clear it (the field is
- * dropped from the doc so a cover-less league carries an absent field,
- * matching the assert's non-empty rule). Omitting a field leaves it
- * untouched.
+ * any write). Pass `privacy` to change the league's visibility (open or
+ * private; the API rejects anything else). Pass `imageUrl` as `''` to
+ * clear the cover image, so a cover-less league carries no `imageUrl`; a
+ * non-empty URL needs no write here, since the image upload route already
+ * stored it. Omitting a field leaves it untouched.
  *
- * Re-reads the existing doc so we round-trip the server's `version`
- * token: Juno's optimistic-concurrency guard rejects an update that
- * omits it, and so unchanged fields are carried over verbatim. Returns
- * the updated `LeagueDoc` so the caller can reflect the change
+ * Returns the updated `LeagueDoc` so the caller can reflect the change
  * optimistically.
  */
 export const updateLeague = async ({
@@ -456,9 +452,9 @@ export const joinLeagueByInvite = async ({
 };
 
 /**
- * Leave a league: deletes the caller's membership row. The
- * satellite assert rejects this for the owner principal, so
- * ownership transfer is a precondition. Callers should disable the
+ * Leave a league: deletes the caller's membership row. The API
+ * rejects this for the league owner, so ownership transfer is a
+ * precondition. Callers should disable the
  * "Leave" CTA on owner rows.
  */
 export const leaveLeague = async ({ leagueId }: { leagueId: string }): Promise<void> => {
@@ -475,8 +471,9 @@ export const leaveLeague = async ({ leagueId }: { leagueId: string }): Promise<v
 
 /**
  * Transfer league ownership to another member. The current owner
- * calls this; the satellite swaps `LEAGUES.owner` and the matching
- * `LEAGUE_MEMBERS` role rows (old owner → admin, new owner → owner).
+ * calls this; the API swaps the league's owner and the matching
+ * membership roles (old owner → admin, new owner → owner) in one
+ * transaction.
  *
  * The call surfaces structured refusal reasons so the FE can render
  * a meaningful error: `not_owner`, `league_not_found`,
@@ -506,15 +503,13 @@ export const transferLeagueOwnership = ({
 
 /**
  * Set a member's role inside a league; the owner-driven promote
- * (`member → admin`) / demote (`admin → member`) control. Re-reads the
- * existing membership row to round-trip the server's `version` token and
- * to carry the immutable identity fields (`leagueId`, `member`,
- * `joinedAtMs`) verbatim, then writes back the same row with the new
- * `role`.
+ * (`member → admin`) / demote (`admin → member`) control. Only the
+ * `role` changes: the API keeps the identity fields (`leagueId`,
+ * `member`, `joinedAtMs`) write-once.
  *
- * Owner-gated server-side: the `league_members` assert rejects a
- * role-change write from any caller that isn't the league owner, so the
- * owner-only UI guard is a convenience, not the authority. `'owner'` is
+ * Owner-gated server-side: the API rejects a role change from any
+ * caller that isn't the league owner, so the owner-only UI guard is a
+ * convenience, not the authority. `'owner'` is
  * never a target here: promotion only ever toggles `member ↔ admin`; the
  * owner role is reserved for the league's owner principal.
  */
@@ -533,8 +528,8 @@ export const setMemberRole = async ({
 // ─── Battles ───────────────────────────────────────────────────────────────
 
 /**
- * List every battle involving the given league: both sides scanned.
- * Projects the satellite's wire rows to the FE `BattleDoc`.
+ * List every battle involving the given league, on either side, as the
+ * FE `BattleDoc`.
  */
 export const listLeagueBattles = async ({ leagueId }: { leagueId: string }): Promise<BattleDoc[]> =>
 	await listLeagueBattlesApi(leagueId);
@@ -557,11 +552,10 @@ export const getMyBattleStats = async (): Promise<{ boutsWon: number }> =>
 	await getMyBattleStatsApi();
 
 /**
- * Propose a new battle (kind='league'). Caller must own the `sideA`
- * league; the satellite assert hard-rejects otherwise. The opponent
- * (sideB) league doesn't need to exist on the satellite for the
- * proposal to land: accept goes through a separate assert pass
- * under the opponent owner's caller identity.
+ * Propose a new battle (kind='league'). The caller must be an owner or
+ * admin of the `sideA` league, and `sideB` must be an Open league or one
+ * the caller belongs to; the API rejects anything else. Accept is a
+ * separate call, by an owner or admin of the opponent league.
  *
  * The competition window starts when the opponent **accepts**, so the
  * proposer only chooses a `durationMs` (the window length). We persist a
@@ -630,11 +624,9 @@ export const proposeBattle = async ({
 };
 
 /**
- * Battle state transitions: thin write helpers. The satellite assert
- * (BE-6) enforces the forward-only state machine + per-transition
- * authorisation; the FE just packages the doc + signs the call. Each
- * reads the existing doc first to round-trip the server's `version`
- * token, which Juno's optimistic-concurrency guard requires.
+ * Battle state transitions: thin write helpers. The API enforces the
+ * forward-only state machine + per-transition authorisation, each
+ * transition inside one transaction; the FE only names the battle.
  */
 
 /**
@@ -656,8 +648,8 @@ export const acceptBattle = async ({ battle }: { battle: BattleDoc }): Promise<B
 
 /**
  * Decline a battle proposal (`proposed → declined`). Only the challenged
- * side's owner can call this; the satellite assert hard-rejects anyone
- * else and any battle past `proposed`. `respondedAtMs` records when.
+ * side's owner or admin can call this; the API rejects anyone else and
+ * any battle past `proposed`. `respondedAtMs` records when.
  */
 export const declineBattle = async ({ battle }: { battle: BattleDoc }): Promise<BattleDoc> =>
 	await declineBattleApi(battle.id);
@@ -666,9 +658,9 @@ export const declineBattle = async ({ battle }: { battle: BattleDoc }): Promise<
  * Lazily expire a `proposed` battle whose respond-by deadline has passed
  * (`proposed → expired`). Idempotent: a battle that is no longer
  * `proposed`, or not yet past its deadline, is returned unchanged with no
- * write. Mirrors the lazy auto-resolve path: Juno has no scheduler, so a
- * stale proposal is swept the first time a side owner reads it. Legacy
- * rows without `respondByMs` fall back to `kickoffMs`.
+ * write. Like the lazy auto-resolve path: no API worker job expires
+ * proposals, so a stale proposal is swept the first time a side owner
+ * reads it. Legacy rows without `respondByMs` fall back to `kickoffMs`.
  */
 export const maybeExpireBattle = async ({ battle }: { battle: BattleDoc }): Promise<BattleDoc> => {
 	// Same lazy sweep over the HTTP transport: re-read, gate on state and the
@@ -690,18 +682,16 @@ export const maybeExpireBattle = async ({ battle }: { battle: BattleDoc }): Prom
 /**
  * Kick a battle off (`accepted → in_flight`). For league battles this
  * stamps each side's current `league_stats` bucket as the baseline the
- * window delta is measured against; the satellite assert re-reads
- * `league_stats` and rejects a baseline that doesn't match. The next
- * doc is built from the freshly-read raw doc so no field is lost to a
- * stale wire projection.
+ * window delta is measured against; the API reads both buckets itself,
+ * so the client sends no baseline.
  */
 export const kickoffBattle = async ({ battle }: { battle: BattleDoc }): Promise<BattleDoc> =>
 	await kickoffBattleApi(battle.id);
 
 /**
  * Retract a `proposed`-state battle. Only the original proposer can
- * call this; the satellite assert hard-rejects anyone else and any
- * battle past `proposed`.
+ * call this; the API rejects anyone else and any battle past
+ * `proposed`.
  */
 export const retractBattle = async ({ battle }: { battle: BattleDoc }): Promise<void> => {
 	if (battle.state !== 'proposed') {
@@ -713,12 +703,12 @@ export const retractBattle = async ({ battle }: { battle: BattleDoc }): Promise<
 
 /**
  * Resolve a settled league battle (`in_flight → resolved`). Delegates to the
- * satellite `resolveBattle` endpoint, which derives each side's accuracy from
- * the clearing canister's settlement history over the battle window (scoped to
- * the battle's market category) and writes the resolved doc as a controller;
- * a client cannot forge a result. Idempotent server-side: an already-resolved
- * battle is returned unchanged. A legacy row that never got a kickoff baseline
- * resolves fine, since resolution no longer reads baselines.
+ * API's resolve route, which derives each side's accuracy from the clearing
+ * canister's settlement history over the battle window (scoped to the battle's
+ * market category) and writes the result itself; a client cannot forge one.
+ * Idempotent server-side: an already-resolved battle is returned unchanged. A
+ * legacy row that never got a kickoff baseline resolves fine, since resolution
+ * reads no baselines.
  */
 export const resolveBattle = async ({ battle }: { battle: BattleDoc }): Promise<BattleDoc> =>
 	await resolveBattleApi(battle.id);
@@ -739,9 +729,9 @@ export interface BattleLiveScore {
 
 /**
  * Project the **current** standings of an in-flight league battle:
- * "who's winning" while the window is still open. Delegates to the satellite
- * `readBattleLiveScore` endpoint, which runs the identical clearing-settlement
- * accuracy arithmetic as {@link resolveBattle} over `[kickoff, now)`, strictly
+ * "who's winning" while the window is still open. Delegates to the API's
+ * live-score route, which runs the identical clearing-settlement accuracy
+ * arithmetic as {@link resolveBattle} over `[kickoff, now)`, strictly
  * read-only.
  *
  * Returns `null` for anything that can't be scored live; a duel, a

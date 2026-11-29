@@ -167,7 +167,7 @@
 	 * friend principals (the league members who are friends of the
 	 * viewer). Shared by the membership cards (which derive the overlap
 	 * from the full roster) and the recommendation cards (where the
-	 * satellite already returns the overlap directly).
+	 * API already returns the overlap directly).
 	 */
 	const friendOverlapFromPrincipals = (
 		overlap: string[]

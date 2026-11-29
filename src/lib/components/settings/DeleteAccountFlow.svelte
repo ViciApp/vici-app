@@ -40,8 +40,8 @@
 	 * `deleting` beat is folded into `confirm`'s spinner: there is no
 	 * separate sheet for the in-flight moment. Owned non-empty leagues
 	 * must be resolved (transferred or disbanded) before the confirm
-	 * step unlocks; open orders are cancelled FE-side first because the
-	 * satellite can't reach the clearing engine.
+	 * step unlocks; open orders are cancelled client-side once the delete
+	 * commits, because the API's account delete leaves them open.
 	 */
 	interface Props {
 		isOpen: boolean;
@@ -301,7 +301,7 @@
 			return;
 		}
 
-		// The wrapper resolves (doesn't throw) on a satellite refusal
+		// The wrapper resolves (doesn't throw) on an API refusal
 		// (`no_profile` / already soft-deleted). Surface it instead of
 		// signing the user out as if the pause succeeded.
 		if (!result.ok) {
@@ -322,11 +322,11 @@
 	};
 
 	/**
-	 * The delete sequence. Cancel every open order against the clearing
-	 * engine first (the satellite cannot), abort if any cancel fails,
-	 * then call `deleteMyAccount`. Map the structured refusal reasons to
-	 * inline copy; on `owns_non_empty_league` bounce back to the leagues
-	 * step so the user can resolve them. On success advance to `gone`.
+	 * The delete sequence. Call `deleteMyAccount`, then cancel every open
+	 * order (the account delete leaves them open). Map the structured
+	 * refusal reasons to inline copy; on `owns_non_empty_league` bounce
+	 * back to the leagues step so the user can resolve them. On success
+	 * advance to `gone`.
 	 */
 	const runDelete = async () => {
 		if (!handleMatches || inFlight) {
@@ -338,7 +338,7 @@
 		errorKey = null;
 		errorParams = undefined;
 
-		// Call `deleteMyAccount` FIRST. The satellite applies league resolution
+		// Call `deleteMyAccount` FIRST. The API applies league resolution
 		// + the owner-leagues guard BEFORE the soft-delete, so a refusal
 		// (`owns_non_empty_league` / `league_resolution_failed`) leaves the
 		// account fully intact. We must not cancel the user's open orders
@@ -389,8 +389,8 @@
 			return;
 		}
 
-		// Soft-delete committed. Now cancel open orders FE-side (the satellite
-		// can't reach the clearing engine). A cancel failure here can't undo
+		// Soft-delete committed. Now cancel open orders client-side (the API's
+		// account delete leaves them open). A cancel failure here can't undo
 		// the delete; the account is recoverable for 30 days and any open
 		// trades settle at expiry regardless, so we still proceed to `gone`.
 		try {

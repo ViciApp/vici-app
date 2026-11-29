@@ -27,8 +27,9 @@ export interface ActivityReaction {
 }
 
 /**
- * Upper bound on the denormalized `activityTitle` an `activity_reactions` doc may carry: enforced
- * by `assertSetActivityReaction` so a liker can't bloat the doc with an oversized title.
+ * Upper bound on the denormalized `activityTitle` an activity reaction may carry: the API rejects
+ * a longer one (`backend/src/social/activities.ts`) so a liker can't bloat the row with an
+ * oversized title.
  */
 export const ACTIVITY_REACTION_TITLE_MAX_LENGTH = 500;
 
@@ -45,10 +46,10 @@ export interface ActivityReactionCount {
 }
 
 /**
- * Per-participant resolved-result row (collection `resolved_results`), one per `(owner, market)`
- * resolved call, keyed `${owner}#${marketId}`. Written server-side at resolution time by the
- * satellite hook from the clearing settlement plan (controllers-write), so a user cannot forge it.
- * Read friend-scoped by the digest consumer over an owner-prefix scan.
+ * Per-participant resolved-result row (the API's `resolved_results` table), one per
+ * `(owner, market)` resolved call. Written by the API at resolution time from the clearing
+ * settlement plan, never from a client, so a user cannot forge it. The API serves it only to the
+ * owner's active friends, for the digest consumer.
  *
  * `netVxp` is the participant's realized net cashflow in `USD_DECIMALS` base units, signed (negative
  * for a loss); `outcome` mirrors its sign. `side` is the market outcome the participant held (the

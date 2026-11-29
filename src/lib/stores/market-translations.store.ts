@@ -43,8 +43,9 @@ const rawBySeriesId = new Map<string, MarketTranslation[]>();
 // fetches genuinely-new `(seriesId, locale)` pairs.
 const fetchedLocalesBySeriesId = new Map<string, Set<string>>();
 
-// Must stay ≤ the satellite query's `MAX_BULK_SERIES_IDS` cap. `hydrate`
-// chunks the visible set to this bound so a larger page isn't truncated.
+// Must stay ≤ the API's `MAX_BULK_SERIES_IDS` cap
+// (`backend/src/markets/translations.ts`). `hydrate` chunks the visible set
+// to this bound so a larger page isn't truncated.
 const BULK_SERIES_ID_LIMIT = 200;
 
 const candidateLocales = (locale: AppLocale): AppLocale[] => [...localeFallbackChain(locale)];
@@ -94,10 +95,10 @@ export const hydrate = async (seriesIds: string[]): Promise<void> => {
 	}
 
 	try {
-		// The satellite query caps `seriesIds` per call (`MAX_BULK_SERIES_IDS`);
-		// chunk to that bound so a visible set larger than the cap isn't silently
-		// truncated, which would seed the dropped ids with empty lists and pin
-		// them as "fetched" with no translation forever.
+		// The API caps `seriesIds` per call (`MAX_BULK_SERIES_IDS`) and drops the
+		// rest; chunk to that bound so a visible set larger than the cap isn't
+		// silently truncated, which would seed the dropped ids with empty lists
+		// and pin them as "fetched" with no translation forever.
 		const batches: string[][] = [];
 
 		for (let i = 0; i < pending.length; i += BULK_SERIES_ID_LIMIT) {

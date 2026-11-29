@@ -38,9 +38,9 @@ export const MAX_PROFILE_COUNTER = 1_000_000;
 
 /** Ceiling of the client-written lifetime points score, the sort key of the
  * points ranking (leaderboard, rank, rival): far above any real total, and
- * small enough that the ordering stays exact. Pinned to the app's
- * `MAX_PROFILE_POINTS` (`src/lib/constants/profile.constants.ts`), which the
- * satellite's profile assert enforces. */
+ * small enough that the ordering stays exact. Equal to the app's
+ * `MAX_PROFILE_POINTS` (`src/lib/constants/profile.constants.ts`); the
+ * shared-drift suite pins the two. */
 export const MAX_PROFILE_POINTS = 1_000_000_000;
 
 /** Client-writable profile doc: everything but the identity, the role, the

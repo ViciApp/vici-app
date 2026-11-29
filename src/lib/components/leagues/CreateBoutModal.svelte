@@ -34,9 +34,9 @@
 	 * unambiguous):
 	 *
 	 *  1. Pick your league; only the leagues the caller owns or admins
-	 *     can send a challenge (the satellite assert hard-rejects everyone
-	 *     else). Auto-skipped when the caller owns/admins exactly one league
-	 *     or when `fromLeagueId` pins the challenger; the empty state routes
+	 *     can send a challenge (the API rejects everyone else).
+	 *     Auto-skipped when the caller owns/admins exactly one league or
+	 *     when `fromLeagueId` pins the challenger; the empty state routes
 	 *     to Leagues when they have none.
 	 *  2. Opponent; a searchable list of challengeable leagues
 	 *     (`listChallengeableLeagues`): public leagues plus the caller's
@@ -46,11 +46,11 @@
 	 *  4. Amount: an optional VXP amount (0–500); 0 means pride only.
 	 *  5. Trash-talk: an optional short message (brevity rewarded).
 	 *  6. Duration: 7 / 14 / 30 days, mapped to the kickoff → settle
-	 *     window the satellite stores.
+	 *     window the API stores.
 	 *
 	 * Wraps the same `proposeBattle` service the league-detail Challenge
-	 * action uses, so the satellite contract is identical regardless of
-	 * entry point.
+	 * action uses, so the API contract is identical regardless of entry
+	 * point.
 	 */
 	interface Props {
 		isOpen: boolean;

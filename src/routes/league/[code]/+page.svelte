@@ -61,7 +61,7 @@
 	const onboardingCompleted = $derived(
 		$userStore.profile?.preferences?.onboardingCompleted === true
 	);
-	// A returning user (the satellite already held a profile at sign-in) is
+	// A returning user (the API already held a profile at sign-in) is
 	// past onboarding even if their legacy profile still defaults
 	// `onboardingCompleted` to `false`: only a brand-new account needs the
 	// signup drain. Mirrors the (app) layout's onboarding gate.
@@ -178,7 +178,7 @@
 			// A league invite implies a friend invite. A signed-in returning user
 			// is past the signup window, so there's no VXP bonus: just land them
 			// in the sharer's friends list. Best-effort and idempotent: the
-			// satellite no-ops an existing relation and rejects self-referral.
+			// API no-ops an existing relation and rejects self-referral.
 			if (nonNullish(referralCode)) {
 				try {
 					await claimReferralFriendship({ code: referralCode });

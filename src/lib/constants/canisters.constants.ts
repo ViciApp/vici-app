@@ -38,8 +38,10 @@ const viteEnvString = ({
  * VXP / VICI canister ids default to mainnet. For a local replica, override
  * via `VITE_VXP_LEDGER_CANISTER_ID`, `VITE_VXP_INDEX_CANISTER_ID`, and
  * `VITE_VICI_LEDGER_CANISTER_ID`: the VXP ledger override must also match
- * the satellite bundle (see the vxp-onboarding hook), and the VXP index
- * override must match `dfx.json` `vxp_index.specified_id`.
+ * the ledger the API pays VXP from (the `ledger_ref` of the VXP row in its
+ * `assets` table, which `backend/tests/shared-drift/custody-assets.test.ts`
+ * pins to this default), and the VXP index override must match `dfx.json`
+ * `vxp_index.specified_id` and the API's `VXP_INDEX_CANISTER_ID`.
  */
 export const VXP_LEDGER_CANISTER_ID_DEFAULT = 's7ux4-yyaaa-aaaam-qidha-cai';
 

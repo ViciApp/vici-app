@@ -52,10 +52,9 @@
 	 *    school, unverified (blue founder) on memberless rows;
 	 *  - email-domain verification + add-your-own ("Pass 2"), gated by
 	 *    {@link SCHOOL_PASS2_ENABLED}. When on, the submit / verify
-	 *    round-trips call the satellite `submitSchool` / `verifySchoolCode`
-	 *    endpoints (which mail the 6-digit code via the `vici-courier`
-	 *    relay). The always-reachable "use it unverified" path stays
-	 *    regardless of the flag.
+	 *    round-trips call the API `submitSchool` / `verifySchoolCode`
+	 *    routes (the API mails the 6-digit code). The always-reachable
+	 *    "use it unverified" path stays regardless of the flag.
 	 *
 	 * Selection is a two-step gesture: tap a row to mark it, then tap
 	 * the CTA to commit. When the user already holds an affiliation of

@@ -4,7 +4,7 @@ import type { PrincipalText } from '@dfinity/zod-schemas';
  * Per-window ranked standings, derived from the clearing canister's
  * `list_leaderboard` query. The clearing layer ranks by net realized P&L
  * over a fixed calendar window; the front end maps each entry to this view
- * model and overlays handle / avatar from the satellite profile cache.
+ * model and overlays handle / avatar from the profile cache.
  */
 
 /**

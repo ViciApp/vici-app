@@ -54,10 +54,10 @@
 	 *     `is-you` row pins to the bottom.
 	 *
 	 * Note: the per-affiliation `wins/totalCalls` accuracy we project here is
-	 * the all-time bucket: the satellite sums the current roster's real
-	 * lifetime record, so the "WC" scope ranks by the members' actual history.
-	 * The "month" scope ranks by the current-month window the rolling stats
-	 * doc accrues.
+	 * the all-time bucket: the API sums the current roster's real lifetime
+	 * record, so the "WC" scope ranks by the members' actual history. The
+	 * "month" scope ranks by the members' settled calls over the current
+	 * month.
 	 */
 
 	const PODIUM_SIZE = 3;

@@ -133,7 +133,7 @@
 	let checkTimer: ReturnType<typeof setTimeout> | undefined;
 	const CHECK_DEBOUNCE_MS = 350;
 
-	// Handles the satellite confirmed taken this session: sourced from the
+	// Handles the API confirmed taken this session: sourced from the
 	// live probe and the claim-time re-check, so a retry doesn't re-query.
 	const sessionTaken = new SvelteSet<string>();
 	let isClaiming = $state(false);
@@ -156,7 +156,7 @@
 	});
 
 	// Local format checks the live probe must clear before hitting the
-	// satellite. Only the typed handle is probed; the placeholder is
+	// API. Only the typed handle is probed; the placeholder is
 	// pre-validated.
 	const formatIssue = $derived(usingSuggestion ? undefined : handleFormatIssue(selectedName));
 	const formatValid = $derived(!usingSuggestion && isNullish(formatIssue));
@@ -164,8 +164,8 @@
 	// Debounced live probe. A monotonic token cancels the in-flight check on
 	// each keystroke so stale results drop. Offline-tolerant: a failure
 	// surfaces as `failed` (or `rate_limited` when throttled) but never
-	// blocks the claim; the claim-time re-check and the satellite assertion
-	// are the authority. Fires `handle_checked` once a typed-handle probe
+	// blocks the claim; the claim-time re-check and the API's profile-write
+	// check are the authority. Fires `handle_checked` once a typed-handle probe
 	// completes.
 	$effect(() => {
 		const candidate = selectedName;
@@ -299,7 +299,7 @@
 	// Hand the claimed handle to the pre-auth stash before the provider
 	// stack runs. Runs the claim-time TOCTOU re-check first so a handle
 	// taken between display and submit surfaces inline rather than failing
-	// at the satellite assertion. Team/side are always null for this flow.
+	// at the API's profile write. Team/side are always null for this flow.
 	const stashHandle = async (): Promise<boolean> => {
 		if (!availability.ok || !selectedName || isClaiming) {
 			return false;
@@ -317,7 +317,7 @@
 				return false;
 			}
 		} catch (err) {
-			// Fall through to stash: the satellite-side assertion is the
+			// Fall through to stash: the API's profile-write check is the
 			// ultimate authority, and blocking on a transient probe failure
 			// would strand the user.
 			console.warn('Claim-time availability re-check failed:', err);

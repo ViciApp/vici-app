@@ -153,11 +153,11 @@ lanes:
       - 'src/lib/constants/vxp-onboarding.constants.ts'
       - 'src/lib/constants/flow-rewards.constants.ts'
       - 'src/lib/constants/legal-docs.constants.ts'
-      # Canister, ledger and engine ids, satellite controllers and role permissions
+      # Canister, ledger and engine ids, engine admins and role permissions
       - 'src/lib/constants/canisters.constants.ts'
       - 'src/lib/constants/tokens/tokens.ic.constants.ts'
       - 'src/lib/constants/icdc.constants.ts'
-      - 'src/lib/constants/controllers.constants.ts'
+      - 'src/lib/constants/engine-admins.constants.ts'
       - 'src/lib/constants/authz.constants.ts'
       - 'src/lib/components/authn/**'
       - 'src/lib/services/identity*.ts'

@@ -1,10 +1,8 @@
 // Shared string-hash helpers. These are NOT cryptographic primitives;
 // they exist to derive deterministic seeds and digests (artwork PRNGs,
-// avatar URLs, invite-code suffixes, referral codes, school code digests)
-// from arbitrary input without taking a dependency on `crypto.subtle`
-// (the satellite runtime has none) and without sending the raw input to a
-// third party. The satellite imports this module, so it stays free of DOM
-// APIs and regex literals.
+// avatar URLs, sample-data seeds) from arbitrary input synchronously
+// (`crypto.subtle` is async) and without sending the raw input to a third
+// party.
 
 /**
  * 32-bit FNV-1a hash. Fast, branch-free, allocation-free; the workhorse

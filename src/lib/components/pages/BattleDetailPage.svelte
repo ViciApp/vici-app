@@ -285,7 +285,7 @@
 	};
 
 	// The side whose league the viewer belongs to (any role). Resolution is
-	// open to members, not just owners; the satellite re-derives the scores,
+	// open to members, not just owners; the API derives the scores itself,
 	// so the writer can't skew them. Duels carry no members, so they fall
 	// back to the principal-owned side.
 	const resolverSide = $derived.by((): string | undefined => {
@@ -418,8 +418,8 @@
 	};
 
 	// Resolve the battle in one tap: scores are each league's window
-	// accuracy, computed by the service from `league_stats` and re-verified
-	// by the satellite assert: there is nothing for the user to enter.
+	// accuracy, which the API derives from settlement history: there is
+	// nothing for the user to enter.
 	const handleResolve = async (source: 'auto' | 'nudge') => {
 		const ourSide = resolverSide;
 
@@ -442,11 +442,11 @@
 		}
 	};
 
-	// Lazy auto-resolution: Juno has no scheduler, so a settled battle
-	// resolves the first time any member of either side opens it. The attempt
-	// counter guards against re-firing on every re-render while still letting
-	// a transient failure retry up to the cap; resolution is silent, so the
-	// page only ever shows a "finalizing" indicator, never a button.
+	// Lazy auto-resolution: no background job resolves battles, so a settled
+	// battle resolves the first time any member of either side opens it. The
+	// attempt counter guards against re-firing on every re-render while still
+	// letting a transient failure retry up to the cap; resolution is silent, so
+	// the page only ever shows a "finalizing" indicator, never a button.
 	$effect(() => {
 		if (
 			canResolve &&

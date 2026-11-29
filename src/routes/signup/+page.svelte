@@ -25,7 +25,7 @@
 	// in place: the provider stack is swapped for a Finish button since they
 	// already have a session. A returning user is bounced into the app
 	// (`AppPath.Flow`): either because onboarding is already complete, or
-	// because the satellite already held a profile at sign-in
+	// because the API already held a profile at sign-in
 	// (`profileExisted`), in which case a legacy `onboardingCompleted: false`
 	// must not re-prompt.
 	const authenticated = $derived(

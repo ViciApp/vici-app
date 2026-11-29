@@ -58,8 +58,8 @@
 	 *  2. Optional "What's a battle?" intro card: dismissible, persists
 	 *     via `localStorage['vici.battles-intro-seen']`. The locked
 	 *     design calls for cross-device `preferences` storage; that
-	 *     is deferred until the satellite `preferences` schema can be
-	 *     migrated without a Candid + Rust binding regen.
+	 *     is deferred until the API's profile preferences carry the
+	 *     flag (the API keeps only the preference fields it knows).
 	 *
 	 *  3. Worlds Universities: featured WC podium card (top 3 by
 	 *     lifetime accuracy) + monthly compact card linking to the
@@ -217,10 +217,9 @@
 	let matches = $state<TournamentMatchDoc[]>([]);
 
 	// ─── Intro card dismissal ───────────────────────────────────────
-	// Persisted via the `BATTLES_INTRO_SEEN_KEY` localStorage flag. Future
-	// migration to cross-device preferences is deferred: adding a new field
-	// to the satellite preferences schema requires a Candid + Rust binding
-	// regen scoped outside this work.
+	// Persisted via the `BATTLES_INTRO_SEEN_KEY` localStorage flag.
+	// Cross-device preferences are deferred: the API keeps only the
+	// preference fields it knows, so the flag needs a new API field first.
 	let battlesIntroSeen = $state(false);
 
 	// Create-a-battle wizard: opened from the intro CTA and the slim

@@ -9,7 +9,7 @@ and role-mapping reference.
 All commands assume the running `dfx` identity is either:
 
 - A **controller** of the registry canister, or
-- An **admin** of the Vici engine (e.g. one of the `SATELLITE_CONTROLLERS`, the human admins `init:icdc-engine` registers).
+- An **admin** of the Vici engine (e.g. one of the `ENGINE_HUMAN_ADMINS` that `init:icdc-engine` registers).
 
 The kill-switch below (`update_engine_allowed_roles`) is the exception: the registry lets only
 its controllers call it, so an engine admin is refused.

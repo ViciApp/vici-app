@@ -67,8 +67,8 @@
 	 *   limit price + qty in place of the entry → current strip, plus
 	 *   an inline cancel button.
 	 *
-	 * Rank: not yet served by the satellite, rendered as `EMPTY_VALUE`
-	 * placeholder, mirroring the Dash page treatment.
+	 * Rank: rendered as `EMPTY_VALUE` placeholder, mirroring the Dash
+	 * page treatment; the API's rank route is not read here.
 	 */
 
 	const refreshing = $derived(

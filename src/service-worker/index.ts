@@ -8,9 +8,9 @@
 //
 // Cache-scope safety: the ONLY things cached are (a) the immutable,
 // content-hashed Vite `build` assets and (b) the SPA shell HTML. We never cache
-// API / canister / satellite / auth / dynamic responses: those come back from
-// the IC uncertified inside the SW, and caching them would risk serving stale
-// or incorrect on-chain data. Anything that is not a same-origin build asset or
+// API / canister / auth / dynamic responses: they carry live per-user and
+// on-chain state, and caching them would risk serving stale or incorrect
+// data. Anything that is not a same-origin build asset or
 // a navigation passes straight through to the network, untouched.
 
 import { version } from '$app/env';
