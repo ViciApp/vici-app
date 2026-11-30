@@ -125,6 +125,31 @@ const displayedWithdrawalFee = async (asset: Asset): Promise<string | null> => {
 	}
 };
 
+/** The ICRC transfer fee of an IC asset's ledger, for the app's VXP sweep,
+ * which leaves a reserve of it behind. Null for another chain, a disabled
+ * one, or a read that failed. */
+const icTransferFee = async (asset: Asset): Promise<string | null> => {
+	const adapter = getAdapter(asset.chain);
+
+	if (asset.chain !== 'ic' || !adapter.enabled) {
+		return null;
+	}
+
+	try {
+		const fee = await cached({
+			key: `transfer-fee:${asset.id}`,
+			ttlMs: MINUTE_IN_MS,
+			load: () => adapter.withdrawalFee({ asset })
+		});
+
+		return fee.toString();
+	} catch (err: unknown) {
+		logger.error(`transfer fee read failed for ${asset.chain}:${asset.symbol}:`, err);
+
+		return null;
+	}
+};
+
 export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 	.get('/assets', async () => {
 		const assets = await listEnabledAssets();
@@ -138,7 +163,8 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 					decimals: asset.decimals,
 					chainEnabled: getAdapter(asset.chain).enabled,
 					withdrawable: isWithdrawable(asset),
-					withdrawalFee: await displayedWithdrawalFee(asset)
+					withdrawalFee: await displayedWithdrawalFee(asset),
+					transferFee: await icTransferFee(asset)
 				}))
 			)
 		};
