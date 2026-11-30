@@ -123,6 +123,13 @@ export const LANDING_DECK_NUDGE_RETURN_MS = 420;
 export const LANDING_DECK_CLIP_WAKE_MS = 320;
 export const LANDING_DECK_CLIP_REST_PX = 2;
 
+/**
+ * A clip that mounts within this long of the same file's clip going away
+ * takes over from it at the same frame (the first card replacing its
+ * stand-in, in one update). Any later mount starts the film from the top.
+ */
+export const LANDING_DECK_CLIP_HANDOFF_MS = 250;
+
 /** The introduction starts this long after the first card is up, and again after the tab returns. */
 export const LANDING_DECK_ATTRACT_START_MS = 1500;
 export const LANDING_DECK_ATTRACT_RESUME_MS = 600;
