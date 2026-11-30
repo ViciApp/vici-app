@@ -22,7 +22,7 @@ import { LANDING_DECK_SERIES } from '#lib/constants/landing.constants.ts';
 import {
 	LOCALE_EXPLICIT_KEY,
 	LOCALE_STORAGE_KEY,
-	SUPPORTED_LOCALES
+	REGISTERED_LOCALE_IDS
 } from '#lib/constants/locale.constants.ts';
 import { TestId } from '#lib/constants/test-ids.constants.ts';
 import type { LandingCoverRuntime } from '#lib/types/landing-cover.ts';
@@ -349,7 +349,9 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 
 /** The configuration the runtime runs on, built from the modules that own each value. */
 export const landingCoverShellConfig = async (): Promise<LandingCoverShellConfig> => {
-	const locales = SUPPORTED_LOCALES.map(({ id }) => id);
+	// Every locale the picker can store, live or not: each reads its own copy
+	// through its fallback chain, as the hydrated page does.
+	const locales = REGISTERED_LOCALE_IDS;
 
 	await Promise.all(locales.map((locale) => ensureLocaleCatalogs(locale)));
 

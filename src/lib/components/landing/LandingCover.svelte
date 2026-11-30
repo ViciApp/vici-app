@@ -33,15 +33,39 @@
 
 		cover.play();
 
-		// The deck's own still is painted by the second frame: the shell's goes.
-		let frame = requestAnimationFrame(() => {
-			frame = requestAnimationFrame(() => cover.dropStill());
-		});
+		// The shell's still goes once the deck's own first still is loaded and
+		// decoded, whenever the deck mounts; until then it stays behind the words.
+		let frame = 0;
+		let done = false;
+
+		const handOver = (): void => {
+			const still = document.querySelector<HTMLImageElement>('[data-landing-deck-still]');
+
+			if (isNullish(still)) {
+				frame = requestAnimationFrame(handOver);
+
+				return;
+			}
+
+			still
+				.decode()
+				.then(() => {
+					if (!done) {
+						cover.dropStill();
+					}
+				})
+				.catch(() => {
+					// A still that fails keeps the shell's behind the words.
+				});
+		};
+
+		handOver();
 
 		const unsubscribe = cover.onLift(onlift);
 
 		// Leaving the landing mid-cover takes the cover with it.
 		return () => {
+			done = true;
 			cancelAnimationFrame(frame);
 			unsubscribe();
 			cover.stop();
