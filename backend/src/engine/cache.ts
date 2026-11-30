@@ -59,8 +59,16 @@ export const cached = async <T>({
 		return (await pending) as T;
 	}
 
-	const loading = (async (): Promise<T> => {
+	// A load `forgetPrefix` dropped while it was in flight read the state
+	// before the write: its waiters get it, but it is not stored.
+	const current = (): boolean => inFlight.get(key) === loading;
+
+	const loading: Promise<T> = (async (): Promise<T> => {
 		const value = await load();
+
+		if (!current()) {
+			return value;
+		}
 
 		if (store.size >= MAX_ENTRIES) {
 			for (const [entryKey, entry] of store) {
@@ -84,11 +92,29 @@ export const cached = async <T>({
 		store.set(key, { value, expiresAt: now + ttlMs });
 
 		return value;
-	})().finally(() => inFlight.delete(key));
+	})().finally(() => {
+		if (current()) {
+			inFlight.delete(key);
+		}
+	});
 
 	inFlight.set(key, loading);
 
 	return await loading;
+};
+
+/** Drops every entry whose key starts with `prefix`, so the next read loads
+ * it again: for values this process has just changed on chain. A load
+ * already in flight still answers the callers waiting on it, but the next
+ * read starts its own and the old one is never stored. */
+export const forgetPrefix = (prefix: string): void => {
+	for (const map of [store, inFlight]) {
+		for (const key of map.keys()) {
+			if (key.startsWith(prefix)) {
+				map.delete(key);
+			}
+		}
+	}
 };
 
 export const getRetained = <T>(key: string): T | undefined => retained.get(key) as T | undefined;
