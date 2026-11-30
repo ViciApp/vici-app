@@ -417,6 +417,10 @@ top-of-book price.
 - Wrap expensive work in `$derived.by` (cached) or in a `derived(...)`
   Svelte store, not in the render path.
 - `{#each items as item (item.id)}` with a stable key.
+- The service worker caches a bundle when a page first asks for it. It never
+  pre-caches at install: install runs during a visitor's first load, and
+  fetching every route's and locale's bundles then competes with the page's
+  own media and data reads.
 - Load modules statically. Dynamic `import()` is not a per-component
   lazy-load tool: scattered deferred imports through stores and components
   are rejected. The one structural split is the per-locale catalog loader in
