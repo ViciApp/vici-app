@@ -209,7 +209,6 @@ the service layer and let the service own caching.
 Component (.svelte)
   ↳ #lib/services/*.services.ts          orchestration, state mutations, error handling
        ↳ #lib/api-client/client.ts       typed wrappers around the HTTP API routes
-       ↳ #lib/api/*.api.ts               the public canister reads left (order book, ledger fee)
 ```
 
 - Components **do not** call `client.ts` or `fetch` directly. Always go

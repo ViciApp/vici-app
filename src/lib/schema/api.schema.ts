@@ -61,7 +61,11 @@ export const ApiWalletAssetSchema = z.object({
 	withdrawable: z.boolean(),
 	/** Base-unit network fee a withdrawal pays on top of its amount, held from
 	 * the same balance. Null when the asset cannot be withdrawn right now. */
-	withdrawalFee: ApiBaseUnitsSchema.nullable()
+	withdrawalFee: ApiBaseUnitsSchema.nullable(),
+	/** Base-unit fee an IC asset's ledger charges a transfer, which the VXP
+	 * sweep leaves behind as a reserve. Null on another chain or when the
+	 * ledger could not be read. */
+	transferFee: ApiBaseUnitsSchema.nullable()
 });
 
 export const ApiWalletAssetsResponseSchema = z.object({

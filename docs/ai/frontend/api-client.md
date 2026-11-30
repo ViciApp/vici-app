@@ -4,9 +4,9 @@ The app has one backend: the HTTP API in
 [`backend/`](../../../backend/README.md), served under `/api/v1/...`. The
 browser holds no signing identity. Sessions are HttpOnly cookies, every
 account-scoped engine call is signed server-side with the caller's derived
-custodial identity, and public engine reads ride the API's HTTP bridge. The
-one direct canister read left in the frontend is the public ICRC fee query
-the VXP sweep reserves for, under `AnonymousIdentity`.
+custodial identity, and public engine reads ride the API's HTTP bridge. The frontend reads no canister directly: the
+API serves every engine and ledger read, the order books and the ledger fees
+included.
 
 Read this page before adding an API call to a frontend service.
 

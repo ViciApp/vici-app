@@ -3,16 +3,15 @@ import {
 	depositEngineCollateral as depositEngineCollateralApi,
 	getEngineAccountState as getEngineAccountStateApi,
 	getWalletBalances as getWalletBalancesApi,
-	listEngineCollateralAssets as listEngineCollateralAssetsApi
+	listEngineCollateralAssets as listEngineCollateralAssetsApi,
+	listWalletAssets as listWalletAssetsApi
 } from '#lib/api-client/client.ts';
 import { getSessionUser } from '#lib/api-client/session.ts';
-import { transactionFee } from '#lib/api/icrc-ledger.api.ts';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { VXP_TOKEN } from '#lib/constants/tokens/tokens.ic.constants.ts';
 import { refreshAllBalances } from '#lib/utils/refresh.utils.ts';
 import { resolveClearingAssetId } from '#lib/utils/tokens.utils.ts';
 import { isNullish } from '@dfinity/utils';
-import { AnonymousIdentity } from '@icp-sdk/core/agent';
 import { nanoid } from 'nanoid';
 
 const makeOperationId = ({ prefix, hint }: { prefix: string; hint?: bigint }): string => {
@@ -106,31 +105,30 @@ const SWEEP_FEE_RESERVE_MULTIPLIER = 2n;
 
 /**
  * Free VXP available to auto-sweep into clearing collateral, minus the
- * ledger-fee reserve, in base units. `ZERO` when signed out or when nothing
- * exceeds the reserve, so the sweep loop gates on a single figure.
+ * ledger-fee reserve, in base units. `ZERO` when signed out, when nothing
+ * exceeds the reserve, or when the API could not quote the ledger fee (no
+ * reserve to keep, so no sweep), so the sweep loop gates on a single figure.
  *
- * The free balance is the custodial one held by the API, while the fee stays a
- * public ledger query read anonymously like the other public on-chain reads.
+ * The free balance is the custodial one held by the API, and the fee is the
+ * ledger's, which the API quotes in its asset catalog.
  */
 export const getSweepableVxpAmount = async (): Promise<bigint> => {
-	const { ledgerCanisterId } = VXP_TOKEN;
-
 	if (isNullish(getSessionUser())) {
 		return ZERO;
 	}
 
-	const [{ balances }, fee] = await Promise.all([
-		getWalletBalancesApi(),
-		// The ledger's fee is public: read anonymously, the client holds no
-		// signed-in identity.
-		transactionFee({ identity: new AnonymousIdentity(), ledgerCanisterId })
-	]);
+	const isVxp = ({ chain, symbol }: { chain: string; symbol: string }): boolean =>
+		chain === 'ic' && symbol === VXP_TOKEN.symbol;
 
-	const rawBalance =
-		balances.find(({ chain, symbol }) => chain === 'ic' && symbol === VXP_TOKEN.symbol)?.balance ??
-		ZERO;
+	const [{ balances }, assets] = await Promise.all([getWalletBalancesApi(), listWalletAssetsApi()]);
+	const fee = assets.find(isVxp)?.transferFee;
 
-	const reserve = fee * SWEEP_FEE_RESERVE_MULTIPLIER;
+	if (isNullish(fee)) {
+		return ZERO;
+	}
+
+	const rawBalance = balances.find(isVxp)?.balance ?? ZERO;
+	const reserve = BigInt(fee) * SWEEP_FEE_RESERVE_MULTIPLIER;
 
 	return rawBalance > reserve ? rawBalance - reserve : ZERO;
 };
