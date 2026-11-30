@@ -7,6 +7,7 @@ Paths are under `backend/`.
 - **Every test is `tests/<topic>.test.ts`** (one suite per domain or behaviour), run by `bun test`. Nothing sits next to the source. Mirror-pair checks live in `tests/shared-drift/`.
 - **Real Postgres, no DB mocks.** `bunfig.toml` preloads `tests/helpers/setup.ts`, which points `DATABASE_URL` at `TEST_DATABASE_URL` (default: the docker-compose database), pins `ROOT_SECRET`, and exports `dbAvailable`. A DB-backed suite is `describe.if(dbAvailable)(...)` and calls `ensureMigrated()` in `beforeAll`: `tests/guard.test.ts`.
 - **HTTP behaviour** is tested through the real app: `app.handle(new Request('http://localhost/api/v1/...'))` with a `vici_session` cookie from `createSession` (`tests/guard.test.ts`).
+- **No suite reaches the real canisters.** The preload installs an offline engine whose every call fails at once, the way an unreachable canister answers; a suite that needs the engine stubs it with `setEngineActorProvider`, whose restore puts the offline one back.
 - **External systems go through seams, never module mocks:** `setEngineActorProvider` (canisters; `stubSettledHistory` for settled history), `setVxpLedgerProvider` / `stubVxpLedger` (VXP ledger), `setEmailTransport` (email), `setTurnstileSeam` (Cloudflare Turnstile config and siteverify answer), plus `resetRateLimits` and `clearCache` between tests.
 
 ## Helpers (`tests/helpers/`)

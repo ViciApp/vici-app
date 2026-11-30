@@ -80,10 +80,10 @@ describe.if(dbAvailable)('integer counters', () => {
 	test('a fraction, a negative or a value past the ceiling is a validation error', async () => {
 		const { userId, profile } = await createTestProfile();
 		const cases: Record<string, unknown>[] = [
-			{ totalTrades: 1.5 },
-			{ streak: -1 },
+			{ dailyStreak: 1.5 },
+			{ longestStreak: -1 },
 			{ level: 3_000_000_000 },
-			{ comebacks: MAX_PROFILE_COUNTER + 1 },
+			{ topDecileStreak: MAX_PROFILE_COUNTER + 1 },
 			{ topDecileStreak: '7' }
 		];
 
@@ -95,10 +95,10 @@ describe.if(dbAvailable)('integer counters', () => {
 
 		const accepted = await upsertMyProfile({
 			userId,
-			body: { nickname: profile.nickname, totalTrades: MAX_PROFILE_COUNTER, level: 4 }
+			body: { nickname: profile.nickname, dailyStreak: MAX_PROFILE_COUNTER, level: 4 }
 		});
 
-		expect(accepted.totalTrades).toBe(MAX_PROFILE_COUNTER);
+		expect(accepted.dailyStreak).toBe(MAX_PROFILE_COUNTER);
 		expect(accepted.level).toBe(4);
 	});
 
@@ -111,7 +111,7 @@ describe.if(dbAvailable)('integer counters', () => {
 					cookie: `vici_session=${await createSession(userId)}`,
 					'content-type': 'application/json'
 				},
-				body: JSON.stringify({ nickname: profile.nickname, totalTrades: 2_147_483_648 })
+				body: JSON.stringify({ nickname: profile.nickname, dailyStreak: 2_147_483_648 })
 			})
 		);
 
@@ -130,11 +130,7 @@ describe.if(dbAvailable)('ranked stats', () => {
 			{ points: Number.MAX_VALUE },
 			{ points: MAX_PROFILE_POINTS + 1 },
 			{ points: 10.5 },
-			{ points: -1 },
-			{ winRate: 101 },
-			{ winRate: -0.1 },
-			{ accuracy: 1e9 },
-			{ accuracy: -5 }
+			{ points: -1 }
 		];
 
 		for (const fields of cases) {
@@ -145,17 +141,10 @@ describe.if(dbAvailable)('ranked stats', () => {
 
 		const accepted = await upsertMyProfile({
 			userId,
-			body: {
-				nickname: profile.nickname,
-				points: MAX_PROFILE_POINTS,
-				winRate: 100,
-				accuracy: 62.5
-			}
+			body: { nickname: profile.nickname, points: MAX_PROFILE_POINTS }
 		});
 
 		expect(accepted.points).toBe(MAX_PROFILE_POINTS);
-		expect(accepted.winRate).toBe(100);
-		expect(accepted.accuracy).toBe(62.5);
 	});
 
 	test('a rejected points figure never reaches the leaderboard order', async () => {

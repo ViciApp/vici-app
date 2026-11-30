@@ -901,8 +901,7 @@ thresholds pass.
   rail reuses `MarketsCarousel`; the recap card mounts above the list in
   `open` and never fights the user's chip selection.
 - **`WorldCupRecapCard`** reads the user's `wc` category bucket from the
-  persisted `user_stats` doc (`loadMyUserStats`, same source as the Dash
-  rank tile): accuracy `= wins / calls`, plus the raw call count. Both fall
+  Dash stats (`myUserStats`, same source as the Dash rank tile): accuracy `= wins / calls`, plus the raw call count. Both fall
   back to `EMPTY_VALUE` when there are no WC calls or the snapshot hasn't
   loaded, never a fabricated figure. Its "See all markets" CTA clears
   the focus by setting the list to `all`.

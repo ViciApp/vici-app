@@ -41,7 +41,7 @@ export interface EngineAchievementFacts {
 	contrarianWins: number;
 }
 
-const isWinningSettlement = ({ event_type, qty }: ClearingDid.Event): boolean =>
+export const isWinningSettlement = ({ event_type, qty }: ClearingDid.Event): boolean =>
 	'Settled' in event_type && qty > ZERO;
 
 /** The side a binary settlement paid: a Settled event's price is the
@@ -59,21 +59,34 @@ const settledBinarySide = ({ price: { decimal } }: ClearingDid.Event): CallSide 
 	}
 };
 
-/** A win on a side the market priced as a long shot when the caller took it:
- * judged on the entry price of the position held into settlement, side-aware. */
-const isContrarianWin =
+/** The price the caller paid for the side a binary settlement paid, when the
+ * position they held into it was on that side: the market's consensus on the
+ * winning side when they took it. `undefined` when they held the other side,
+ * held nothing, or the settlement cannot be judged (an Outcome settlement). */
+export const paidSideEntryPrice =
 	(events: readonly ClearingDid.Event[]) =>
-	(settlement: ClearingDid.Event): boolean => {
+	(settlement: ClearingDid.Event): number | undefined => {
 		const paidSide = settledBinarySide(settlement);
 
 		if (isNullish(paidSide)) {
-			return false;
+			return;
 		}
 
 		const held = heldBinaryPosition({ events, seriesId: settlement.series_id });
 
-		return held?.side === paidSide && held.entryPrice <= CONTRARIAN_PRICE_THRESHOLD;
+		return held?.side === paidSide ? held.entryPrice : undefined;
 	};
+
+/** Whether a paid side was taken as a long shot, from its entry price. */
+export const isContrarianEntry = (entryPrice: number | undefined): boolean =>
+	nonNullish(entryPrice) && entryPrice <= CONTRARIAN_PRICE_THRESHOLD;
+
+/** A win on a side the market priced as a long shot when the caller took it:
+ * judged on the entry price of the position held into settlement, side-aware. */
+const isContrarianWin =
+	(events: readonly ClearingDid.Event[]) =>
+	(settlement: ClearingDid.Event): boolean =>
+		isContrarianEntry(paidSideEntryPrice(events)(settlement));
 
 /** The settlement figures of a trade history: a settlement's signed qty is
  * its realized cashflow, so a positive one is a win. */

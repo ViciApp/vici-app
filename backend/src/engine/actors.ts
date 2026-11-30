@@ -72,15 +72,19 @@ let provider: EngineActorProvider = defaultProvider;
 // balance. Keyed per ledger: the keys are per subnet.
 const readerLedgers = new Map<string, Promise<IcrcLedgerActor>>();
 
-/** Swap the actor provider (tests only). Returns a restore function. */
+/** Swap the actor provider (tests only). Returns a restore function that
+ * puts back the provider this swap replaced, so a suite's stub restores the
+ * test run's offline engine rather than the network one. */
 export const setEngineActorProvider = (
 	next: Omit<EngineActorProvider, 'ledger'> & Partial<Pick<EngineActorProvider, 'ledger'>>
 ): (() => void) => {
+	const previous = provider;
+
 	provider = { ...defaultProvider, ...next };
 	readerLedgers.clear();
 
 	return () => {
-		provider = defaultProvider;
+		provider = previous;
 		readerLedgers.clear();
 	};
 };

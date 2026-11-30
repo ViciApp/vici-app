@@ -229,9 +229,8 @@ The bound that protects each surface today:
   month before the draw, through the same helper, never by raw member
   count, so accounts that never play do not lift a league's seed. A
   user in several leagues counts in each, for the seeding and for every
-  match. Nothing a member writes decides a match: `league_stats`
-  (fed by each member's client-reported `totalTrades` on both backends)
-  is a display cache that no award reads. The draw runs for
+  match. Nothing a member writes decides a match, and no award reads the
+  `league_stats` rows, which nothing writes any more. The draw runs for
   the current UTC month only, and only while its round 1 window is still
   open: the round windows are anchored at the month start, so a bracket
   drawn later (or for a closed month) would conclude its closed rounds at
@@ -258,9 +257,12 @@ concurrent claims cannot slip past it. The lock is released before the
 ledger transfer.
 
 No profile field the client writes (`dailyStreak`, `lastActiveDay`,
-`totalTrades`, `unlockedAchievements`) drives a mint:
-those fields are the client's display copy, and so are the `league_stats`
-counters `totalTrades` fans out to. The profile write carries only the
+`unlockedAchievements`) drives a mint: those fields are the client's
+display copy. The performance figures (`totalTrades`, accuracy, P&L, the
+trophy counters) are not client fields at all: the API derives them from
+settled history on every read
+([`backend/src/profiles/settled-stats.ts`](../../backend/src/profiles/settled-stats.ts))
+and ignores them on a profile write. The profile write carries only the
 registration grant. The Flow overtime mint reads the daily goal count,
 which is not a client field at all: `dailyGoalDone` / `dailyGoalDate` are
 written only by `POST /profiles/flow-swipe` (`recordFlowSwipe` in
