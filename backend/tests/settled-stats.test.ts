@@ -21,6 +21,7 @@ import {
 	deriveSettledHistoryStats,
 	USER_STATS_RECENT_LIMIT
 } from '../src/profiles/settled-stats';
+import { parseVxp, TOP_DECILE_STREAK_TARGET } from '../src/vxp/constants';
 import { ensureMigrated } from './helpers/auth';
 import { createTestProfile } from './helpers/profiles';
 import { dbAvailable } from './helpers/setup';
@@ -357,6 +358,93 @@ describe.if(dbAvailable)('settled figures on read', () => {
 		const again = (await read({ path: '/api/v1/profiles/me', userId })).profile;
 
 		expect(again).toMatchObject({ leaguesJoined: 1, leaguesFounded: 1 });
+	});
+
+	const award = async ({
+		userId,
+		awardType,
+		awardKey,
+		wholeVxp,
+		status
+	}: {
+		userId: string;
+		awardType: string;
+		awardKey: string;
+		wholeVxp: number;
+		status: 'paid' | 'pending';
+	}): Promise<void> => {
+		await query(
+			`insert into vxp_awards (user_id, award_type, award_key, amount_base_units, status, earned_at_ms)
+			 values ($1, $2, $3, $4, $5, $6)`,
+			[userId, awardType, awardKey, parseVxp(wholeVxp).toString(), status, Date.now()]
+		);
+	};
+
+	test('points are the VXP paid plus the winnings, the level follows, and an outage takes none back', async () => {
+		const { userId } = await createTestProfile();
+
+		await award({
+			userId,
+			awardType: 'calibration',
+			awardKey: 'c-1',
+			wholeVxp: 1_000,
+			status: 'paid'
+		});
+		await award({
+			userId,
+			awardType: 'calibration',
+			awardKey: 'c-2',
+			wholeVxp: 700,
+			status: 'pending'
+		});
+		settleFor(userId, settledRun({ cashflows: [2_500, -1_000] }));
+		clearCache();
+
+		const { profile } = await read({ path: '/api/v1/profiles/me', userId });
+
+		expect(profile).toMatchObject({ points: 1_025, level: 3 });
+
+		clearCache();
+		failing = true;
+
+		expect((await read({ path: '/api/v1/profiles/me', userId })).profile).toMatchObject({
+			points: 1_025,
+			level: 3
+		});
+	});
+
+	test('the achievements the server proves are unlocked, and stay unlocked', async () => {
+		const { userId } = await createTestProfile();
+
+		settleFor(userId, settledRun({ cashflows: [100] }));
+		await query(`update profiles set top_decile_streak = $2 where user_id = $1`, [
+			userId,
+			TOP_DECILE_STREAK_TARGET
+		]);
+		await award({
+			userId,
+			awardType: 'achievement',
+			awardKey: 'oracle',
+			wholeVxp: 1,
+			status: 'paid'
+		});
+		clearCache();
+
+		const first = (await read({ path: '/api/v1/profiles/me', userId })).profile as {
+			unlockedAchievements: string[];
+		};
+
+		expect([...first.unlockedAchievements].sort()).toEqual(['first-call', 'oracle', 'top-decile']);
+
+		settleFor(userId, []);
+		await query(`update profiles set top_decile_streak = 0 where user_id = $1`, [userId]);
+		clearCache();
+
+		const later = (await read({ path: '/api/v1/profiles/me', userId })).profile as {
+			unlockedAchievements: string[];
+		};
+
+		expect(later.unlockedAchievements).toEqual(first.unlockedAchievements);
 	});
 
 	test('an unreachable engine leaves the profile readable with no record, never a stored copy', async () => {

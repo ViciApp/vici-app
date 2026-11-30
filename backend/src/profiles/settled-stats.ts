@@ -15,7 +15,17 @@ import { ZERO } from '../lib/constants';
 import { logger } from '../lib/logger';
 import { nsToMs } from '../lib/time';
 import { classificationMacros, MACRO_IDS, type MacroId } from '../markets/taxonomy';
-import { isContrarianEntry, isWinningSettlement, paidSideEntryPrice } from '../vxp/achievements';
+import {
+	activityVerifiedAchievements,
+	engineVerifiedAchievements,
+	isContrarianEntry,
+	isWinningSettlement,
+	ownsQualifyingLeague,
+	paidSideEntryPrice
+} from '../vxp/achievements';
+import { dailyStreakOf, listActivityDays } from '../vxp/activity-days';
+import { mintedAchievementIds, paidAwardsBaseUnits } from '../vxp/awards';
+import { TOP_DECILE_STREAK_TARGET, vxpFromBaseUnits } from '../vxp/constants';
 import { executedPredictionCount } from '../vxp/predictions';
 import type { Profile } from './profile';
 
@@ -71,27 +81,52 @@ const HISTORY_FIGURE_FIELDS = [
 	'winningCategories'
 ] as const satisfies readonly (keyof Profile)[];
 
-/** The profile fields the league and battle rows decide. */
-const LEAGUE_FIGURE_FIELDS = [
+/** The marks the server raises and never lowers: the league counters, the
+ * earned points and the level they give, the unlocked achievements. */
+const MARK_FIELDS = [
 	'leaguesJoined',
 	'leaguesFounded',
-	'boutsWon'
+	'boutsWon',
+	'points',
+	'level',
+	'unlockedAchievements'
 ] as const satisfies readonly (keyof Profile)[];
 
-/** Every profile field derived here, never taken from a client write. Equal
- * to the app's `SETTLED_PROFILE_FIELDS`
+/** The leaderboard standings the daily job records (`standings.ts`). */
+const STANDING_FIELDS = [
+	'topDecileStreak',
+	'lastTopDecileDay',
+	'sharpestEyeBestTier'
+] as const satisfies readonly (keyof Profile)[];
+
+/** Every profile field the server derives, never taken from a client write.
+ * Equal to the app's `DERIVED_PROFILE_FIELDS`
  * (`src/lib/constants/profile.constants.ts`); the shared-drift suite pins
  * the two. */
-export const SETTLED_PROFILE_FIELDS = [...HISTORY_FIGURE_FIELDS, ...LEAGUE_FIGURE_FIELDS] as const;
+export const DERIVED_PROFILE_FIELDS = [
+	...HISTORY_FIGURE_FIELDS,
+	...MARK_FIELDS,
+	...STANDING_FIELDS
+] as const;
 
 export type HistoryFigures = Pick<Profile, (typeof HISTORY_FIGURE_FIELDS)[number]>;
 
-export type LeagueFigures = Pick<Profile, (typeof LEAGUE_FIGURE_FIELDS)[number]>;
+export type ProfileMarks = Pick<Profile, (typeof MARK_FIELDS)[number]>;
+
+/** Points that lift a profile one level. */
+export const POINTS_PER_LEVEL = 500;
+
+/** The level a lifetime points score gives. */
+export const levelOf = (points: number): number => Math.floor(points / POINTS_PER_LEVEL) + 1;
 
 export interface SettledHistoryStats {
 	figures: HistoryFigures;
 	categoryStats: Record<string, CategoryStatsBucket>;
 	recentSettlements: RecentSettlementSnapshot[];
+	/** What the winning settlements paid out, in whole VXP. */
+	winnings: number;
+	/** The achievements the engine history unlocks (`engineVerifiedAchievements`). */
+	engineAchievements: string[];
 }
 
 const isSettlement = ({ event_type }: ClearingDid.Event): boolean => 'Settled' in event_type;
@@ -198,18 +233,32 @@ export const deriveSettledHistoryStats = ({
 		.map((settlement) => entryPriceOfWin.get(settlement))
 		.filter((price): price is number => nonNullish(price) && price > 0 && price <= 1);
 	const winRate = chronological.length > 0 ? (wins.length / chronological.length) * 100 : 0;
+	const totalTrades = executedPredictionCount(events);
+	const streak = firstNonWin === -1 ? newestFirst.length : firstNonWin;
+	const contrarianWins = wins.filter(contrarian).length;
 
 	return {
+		winnings: baseUnitsToNumber({
+			value: wins.reduce((sum, { qty }) => sum + qty, ZERO),
+			decimals: usdDecimals
+		}),
+		engineAchievements: engineVerifiedAchievements({
+			executedPredictions: totalTrades,
+			settledCount: chronological.length,
+			wins: wins.length,
+			currentWinStreak: streak,
+			contrarianWins
+		}),
 		figures: {
-			totalTrades: executedPredictionCount(events),
+			totalTrades,
 			winRate,
 			accuracy: winRate,
 			pnl: baseUnitsToNumber({
 				value: chronological.reduce((sum, { qty }) => sum + qty, ZERO),
 				decimals: usdDecimals
 			}),
-			streak: firstNonWin === -1 ? newestFirst.length : firstNonWin,
-			contrarianWins: wins.filter(contrarian).length,
+			streak,
+			contrarianWins,
 			bestUpsetConsensus: upsetPrices.length > 0 ? Math.min(...upsetPrices) : undefined,
 			onFireStreak: longestWinRun(chronological),
 			comebacks: coldStreakComebacks(chronological),
@@ -277,52 +326,103 @@ export const getSettledHistoryStats = ({
 		}
 	});
 
+/** The achievements the profile's recorded standings unlock: display only,
+ * these never mint (`docs/ai/economy.md`). */
+const standingAchievements = ({
+	topDecileStreak,
+	sharpestEyeBestTier
+}: Pick<Profile, 'topDecileStreak' | 'sharpestEyeBestTier'>): string[] => [
+	...(topDecileStreak >= TOP_DECILE_STREAK_TARGET ? ['top-decile'] : []),
+	...(nonNullish(sharpestEyeBestTier) ? ['sharpest-eye'] : [])
+];
+
+interface MarksRow {
+	leagues_joined: number;
+	leagues_founded: number;
+	bouts_won: number;
+	points: number;
+	unlocked_achievements: string[];
+}
+
 /**
- * The league trophy counters, each the highest ever seen: leaving a league or
- * a deleted battle never takes back a rung already reached. The current
- * counts come from the rosters and the resolved battles; a higher one raises
- * the stored mark in the same statement that reads it.
+ * The marks of a profile, each the highest ever reached, so leaving a league,
+ * a broken win run or an engine that cannot be read never takes back a rung,
+ * a point or an achievement. The current values come from the server's own
+ * data: the rosters and resolved battles, the VXP really paid to the account
+ * plus what its winning settlements paid out, and every achievement the
+ * engine history, the activity days, the rosters, the recorded standings or a
+ * mint already proves. A higher value raises the stored mark in the same
+ * statement that reads it; only a rise writes, so a profile read stays a read.
  */
-export const readLeagueFigures = async ({ userId }: { userId: string }): Promise<LeagueFigures> => {
+export const readProfileMarks = async ({
+	profile,
+	history
+}: {
+	profile: Profile;
+	history: Pick<SettledHistoryStats, 'winnings' | 'engineAchievements'> | undefined;
+}): Promise<ProfileMarks> => {
+	const { userId } = profile;
 	const leagues = await listMyLeagues(userId);
 	const { boutsWon } = await getMyBattleStats(userId);
 	const leaguesFounded = leagues.filter(
 		({ league, role }) => role === 'owner' && league.ownerUserId === userId
 	).length;
+	const paid = await paidAwardsBaseUnits({ userId });
+	const points = Math.floor(vxpFromBaseUnits(paid) + (history?.winnings ?? 0));
+	const achievements = [
+		...(history?.engineAchievements ?? []),
+		...activityVerifiedAchievements({
+			dailyStreak: dailyStreakOf(await listActivityDays({ userId })),
+			ownsQualifyingLeague: await ownsQualifyingLeague({ userId })
+		}),
+		...standingAchievements(profile),
+		...(await mintedAchievementIds({ userId }))
+	];
+	const unlocked = [...new Set(achievements)];
 
-	const current = { leaguesJoined: leagues.length, leaguesFounded, boutsWon };
-
-	// Only a rise writes, so a profile read stays a read.
-	const raised = await query<{
-		leagues_joined: number;
-		leagues_founded: number;
-		bouts_won: number;
-	}>(
+	const raised = await query<MarksRow>(
 		`update profiles set
 		   leagues_joined = greatest(leagues_joined, $2),
 		   leagues_founded = greatest(leagues_founded, $3),
-		   bouts_won = greatest(bouts_won, $4)
+		   bouts_won = greatest(bouts_won, $4),
+		   points = greatest(points, $5),
+		   unlocked_achievements = unlocked_achievements || coalesce((
+		     select jsonb_agg(t.id order by t.n)
+		     from jsonb_array_elements($6::jsonb) with ordinality as t(id, n)
+		     where not unlocked_achievements @> jsonb_build_array(t.id)
+		   ), '[]'::jsonb)
 		 where user_id = $1
-		   and (leagues_joined < $2 or leagues_founded < $3 or bouts_won < $4)
-		 returning leagues_joined, leagues_founded, bouts_won`,
-		[userId, current.leaguesJoined, current.leaguesFounded, current.boutsWon]
+		   and (leagues_joined < $2 or leagues_founded < $3 or bouts_won < $4 or points < $5
+		     or not unlocked_achievements @> $6::jsonb)
+		 returning leagues_joined, leagues_founded, bouts_won, points, unlocked_achievements`,
+		[userId, leagues.length, leaguesFounded, boutsWon, points, JSON.stringify(unlocked)]
 	);
 	const row =
 		raised[0] ??
 		(
-			await query<{ leagues_joined: number; leagues_founded: number; bouts_won: number }>(
-				`select leagues_joined, leagues_founded, bouts_won from profiles where user_id = $1`,
+			await query<MarksRow>(
+				`select leagues_joined, leagues_founded, bouts_won, points, unlocked_achievements
+				 from profiles where user_id = $1`,
 				[userId]
 			)
 		)[0];
-
-	return isNullish(row)
-		? current
+	const marks = isNullish(row)
+		? {
+				leaguesJoined: leagues.length,
+				leaguesFounded,
+				boutsWon,
+				points,
+				unlockedAchievements: unlocked
+			}
 		: {
 				leaguesJoined: row.leagues_joined,
 				leaguesFounded: row.leagues_founded,
-				boutsWon: row.bouts_won
+				boutsWon: row.bouts_won,
+				points: row.points,
+				unlockedAchievements: row.unlocked_achievements
 			};
+
+	return { ...marks, level: levelOf(marks.points) };
 };
 
 /** The history figures of an account with nothing settled: what a list read
@@ -335,24 +435,27 @@ export const NO_HISTORY_FIGURES: HistoryFigures = deriveSettledHistoryStats({
 }).figures;
 
 /**
- * The profile with its performance figures filled in from the server's own
- * data. When the engine cannot be read the history figures read as no record
- * for this read ({@link NO_HISTORY_FIGURES}), logged, so one unreachable canister never fails a
- * profile read the whole app waits on.
+ * The profile with its performance figures and marks filled in from the
+ * server's own data. When the engine cannot be read the history figures read
+ * as no record for this read ({@link NO_HISTORY_FIGURES}), logged, and the
+ * marks keep their stored highs, so one unreachable canister never fails a
+ * profile read the whole app waits on nor takes a point back.
  */
 export const withSettledFigures = async <P extends Profile>(profile: P): Promise<P> => {
 	const { userId } = profile;
-	const leagueFigures = await readLeagueFigures({ userId });
+	let history: SettledHistoryStats | undefined;
 
 	try {
-		const { figures } = await getSettledHistoryStats({ userId });
-
-		return { ...profile, ...leagueFigures, ...figures };
+		history = await getSettledHistoryStats({ userId });
 	} catch (err) {
 		logger.warn(`settled figures unavailable for ${userId}:`, err);
-
-		return { ...profile, ...leagueFigures, ...NO_HISTORY_FIGURES };
 	}
+
+	return {
+		...profile,
+		...(history?.figures ?? NO_HISTORY_FIGURES),
+		...(await readProfileMarks({ profile, history }))
+	};
 };
 
 /** The Dash read for the owner, computed now. */

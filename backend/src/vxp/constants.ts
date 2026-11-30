@@ -158,6 +158,10 @@ export const MARATHON_DAILY_STREAK_TARGET = 30;
 /** league-founder: owning a league with at least this many members. */
 export const LEAGUE_FOUNDER_MIN_MEMBERS = 3;
 
+/** top-decile: consecutive UTC days in the leaderboard's top tenth. Shown on
+ * the profile, never minted. */
+export const TOP_DECILE_STREAK_TARGET = 7;
+
 /** Flat referee bonus: every eligible new sign-up gets it exactly once. */
 export const REFERRAL_VXP_BONUS_BASE_UNITS = parseVxp(500);
 
