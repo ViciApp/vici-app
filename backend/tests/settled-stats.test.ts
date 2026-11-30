@@ -359,9 +359,13 @@ describe.if(dbAvailable)('settled figures on read', () => {
 		expect(again).toMatchObject({ leaguesJoined: 1, leaguesFounded: 1 });
 	});
 
-	test('an unreachable engine leaves the profile readable with no record', async () => {
+	test('an unreachable engine leaves the profile readable with no record, never a stored copy', async () => {
 		const { userId } = await createTestProfile();
 
+		// Figures stored before they were derived must not show through.
+		await query(`update profiles set total_trades = 42, accuracy = 80 where user_id = $1`, [
+			userId
+		]);
 		settleFor(userId, settledRun({ cashflows: [100] }));
 		clearCache();
 		failing = true;

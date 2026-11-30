@@ -77,15 +77,16 @@ export const paidSideEntryPrice =
 		return held?.side === paidSide ? held.entryPrice : undefined;
 	};
 
+/** Whether a paid side was taken as a long shot, from its entry price. */
+export const isContrarianEntry = (entryPrice: number | undefined): boolean =>
+	nonNullish(entryPrice) && entryPrice <= CONTRARIAN_PRICE_THRESHOLD;
+
 /** A win on a side the market priced as a long shot when the caller took it:
  * judged on the entry price of the position held into settlement, side-aware. */
-export const isContrarianWin =
+const isContrarianWin =
 	(events: readonly ClearingDid.Event[]) =>
-	(settlement: ClearingDid.Event): boolean => {
-		const entryPrice = paidSideEntryPrice(events)(settlement);
-
-		return nonNullish(entryPrice) && entryPrice <= CONTRARIAN_PRICE_THRESHOLD;
-	};
+	(settlement: ClearingDid.Event): boolean =>
+		isContrarianEntry(paidSideEntryPrice(events)(settlement));
 
 /** The settlement figures of a trade history: a settlement's signed qty is
  * its realized cashflow, so a positive one is a win. */

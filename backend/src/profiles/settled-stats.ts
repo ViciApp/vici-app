@@ -15,7 +15,7 @@ import { ZERO } from '../lib/constants';
 import { logger } from '../lib/logger';
 import { nsToMs } from '../lib/time';
 import { classificationMacros, MACRO_IDS, type MacroId } from '../markets/taxonomy';
-import { isContrarianWin, isWinningSettlement, paidSideEntryPrice } from '../vxp/achievements';
+import { isContrarianEntry, isWinningSettlement, paidSideEntryPrice } from '../vxp/achievements';
 import { executedPredictionCount } from '../vxp/predictions';
 import type { Profile } from './profile';
 
@@ -157,7 +157,28 @@ export const deriveSettledHistoryStats = ({
 		.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
 	const newestFirst = [...chronological].reverse();
 	const wins = chronological.filter(isWinningSettlement);
-	const contrarian = isContrarianWin(events);
+	// Each win's entry price, read once from its own series' fills: the held
+	// position is rebuilt per series, never from the whole history per win.
+	const eventsBySeries = new Map<string, ClearingDid.Event[]>();
+
+	for (const event of events) {
+		const seriesEvents = eventsBySeries.get(event.series_id);
+
+		if (isNullish(seriesEvents)) {
+			eventsBySeries.set(event.series_id, [event]);
+		} else {
+			seriesEvents.push(event);
+		}
+	}
+
+	const entryPriceOfWin = new Map(
+		wins.map((settlement) => [
+			settlement,
+			paidSideEntryPrice(eventsBySeries.get(settlement.series_id) ?? [])(settlement)
+		])
+	);
+	const contrarian = (settlement: ClearingDid.Event): boolean =>
+		isContrarianEntry(entryPriceOfWin.get(settlement));
 	const firstNonWin = newestFirst.findIndex((settlement) => !isWinningSettlement(settlement));
 
 	const categoryStats: Record<string, CategoryStatsBucket> = Object.fromEntries(
@@ -174,7 +195,7 @@ export const deriveSettledHistoryStats = ({
 	}
 
 	const upsetPrices = wins
-		.map(paidSideEntryPrice(events))
+		.map((settlement) => entryPriceOfWin.get(settlement))
 		.filter((price): price is number => nonNullish(price) && price > 0 && price <= 1);
 	const winRate = chronological.length > 0 ? (wins.length / chronological.length) * 100 : 0;
 
@@ -304,10 +325,18 @@ export const readLeagueFigures = async ({ userId }: { userId: string }): Promise
 			};
 };
 
+/** The history figures of an account with nothing settled: what a profile
+ * read shows while the engine cannot be read, rather than any stored copy. */
+const NO_HISTORY_FIGURES: HistoryFigures = deriveSettledHistoryStats({
+	events: [],
+	macroOfSeries: new Map(),
+	usdDecimals: 0
+}).figures;
+
 /**
  * The profile with its performance figures filled in from the server's own
- * data. When the engine cannot be read the history figures keep their
- * defaults for this read, logged, so one unreachable canister never fails a
+ * data. When the engine cannot be read the history figures read as no record
+ * for this read ({@link NO_HISTORY_FIGURES}), logged, so one unreachable canister never fails a
  * profile read the whole app waits on.
  */
 export const withSettledFigures = async <P extends Profile>(profile: P): Promise<P> => {
@@ -321,7 +350,7 @@ export const withSettledFigures = async <P extends Profile>(profile: P): Promise
 	} catch (err) {
 		logger.warn(`settled figures unavailable for ${userId}:`, err);
 
-		return { ...profile, ...leagueFigures };
+		return { ...profile, ...leagueFigures, ...NO_HISTORY_FIGURES };
 	}
 };
 
