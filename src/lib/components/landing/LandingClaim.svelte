@@ -205,7 +205,7 @@
 <div
 	bind:this={root}
 	style:--lc-origin={`${originWidth}px`}
-	class="lc"
+	class="lc landing-palette"
 	class:is-on={open}
 	aria-hidden={!open}
 	aria-label={t({ locale: $localeStore, key: 'landing.claim.dialog' })}
@@ -316,7 +316,7 @@
 		gap: 4px;
 		padding: 5px;
 		border-radius: 26px;
-		background: color-mix(in srgb, var(--ink-raised) 80%, transparent);
+		background: color-mix(in srgb, var(--film-glass) 80%, transparent);
 		backdrop-filter: blur(34px) saturate(170%);
 		-webkit-backdrop-filter: blur(34px) saturate(170%);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 20%, transparent);
@@ -338,7 +338,7 @@
 	}
 
 	.lc-pill:focus-within {
-		box-shadow: inset 0 0 0 1.5px var(--laurel);
+		box-shadow: inset 0 0 0 1.5px var(--film-cta);
 	}
 
 	.lc-at {
@@ -386,8 +386,8 @@
 		padding: 0 16px;
 		border: 0;
 		border-radius: 21px;
-		background: var(--laurel);
-		color: var(--ink);
+		background: var(--film-cta);
+		color: var(--film-bg);
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
 		transition:
@@ -430,7 +430,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.lc-go:hover {
-			background: color-mix(in srgb, var(--laurel) 86%, var(--parchment));
+			background: var(--film-cta-hover);
 		}
 
 		.lc-x:hover {

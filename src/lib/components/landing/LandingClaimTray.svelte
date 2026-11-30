@@ -52,7 +52,7 @@
 		margin: 0;
 		padding: 8px 12px;
 		border-radius: 16px;
-		background: color-mix(in srgb, var(--ink-raised) 80%, transparent);
+		background: color-mix(in srgb, var(--film-glass) 80%, transparent);
 		backdrop-filter: blur(34px) saturate(170%);
 		-webkit-backdrop-filter: blur(34px) saturate(170%);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 14%, transparent);
