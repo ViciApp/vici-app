@@ -124,6 +124,14 @@
 			return;
 		}
 
+		// Content taller than the sheet scrolls: a press there scrolls it, the
+		// rest of the sheet still drags.
+		const body = event.target instanceof Element ? event.target.closest('.lsh-body') : null;
+
+		if (nonNullish(body) && body.scrollHeight > body.clientHeight) {
+			return;
+		}
+
 		spring.stop();
 		drag = {
 			pointerId: event.pointerId,
@@ -204,8 +212,10 @@
 		<div
 			bind:this={panel}
 			class="lsh-panel"
+			aria-hidden={!shown}
 			aria-labelledby="{uid}-title"
 			aria-modal="true"
+			inert={!shown}
 			onpointercancel={onpointerup}
 			{onpointerdown}
 			{onpointermove}
@@ -221,7 +231,9 @@
 				onclick={onClose}
 				type="button"
 			></button>
-			{@render children()}
+			<div class="lsh-body">
+				{@render children()}
+			</div>
 		</div>
 	</div>
 {/if}
@@ -249,7 +261,8 @@
 
 	.lsh-panel {
 		position: relative;
-		display: grid;
+		display: flex;
+		flex-direction: column;
 		gap: 16px;
 		justify-self: center;
 		box-sizing: border-box;
@@ -264,6 +277,7 @@
 		box-shadow:
 			inset 0 1px 0 rgb(255 255 255 / 0.16),
 			0 -30px 70px -30px rgb(0 0 0 / 0.8);
+		max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px);
 		transform: translate3d(0, 100%, 0);
 		touch-action: none;
 		will-change: transform;
@@ -271,7 +285,19 @@
 		backdrop-filter: blur(34px) saturate(170%);
 	}
 
+	/* The content scrolls when it is taller than the sheet can be. */
+	.lsh-body {
+		display: grid;
+		flex: 1 1 auto;
+		gap: 16px;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+	}
+
 	.lsh-grip {
+		flex: none;
 		width: 40px;
 		height: 4px;
 		margin: 0 auto 6px;
