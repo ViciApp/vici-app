@@ -159,7 +159,7 @@ Static brand assets that aren't components live in `static/branding/`:
 
 | Service | Purpose |
 | `identity.services` | Session probes and sign-out (`isSignedIn`, `getSignedInOwner`, `signOut`) and `anonymousIdentity()` for the public canister reads. |
-| `market.services` | Listing and loading (`getMarketsLite`, `loadMarketsProgressive`, `loadMarket`) and the Flow ranking (`rankMarkets`, `getFlowQueue`). |
+| `market.services` | Listing and loading (`fetchMarketsLite`, `loadMarketsProgressive`, `loadMarket`) and the Flow ranking (`rankMarkets`, `getFlowQueue`). |
 | `collateral.services` | Collateral deposit, the account-state and collateral-asset loads (`loadAccountState`, `loadCollateralAssets`), and the sweepable VXP amount behind the playground auto-deposit. |
 | `order.services` | Order placement / cancellation against the clearing canister. |
 | `position.services` | Position fetching and P&L wiring. |
@@ -176,7 +176,6 @@ Static brand assets that aren't components live in `static/branding/`:
 | `market-tags.services` | Projects `MarketMetadata` docs into the `seriesId → MarketTag[]` map used by every consumer (Flow ranking, signals, portfolio thumbs, …). |
 | `leaderboard.services` | Leaderboard read paths. |
 | `activity.services` | Activity writes (`logActivity`) and the settlement-activity read (`getSettlementActivities`). |
-| `query-update.services` | Helper for IC query → update certified upgrade flows. |
 | `landing-deck.services` | `loadLandingDeckSeries`: one landing-deck series for a signed-out visitor (market with live price via `loadMarket`, the rolling 24-hour history via `loadMarketPriceCandles` period `1d`). A series not found fires `onMarket(undefined)` so the feed drops it. Fails open: an unreadable series fires nothing. |
 | `market-share.services` | `resolveMarketShareSeriesId(param)`: the series a share param (`slug~id8` or a bare id) names, read against the public catalog (uncertified), `undefined` when it is malformed, gone or the catalog is unreadable. The one resolver of the `/m/[id]` share link and the landing's `/?m=` alias. |
 | `landing-waitlist.services` | `landingWaitlistSubmit`: the claim capsule's waitlist adapter (`LandingClaimSubmit`), the one place the landing is wired to the waitlist. It is `waitlist.services` with the page's language and any stashed referral code. |

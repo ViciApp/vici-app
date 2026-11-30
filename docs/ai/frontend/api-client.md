@@ -5,9 +5,8 @@ The app has one backend: the HTTP API in
 browser holds no signing identity. Sessions are HttpOnly cookies, every
 account-scoped engine call is signed server-side with the caller's derived
 custodial identity, and public engine reads ride the API's HTTP bridge. The
-one direct canister read left in the frontend is the public order book (plus
-the public ICRC fee query the VXP sweep reserves for); both run under
-`AnonymousIdentity`.
+one direct canister read left in the frontend is the public ICRC fee query
+the VXP sweep reserves for, under `AnonymousIdentity`.
 
 Read this page before adding an API call to a frontend service.
 
@@ -184,12 +183,13 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
 
 ### Markets and public engine reads
 
-- `market.services.ts`: the series catalog, per-series reads, settlement
-  status, traded volumes and a market's activity (total volume and number of trades, `getMarketActivity`) ride the bridge (`/api/v1/engine/...`). The
+- `market.services.ts`: the series catalog, per-series reads, the order
+  book (`/series/:id/orders`), settlement status, traded volumes and a market's activity (total volume and number of trades, `getMarketActivity`) ride the bridge (`/api/v1/engine/...`). The
   tradeable-now filter stands in for `only_unexpired` (no series carries a
   future start gate). On the market detail the order book fails open (an
-  empty book, priced as unknown) so an unreachable IC read never blanks the
-  page.
+  empty book, priced as unknown) so a failed book read never blanks the
+  page. A market order walks the book with `fresh: true`, which the API
+  honours for a session only.
 - `market-tags.services.ts`: the catalog-wide tag and metadata projections
   read `GET /api/v1/markets/metadata` (public).
 - `market-metadata.services.ts` / `market-translation.services.ts`: reads and

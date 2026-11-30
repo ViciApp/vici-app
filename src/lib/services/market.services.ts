@@ -6,21 +6,18 @@ import {
 	listEngineSeriesVolumes as listEngineSeriesVolumesApi
 } from '#lib/api-client/client.ts';
 import { getSessionUser } from '#lib/api-client/session.ts';
-import { listOrders as listOrdersApi } from '#lib/api/clearing.api.ts';
 import { USD_DECIMALS } from '#lib/constants/app.constants.ts';
 import { CURRENT_FEATURED_EVENT } from '#lib/constants/featured-event.constants.ts';
 import { classificationMacros } from '#lib/constants/market-taxonomy.constants.ts';
 import { DAY_IN_MS, MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 import { ActivityType } from '#lib/enums/social.ts';
 import { getSettlementActivities } from '#lib/services/activity.services.ts';
-import { anonymousIdentity } from '#lib/services/identity.services.ts';
 import {
 	listMarketMetadataBySeries,
 	listMarketTagsBySeries
 } from '#lib/services/market-tags.services.ts';
 import { getOrderBook } from '#lib/services/order.services.ts';
 import { getProfile } from '#lib/services/profile.services.ts';
-import { loadWithCertification } from '#lib/services/query-update.services.ts';
 import {
 	getSettledSeriesIds,
 	loadSettlementOutcomes,
@@ -43,8 +40,8 @@ import {
 } from '#lib/utils/market.utils.ts';
 import { settlementInputOutcome, settlementInputTimestamp } from '#lib/utils/payoff.utils.ts';
 import { parseMarketId } from '#lib/validation/market.validation.ts';
-import { isNullish, nonNullish, toNullable } from '@dfinity/utils';
-import type { Identity } from '@icp-sdk/core/agent';
+import { isNullish, nonNullish } from '@dfinity/utils';
+import { Principal } from '@icp-sdk/core/principal';
 
 /**
  * The full series catalog (every payoff type, expired included). A public
@@ -55,21 +52,11 @@ export const listSeriesCatalog = (): Promise<RegistryDid.Series[]> => listEngine
 
 /**
  * Core market-loading logic: series + enrichment + resolution merge.
- *
- * Accepts an explicit `identity` and `certified` flag so the caller can run this
- * once as an uncertified query (fast) and/or once as a certified update (verified).
- * Callers thread that flag per use: {@link loadMarketsProgressive} and
- * {@link fetchMarketsLite} run uncertified, while {@link getMarketsLite} forces
- * certified for set reads that must match a certified counterpart.
  */
 const fetchMarkets = async ({
-	identity,
-	certified,
 	domain,
 	includeOrderBook = true
 }: {
-	identity: Identity;
-	certified: boolean;
 	domain: RegistryDid.BalanceDomain;
 	// When `false`, skip the per-market `getOrderBook` round-trip and leave
 	// probability unknown (no placeholder). Callers that only need the market *set*
@@ -124,11 +111,7 @@ const fetchMarkets = async ({
 			}
 
 			if (isCategorical && nonNullish(s.outcomes?.[0])) {
-				const orders = await listOrdersApi({
-					identity,
-					certified,
-					params: { series_id: toNullable(mid) }
-				});
+				const orders = await getOrderBook({ marketId: mid });
 				const categoricalProbabilities = calculateCategoricalProbabilities({
 					outcomes: s.outcomes[0],
 					orders
@@ -146,9 +129,7 @@ const fetchMarkets = async ({
 
 			const orders = await getOrderBook({
 				marketId: mid,
-				domain: s.balance_domain,
-				identity,
-				certified
+				domain: s.balance_domain
 			});
 			const { midPrice, bids, asks } = calculateMarketStats({
 				orders,
@@ -282,13 +263,9 @@ const fetchOpenBinaryMarketsLite = async ({
  * open series at once.
  */
 const enrichMarketsWithOrderBook = async ({
-	markets,
-	identity,
-	certified
+	markets
 }: {
 	markets: Market[];
-	identity: Identity;
-	certified: boolean;
 }): Promise<Market[]> => {
 	const priced: { id: MarketId; yesProbability: number }[] = [];
 
@@ -296,9 +273,7 @@ const enrichMarketsWithOrderBook = async ({
 		markets.map(async (market) => {
 			const orders = await getOrderBook({
 				marketId: market.id,
-				domain: market.balanceDomain,
-				identity,
-				certified
+				domain: market.balanceDomain
 			}).catch((e: unknown) => {
 				// A single failed book read should not collapse the whole deck; let
 				// the rest of the cards render. The failing market keeps its unknown
@@ -382,27 +357,12 @@ const buildResolutionMap = (activities: Activity[]): Record<string, SettlementDe
  * catalog size; this skips it. Probability fields are NOT meaningful here:
  * open series are seeded neutral 0.5, resolved series keep `mapMarketData`'s
  * defaults, so callers must not read them.
- *
- * Certification is threaded so this composes with `queryAndUpdate`: the
- * uncertified query pass and the certified update pass each fetch the market
- * set at their own level, keeping it in lockstep with the positions / events
- * read it's filtered against (no tearing) without forcing the fast pass to
- * block on a certified catalog. See {@link getMarketsLite} for the one-shot
- * certified variant.
  */
-export const fetchMarketsLite = (params: {
-	identity: Identity;
-	certified: boolean;
+export const fetchMarketsLite = ({
+	domain
+}: {
 	domain: RegistryDid.BalanceDomain;
-}): Promise<Market[]> => fetchMarkets({ ...params, includeOrderBook: false });
-
-/**
- * One-shot, certified {@link fetchMarketsLite} for callers outside a
- * `queryAndUpdate` flow (e.g. the calibration deck, which must match a
- * certified settled-id read).
- */
-export const getMarketsLite = (domain: RegistryDid.BalanceDomain): Promise<Market[]> =>
-	fetchMarketsLite({ identity: anonymousIdentity(), certified: true, domain });
+}): Promise<Market[]> => fetchMarkets({ domain, includeOrderBook: false });
 
 // How many order-book reads the progressive list enrichment runs at once. The
 // list can span the whole catalog, so an unbounded `Promise.all` would open a
@@ -512,13 +472,8 @@ const MARKETS_ENRICH_BATCH_SIZE = 8;
  * the background, a bounded batch at a time, invoking `onUpdate` after each so
  * the list "fills in" top-first.
  *
- * Uncertified throughout: the list is a browse surface where the approximate
- * consensus % is enough, and the sort key (`totalVolume`) is series-derived, so
- * prices arriving late never reorder rows. The certified order book is fetched
- * per-market by the detail page ({@link loadMarket}) at trade time, where trust
- * actually matters. This replaces the prior `queryAndUpdate` loader that ran a
- * per-market `getOrderBook` across the whole catalog *twice* (uncertified +
- * certified) on every refresh.
+ * The sort key (`totalVolume`) is series-derived, so prices arriving late
+ * never reorder rows.
  *
  * `previous` (the caller's last-known set) carries prices forward so a refresh
  * doesn't flash every row back to the neutral 0.5 before re-enriching; pass it
@@ -597,10 +552,8 @@ export const loadMarketsProgressive = async ({
 	previous?: Market[];
 	isStale?: () => boolean;
 }): Promise<void> => {
-	const identity = anonymousIdentity();
-
 	// Phase 1: instant render from the order-book-free set (open + resolved).
-	const lite = await fetchMarkets({ identity, certified: false, domain, includeOrderBook: false });
+	const lite = await fetchMarkets({ domain, includeOrderBook: false });
 
 	if (isStale?.()) {
 		return;
@@ -694,9 +647,7 @@ export const loadMarketsProgressive = async ({
 		}
 
 		const batch = await enrichMarketsWithOrderBook({
-			markets: pending.slice(start, start + MARKETS_ENRICH_BATCH_SIZE),
-			identity,
-			certified: false
+			markets: pending.slice(start, start + MARKETS_ENRICH_BATCH_SIZE)
 		});
 
 		for (const market of batch) {
@@ -711,28 +662,14 @@ export const loadMarketsProgressive = async ({
 	}
 };
 
-/**
- * Core single-market fetch: threads identity + certified so it composes with
- * {@link loadMarket} / `queryAndUpdate`.
- */
-const fetchMarket = async ({
-	identity,
-	certified,
-	marketId
-}: {
-	identity: Identity;
-	certified: boolean;
-	marketId: MarketId;
-}): Promise<Market | undefined> => {
-	// Series + settlement are public engine reads over HTTP; the order book has
-	// no HTTP surface yet and stays an anonymous on-chain query (it is publicly
-	// readable).
+/** Core single-market fetch behind {@link loadMarket}. */
+const fetchMarket = async ({ marketId }: { marketId: MarketId }): Promise<Market | undefined> => {
+	// Series, book and settlement are public engine reads over HTTP.
 	const [s, rawOrders, settlementStatus] = await Promise.all([
 		getEngineSeriesApi(marketId),
-		// The book is the page's only on-chain read, next to two HTTP ones: a
-		// failed book read prices the market as unknown (empty book) instead of
-		// failing the whole detail and blanking the page.
-		getOrderBook({ marketId, identity, certified }).catch((err: unknown) => {
+		// A failed book read prices the market as unknown (empty book) instead
+		// of failing the whole detail and blanking the page.
+		getOrderBook({ marketId }).catch((err: unknown) => {
 			console.warn('market detail: order book read failed, pricing as unknown', err);
 
 			return [];
@@ -759,11 +696,7 @@ const fetchMarket = async ({
 		isCategorical && nonNullish(s.outcomes?.[0])
 			? calculateCategoricalProbabilities({
 					outcomes: s.outcomes[0],
-					orders: await listOrdersApi({
-						identity,
-						certified,
-						params: { series_id: toNullable(marketId) }
-					})
+					orders: await getOrderBook({ marketId })
 				})
 			: undefined;
 
@@ -807,29 +740,25 @@ const fetchMarket = async ({
 
 /**
  * Single-market detail with book, categorical probabilities if applicable, and
- * resolution status from clearing's `get_settlement_status`. Fires `onLoad` up
- * to twice: once for the uncertified query, then again for the certified update. Stale
- * query responses that arrive after the update has settled are dropped by the
- * underlying `queryAndUpdate`. A load that delivers nothing fires both
- * `onQueryError` and `onUpdateError`.
+ * resolution status from clearing's `get_settlement_status`: one read of the
+ * API's public engine reads. `onLoad` gets `undefined` for a series that does
+ * not exist; a failed read fires `onError` instead.
  */
-export const loadMarket = ({
+export const loadMarket = async ({
 	marketId,
 	onLoad,
-	onQueryError,
-	onUpdateError
+	onError
 }: {
 	marketId: MarketId;
-	onLoad: (options: { certified: boolean; response: Market | undefined }) => void;
-	onQueryError?: (error: unknown) => void;
-	onUpdateError?: (error: unknown) => void;
-}): Promise<void> =>
-	loadWithCertification<Market | undefined>({
-		request: ({ certified, identity }) => fetchMarket({ identity, certified, marketId }),
-		onLoad,
-		onQueryError,
-		onUpdateError
-	});
+	onLoad: (options: { response: Market | undefined }) => void;
+	onError?: (error: unknown) => void;
+}): Promise<void> => {
+	try {
+		onLoad({ response: await fetchMarket({ marketId }) });
+	} catch (error: unknown) {
+		onError?.(error);
+	}
+};
 
 /**
  * Editorial-boost magnitude for markets flipped to `suggested = true`.
@@ -1012,17 +941,12 @@ export const getFlowQueue = async ({
 	tagMappings?: Record<string, string[]> | Promise<Record<string, string[]>>;
 	metadataBySeries?: Record<string, MarketMetadata> | Promise<Record<string, MarketMetadata>>;
 }): Promise<Market[]> => {
-	const identity = anonymousIdentity();
 	// Profiles key on the session's account id; a signed-out visitor falls back
 	// to the anonymous principal, which owns no profile and reads empty.
-	const profileOwner = getSessionUser()?.id ?? identity.getPrincipal().toText();
+	const profileOwner = getSessionUser()?.id ?? Principal.anonymous().toText();
 
 	const [markets, profile, resolvedTags, resolvedMeta] = await Promise.all([
-		// The Flow deck is a read-only preview: ranking candidates only needs
-		// the open-series list + resolution map, so read them as fast
-		// (non-certified) queries instead of paying the ~replicated-update
-		// latency on the entry critical path. Certified reads still back the
-		// market-detail / trade-execution paths (`fetchMarket`, order placement).
+		// Ranking candidates only needs the open-series list + resolution map.
 		fetchOpenBinaryMarketsLite({ domain }),
 		getProfile(profileOwner),
 		tagMappings ?? listMarketTagsBySeries().catch(() => ({})),
@@ -1051,35 +975,14 @@ export const getFlowQueue = async ({
 
 /**
  * Public wrapper around {@link enrichMarketsWithOrderBook} for the Flow
- * pipeline. Resolves the identity once and fans out one parallel book
- * fetch per market, meant to be called with the already-sliced top-N
- * (see `MAX_MARKETS` in `flow-prep.services.ts`), so the network cost
- * is bounded by deck size instead of the number of open series.
+ * pipeline: one parallel book read per market, meant to be called with the
+ * already-sliced top-N (see `MAX_MARKETS` in `flow-prep.services.ts`), so the
+ * network cost is bounded by deck size instead of the number of open series.
  */
 export const enrichFlowMarketsWithOrderBook = async (markets: Market[]): Promise<Market[]> => {
 	if (markets.length === 0) {
 		return markets;
 	}
 
-	const identity = anonymousIdentity();
-
-	// Non-certified (query) book reads. The deck shows an *indicative*
-	// consensus % per card, not a settlement-grade figure, so the fast query
-	// path is the right trade-off for the swipe preview.
-	//
-	// Why this is safe: the value-bearing path is certified *by construction*;
-	// `submit_limit_order` / `submit_market_order` / collateral / settlement
-	// hardcode `caller({ certified: true })` (see `clearing.canister.ts`), and
-	// the clearing canister executes against the real on-chain book. So a
-	// falsified query response can mislead a swipe decision but can never move
-	// funds or fill at a fake price. The certified book is also read directly
-	// on the market-detail / order-placement path, where correctness matters.
-	//
-	// Known trade-off: the displayed % is the one decision-influencing datum
-	// and is unverified at glance-time. If decision-time integrity is ever
-	// wanted, lazy-certify only the *focused* card (one certified `getOrderBook`
-	// as a card reaches the top of the deck); do NOT revert all ≤MAX_MARKETS
-	// reads to certified, which would just reintroduce the slow fan-out this
-	// path exists to remove.
-	return await enrichMarketsWithOrderBook({ markets, identity, certified: false });
+	return await enrichMarketsWithOrderBook({ markets });
 };
