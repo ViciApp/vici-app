@@ -112,6 +112,7 @@
 		<source srcset={cut.stillWebp} type="image/webp" />
 		<img
 			style:object-position={focus}
+			class:settles={!showClip}
 			alt=""
 			decoding={priority ? 'sync' : 'async'}
 			draggable="false"
@@ -168,18 +169,19 @@
 		transform: translateZ(0);
 	}
 
-	/* The first card settles in from a slight zoom. */
-	:global(.landing-deck-card.is-first) img {
+	/* The first card settles in from a slight zoom: its still, when no clip
+	   plays over it (the clip itself never zooms). */
+	:global(.landing-deck-card.is-first) img.settles {
 		transform: scale(1.06);
 		transition: transform 1200ms var(--deck-ease);
 	}
 
-	:global(.landing-deck-card.is-first.is-in) img {
+	:global(.landing-deck-card.is-first.is-in) img.settles {
 		transform: none;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		:global(.landing-deck-card.is-first) img {
+		:global(.landing-deck-card.is-first) img.settles {
 			transform: none;
 			transition: none;
 		}

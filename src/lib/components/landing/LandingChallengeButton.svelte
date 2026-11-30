@@ -30,7 +30,7 @@
 		align-items: center;
 		width: max-content;
 		max-width: 100%;
-		min-height: 44px;
+		height: 32px;
 		margin: 0;
 		padding: 0 12px 0 10px;
 		border: 0;
@@ -67,6 +67,13 @@
 	@media (prefers-reduced-motion: reduce) {
 		.landing-challenge {
 			transition: none;
+		}
+	}
+
+	/* A finger gets the full 44px target. */
+	@media (pointer: coarse) {
+		.landing-challenge {
+			min-height: 44px;
 		}
 	}
 </style>

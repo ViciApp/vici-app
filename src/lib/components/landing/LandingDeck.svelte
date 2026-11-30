@@ -618,7 +618,7 @@
 
 <style lang="postcss">
 	.landing-deck {
-		--deck-ease: cubic-bezier(0.23, 1, 0.32, 1);
+		--deck-ease: var(--lp-out);
 		--deck-pad: clamp(16px, 3vw, 32px);
 
 		position: fixed;

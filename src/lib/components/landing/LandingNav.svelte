@@ -109,7 +109,7 @@
 <style lang="postcss">
 	.ln {
 		--ln-pad: clamp(16px, 3vw, 32px);
-		--ln-out: cubic-bezier(0.23, 1, 0.32, 1);
+		--ln-out: var(--lp-out);
 		position: fixed;
 		inset: 0 0 auto 0;
 		z-index: 30;
@@ -211,6 +211,13 @@
 
 		.ln-short {
 			display: inline;
+		}
+	}
+
+	/* The wordmark steps down with the bar on phones, by the same 7:8. */
+	@media (max-width: 560px) {
+		.ln-mark :global(.logo-mark) {
+			font-size: calc(var(--t-24) * 0.875);
 		}
 	}
 
