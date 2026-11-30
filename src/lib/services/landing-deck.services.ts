@@ -11,10 +11,6 @@ import { parseMarketId } from '#lib/validation/market.validation.ts';
  * `1d` window, not the calendar day). Both go through the same public
  * reads the market detail uses, so the deck shows what the app shows.
  *
- * The market is read once, as a query: the deck only shows a price and
- * places no order, so the certified pass would double every read (and add
- * the certificate checks to the main thread) on the page's first load.
- *
  * `onMarket` gets `undefined` when the series is not found (it can
  * disappear between refreshes), so the caller drops what it held. Fails
  * open: a series that cannot be read, or whose id is not a market id at
@@ -37,8 +33,7 @@ export const loadLandingDeckSeries = async ({
 		async () =>
 			await loadMarket({
 				marketId: parseMarketId(seriesId),
-				onLoad: ({ response }) => onMarket(response),
-				strategy: 'query'
+				onLoad: ({ response }) => onMarket(response)
 			}),
 		async () =>
 			await loadMarketPriceCandles({

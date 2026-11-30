@@ -1,6 +1,5 @@
 import { clearSession, getSessionUser } from '#lib/api-client/session.ts';
 import { nonNullish } from '@dfinity/utils';
-import { AnonymousIdentity, type Identity } from '@icp-sdk/core/agent';
 
 /**
  * "Is someone signed in" probe for loaders that only gate work on it. The
@@ -33,11 +32,3 @@ export const signOut = async (): Promise<void> => {
 		console.warn('sign-out revoke failed (local session already cleared)', e);
 	}
 };
-
-/**
- * The identity the shared fetchers thread through. Public on-chain reads (the
- * order books) run anonymously, and every account-scoped read rides the HTTP
- * API, which signs engine calls with the caller's derived custodial identity,
- * so there is never a signed-in identity on the client.
- */
-export const anonymousIdentity = (): Identity => new AnonymousIdentity();

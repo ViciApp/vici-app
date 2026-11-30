@@ -1,7 +1,6 @@
 import type { RegistryDid } from '#declarations';
 import { listEnginePositions as listEnginePositionsApi } from '#lib/api-client/client.ts';
 import { getSessionUser } from '#lib/api-client/session.ts';
-import { anonymousIdentity } from '#lib/services/identity.services.ts';
 import { fetchMarketsLite } from '#lib/services/market.services.ts';
 import type { MarketId } from '#lib/types/market.ts';
 import type { Position } from '#lib/types/position.ts';
@@ -18,7 +17,7 @@ const fetchPositions = async (domain: RegistryDid.BalanceDomain): Promise<Positi
 		listEnginePositionsApi(),
 		// Order-book-free: only the market id set is needed to filter positions
 		// to the currently visible markets.
-		fetchMarketsLite({ identity: anonymousIdentity(), certified: true, domain })
+		fetchMarketsLite({ domain })
 	]);
 
 	const marketIds = new Set(markets.map((m) => m.id));
