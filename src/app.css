@@ -133,6 +133,8 @@ html[data-ios-bottom-bar] {
 	--landing-accent: #e4b750;
 	/* Where a market's placeholder art starts, before its picture loads. */
 	--landing-art: #2a261e;
+	/* What a landing sheet dims the page with. */
+	--landing-scrim: rgb(6 5 4 / 0.56);
 	/* The dark glass of the panels that float over footage. */
 	--film-glass: #181614;
 	/* Pure white for the controls over footage (the view switch). */
