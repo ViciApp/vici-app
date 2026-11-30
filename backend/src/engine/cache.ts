@@ -91,6 +91,17 @@ export const cached = async <T>({
 	return await loading;
 };
 
+/** Drops every entry whose key starts with `prefix`, so the next read loads
+ * it again: for values this process has just changed on chain. A load
+ * already in flight still answers its waiters. */
+export const forgetPrefix = (prefix: string): void => {
+	for (const key of store.keys()) {
+		if (key.startsWith(prefix)) {
+			store.delete(key);
+		}
+	}
+};
+
 export const getRetained = <T>(key: string): T | undefined => retained.get(key) as T | undefined;
 
 export const retain = ({ key, value }: { key: string; value: unknown }): void => {

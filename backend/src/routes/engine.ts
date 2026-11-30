@@ -164,6 +164,12 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 
 		return { series: toJson(series) };
 	})
+	// The public book of one series: what the app prices a market from.
+	.get('/series/:id/orders', async ({ params }) => {
+		const orders = await clearing.listSeriesOrders({ seriesId: params.id });
+
+		return { orders: toJson(orders) };
+	})
 	.get('/series/:id/settlement', async ({ params }) => {
 		const settlement = await clearing.getSettlementStatus(params.id);
 

@@ -436,6 +436,66 @@ describe('POST /api/v1/engine/series/settlements', () => {
 	});
 });
 
+describe('order book cache', () => {
+	test('an order placed, taken or cancelled here drops the cached books', async () => {
+		let loads = 0;
+
+		mockProvider({
+			clearing: {
+				list_orders: () => {
+					loads++;
+
+					return Promise.resolve([]);
+				},
+				submit_limit_order: () => Promise.resolve({ Ok: true }),
+				submit_market_order: () => Promise.resolve({ Ok: true }),
+				cancel_limit_order: () => Promise.resolve({ Ok: true })
+			}
+		});
+
+		const read = async (): Promise<void> => {
+			await clearing.listSeriesOrders({ seriesId: 's1' });
+			await clearing.listSeriesOrders({ seriesId: 's1' });
+		};
+
+		await read();
+
+		expect(loads).toBe(1);
+
+		await clearing.submitLimitOrder({
+			userId: USER_A,
+			params: {
+				order_id: 'o1',
+				series_id: 's1',
+				outcome_id: toNullable<string>(),
+				side: { Buy: null },
+				qty: BigInt(1),
+				price: {
+					timestamp: toNullable<bigint>(),
+					oracle_id: toNullable<string>(),
+					decimal: { value: BigInt(50), decimals: 2 }
+				}
+			}
+		});
+		await read();
+
+		expect(loads).toBe(2);
+
+		await clearing.submitMarketOrder({
+			userId: USER_A,
+			params: { trade_id: 't1', matching_order_id: 'o2', qty: toNullable<bigint>() }
+		});
+		await read();
+
+		expect(loads).toBe(3);
+
+		await clearing.cancelLimitOrder({ userId: USER_A, params: { order_id: 'o1' } });
+		await read();
+
+		expect(loads).toBe(4);
+	});
+});
+
 describe('public engine routes', () => {
 	const SERIES = 'series-1';
 
@@ -445,6 +505,7 @@ describe('public engine routes', () => {
 		{ path: '/api/v1/engine/series' },
 		{ path: '/api/v1/engine/series?tradeable_now=true' },
 		{ path: `/api/v1/engine/series/${SERIES}` },
+		{ path: `/api/v1/engine/series/${SERIES}/orders` },
 		{ path: `/api/v1/engine/series/${SERIES}/settlement` },
 		{ path: `/api/v1/engine/series/${SERIES}/price-history?interval=day` },
 		{ path: `/api/v1/engine/series/${SERIES}/trades` },
@@ -481,6 +542,7 @@ describe('public engine routes', () => {
 
 			mockProvider({
 				clearing: {
+					list_orders: () => Promise.resolve([]),
 					get_settlement_status: () => Promise.resolve(toNullable()),
 					list_series_settlement_statuses: () => Promise.resolve([]),
 					get_series_price_history: () => Promise.resolve({ candles: [] }),
