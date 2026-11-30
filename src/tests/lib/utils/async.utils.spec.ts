@@ -249,6 +249,8 @@ describe('onIdle', () => {
 	it('hands the run to requestIdleCallback with the deadline', () => {
 		const calls: { timeout: number }[] = [];
 
+		// Stands in for the browser API, so it keeps the browser's signature.
+		// eslint-disable-next-line local-rules/prefer-object-params
 		scope.requestIdleCallback = (run, options) => {
 			calls.push(options);
 			run();
