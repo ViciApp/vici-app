@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.8.78](https://github.com/ViciApp/vici-app/compare/v1.8.77...v1.8.78) (2026-11-30)
+
+
+### Features
+
+* **api:** serve a series' order book over HTTP ([#1899](https://github.com/ViciApp/vici-app/issues/1899)) ([9228e4b](https://github.com/ViciApp/vici-app/commit/9228e4bd0d130aa199f79ba7ecf0badaf94e282e))
+
+
+### Bug Fixes
+
+* **landing:** deck and top bar match the design ([#1902](https://github.com/ViciApp/vici-app/issues/1902)) ([716af1f](https://github.com/ViciApp/vici-app/commit/716af1f995e0bdfa1b5d34c02023ddfd5d44042d))
+* **landing:** draw the board, stamps and claim in the landing palette ([#1903](https://github.com/ViciApp/vici-app/issues/1903)) ([689f5fa](https://github.com/ViciApp/vici-app/commit/689f5fae5bbc0adba862718e6731e4813611174b))
+* **landing:** live rooms match the design on phones and short windows ([#1906](https://github.com/ViciApp/vici-app/issues/1906)) ([c440607](https://github.com/ViciApp/vici-app/commit/c440607537b8eee7665b1a7dc4fb2a4548f9d6b2))
+* **landing:** Markets motion and details match the design ([#1904](https://github.com/ViciApp/vici-app/issues/1904)) ([0dd89b8](https://github.com/ViciApp/vici-app/commit/0dd89b8cc8fa1c6affc01b32487f32eca688e066))
+* **landing:** play the first card's clip under the title cover ([#1896](https://github.com/ViciApp/vici-app/issues/1896)) ([c0c47a1](https://github.com/ViciApp/vici-app/commit/c0c47a1a829a37802851e961a3d518b774c7fa66))
+* **landing:** sheets float, spring and drag like the design ([#1905](https://github.com/ViciApp/vici-app/issues/1905)) ([3be42fc](https://github.com/ViciApp/vici-app/commit/3be42fcad7092baece08f9e5622e9e5b0d0abd04))
+
+
+### Performance Improvements
+
+* **canisters:** share the agent while it is being created ([#1898](https://github.com/ViciApp/vici-app/issues/1898)) ([c5c4beb](https://github.com/ViciApp/vici-app/commit/c5c4beb8f6e262c2be7dfbddaeeddeabf973b7b7))
+* **landing:** draw the title cover from the first paint ([#1908](https://github.com/ViciApp/vici-app/issues/1908)) ([a4018f7](https://github.com/ViciApp/vici-app/commit/a4018f7295797a4e34ecccdb34821d13ce350833))
+* **landing:** open the landing without waiting for the session read ([#1894](https://github.com/ViciApp/vici-app/issues/1894)) ([285cec6](https://github.com/ViciApp/vici-app/commit/285cec6b4853b50a4ac49064dcd524c1bd0ce46d))
+* **landing:** read the deck's markets as queries only ([#1895](https://github.com/ViciApp/vici-app/issues/1895)) ([8aef847](https://github.com/ViciApp/vici-app/commit/8aef847e86a5537caa1f64a10effb9f564cfc948))
+* **markets:** read the order book from the API ([#1900](https://github.com/ViciApp/vici-app/issues/1900)) ([ec8a90d](https://github.com/ViciApp/vici-app/commit/ec8a90d3d9cda4854a292a45f014ae61332ef6cd))
+* **sw:** stop pre-caching every bundle on install ([#1897](https://github.com/ViciApp/vici-app/issues/1897)) ([e45654a](https://github.com/ViciApp/vici-app/commit/e45654a9d621e6aa935676969573f4a2e736dbe1))
+* **wallet:** read the VXP ledger fee from the API, drop the browser's IC agent ([#1901](https://github.com/ViciApp/vici-app/issues/1901)) ([1ff6d37](https://github.com/ViciApp/vici-app/commit/1ff6d372c2b4b1fecfa7991505cea397cdb8003c))
+
 ## [1.8.77](https://github.com/ViciApp/vici-app/compare/v1.8.76...v1.8.77) (2026-11-30)
 
 
