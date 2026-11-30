@@ -130,6 +130,9 @@ export const LANDING_DECK_CLIP_REST_PX = 2;
  */
 export const LANDING_DECK_CLIP_HANDOFF_MS = 250;
 
+/** The card underneath loads its clip once the page is idle, at the latest this long after it is laid. */
+export const LANDING_DECK_CLIP_WARM_TIMEOUT_MS = 3000;
+
 /** The introduction starts this long after the first card is up, and again after the tab returns. */
 export const LANDING_DECK_ATTRACT_START_MS = 1500;
 export const LANDING_DECK_ATTRACT_RESUME_MS = 600;
