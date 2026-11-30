@@ -318,16 +318,21 @@ describe.if(dbAvailable)('VXP is not withdrawable', () => {
 				symbol: string;
 				withdrawable: boolean;
 				withdrawalFee: string | null;
+				transferFee: string | null;
 			}[];
 		};
 
 		expect(assets.length).toBeGreaterThan(1);
 
-		for (const { chain, symbol, withdrawable, withdrawalFee } of assets) {
+		for (const { chain, symbol, withdrawable, withdrawalFee, transferFee } of assets) {
 			expect(withdrawable).toBe(!(chain === 'ic' && symbol === 'VXP'));
 
 			if (chain === 'ic') {
 				expect(withdrawalFee).toBe(withdrawable ? FAKE_LEDGER_FEE.toString() : null);
+				// Every IC asset quotes its ledger fee, VXP included: the sweep reserves it.
+				expect(transferFee).toBe(FAKE_LEDGER_FEE.toString());
+			} else {
+				expect(transferFee).toBeNull();
 			}
 		}
 	});
