@@ -2532,7 +2532,6 @@ export const deMessages = {
 	'landing.live.esports.start': 'Zweite Hälfte · {team} führt 8:7',
 	'landing.live.esports.pause': 'Technische Pause',
 	'landing.live.esports.pause_feed': 'Technische Pause. Vorhersagen pausiert.',
-	'landing.live.footage_label': 'Beispielbilder',
 	'landing.live.footage_aria': 'Beispielbilder eines erfundenen Spiels',
 	'landing.markets.share.label': 'Diese Frage teilen',
 	'landing.markets.share.text': '{question} Die Community sagt {pct}%. Was sagst du?',

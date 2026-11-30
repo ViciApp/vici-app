@@ -293,20 +293,23 @@
 			llf-glow 1400ms ease-out;
 	}
 
-	:global(.llr-room.is-expanded) .llf-last {
-		display: flex;
-		gap: 12px;
-		align-items: baseline;
-		padding: 14px 16px;
-		border-radius: 16px;
-		background: var(--lm-pane-a);
-		color: var(--parchment);
-		font: 700 18px/1.25 var(--font-display);
-	}
+	/* The latest event is pinned only where the expanded room fills the board. */
+	@media (min-width: 901px) {
+		:global(.llr-room.is-expanded) .llf-last {
+			display: flex;
+			gap: 12px;
+			align-items: baseline;
+			padding: 14px 16px;
+			border-radius: 16px;
+			background: var(--lm-pane-a);
+			color: var(--parchment);
+			font: 700 18px/1.25 var(--font-display);
+		}
 
-	:global(.llr-room.is-expanded) .llf-last > span:first-child {
-		color: var(--live);
-		font-variant-numeric: tabular-nums;
+		:global(.llr-room.is-expanded) .llf-last > span:first-child {
+			color: var(--live);
+			font-variant-numeric: tabular-nums;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -2482,7 +2482,6 @@ export const itMessages = {
 	'landing.live.esports.start': 'Secondo tempo · {team} avanti 8–7',
 	'landing.live.esports.pause': 'Pausa tecnica',
 	'landing.live.esports.pause_feed': 'Pausa tecnica. Previsioni in pausa.',
-	'landing.live.footage_label': 'Immagini di esempio',
 	'landing.live.footage_aria': 'Immagini di esempio di una partita inventata',
 	'landing.markets.share.label': 'Condividi questa domanda',
 	'landing.markets.share.text': '{question} La community dice {pct}%. Tu cosa prevedi?',

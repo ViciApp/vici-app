@@ -24,6 +24,9 @@ export const LANDING_LIVE_SQUAD = [
 
 export type LandingLiveSquadFriend = (typeof LANDING_LIVE_SQUAD)[number];
 
+/** The recap card comes to the top of its scroller, this far below its edge. */
+export const LANDING_LIVE_RECAP_SCROLL_GAP_PX = 8;
+
 /** Whether the viewer last left a room expanded; the next room opens the same way. */
 export const LANDING_LIVE_EXPANDED_KEY = 'vici:landing-live-expanded';
 

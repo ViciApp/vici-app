@@ -183,8 +183,15 @@
 		font: 500 13px/1.2 var(--font-display);
 	}
 
+	/* Two lines at most, and always two lines' room, so the tiles line up. */
 	.llt > b {
+		display: -webkit-box;
+		min-height: 2.5em;
+		overflow: hidden;
 		font: 600 15px/1.25 var(--font-display);
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 
 	.llt-row {

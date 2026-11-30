@@ -2496,7 +2496,6 @@ export const esMessages = {
 	'landing.live.esports.start': 'Segunda mitad · {team} gana 8–7',
 	'landing.live.esports.pause': 'Pausa técnica',
 	'landing.live.esports.pause_feed': 'Pausa técnica. Predicciones en pausa.',
-	'landing.live.footage_label': 'Imágenes de ejemplo',
 	'landing.live.footage_aria': 'Imágenes de ejemplo de una partida ficticia',
 	'landing.markets.share.label': 'Compartir esta pregunta',
 	'landing.markets.share.text': '{question} La comunidad dice {pct}%. ¿Cuál es tu predicción?',

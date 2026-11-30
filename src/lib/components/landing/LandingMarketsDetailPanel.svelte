@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
+	import { MediaQuery } from 'svelte/reactivity';
 	import LandingLiveRoom from '#lib/components/landing/LandingLiveRoom.svelte';
 	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
 	import LandingMarketsPanel from '#lib/components/landing/LandingMarketsPanel.svelte';
+	import { LANDING_MARKETS_PHONE_QUERY } from '#lib/constants/landing-markets.constants.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -43,6 +45,9 @@
 	}: Props = $props();
 
 	const live = getLandingLiveRooms();
+	// An expanded room fills the board on wide screens and keeps no ×; on a
+	// phone it still sits in the sheet, which keeps its ×.
+	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
 	const room = $derived(nonNullish(live?.selectedId) ? live.config(live.selectedId) : undefined);
 	const replay = $derived(nonNullish(room) ? live?.state(room.id) : undefined);
 
@@ -66,7 +71,7 @@
 {#if nonNullish(room) && nonNullish(replay) && nonNullish(live)}
 	<LandingMarketsPanel
 		{id}
-		closable={closable && !live.expanded}
+		closable={closable && !(live.expanded && !phone.current)}
 		onclose={() => live.close()}
 		open
 		{titleId}
