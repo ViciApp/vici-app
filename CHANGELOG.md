@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.8.76](https://github.com/ViciApp/vici-app/compare/v1.8.75...v1.8.76) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **backend:** `GET /api/v1/engine/series/:id/activity` no longer exists and answers 404. Its only caller was the app's market detail up to v1.8.69; from v1.8.70 the detail reads `POST /api/v1/engine/series/volumes` instead. A browser still running a v1.8.69 bundle gets the 404 and its detail leaves the activity figures out, as it already did on any failed read, so no caller has to migrate. A client that wants a market's activity reads `volume` and `trade_count` from `POST /api/v1/engine/series/volumes`.
+
+### Features
+
+* **profile:** derive points, level, achievements and standings on the server ([#1889](https://github.com/ViciApp/vici-app/issues/1889)) ([7f9c535](https://github.com/ViciApp/vici-app/commit/7f9c5359736a9c9e32801d928566a768b6f422a2))
+
+
+### Bug Fixes
+
+* **profile:** no made-up 100% accuracy before a call settles ([#1885](https://github.com/ViciApp/vici-app/issues/1885)) ([0445469](https://github.com/ViciApp/vici-app/commit/044546911107e97a2b1566a46f1c2b6bc0b2d013))
+
+
+### Code Refactoring
+
+* **backend:** drop the unused market activity read ([#1888](https://github.com/ViciApp/vici-app/issues/1888)) ([523c291](https://github.com/ViciApp/vici-app/commit/523c2916375d73424719383e89fe610691e0f9f6))
+* **backend:** stop reading the stats storage nothing writes ([#1887](https://github.com/ViciApp/vici-app/issues/1887)) ([4b5ba13](https://github.com/ViciApp/vici-app/commit/4b5ba13984d1e75c80e8a6c458d3c397fa590ff8))
+
 ## [1.8.75](https://github.com/ViciApp/vici-app/compare/v1.8.74...v1.8.75) (2026-11-30)
 
 
