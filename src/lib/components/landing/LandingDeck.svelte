@@ -44,6 +44,7 @@
 		type DeckViewport
 	} from '#lib/utils/landing-deck.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
+	import { prefersSavedData } from '#lib/utils/save-data.utils.ts';
 
 	interface Props {
 		/** First visit: introduce the gesture before handing the card over. */
@@ -497,11 +498,7 @@
 	};
 
 	onMount(() => {
-		const { connection } = navigator as Navigator & {
-			connection?: { saveData?: boolean; effectiveType?: string };
-		};
-		const constrained = connection?.saveData === true || /2g/.test(connection?.effectiveType ?? '');
-		clipAllowed = !reducedMotion && !constrained;
+		clipAllowed = !reducedMotion && !prefersSavedData();
 
 		setUnderProgress(0);
 		void hydrateMarketTranslations(series.map(({ seriesId }) => seriesId));
@@ -563,8 +560,14 @@
 	<div bind:this={stage} class="stage">
 		{#if !started && (!feed.ready || feed.cards.length > 0)}
 			<!-- The film is up before the first price is: the first card's
-			     still stands in until its series has loaded. -->
-			<LandingDeckArt entry={series[0]} preload priority {viewport} />
+			     footage stands in, playing, until its series has loaded. -->
+			<LandingDeckArt
+				clip={clipAllowed}
+				entry={series[0]}
+				playing={active && !clipResting}
+				priority
+				{viewport}
+			/>
 		{/if}
 		{#each items as item (item.key)}
 			{@const card = feed.card(item.seriesId)}
@@ -615,7 +618,7 @@
 
 <style lang="postcss">
 	.landing-deck {
-		--deck-ease: cubic-bezier(0.23, 1, 0.32, 1);
+		--deck-ease: var(--lp-out);
 		--deck-pad: clamp(16px, 3vw, 32px);
 
 		position: fixed;

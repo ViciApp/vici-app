@@ -133,8 +133,8 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
 - **Sign-out and identity probes: `identity.services.ts`.** `signOut()`
   revokes the cookie session; `isSignedIn()` and `getSignedInOwner()` read
   the session store (`IdentityAwareLoader` runs every polling loader through
-  `isSignedIn`); `anonymousIdentity()` is the identity threaded through the
-  shared fetchers for the public on-chain reads.
+  `isSignedIn`). The browser holds no identity at all: public engine reads,
+  the order books included, go through the API.
 
 ## Domain notes
 

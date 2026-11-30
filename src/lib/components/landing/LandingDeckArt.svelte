@@ -12,17 +12,9 @@
 		clip?: boolean;
 		playing?: boolean;
 		priority?: boolean;
-		preload?: boolean;
 	}
 
-	const {
-		entry,
-		viewport,
-		clip = false,
-		playing = false,
-		priority = false,
-		preload = false
-	}: Props = $props();
+	const { entry, viewport, clip = false, playing = false, priority = false }: Props = $props();
 
 	// The artwork is drawn square and letterboxes in any other shape. A
 	// centred square as large as the card's longer side covers the card the
@@ -33,7 +25,7 @@
 <!-- The picture behind a card: its footage where the deck has some, the
      market's own generated artwork for a series that has none. -->
 {#if hasDeckFilm(entry)}
-	<LandingDeckMedia {clip} {entry} {playing} {preload} {priority} {viewport} />
+	<LandingDeckMedia {clip} {entry} {playing} {priority} {viewport} />
 {:else}
 	<div style:width="{side}px" class="art" aria-hidden="true" data-landing-deck-art>
 		<MarketArtwork

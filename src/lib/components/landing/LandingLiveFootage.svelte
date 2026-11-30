@@ -4,6 +4,7 @@
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingLiveFootage } from '#lib/types/landing-live.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { prefersSavedData } from '#lib/utils/save-data.utils.ts';
 
 	/**
 	 * Sample footage at the top of a room, in place of the stream an event
@@ -24,14 +25,6 @@
 	let video = $state<HTMLVideoElement | undefined>(undefined);
 	let visible = $state(true);
 
-	const saveData = (): boolean => {
-		const { connection } = navigator as Navigator & {
-			connection?: { saveData?: boolean; effectiveType?: string };
-		};
-
-		return connection?.saveData === true || /(^|-)2g$/.test(connection?.effectiveType ?? '');
-	};
-
 	$effect(() => {
 		const onvisibility = () => (visible = !document.hidden);
 
@@ -46,7 +39,7 @@
 			return;
 		}
 
-		if (running && visible && !reduced.current && !saveData()) {
+		if (running && visible && !reduced.current && !prefersSavedData()) {
 			// A refused autoplay leaves the poster, which is the fallback anyway.
 			video.play().catch(() => {});
 		} else {

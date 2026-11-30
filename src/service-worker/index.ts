@@ -40,20 +40,12 @@ const SHELL_CACHE = 'vici-shell';
 // including the OAuth callback.
 const SHELL_KEY = toPathname('__app_shell');
 
+// No pre-cache at install: the worker installs on a visitor's first load,
+// and fetching every bundle of every route and locale then (over 300 files,
+// about 1 MB) competes with the page's own media and data reads. A bundle is
+// cached when a page first asks for it, by the build-asset handler below.
 self.addEventListener('install', (event) => {
-	event.waitUntil(
-		(async () => {
-			const cache = await caches.open(ASSET_CACHE);
-
-			// Best-effort pre-cache: a flaky gateway is the exact condition this
-			// worker exists for, so one asset failing to fetch at install must not
-			// abort the whole install (`addAll` is all-or-nothing). Misses are
-			// fetched on demand and cached by the build-asset handler.
-			await Promise.allSettled(build.map((asset) => cache.add(asset)));
-
-			await self.skipWaiting();
-		})()
-	);
+	event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {

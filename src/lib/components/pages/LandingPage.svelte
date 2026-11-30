@@ -14,6 +14,7 @@
 	import { LANDING_MARKETS_PHONE_QUERY } from '#lib/constants/landing-markets.constants.ts';
 	import {
 		LANDING_COVER_PLAYED_SESSION_KEY,
+		LANDING_EASE_OUT,
 		LANDING_DECK_SEEN_STORAGE_KEY,
 		LANDING_FLOAT_WAIT_MS,
 		LANDING_MARKETS_ACK_DELAY_MS,
@@ -285,7 +286,7 @@
 					{ transform: `translate3d(0, ${LANDING_MARKETS_RISE_PX}px, 0)`, opacity: 0 },
 					{ transform: 'none', opacity: 1 }
 				],
-				{ duration: LANDING_MARKETS_RISE_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+				{ duration: LANDING_MARKETS_RISE_MS, easing: LANDING_EASE_OUT }
 			);
 		}
 	};
@@ -395,7 +396,7 @@
 
 <svelte:window onkeydowncapture={warmMarkets} onpointerdowncapture={warmMarkets} />
 
-<div bind:this={root} class="lp">
+<div bind:this={root} style:--lp-out={LANDING_EASE_OUT} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
 	<!-- Under the title cover the bar can be neither focused nor pressed. -->
@@ -479,7 +480,6 @@
 
 <style lang="postcss">
 	.lp {
-		--lp-out: cubic-bezier(0.23, 1, 0.32, 1);
 		position: fixed;
 		inset: 0;
 		overflow: hidden;

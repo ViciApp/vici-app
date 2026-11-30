@@ -218,8 +218,7 @@ Component (.svelte)
   - Accept a typed input.
   - Gate "signed in" on the session store (`getSessionUser()` from
     `#lib/api-client/session.ts`, or `isSignedIn` / `getSignedInOwner` from
-    [`#lib/services/identity.services.ts`](../../../src/lib/services/identity.services.ts));
-    a public canister read takes `anonymousIdentity()` from the same module.
+    [`#lib/services/identity.services.ts`](../../../src/lib/services/identity.services.ts)).
   - Surface errors via the project's notification / toast pattern (`#lib/stores/notification.store.ts`).
   - Never throw to the caller for expected user errors; return an
     informative result.
@@ -255,6 +254,12 @@ app roles are mirrored to the Vici engine) is documented in
 a new market / oracle path, **read that doc first**. The single place that
 pins `VICI_ENGINE_ID` is
 [`src/lib/constants/icdc.constants.ts`](../../../src/lib/constants/icdc.constants.ts).
+
+The browser's direct canister read (the public ICRC fee query) gets its agent
+from `getAgent` in
+[`src/lib/actors/agents.ic.ts`](../../../src/lib/actors/agents.ic.ts): one
+agent per identity, shared even while it is being created, so reads that start
+together fetch the subnet's keys once. Never create an `HttpAgent` inline.
 
 ### Call size is a FE fixed-amount skin over the CLOB
 
@@ -417,6 +422,10 @@ top-of-book price.
 - Wrap expensive work in `$derived.by` (cached) or in a `derived(...)`
   Svelte store, not in the render path.
 - `{#each items as item (item.id)}` with a stable key.
+- The service worker caches a bundle when a page first asks for it. It never
+  pre-caches at install: install runs during a visitor's first load, and
+  fetching every route's and locale's bundles then competes with the page's
+  own media and data reads.
 - Load modules statically. Dynamic `import()` is not a per-component
   lazy-load tool: scattered deferred imports through stores and components
   are rejected. The one structural split is the per-locale catalog loader in

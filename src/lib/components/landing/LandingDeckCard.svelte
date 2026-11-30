@@ -6,6 +6,7 @@
 	import LandingDeckCardFront from '#lib/components/landing/LandingDeckCardFront.svelte';
 	import LandingDeckHand from '#lib/components/landing/LandingDeckHand.svelte';
 	import LandingDeckStamps from '#lib/components/landing/LandingDeckStamps.svelte';
+	import { LANDING_EASE_OUT } from '#lib/constants/landing-page.constants.ts';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketDisplay } from '#lib/stores/market-translations.store.ts';
@@ -69,7 +70,6 @@
 	}: Props = $props();
 
 	const PROMOTE_MS = 280;
-	const PROMOTE_EASING = 'cubic-bezier(.23,1,.32,1)';
 	const POSED_STAMP_OPACITY = 0.9;
 
 	let element = $state<HTMLDivElement>();
@@ -143,7 +143,7 @@
 			if (!reducedMotion && nonNullish(enterFrom)) {
 				node.animate([{ transform: enterFrom }, { transform: 'translate3d(0,0,0) scale(1)' }], {
 					duration: PROMOTE_MS,
-					easing: PROMOTE_EASING
+					easing: LANDING_EASE_OUT
 				});
 			}
 

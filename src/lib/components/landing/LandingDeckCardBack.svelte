@@ -221,9 +221,8 @@
 	/* The chart gives up height first, so the back always clears the top bar. */
 	.in .chart {
 		position: relative;
-		flex: 0 1 clamp(96px, 20vh, 170px);
-		min-height: 64px;
-		margin-right: 6px;
+		flex: 0 1 clamp(150px, 27vh, 220px);
+		min-height: 88px;
 	}
 
 	:global(.landing-deck-card.is-back) .chart {
@@ -281,11 +280,38 @@
 		}
 	}
 
-	@media (max-height: 600px) {
+	/* A phone that is not tall: the source and the flip-back line go, so the
+	   chart keeps its height. */
+	@media (max-width: 899px) {
+		.in {
+			gap: 12px;
+		}
+	}
+
+	@media (max-width: 899px) and (max-height: 820px) {
+		dl > div + div,
+		.flip {
+			display: none;
+		}
+	}
+
+	@media (max-width: 899px) and (max-height: 700px) {
 		.in .chart {
-			flex-basis: 76px;
+			min-height: 72px;
+		}
+	}
+
+	@media (max-width: 899px) and (max-height: 600px) {
+		.in {
+			gap: 9px;
 		}
 
+		.in .chart {
+			flex-basis: 118px;
+		}
+	}
+
+	@media (max-height: 600px) {
 		.price b {
 			font-size: 36px;
 		}
@@ -356,8 +382,8 @@
 		}
 
 		.in .chart {
-			flex: 0 1 clamp(170px, 36vh, 340px);
-			min-height: 90px;
+			flex: 0 1 clamp(230px, 42vh, 400px);
+			min-height: 150px;
 		}
 
 		dl {
