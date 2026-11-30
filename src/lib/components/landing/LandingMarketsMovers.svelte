@@ -111,7 +111,7 @@
 		height: 40px;
 		overflow: hidden;
 		border-radius: 13px;
-		background: linear-gradient(140deg, var(--ink-elevated), var(--ink-raised));
+		background: linear-gradient(140deg, var(--landing-art), var(--ink-raised));
 		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent);
 	}
 
@@ -153,6 +153,17 @@
 
 	.lmv-px i.dn {
 		color: var(--no);
+	}
+
+	/* A small arrow leads the move, a no-break space after it. */
+	.lmv-px i.up::before {
+		content: '\25B2\00a0';
+		font-size: 0.72em;
+	}
+
+	.lmv-px i.dn::before {
+		content: '\25BC\00a0';
+		font-size: 0.72em;
 	}
 
 	/* Beside the table's side panel, four across only on very wide screens. */

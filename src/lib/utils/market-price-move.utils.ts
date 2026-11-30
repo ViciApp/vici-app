@@ -32,9 +32,10 @@ export const priceMove24h = ({
 	return Math.round(current - yes[dayOld]);
 };
 
-/** A move in points with its sign: "+4" / "-3" / "0", in `locale`. */
+/** A move in points with its sign: "+4" / "\u22123" / "0", in `locale`. The
+ * minus is the typographic one (U+2212), the width of the plus. */
 export const formatPriceMove = ({ move, locale }: { move: number; locale: AppLocale }): string =>
-	new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }).format(move);
+	new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }).format(move).replace('-', '\u2212');
 
 /** "+4 in 24h" / "-3 in 24h" / "0 in 24h", in `locale`. */
 export const formatPriceMove24h = ({ move, locale }: { move: number; locale: AppLocale }): string =>

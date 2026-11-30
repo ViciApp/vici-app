@@ -51,6 +51,7 @@
 		class="lmc-side is-yes"
 		class:is-dim={nonNullish(held) && held !== 'yes'}
 		class:is-held={held === 'yes'}
+		class:landing-call-hit={held === 'yes'}
 		disabled={isNullish(percents)}
 		onclick={() => oncall('yes')}
 		type="button"
@@ -62,6 +63,7 @@
 		class="lmc-side is-no"
 		class:is-dim={nonNullish(held) && held !== 'no'}
 		class:is-held={held === 'no'}
+		class:landing-call-hit={held === 'no'}
 		disabled={isNullish(percents)}
 		onclick={() => oncall('no')}
 		type="button"
@@ -93,7 +95,9 @@
 		font: 500 13px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
-		transition: transform 140ms var(--ease-vici);
+		transition:
+			transform 140ms var(--ease-vici),
+			filter 140ms ease;
 	}
 
 	.lmc-side b {
@@ -123,11 +127,13 @@
 
 	.is-yes {
 		background: color-mix(in srgb, var(--yes) 18%, transparent);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--yes) 24%, transparent);
 		color: var(--yes);
 	}
 
 	.is-no {
 		background: color-mix(in srgb, var(--no) 18%, transparent);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--no) 24%, transparent);
 		color: var(--no);
 	}
 

@@ -103,6 +103,10 @@
 		box-shadow:
 			var(--lm-ring),
 			0 40px 70px -50px color-mix(in srgb, var(--ink-deep) 90%, transparent);
+	}
+
+	/* The lead fades in each time Markets opens. */
+	:global(.lp-markets.is-on) .lml {
 		animation: lml-in 320ms var(--ease-vici) both;
 	}
 
@@ -142,7 +146,7 @@
 		min-height: clamp(160px, 34vh, 300px);
 		overflow: hidden;
 		border-radius: 22px;
-		background: linear-gradient(140deg, var(--ink-elevated), var(--ink));
+		background: linear-gradient(140deg, var(--landing-art), var(--ink));
 		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 14%, transparent);
 		pointer-events: none;
 		container-type: size;
@@ -252,7 +256,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.lml {
+		:global(.lp-markets.is-on) .lml {
 			animation-duration: 160ms;
 		}
 	}

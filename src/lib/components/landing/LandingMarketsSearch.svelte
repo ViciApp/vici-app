@@ -66,7 +66,13 @@
 		width: min(440px, 34vw);
 		translate: -50% 0;
 		transition: opacity 140ms var(--ease-vici);
-		animation: lmq-in 420ms var(--ease-vici) both;
+	}
+
+	/* The search comes in each time Markets opens. */
+	:global(.lp-markets.is-on) .lmq {
+		animation:
+			lmq-fade 260ms var(--ease-vici) both,
+			lmq-in 420ms var(--ease-vici) both;
 	}
 
 	.lmq.is-aside {
@@ -75,7 +81,6 @@
 
 	@keyframes lmq-in {
 		from {
-			opacity: 0;
 			transform: translateY(-6px) scale(0.985);
 		}
 	}
@@ -141,9 +146,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.lmq {
-			animation-name: lmq-fade;
-			animation-duration: 160ms;
+		:global(.lp-markets.is-on) .lmq {
+			animation: lmq-fade 160ms ease both;
 		}
 	}
 

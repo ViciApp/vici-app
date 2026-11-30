@@ -166,14 +166,8 @@
 	}
 
 	.lmsh.is-copied {
-		background: var(--laurel);
+		background: var(--film-cta);
 		color: var(--ink);
-	}
-
-	@media (hover: hover) and (pointer: fine) {
-		.lmsh:not(.is-copied):hover {
-			background: color-mix(in srgb, var(--parchment) 14%, transparent);
-		}
 	}
 
 	/* The confirmation slides out under the button, then both reset. */

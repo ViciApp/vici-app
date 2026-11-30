@@ -49,6 +49,7 @@
 				class="is-{side}"
 				class:is-dim={nonNullish(held) && held !== side}
 				class:is-held={held === side}
+				class:landing-call-hit={held === side}
 				disabled={isNullish(percents)}
 				onclick={() => view.oncall({ market, side })}
 				type="button"

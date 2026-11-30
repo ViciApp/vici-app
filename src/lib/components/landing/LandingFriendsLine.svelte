@@ -116,7 +116,7 @@
 
 	.lfl.is-lead {
 		--lav-size: 20px;
-		color: var(--parchment-mute);
+		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 		font: 500 14px/1.4 var(--font-display);
 	}
 
@@ -154,7 +154,7 @@
 	}
 
 	.lfl-who small {
-		color: var(--parchment-mute);
+		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 		font: 500 13px/1.3 var(--font-display);
 	}
 

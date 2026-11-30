@@ -17,7 +17,7 @@
 <!-- Opacity follows the drag through `--deck-yes` / `--deck-no` /
      `--deck-pass`, which the card writes every frame. Decorative: the call
      itself is announced by the deck's status line. -->
-<div class="stamp yes" class:hit={hit === 'yes'} aria-hidden="true">
+<div class="stamp yes" class:hit={hit === 'yes'} aria-hidden="true" data-landing-deck-stamp>
 	{t({ locale: $localeStore, key: 'outcome.yes' })}
 	<small>
 		{t({
@@ -27,7 +27,7 @@
 		})}
 	</small>
 </div>
-<div class="stamp no" class:hit={hit === 'no'} aria-hidden="true">
+<div class="stamp no" class:hit={hit === 'no'} aria-hidden="true" data-landing-deck-stamp>
 	{t({ locale: $localeStore, key: 'outcome.no' })}
 	<small>
 		{t({
@@ -37,7 +37,7 @@
 		})}
 	</small>
 </div>
-<div class="stamp pass" aria-hidden="true">
+<div class="stamp pass" aria-hidden="true" data-landing-deck-stamp>
 	{t({ locale: $localeStore, key: 'flow.action.pass' })}
 </div>
 
