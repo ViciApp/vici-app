@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun
 import { createSession } from '../src/auth/sessions';
 import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
-import { cached, clearCache } from '../src/engine/cache';
+import { cached, clearCache, forgetPrefix } from '../src/engine/cache';
 import * as clearing from '../src/engine/clearing';
 import * as registry from '../src/engine/registry';
 import { app } from '../src/index';
@@ -532,6 +532,56 @@ describe.if(dbAvailable)('GET /api/v1/engine/series/:id/orders', () => {
 		expect(await read({ cookie })).toBe(200);
 		expect(await read({ cookie })).toBe(200);
 		expect(loads).toBe(3);
+	});
+});
+
+describe('forgetPrefix', () => {
+	test('a load in flight when the entry is dropped is never stored', async () => {
+		const finishes: ((value: string) => void)[] = [];
+		const load = (): Promise<string> =>
+			new Promise((resolve) => {
+				finishes.push(resolve);
+			});
+
+		const before = cached({ key: 'book:s1', ttlMs: 60_000, load });
+
+		forgetPrefix('book:');
+
+		// The first read after the write starts its own load.
+		const after = cached({ key: 'book:s1', ttlMs: 60_000, load });
+
+		expect(finishes.length).toBe(2);
+
+		finishes[0]?.('before');
+		finishes[1]?.('after');
+
+		expect(await before).toBe('before');
+		expect(await after).toBe('after');
+
+		// Only the post-write value is cached.
+		expect(await cached({ key: 'book:s1', ttlMs: 60_000, load })).toBe('after');
+		expect(finishes.length).toBe(2);
+	});
+
+	test('the post-write load is kept even when the pre-write one finishes last', async () => {
+		const finishes: ((value: string) => void)[] = [];
+		const load = (): Promise<string> =>
+			new Promise((resolve) => {
+				finishes.push(resolve);
+			});
+
+		const before = cached({ key: 'book:s2', ttlMs: 60_000, load });
+
+		forgetPrefix('book:');
+
+		const after = cached({ key: 'book:s2', ttlMs: 60_000, load });
+
+		finishes[1]?.('after');
+		await after;
+		finishes[0]?.('before');
+		await before;
+
+		expect(await cached({ key: 'book:s2', ttlMs: 60_000, load })).toBe('after');
 	});
 });
 
