@@ -653,13 +653,13 @@ back into the gated route.
 
 ### 8.2 Public surfaces
 
-| Path                 | Purpose                                                                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                  | The signed-out landing page (§6). A signed-in session is sent on to `/flow`; a device resuming a session sees a spinner, never the landing.           |
-| `/about`, `/welcome` | Earlier addresses of the marketing page, still linked from outside: both redirect to `/`.                                                             |
-| `/signin`            | Returning-user sign-in surface (`SignInScreen` mode `"signin"`). Welcome-back framing. Routes signed-in users straight to home.                       |
-| `/signup`            | Pre-sign-in onboarding (see §8.3): one screen to claim a handle and sign up (passkey/OAuth). No team-pick, gesture-practice or category-picker steps. |
-| `/auth/callback/*`   | OAuth callback handlers (Google today). Public: `signInWithGoogle` redirects through these.                                                           |
+| Path                 | Purpose                                                                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                  | The signed-out landing page (§6). A signed-in session is sent on to `/flow`; a device resuming a session sees a spinner, never the landing. Any other visitor gets the landing at once, before the session read answers. |
+| `/about`, `/welcome` | Earlier addresses of the marketing page, still linked from outside: both redirect to `/`.                                                                                                                                |
+| `/signin`            | Returning-user sign-in surface (`SignInScreen` mode `"signin"`). Welcome-back framing. Routes signed-in users straight to home.                                                                                          |
+| `/signup`            | Pre-sign-in onboarding (see §8.3): one screen to claim a handle and sign up (passkey/OAuth). No team-pick, gesture-practice or category-picker steps.                                                                    |
+| `/auth/callback/*`   | OAuth callback handlers (Google today). Public: `signInWithGoogle` redirects through these.                                                                                                                              |
 
 The `PublicPath` enum lives in
 [`src/lib/constants/routes.constants.ts`](../../../src/lib/constants/routes.constants.ts).
