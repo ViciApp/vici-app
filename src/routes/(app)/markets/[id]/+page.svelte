@@ -145,19 +145,13 @@
 			signalsFetchedForId = undefined;
 		}
 
-		// Query-then-update: `loadMarket` fires `onLoad` twice, first with the
-		// fast uncertified query (drives the first paint, replacing the
-		// skeleton), then with the certified update which upgrades the view in
-		// place. We clear `loading` and fetch the viewer signals on the FIRST
-		// arrival only, so a foreground load paints from the query and the
-		// later certified result silently refreshes. A silent poll that lands
+		// A foreground load paints from its read and fetches the viewer signals;
+		// a silent poll only refreshes the market. A silent poll that lands
 		// after a failed foreground load is that market's first paint.
-		let failedCalls = 0;
+		const onCallFailed = (error: unknown) => {
+			console.error('market detail: market read failed', error);
 
-		const onCallFailed = () => {
-			failedCalls++;
-
-			if (!silent && failedCalls === 2 && isCurrent()) {
+			if (!silent && isCurrent()) {
 				loading = false;
 				loadFailed = true;
 			}
@@ -182,19 +176,14 @@
 						// Signals only change with the viewer's own activity, not
 						// with the 30s consensus poll: fetch them on the first
 						// foreground paint and skip the silent refresh so we don't
-						// re-pull trade history + friend activity every tick. Guard
-						// against the certified update re-firing them.
+						// re-pull trade history + friend activity every tick.
 						if (signalsFetchedForId !== id) {
 							signalsFetchedForId = id;
 							void fetchSignals(response);
 						}
 					}
 				},
-				onQueryError: onCallFailed,
-				onUpdateError: (error) => {
-					console.error('market detail: certified update failed', error);
-					onCallFailed();
-				}
+				onError: onCallFailed
 			}),
 			// Fail open: a positions-read error must not reject the whole load or
 			// strand the MY CALL shimmer (positionsLoaded never set); fall back to

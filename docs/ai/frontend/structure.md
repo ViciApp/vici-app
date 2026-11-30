@@ -31,7 +31,7 @@ src/
 │   ├── components/         UI grouped by feature (see below)
 │   ├── services/           Side-effectful orchestration (`*.services.ts`)
 │   ├── api/                Wrappers around generated declarations (`*.api.ts`)
-│   ├── canisters/          IC actor factories (`*.canister.ts`)
+│   ├── canisters/          Engine error mapping (`clearing.errors.ts`)
 │   ├── stores/             Writable / readable Svelte stores (`*.store.ts`)
 │   ├── derived/            Derived stores (`*.derived.ts`)
 │   ├── schema/             Zod schemas (`*.schema.ts`)
@@ -103,8 +103,7 @@ so agents must.
 | `*.svelte`           | Component (PascalCase filename)                            | `FlowCard.svelte`, `SignInActions.svelte`      |
 | `*.svelte.ts`        | Module that uses Svelte 5 runes outside a component        | _(rare today; introduce as needed)_            |
 | `*.services.ts`      | Side-effectful module (calls APIs, mutates stores, toasts) | `market.services.ts`, `collateral.services.ts` |
-| `*.api.ts`           | Wrapper around a canister actor / generated declaration    | `clearing.api.ts`, `registry.api.ts`           |
-| `*.canister.ts`      | IC actor factory                                           | `clearing.canister.ts`                         |
+| `*.api.ts`           | Wrapper around a canister actor / generated declaration    | `icrc-ledger.api.ts`                           |
 | `*.store.ts`         | Writable / readable Svelte store factory                   | `markets.store.ts`, `user.store.ts`            |
 | `*.derived.ts`       | Derived Svelte store                                       | `markets.derived.ts`                           |
 | `*.schema.ts`        | Zod schema                                                 | `profile.schema.ts`                            |
@@ -192,7 +191,7 @@ one extensionless import: `package.json` maps it straight to
 ```ts
 import { localeStore } from '#lib/stores/locale.store.ts';
 import type { Market } from '#lib/types/market.ts';
-import { listOrders } from '#lib/api/clearing.api.ts';
+import { transactionFee } from '#lib/api/icrc-ledger.api.ts';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { t } from '#lib/utils/i18n.utils.ts';
 import type { _SERVICE as ClearingService } from '#declarations/clearing/clearing.d.ts';
@@ -246,8 +245,7 @@ import type { _SERVICE as ClearingService } from '#declarations/clearing/clearin
 4. **Is it a side-effectful operation?** → `*.services.ts` under
    `#lib/services/`.
 5. **Is it a thin wrapper around a canister actor?** → `*.api.ts` under
-   `#lib/api/`. Use the matching `#lib/canisters/*.canister.ts` for the
-   actor factory.
+   `#lib/api/`, with its agent from `getAgent` (`#lib/actors/agents.ic.ts`).
 6. **Is it a pure helper?** → `*.utils.ts` under `#lib/utils/`.
 7. **Is it a constant / enum / lookup table?** → `*.constants.ts` in
    `#lib/constants/`, or a TS enum in `#lib/enums/` if it's a closed set

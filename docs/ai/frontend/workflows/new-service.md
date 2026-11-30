@@ -13,14 +13,14 @@ Component (.svelte)
        ↳ #lib/canisters/*.canister.ts    typed canister actor factories behind them
 ```
 
-| You need…                                           | Layer                                                                                                                                                                                   |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| To call an API route                                | Add the route in `backend/` (see [`../../backend/workflows/`](../../backend/workflows/)), then a typed wrapper in `#lib/api-client/client.ts` ([`../api-client.md`](../api-client.md)). |
-| A new engine read or write                          | Add it to the API's engine bridge (the API signs account calls with the custodial identity), then wrap the route in `client.ts`. The browser never signs a canister call.               |
-| A new public canister read the API cannot serve     | Only with a reason: regenerate bindings via `npm run did`, then add a wrapper in `#lib/api/<canister>.api.ts` called with `anonymousIdentity()`.                                        |
-| To orchestrate calls + notifications + side effects | `#lib/services/<thing>.services.ts`.                                                                                                                                                    |
-| To share reactive state across views                | A Svelte store in `#lib/stores/`.                                                                                                                                                       |
-| To compute derived state from stores                | A `derived(...)` Svelte store in `#lib/derived/`.                                                                                                                                       |
+| You need…                                           | Layer                                                                                                                                                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| To call an API route                                | Add the route in `backend/` (see [`../../backend/workflows/`](../../backend/workflows/)), then a typed wrapper in `#lib/api-client/client.ts` ([`../api-client.md`](../api-client.md)).                            |
+| A new engine read or write                          | Add it to the API's engine bridge (the API signs account calls with the custodial identity), then wrap the route in `client.ts`. The browser never signs a canister call.                                          |
+| A new public canister read the API cannot serve     | Only with a reason: regenerate bindings via `npm run did`, then add a wrapper in `#lib/api/<canister>.api.ts` called with an `AnonymousIdentity` built at the call site (the browser holds no signed-in identity). |
+| To orchestrate calls + notifications + side effects | `#lib/services/<thing>.services.ts`.                                                                                                                                                                               |
+| To share reactive state across views                | A Svelte store in `#lib/stores/`.                                                                                                                                                                                  |
+| To compute derived state from stores                | A `derived(...)` Svelte store in `#lib/derived/`.                                                                                                                                                                  |
 
 ## Steps
 

@@ -170,8 +170,8 @@ on a throwaway Postgres. Specs live under
   code from `GET /__e2e/otp/:email`; the admin drives the beta gate through
   the real admin settings API after an OTP sign-in.
 - **Network:** each test's browser context aborts everything except the app
-  assets and the API, which covers the reads the app still makes
-  on-chain (the order books) and anything third-party. No
+  assets and the API, which covers the read the app still makes
+  on-chain (the ICRC fee query) and anything third-party. No
   request ever reaches mainnet, and the app is asserted to degrade on those
   reads.
 - **Stack health:** an auto fixture (`e2e/support/fixtures.ts`) fails
