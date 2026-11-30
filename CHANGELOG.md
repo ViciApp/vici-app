@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.8.77](https://github.com/ViciApp/vici-app/compare/v1.8.76...v1.8.77) (2026-11-30)
+
+
+### Bug Fixes
+
+* **i18n:** one prediction vocabulary in every catalog, guarded by check:i18n ([#1891](https://github.com/ViciApp/vici-app/issues/1891)) ([4d962d8](https://github.com/ViciApp/vici-app/commit/4d962d8eda557e6ed12c156f5d9ae3e28cb22d1d))
+
+
+### Documentation
+
+* **legal:** say where the data is stored since the move off Juno ([#1893](https://github.com/ViciApp/vici-app/issues/1893)) ([c076a16](https://github.com/ViciApp/vici-app/commit/c076a16b24ce27837f45b2ae14cfa32baef4daa7))
+
+
+### Miscellaneous Chores
+
+* **backend:** drop the stats columns and tables nothing reads ([#1890](https://github.com/ViciApp/vici-app/issues/1890)) ([bea82ae](https://github.com/ViciApp/vici-app/commit/bea82aea8bd49f01782d20c84dc05d78b8dacb35))
+
 ## [1.8.76](https://github.com/ViciApp/vici-app/compare/v1.8.75...v1.8.76) (2026-11-30)
 
 
