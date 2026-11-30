@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.80](https://github.com/ViciApp/vici-app/compare/v1.8.79...v1.8.80) (2026-11-30)
+
+
+### Bug Fixes
+
+* **landing:** the view switch floats the still and wakes the deck after the fade ([#1917](https://github.com/ViciApp/vici-app/issues/1917)) ([8eb0cb7](https://github.com/ViciApp/vici-app/commit/8eb0cb7b91aa8c6f61f70fa6b6faf996e8e449b1))
+
+
+### Performance Improvements
+
+* **landing:** mount Markets in the background, never inside a swipe ([#1913](https://github.com/ViciApp/vici-app/issues/1913)) ([e04f510](https://github.com/ViciApp/vici-app/commit/e04f510c6587f29973d90595425add8106015fa1))
+* **landing:** only the first screen of Markets rows animates in ([#1914](https://github.com/ViciApp/vici-app/issues/1914)) ([e5282af](https://github.com/ViciApp/vici-app/commit/e5282aff1f75e6f276ed45bdfc26c9ba287f2456))
+* **landing:** the card underneath loads its clip in the background ([#1915](https://github.com/ViciApp/vici-app/issues/1915)) ([63cd4e2](https://github.com/ViciApp/vici-app/commit/63cd4e239f5c18d89d89e2cac317165fc54911e3))
+
 ## [1.8.79](https://github.com/ViciApp/vici-app/compare/v1.8.78...v1.8.79) (2026-11-30)
 
 
