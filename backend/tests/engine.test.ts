@@ -496,6 +496,45 @@ describe('order book cache', () => {
 	});
 });
 
+describe.if(dbAvailable)('GET /api/v1/engine/series/:id/orders', () => {
+	let cookie: string;
+
+	beforeAll(async () => {
+		await ensureMigrated();
+
+		cookie = `vici_session=${await createSession(await createTestUser())}`;
+	});
+
+	test('fresh=true reads past the cache for a session, never without one', async () => {
+		let loads = 0;
+
+		mockProvider({
+			clearing: {
+				list_orders: () => {
+					loads++;
+
+					return Promise.resolve([]);
+				}
+			}
+		});
+
+		const read = async (headers?: Record<string, string>): Promise<number> =>
+			(
+				await app.handle(
+					new Request('http://localhost/api/v1/engine/series/s1/orders?fresh=true', { headers })
+				)
+			).status;
+
+		expect(await read()).toBe(200);
+		expect(await read()).toBe(200);
+		expect(loads).toBe(1);
+
+		expect(await read({ cookie })).toBe(200);
+		expect(await read({ cookie })).toBe(200);
+		expect(loads).toBe(3);
+	});
+});
+
 describe('public engine routes', () => {
 	const SERIES = 'series-1';
 

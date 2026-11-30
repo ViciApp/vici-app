@@ -4,7 +4,7 @@
 // custodial IC identity, so the engine sees the same principal that owns the
 // user's positions.
 
-import { isNullish, toNullable } from '@dfinity/utils';
+import { isNullish, nonNullish, toNullable } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import { cancelOrderIfDeleted, isAccountDeleted } from '../account/lifecycle';
 import { requireUser, unauthenticated } from '../auth/guard';
@@ -165,8 +165,12 @@ export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 		return { series: toJson(series) };
 	})
 	// The public book of one series: what the app prices a market from.
-	.get('/series/:id/orders', async ({ params }) => {
-		const orders = await clearing.listSeriesOrders({ seriesId: params.id });
+	// `fresh=true` reads past the cache, for a signed-in trader walking the
+	// book to take an order (a resting order may have filled since); a
+	// signed-out read always gets the cached book, so it cannot add load.
+	.get('/series/:id/orders', async ({ params, query: qs, request }) => {
+		const fresh = qs.fresh === 'true' && nonNullish(await requireUser(request));
+		const orders = await clearing.listSeriesOrders({ seriesId: params.id, fresh });
 
 		return { orders: toJson(orders) };
 	})
