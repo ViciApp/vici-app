@@ -77,7 +77,9 @@ both the interface and the figures. Restraint in everything else.
 8. **Every locale in its own words.** Translations keep the meaning and
    the register (plain, short, tu-form where the language has one), not
    the English word order. The core words have one translation each,
-   the one the landing uses; never a second word for the same thing:
+   the one the landing uses; never a second word for the same thing. In
+   short labels (a row's meta, a card's timer) German uses the noun:
+   "Abrechnung heute", "Abrechnung in 12 Tagen".
 
    | en          | it         | es          | fr         | de               | pt / pt-BR | zh-Hans |
    | ----------- | ---------- | ----------- | ---------- | ---------------- | ---------- | ------- |
