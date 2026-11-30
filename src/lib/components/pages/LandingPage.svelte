@@ -35,7 +35,7 @@
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
 	import type { LandingInfoKind, LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
-	import { onIdle } from '#lib/utils/async.utils.ts';
+	import { onIdleOutsideGesture } from '#lib/utils/async.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
 	import { isDeckSeries } from '#lib/utils/landing-deck.utils.ts';
@@ -101,11 +101,6 @@
 	// so it is ready when a card floats in. Never inside a gesture: mounting
 	// renders every market and starts its reads, which stalls a card mid-swipe.
 	let marketsMounted = $state(false);
-	// Pointers down on the page right now: a mount due while any is held waits.
-	// Plain bookkeeping, read only inside handlers: nothing renders from it.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const heldPointers = new Set<number>();
-	let warmPending = false;
 	let focusSeriesId = $state<string>();
 	let focusDetail = $state(false);
 	let arrival = $state<'holding' | 'revealing' | undefined>(undefined);
@@ -292,36 +287,16 @@
 		void openMarkets({ seriesId: top?.dataset.landingDeckCard, source: top });
 	};
 
-	const warmMarkets = (): void => {
-		if (heldPointers.size > 0) {
-			warmPending = true;
-
-			return;
-		}
-
-		warmPending = false;
-		marketsMounted = true;
-	};
-
 	$effect(() => {
 		if (covered || !deckReady || marketsMounted) {
 			return;
 		}
 
-		return onIdle({ run: warmMarkets, timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS });
+		return onIdleOutsideGesture({
+			run: () => (marketsMounted = true),
+			timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS
+		});
 	});
-
-	const holdPointer = ({ pointerId }: PointerEvent): void => {
-		heldPointers.add(pointerId);
-	};
-
-	const releasePointer = ({ pointerId }: PointerEvent): void => {
-		heldPointers.delete(pointerId);
-
-		if (warmPending && heldPointers.size === 0) {
-			onIdle({ run: warmMarkets, timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS });
-		}
-	};
 
 	// A passed card has flown off: Markets rises in after it, with no card.
 	const riseIntoMarkets = (): void => {
@@ -446,12 +421,6 @@
 		sharedTimer = setTimeout(() => (shared = false), LANDING_SHARE_NUDGE_MS);
 	};
 </script>
-
-<svelte:window
-	onpointercancelcapture={releasePointer}
-	onpointerdowncapture={holdPointer}
-	onpointerupcapture={releasePointer}
-/>
 
 <div bind:this={root} style:--lp-out={LANDING_EASE_OUT} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>

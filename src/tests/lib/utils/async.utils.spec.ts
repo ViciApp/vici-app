@@ -1,4 +1,10 @@
-import { createLoadEpoch, onIdle, settleAll, startPolling } from '#lib/utils/async.utils.ts';
+import {
+	createLoadEpoch,
+	onIdle,
+	onIdleOutsideGesture,
+	settleAll,
+	startPolling
+} from '#lib/utils/async.utils.ts';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
@@ -300,6 +306,35 @@ describe('onIdle', () => {
 		mock.timers.tick(2000);
 
 		assert.equal(ran, 0);
+	});
+});
+
+describe('onIdleOutsideGesture', () => {
+	it('waits for every pointer to lift before it runs', () => {
+		const target = new EventTarget();
+		const scope = globalThis as unknown as { window?: EventTarget };
+		scope.window = target;
+		mock.timers.enable({ apis: ['setTimeout'] });
+		const pointer = ({ type, pointerId }: { type: string; pointerId: number }): Event =>
+			Object.assign(new Event(type), { pointerId });
+		let ran = 0;
+
+		onIdleOutsideGesture({ run: () => (ran += 1), timeout_ms: 2000 });
+		target.dispatchEvent(pointer({ type: 'pointerdown', pointerId: 1 }));
+		target.dispatchEvent(pointer({ type: 'pointerdown', pointerId: 2 }));
+		mock.timers.tick(200);
+		assert.equal(ran, 0);
+
+		target.dispatchEvent(pointer({ type: 'pointerup', pointerId: 1 }));
+		mock.timers.tick(200);
+		assert.equal(ran, 0);
+
+		target.dispatchEvent(pointer({ type: 'pointercancel', pointerId: 2 }));
+		mock.timers.tick(200);
+		assert.equal(ran, 1);
+
+		mock.timers.reset();
+		delete scope.window;
 	});
 });
 

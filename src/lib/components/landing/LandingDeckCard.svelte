@@ -7,10 +7,12 @@
 	import LandingDeckHand from '#lib/components/landing/LandingDeckHand.svelte';
 	import LandingDeckStamps from '#lib/components/landing/LandingDeckStamps.svelte';
 	import { LANDING_EASE_OUT } from '#lib/constants/landing-page.constants.ts';
+	import { LANDING_DECK_CLIP_WARM_TIMEOUT_MS } from '#lib/constants/landing.constants.ts';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketDisplay } from '#lib/stores/market-translations.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
+	import { onIdleOutsideGesture } from '#lib/utils/async.utils.ts';
 	import type {
 		DeckCardFace,
 		DeckPointerRelease,
@@ -77,6 +79,22 @@
 	let arm = $state<DeckArm>();
 	let settledIn = $state(false);
 	let pointerId: number | undefined;
+
+	// The card underneath loads its clip, paused, once the page is idle: when
+	// it comes up the film is already there and plays at once, as the top card's
+	// does. Never while a finger is down: a swipe carries no video work.
+	let clipWarm = $state(false);
+
+	$effect(() => {
+		if (!clip || place !== 'under' || clipWarm) {
+			return;
+		}
+
+		return onIdleOutsideGesture({
+			run: () => (clipWarm = true),
+			timeout_ms: LANDING_DECK_CLIP_WARM_TIMEOUT_MS
+		});
+	});
 
 	const display = $derived($marketDisplay(card.market));
 
@@ -246,7 +264,7 @@
 	role="presentation"
 >
 	<LandingDeckArt
-		clip={clip && place !== 'under'}
+		clip={clip && (place !== 'under' || clipWarm)}
 		entry={card.entry}
 		playing={playing && place === 'top'}
 		priority={first}
