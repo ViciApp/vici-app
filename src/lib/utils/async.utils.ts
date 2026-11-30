@@ -157,3 +157,26 @@ export const createLoadEpoch = (): LoadEpoch => {
 export const settleAll = async (tasks: readonly (() => Promise<unknown>)[]): Promise<void> => {
 	await Promise.allSettled(tasks.map(async (task) => await task()));
 };
+
+/**
+ * Run `run` once the main thread is idle, or after `timeout_ms` at the
+ * latest. Falls back to a plain timer where `requestIdleCallback` is missing
+ * (Safari). Returns a cancel function.
+ */
+export const onIdle = ({
+	run,
+	timeout_ms
+}: {
+	run: () => void;
+	timeout_ms: number;
+}): (() => void) => {
+	if (typeof requestIdleCallback === 'function') {
+		const handle = requestIdleCallback(run, { timeout: timeout_ms });
+
+		return () => cancelIdleCallback(handle);
+	}
+
+	const timer = setTimeout(run, Math.min(timeout_ms, 200));
+
+	return () => clearTimeout(timer);
+};

@@ -22,6 +22,7 @@
 		LANDING_MARKETS_RISE_DELAY_MS,
 		LANDING_MARKETS_RISE_MS,
 		LANDING_MARKETS_RISE_PX,
+		LANDING_MARKETS_WARM_TIMEOUT_MS,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
@@ -33,6 +34,7 @@
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
 	import type { LandingInfoKind, LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
+	import { onIdle } from '#lib/utils/async.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
 	import { isDeckSeries } from '#lib/utils/landing-deck.utils.ts';
@@ -94,9 +96,12 @@
 	let deckReady = $state(false);
 	let deckEmpty = $state(false);
 	let leadSeriesId = $state<string>();
-	// Markets loads from the visitor's first move on the page, so it is ready
-	// when a card floats in, and the first paint does not wait on it.
+	// Markets mounts in the background once the page is idle after the cover,
+	// so it is ready when a card floats in. Never inside a gesture: mounting
+	// renders every market and starts its reads, which stalls a card mid-swipe.
 	let marketsMounted = $state(false);
+	let pointerHeld = false;
+	let warmPending = false;
 	let focusSeriesId = $state<string>();
 	let focusDetail = $state(false);
 	let arrival = $state<'holding' | 'revealing' | undefined>(undefined);
@@ -267,7 +272,34 @@
 	};
 
 	const warmMarkets = (): void => {
+		if (pointerHeld) {
+			warmPending = true;
+
+			return;
+		}
+
+		warmPending = false;
 		marketsMounted = true;
+	};
+
+	$effect(() => {
+		if (covered || !deckReady || marketsMounted) {
+			return;
+		}
+
+		return onIdle({ run: warmMarkets, timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS });
+	});
+
+	const holdPointer = (): void => {
+		pointerHeld = true;
+	};
+
+	const releasePointer = (): void => {
+		pointerHeld = false;
+
+		if (warmPending) {
+			onIdle({ run: warmMarkets, timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS });
+		}
 	};
 
 	// A passed card has flown off: Markets rises in after it, with no card.
@@ -394,7 +426,11 @@
 	};
 </script>
 
-<svelte:window onkeydowncapture={warmMarkets} onpointerdowncapture={warmMarkets} />
+<svelte:window
+	onpointercancelcapture={releasePointer}
+	onpointerdowncapture={holdPointer}
+	onpointerupcapture={releasePointer}
+/>
 
 <div bind:this={root} style:--lp-out={LANDING_EASE_OUT} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
