@@ -1,9 +1,15 @@
+<script lang="ts" module>
+	// How far each clip has played, by its file: the first card takes over
+	// from its stand-in mid-clip, and carries on from the same frame instead
+	// of starting the film again.
+	const clipTimes: Record<string, number> = {};
+</script>
+
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import {
 		LANDING_DECK_CLIP_TYPE_MP4,
-		LANDING_DECK_CLIP_TYPE_WEBM,
-		LANDING_DECK_MEDIA
+		LANDING_DECK_CLIP_TYPE_WEBM
 	} from '#lib/constants/landing.constants.ts';
 	import type { LandingDeckFilm } from '#lib/types/landing.ts';
 	import {
@@ -21,22 +27,9 @@
 		playing?: boolean;
 		/** The still is the first thing the visitor sees: fetch it ahead of everything else. */
 		priority?: boolean;
-		/**
-		 * Ask the browser for this entry's still before the image tag is even
-		 * parsed, in the cut this screen will show. For the one image the page
-		 * opens on; every other still and all clips load when their card needs them.
-		 */
-		preload?: boolean;
 	}
 
-	const {
-		entry,
-		viewport,
-		clip = false,
-		playing = false,
-		priority = false,
-		preload = false
-	}: Props = $props();
+	const { entry, viewport, clip = false, playing = false, priority = false }: Props = $props();
 
 	// Fold, unfold or rotate: the cut follows the window, upright or wide.
 	const { cut, focus } = $derived(deckFilmCut({ entry, viewport }));
@@ -80,28 +73,29 @@
 		// Autoplay can be refused (data saver, low power): the still stays.
 		video.play().catch(() => {});
 	});
-</script>
 
-<svelte:head>
-	{#if preload}
-		<link
-			as="image"
-			fetchpriority="high"
-			href={LANDING_DECK_MEDIA[entry.media].tall.stillWebp}
-			media="(orientation: portrait)"
-			rel="preload"
-			type="image/webp"
-		/>
-		<link
-			as="image"
-			fetchpriority="high"
-			href={LANDING_DECK_MEDIA[entry.media].wide.stillWebp}
-			media="(orientation: landscape)"
-			rel="preload"
-			type="image/webp"
-		/>
-	{/if}
-</svelte:head>
+	const resume = (): void => {
+		const time = clipTimes[cut.clipMp4];
+
+		if (nonNullish(video) && nonNullish(time)) {
+			video.currentTime = time;
+		}
+	};
+
+	// Read when the clip goes away, so the next one picks up the exact frame.
+	$effect(() => {
+		const element = video;
+		const file = cut.clipMp4;
+
+		if (isNullish(element)) {
+			return;
+		}
+
+		return () => {
+			clipTimes[file] = element.currentTime;
+		};
+	});
+</script>
 
 {#key cut}
 	<picture>
@@ -125,6 +119,7 @@
 			disablepictureinpicture
 			loop
 			muted
+			onloadedmetadata={resume}
 			playsinline
 			preload="auto"
 			tabindex="-1"
