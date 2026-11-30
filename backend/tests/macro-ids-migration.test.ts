@@ -20,13 +20,23 @@ const MIGRATION = readFileSync(
 	'utf8'
 );
 
-const REWRITTEN_TABLES = [
-	'market_metadata',
-	'user_stats',
-	'league_stats',
-	'battles',
-	'profiles'
-] as const;
+const REWRITTEN_TABLES = ['market_metadata', 'battles', 'profiles'] as const;
+
+/** Tables the migration rewrote that a later one dropped, rebuilt with the
+ * columns they had when it ran, so its re-run is still checked. */
+const DROPPED_TABLES: Record<string, string> = {
+	user_stats: `user_id uuid primary key,
+		category_stats jsonb not null default '{}',
+		recent_settlements jsonb not null default '[]',
+		computed_at_ms bigint not null default 0,
+		updated_at timestamptz not null default now()`,
+	league_stats: `league_id text primary key,
+		total_calls int not null default 0 check (total_calls >= 0),
+		wins int not null default 0 check (wins >= 0),
+		categories jsonb not null default '{}',
+		updated_at_ms bigint not null default 0,
+		check (wins <= total_calls)`
+};
 
 /** Run `fn` against isolated, empty copies of the rewritten tables (columns,
  * defaults and checks, no foreign keys), then roll everything back. */
@@ -43,6 +53,10 @@ const inIsolatedTables = async (fn: (q: TxQuery) => Promise<void>): Promise<void
 
 		for (const table of REWRITTEN_TABLES) {
 			await q(`create table ${schema}.${table} (like public.${table} including all)`);
+		}
+
+		for (const [table, columns] of Object.entries(DROPPED_TABLES)) {
+			await q(`create table ${schema}.${table} (${columns})`);
 		}
 
 		await q(`set local search_path = ${schema}`);
