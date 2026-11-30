@@ -12,7 +12,7 @@
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketDisplay } from '#lib/stores/market-translations.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
-	import { onIdle } from '#lib/utils/async.utils.ts';
+	import { onIdleOutsideGesture } from '#lib/utils/async.utils.ts';
 	import type {
 		DeckCardFace,
 		DeckPointerRelease,
@@ -82,7 +82,7 @@
 
 	// The card underneath loads its clip, paused, once the page is idle: when
 	// it comes up the film is already there and plays at once, as the top card's
-	// does. Never in the frame that lays the card, which is mid-swipe.
+	// does. Never while a finger is down: a swipe carries no video work.
 	let clipWarm = $state(false);
 
 	$effect(() => {
@@ -90,7 +90,10 @@
 			return;
 		}
 
-		return onIdle({ run: () => (clipWarm = true), timeout_ms: LANDING_DECK_CLIP_WARM_TIMEOUT_MS });
+		return onIdleOutsideGesture({
+			run: () => (clipWarm = true),
+			timeout_ms: LANDING_DECK_CLIP_WARM_TIMEOUT_MS
+		});
 	});
 
 	const display = $derived($marketDisplay(card.market));
