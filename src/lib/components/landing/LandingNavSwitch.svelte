@@ -83,7 +83,7 @@
 		border: 0;
 		border-radius: 8px;
 		background: none;
-		color: var(--parchment);
+		color: var(--film-white);
 		font: 600 15px/1 var(--font-display);
 		white-space: nowrap;
 		text-shadow: 0 1px 10px color-mix(in srgb, var(--ink-deep) 65%, transparent);
@@ -93,6 +93,11 @@
 			opacity 180ms var(--ln-out),
 			visibility 0s linear 0s,
 			color 160ms ease;
+	}
+
+	/* A press snaps: the transform carries no transition. */
+	.lns-btn:active {
+		transform: scale(0.96);
 	}
 
 	/* The current view's word: hidden, and out of the tab order with it. */
@@ -132,7 +137,7 @@
 			padding: 0 13px 0 11px;
 			border-radius: 999px;
 			background: color-mix(in srgb, var(--ink-deep) 50%, transparent);
-			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 24%, transparent);
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--film-white) 24%, transparent);
 			backdrop-filter: blur(16px) saturate(160%);
 			-webkit-backdrop-filter: blur(16px) saturate(160%);
 			font-size: 14px;

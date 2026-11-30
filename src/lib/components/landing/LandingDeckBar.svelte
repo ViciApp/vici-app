@@ -69,6 +69,9 @@
 	button {
 		border: 0;
 		cursor: pointer;
+		transition:
+			transform 140ms var(--deck-ease),
+			background 200ms ease;
 	}
 
 	.call {
@@ -78,12 +81,10 @@
 		box-shadow: inset 0 0 0 1.5px currentColor;
 		font: 700 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.01em;
-		transition:
-			transform 140ms var(--deck-ease),
-			background 200ms ease;
 	}
 
-	.call:active {
+	.call:active,
+	.pass:active {
 		transform: scale(0.96);
 	}
 
@@ -132,11 +133,11 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.no:hover {
-			background: color-mix(in srgb, var(--film-no) 22%, transparent);
+			background: color-mix(in srgb, var(--film-no-deep) 22%, transparent);
 		}
 
 		.yes:hover {
-			background: color-mix(in srgb, var(--film-yes) 24%, transparent);
+			background: color-mix(in srgb, var(--film-yes-deep) 24%, transparent);
 		}
 
 		.pass:hover {
@@ -146,7 +147,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.call {
+		button {
 			transition: none;
 		}
 	}

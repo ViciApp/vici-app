@@ -69,7 +69,7 @@
 
 <style lang="postcss">
 	.lf {
-		--lf-out: cubic-bezier(0.23, 1, 0.32, 1);
+		--lf-out: var(--lp-out);
 		--lf-quiet: color-mix(in srgb, var(--parchment) 64%, transparent);
 		display: grid;
 		gap: 28px;
