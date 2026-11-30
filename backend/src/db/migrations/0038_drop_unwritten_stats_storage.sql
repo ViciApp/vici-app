@@ -1,8 +1,9 @@
 -- The profile's performance figures are derived from settled history on
 -- every read, and its level from the stored points, so these columns have no
--- reader or writer left. The Dash stats are derived on read too (user_stats),
--- battles are scored from settled history (league_stats and the kickoff
--- baselines), and no rank orders by points any more (profiles_rank_idx).
+-- reader or writer left. Also dead: user_stats (the Dash stats are derived on
+-- read), league_stats and the battles' kickoff baselines (battles are scored
+-- from the clearing canister's settled history and never read either), and
+-- profiles_rank_idx (no rank orders by points any more).
 -- Ships only in a release after the one that stopped reading them, so the
 -- machines of the previous release never select a dropped column.
 -- leagues_joined, leagues_founded and bouts_won stay: they hold the league
