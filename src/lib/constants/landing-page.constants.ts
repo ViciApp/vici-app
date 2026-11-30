@@ -126,3 +126,24 @@ export const LANDING_COPIED_MS = 1600;
 
 /** The investor data room; it asks for its access code itself. */
 export const LANDING_DATA_ROOM_URL = 'https://deck.vici.app';
+
+/**
+ * A landing sheet's springs and gesture: it rises from its own height, falls
+ * to its height plus `closeOvershootPx` and unmounts after `closeMs`; a drag
+ * down past `dismissFraction` of its height, or flung faster than
+ * `dismissVelocity` px/s, closes it, and a pull up rubber-bands over
+ * `rubberPx`.
+ */
+export const LANDING_SHEET_MOTION = {
+	open: { response: 0.36, damping: 1 },
+	close: { response: 0.3, damping: 1 },
+	closeMs: 240,
+	closeOvershootPx: 40,
+	closeMinVelocity: 600,
+	dismissVelocity: 500,
+	dismissFraction: 0.4,
+	keepVelocity: -200,
+	flickBackVelocity: -600,
+	flickBackDamping: 0.8,
+	rubberPx: 400
+} as const;

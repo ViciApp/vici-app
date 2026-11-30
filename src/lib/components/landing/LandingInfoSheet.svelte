@@ -48,7 +48,7 @@
 	onDestroy(() => clearTimeout(copiedTimer));
 </script>
 
-<LandingSheet {isOpen} {onClose} title={t({ locale: $localeStore, key: content.title })}>
+<LandingSheet compact {isOpen} {onClose} title={t({ locale: $localeStore, key: content.title })}>
 	{#if nonNullish(content.body)}
 		<p class="lis-p">{t({ locale: $localeStore, key: content.body })}</p>
 	{/if}

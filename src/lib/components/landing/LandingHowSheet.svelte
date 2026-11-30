@@ -57,7 +57,7 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		color: color-mix(in srgb, var(--parchment) 70%, transparent);
+		color: var(--parchment);
 		font: 500 15px/1.5 var(--font-display);
 	}
 
@@ -91,6 +91,7 @@
 	.lhs-foot {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: space-between;
 		gap: 16px;
 		color: color-mix(in srgb, var(--parchment) 70%, transparent);
 		font: 500 13px/1.4 var(--font-display);

@@ -65,8 +65,10 @@ export const createFocusTrap = (container: HTMLElement): FocusTrap => {
 		const last = focusable[focusable.length - 1];
 		const active = document.activeElement;
 
+		// Focus on the container itself (a dialog that takes focus on open)
+		// sits before its first control: Shift+Tab from there wraps too.
 		if (event.shiftKey) {
-			if (active === first || !container.contains(active)) {
+			if (active === first || active === container || !container.contains(active)) {
 				event.preventDefault();
 				last.focus();
 			}
