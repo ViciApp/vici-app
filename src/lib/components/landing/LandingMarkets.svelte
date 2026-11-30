@@ -417,7 +417,7 @@
 />
 
 <div
-	class="lm"
+	class="lm landing-palette"
 	class:has-detail={detailOpen}
 	class:is-holding={arrival === 'holding'}
 	class:is-revealing={arrival === 'revealing'}
