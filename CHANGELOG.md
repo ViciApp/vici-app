@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.79](https://github.com/ViciApp/vici-app/compare/v1.8.78...v1.8.79) (2026-11-30)
+
+
+### Bug Fixes
+
+* **landing:** real clubs and the game's name in the live rooms ([#1910](https://github.com/ViciApp/vici-app/issues/1910)) ([f46aa0e](https://github.com/ViciApp/vici-app/commit/f46aa0e2c8c63bd888bc0e48d8559ffa4cadb3ef))
+
 ## [1.8.78](https://github.com/ViciApp/vici-app/compare/v1.8.77...v1.8.78) (2026-11-30)
 
 
