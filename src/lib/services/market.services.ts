@@ -43,7 +43,7 @@ import {
 } from '#lib/utils/market.utils.ts';
 import { settlementInputOutcome, settlementInputTimestamp } from '#lib/utils/payoff.utils.ts';
 import { parseMarketId } from '#lib/validation/market.validation.ts';
-import { isNullish, nonNullish, toNullable } from '@dfinity/utils';
+import { isNullish, nonNullish, toNullable, type QueryAndUpdateStrategy } from '@dfinity/utils';
 import type { Identity } from '@icp-sdk/core/agent';
 
 /**
@@ -817,18 +817,22 @@ export const loadMarket = ({
 	marketId,
 	onLoad,
 	onQueryError,
-	onUpdateError
+	onUpdateError,
+	strategy
 }: {
 	marketId: MarketId;
 	onLoad: (options: { certified: boolean; response: Market | undefined }) => void;
 	onQueryError?: (error: unknown) => void;
 	onUpdateError?: (error: unknown) => void;
+	/** `query` skips the certified pass, for a read that only shows a price. */
+	strategy?: QueryAndUpdateStrategy;
 }): Promise<void> =>
 	loadWithCertification<Market | undefined>({
 		request: ({ certified, identity }) => fetchMarket({ identity, certified, marketId }),
 		onLoad,
 		onQueryError,
-		onUpdateError
+		onUpdateError,
+		strategy
 	});
 
 /**
