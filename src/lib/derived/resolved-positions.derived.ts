@@ -55,8 +55,8 @@ export const resolvedPositionsNotInitialized: Readable<boolean> = tradeHistoryNo
  * Count of the viewer's *decisive* resolved predictions: won or lost,
  * excluding break-even `neutral` settlements. Drives the "no predictions
  * settled yet" empty state for the headline accuracy figure (see
- * `displayAccuracyPct`): `0` here means the user can't have been wrong yet, so
- * their accuracy renders an optimistic 100% rather than a misleading 0%.
+ * `displayAccuracyPct`): `0` here means nothing has settled yet, so their
+ * accuracy shows the empty value rather than a misleading 0%.
  */
 export const decisiveSettledCount: Readable<number> = derived(
 	resolvedPositions,
