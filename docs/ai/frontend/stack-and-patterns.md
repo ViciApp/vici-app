@@ -256,6 +256,12 @@ a new market / oracle path, **read that doc first**. The single place that
 pins `VICI_ENGINE_ID` is
 [`src/lib/constants/icdc.constants.ts`](../../../src/lib/constants/icdc.constants.ts).
 
+The browser's direct canister reads (the public order books) get their agent
+from `getAgent` in
+[`src/lib/actors/agents.ic.ts`](../../../src/lib/actors/agents.ic.ts): one
+agent per identity, shared even while it is being created, so reads that start
+together fetch the subnet's keys once. Never create an `HttpAgent` inline.
+
 ### Call size is a FE fixed-amount skin over the CLOB
 
 The engine is a **share-based CLOB**: an order is `(price, qty)` where `qty`
