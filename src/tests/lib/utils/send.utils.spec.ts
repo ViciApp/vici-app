@@ -17,6 +17,7 @@ const asset = (overrides: Partial<ApiWalletAsset>): ApiWalletAsset => ({
 	chainEnabled: true,
 	withdrawable: true,
 	withdrawalFee: null,
+	transferFee: null,
 	...overrides
 });
 

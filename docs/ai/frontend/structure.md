@@ -12,6 +12,7 @@ src/
 ├── app.d.ts                Ambient SvelteKit types
 ├── app.html                HTML shell
 ├── custom-events.d.ts      Ambient custom-event types for Svelte
+├── hooks.server.ts         Fills the HTML shell at render (the landing's title cover script)
 ├── landing.css             Unscoped shared primitives (`.flow-card`, `.btn`, `.tag`, …), imported by app.css
 │
 ├── routes/                 SvelteKit file-based routing, one folder per URL
@@ -30,7 +31,6 @@ src/
 ├── lib/                    Application code (cross-route)
 │   ├── components/         UI grouped by feature (see below)
 │   ├── services/           Side-effectful orchestration (`*.services.ts`)
-│   ├── api/                Wrappers around generated declarations (`*.api.ts`)
 │   ├── canisters/          Engine error mapping (`clearing.errors.ts`)
 │   ├── stores/             Writable / readable Svelte stores (`*.store.ts`)
 │   ├── derived/            Derived stores (`*.derived.ts`)
@@ -40,7 +40,6 @@ src/
 │   ├── types/              TS interfaces / types
 │   ├── constants/          Static config / lookup tables / routes / canister IDs
 │   ├── utils/              Pure helpers: no I/O, no DOM
-│   ├── actors/             Generic actor helpers
 │   ├── actions/            Svelte `use:` actions (e.g. click-outside)
 │   ├── assets/             Bundled assets imported by code (flags/ behind COUNTRY_FLAGS)
 │   ├── env/                Runtime env types
@@ -103,7 +102,6 @@ so agents must.
 | `*.svelte`           | Component (PascalCase filename)                            | `FlowCard.svelte`, `SignInActions.svelte`      |
 | `*.svelte.ts`        | Module that uses Svelte 5 runes outside a component        | _(rare today; introduce as needed)_            |
 | `*.services.ts`      | Side-effectful module (calls APIs, mutates stores, toasts) | `market.services.ts`, `collateral.services.ts` |
-| `*.api.ts`           | Wrapper around a canister actor / generated declaration    | `icrc-ledger.api.ts`                           |
 | `*.store.ts`         | Writable / readable Svelte store factory                   | `markets.store.ts`, `user.store.ts`            |
 | `*.derived.ts`       | Derived Svelte store                                       | `markets.derived.ts`                           |
 | `*.schema.ts`        | Zod schema                                                 | `profile.schema.ts`                            |
@@ -191,7 +189,6 @@ one extensionless import: `package.json` maps it straight to
 ```ts
 import { localeStore } from '#lib/stores/locale.store.ts';
 import type { Market } from '#lib/types/market.ts';
-import { transactionFee } from '#lib/api/icrc-ledger.api.ts';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { t } from '#lib/utils/i18n.utils.ts';
 import type { _SERVICE as ClearingService } from '#declarations/clearing/clearing.d.ts';
@@ -244,8 +241,9 @@ import type { _SERVICE as ClearingService } from '#declarations/clearing/clearin
    `#lib/components/<feature>/<Name>.svelte`.
 4. **Is it a side-effectful operation?** → `*.services.ts` under
    `#lib/services/`.
-5. **Is it a thin wrapper around a canister actor?** → `*.api.ts` under
-   `#lib/api/`, with its agent from `getAgent` (`#lib/actors/agents.ic.ts`).
+5. **Is it a canister read?** → it belongs on the API, which serves every
+   engine and ledger read: add a route in `backend/` and a call in
+   `#lib/api-client/client.ts`. The browser holds no agent.
 6. **Is it a pure helper?** → `*.utils.ts` under `#lib/utils/`.
 7. **Is it a constant / enum / lookup table?** → `*.constants.ts` in
    `#lib/constants/`, or a TS enum in `#lib/enums/` if it's a closed set

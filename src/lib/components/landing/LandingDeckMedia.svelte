@@ -114,6 +114,7 @@
 			style:object-position={focus}
 			class:settles={!showClip}
 			alt=""
+			data-landing-deck-still={priority ? '' : undefined}
 			decoding={priority ? 'sync' : 'async'}
 			draggable="false"
 			fetchpriority={priority ? 'high' : 'low'}

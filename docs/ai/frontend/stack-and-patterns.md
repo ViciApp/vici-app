@@ -209,7 +209,6 @@ the service layer and let the service own caching.
 Component (.svelte)
   ↳ #lib/services/*.services.ts          orchestration, state mutations, error handling
        ↳ #lib/api-client/client.ts       typed wrappers around the HTTP API routes
-       ↳ #lib/api/*.api.ts               the public canister reads left (order book, ledger fee)
 ```
 
 - Components **do not** call `client.ts` or `fetch` directly. Always go
@@ -255,11 +254,9 @@ a new market / oracle path, **read that doc first**. The single place that
 pins `VICI_ENGINE_ID` is
 [`src/lib/constants/icdc.constants.ts`](../../../src/lib/constants/icdc.constants.ts).
 
-The browser's direct canister read (the public ICRC fee query) gets its agent
-from `getAgent` in
-[`src/lib/actors/agents.ic.ts`](../../../src/lib/actors/agents.ic.ts): one
-agent per identity, shared even while it is being created, so reads that start
-together fetch the subnet's keys once. Never create an `HttpAgent` inline.
+The browser reads no canister and holds no IC agent: the API serves every
+engine and ledger read (the order books, the ledger fees). A new one goes on
+the API too; an agent in the bundle costs every page its weight.
 
 ### Call size is a FE fixed-amount skin over the CLOB
 
