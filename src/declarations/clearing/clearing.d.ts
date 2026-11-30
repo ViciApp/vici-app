@@ -90,6 +90,45 @@ export interface AccountStateResponse {
 	 */
 	available_margin_usd: bigint;
 }
+export type AdminCancelLimitOrdersError =
+	| {
+			/**
+			 * `owner` is the anonymous principal, which can never hold orders.
+			 */
+			AnonymousOwner: null;
+	  }
+	| {
+			/**
+			 * A reassignment touching `owner` has not finalised; cancelling under a
+			 * locked principal would act on an account that is mid-move.
+			 */
+			AccountUnderReassignment: {
+				/**
+				 * The principal whose account is being reassigned.
+				 */
+				user: Principal;
+			};
+	  }
+	| { Common: CommonError };
+export interface AdminCancelLimitOrdersParams {
+	/**
+	 * The principal whose resting limit orders are cancelled.
+	 */
+	owner: Principal;
+	/**
+	 * Restricts the cancellation to one series; `None` cancels the owner's
+	 * orders on every series.
+	 */
+	series_id: [] | [string];
+}
+export type AdminCancelLimitOrdersResult =
+	| {
+			/**
+			 * The number of orders cancelled; `0` when the owner had none to cancel.
+			 */
+			Ok: bigint;
+	  }
+	| { Err: AdminCancelLimitOrdersError };
 /**
  * Aggregate long/short lean of a supplied set of principals on a series,
  * broken down per outcome.
@@ -123,7 +162,7 @@ export interface AggregateLeanParams {
 	series_id: string;
 	/**
 	 * The set of principals to aggregate over. The set is caller-supplied and
-	 * scanned in full, so it is capped — any list longer than the cap is
+	 * scanned in full, so it is capped: any list longer than the cap is
 	 * truncated. Duplicate principals are de-duplicated and never affect the
 	 * counts. The clearing layer ascribes no meaning to the set; how it is
 	 * chosen is entirely a consumer concern.
@@ -136,8 +175,8 @@ export interface AggregateLeanParams {
  *
  * Aggregates each supplied principal's settled-position win/total counts over
  * an arbitrary half-open time window `[from_ts, to_ts)`. Unlike
- * [`ListLeaderboardParams`] — which ranks over fixed calendar windows backed
- * by the maintained `SETTLEMENT_LEADERBOARD` index — this scans the raw event
+ * [`ListLeaderboardParams`], which ranks over fixed calendar windows backed
+ * by the maintained `SETTLEMENT_LEADERBOARD` index, this scans the raw event
  * log so a consumer can score a cohort over a bespoke window (e.g. a league
  * "battle" running an arbitrary 7-day span that does not align to a calendar
  * week). The clearing layer ascribes no meaning to the set or the window; how
@@ -153,8 +192,8 @@ export interface AggregateSettlementAccuracyParams {
 	to_ts: [] | [bigint];
 	/**
 	 * The principals to aggregate over (e.g. a league's member set). The set
-	 * is caller-controlled and scanned in full, so it is capped at 10,000 —
-	 * any realistic cohort is well under this; a longer list is truncated to
+	 * is caller-controlled and scanned in full, so it is capped at 10,000.
+	 * Any realistic cohort is well under this; a longer list is truncated to
 	 * the first 10,000. Duplicate principals are de-duplicated and never
 	 * double-count.
 	 */
@@ -362,7 +401,7 @@ export interface BackfillSettlementEventsResult {
 export type BalanceDomain =
 	| {
 			/**
-			 * VICI XP (loyalty points) — segregated from Playground test assets.
+			 * VICI XP (loyalty points), segregated from Playground test assets.
 			 */
 			ViciXp: null;
 	  }
@@ -374,7 +413,7 @@ export type BalanceDomain =
 	  }
 	| {
 			/**
-			 * Testnet / sandbox collateral (e.g. TESTICP, Sepolia) — not real funds.
+			 * Testnet / sandbox collateral (e.g. TESTICP, Sepolia), not real funds.
 			 */
 			Playground: null;
 	  }
@@ -537,6 +576,18 @@ export type DepositCollateralError =
 			 * An error occurred while interacting with the asset.
 			 */
 			Asset: AssetError;
+	  }
+	| {
+			/**
+			 * The caller's account is being reassigned to another principal; deposits
+			 * would land in a custody subaccount that is being drained.
+			 */
+			AccountUnderReassignment: {
+				/**
+				 * The principal whose account is being reassigned.
+				 */
+				user: Principal;
+			};
 	  };
 /**
  * Input parameters for depositing collateral.
@@ -852,7 +903,7 @@ export interface HttpResponse {
  *
  * The shape is intentionally an **aggregate**: it exposes only window totals
  * (net realized `PnL` plus the settled / win counts a front end needs for an
- * accuracy figure) and the principal's rank — never the per-series or
+ * accuracy figure) and the principal's rank, never the per-series or
  * per-settlement breakdown.
  */
 export interface LeaderboardEntry {
@@ -870,7 +921,7 @@ export interface LeaderboardEntry {
 	 */
 	rank: bigint;
 	/**
-	 * Net realized `PnL` over the window, in internal USD (`vUSD`) base units —
+	 * Net realized `PnL` over the window, in internal USD (`vUSD`) base units:
 	 * the signed sum of the principal's settlement cashflows.
 	 */
 	realized_pnl: bigint;
@@ -912,7 +963,7 @@ export interface LeaderboardPage {
  * has a well-defined immediately-preceding period (the "prior window") for the
  * ↑/↓ rank deltas the front end renders:
  *
- * - [`Week`](LeaderboardWindow::Week): an ISO week — Monday 00:00:00 UTC through the following
+ * - [`Week`](LeaderboardWindow::Week): an ISO week, Monday 00:00:00 UTC through the following
  * Sunday. (Unix epoch day 0, 1970-01-01, was a Thursday, hence the `+ 3` Monday alignment
  * below.)
  * - [`Month`](LeaderboardWindow::Month): a calendar month in UTC.
@@ -935,7 +986,7 @@ export type LeaderboardWindow =
 	  }
 	| {
 			/**
-			 * Current ISO week (Monday–Sunday, UTC).
+			 * Current ISO week (Monday to Sunday, UTC).
 			 */
 			Week: null;
 	  }
@@ -980,13 +1031,13 @@ export interface ListLeaderboardParams {
 	/**
 	 * When set, rank **only** within this set of principals (a league /
 	 * affiliation member set) instead of the whole population, and include
-	 * every listed member — even those with no settlements in the window —
+	 * every listed member (even those with no settlements in the window)
 	 * with a zeroed aggregate, so the result covers the full league. When
 	 * `None`, the global standings are returned and only principals that
 	 * settled at least one position in the window appear.
 	 *
 	 * The set is caller-controlled and ranked in full, so it is capped at
-	 * 10,000 principals — any realistic league is well under this; a longer
+	 * 10,000 principals. Any realistic league is well under this; a longer
 	 * list is truncated to the first 10,000.
 	 */
 	members: [] | [Array<Principal>];
@@ -1023,7 +1074,7 @@ export interface ListOrdersParams {
  *
  * Batches the per-series settlement check a resolution solver would otherwise
  * make one call at a time. Callers pass the (bounded) set of series they care
- * about — typically the "due" candidates from the registry — and receive one
+ * about (typically the "due" candidates from the registry) and receive one
  * status per id in request order. Unknown or still-open series come back with a
  * `None` status. The read looks each id up in `SETTLEMENT_PLANS`, so the work is
  * `O(#series_ids)` regardless of how many plans exist. Mirrors
@@ -1154,7 +1205,7 @@ export interface Outcome {
  * Aggregate lean of the supplied principal set on a single outcome of a
  * series.
  *
- * Carries **counts only** — no principal identities, sides, quantities, or
+ * Carries **counts only**: no principal identities, sides, quantities, or
  * P&L. Long is the number of net-long holders, short the number of net-short
  * holders; flat (zero net) positions are excluded from both.
  */
@@ -1196,6 +1247,16 @@ export type PayoffType =
 			 * Payoff based on the positive difference between strike and underlying price.
 			 */
 			Put: null;
+	  }
+	| {
+			/**
+			 * A linear (delta-one) payoff `net_qty · (S_T − F)`: outright forwards,
+			 * non-deliverable forwards (NDFs), and dated futures. The agreed forward
+			 * rate `F` is the trade price (captured in reserved margin, like an option
+			 * premium); settlement is bounded to `[0, settlement_cap]` to keep the
+			 * system solvent without a running liquidation engine. See ADR 0001.
+			 */
+			Linear: null;
 	  }
 	| {
 			/**
@@ -1325,7 +1386,7 @@ export interface Price {
  *
  * Buckets are **fixed-width and epoch-aligned** (each bucket is `[k * width,
  * (k + 1) * width)` ns since the Unix epoch), not rolling spans, so the same
- * instant always falls in the same bucket regardless of when the query runs —
+ * instant always falls in the same bucket regardless of when the query runs:
  * two calls over an overlapping range return byte-identical candles for the
  * shared buckets. Hourly resolution backs the short windows the front end
  * renders (1d / 7d) and daily resolution the long ones (30d / all) without the
@@ -1346,6 +1407,102 @@ export type PriceHistoryInterval =
 			 */
 			Hour: null;
 	  };
+export type ReassignAccountError =
+	| {
+			/**
+			 * `old_owner` has no clearing account to reassign.
+			 */
+			AccountNotFound: null;
+	  }
+	| {
+			/**
+			 * `new_owner` already has clearing state; this primitive reassigns, it never merges.
+			 */
+			TargetAccountNotEmpty: null;
+	  }
+	| {
+			/**
+			 * A custody sweep did not settle. The re-key already happened and the plan
+			 * is still pending: replay the same `reassignment_id` to resume the sweep.
+			 */
+			CustodyTransferFailed: { error: AssetError; asset_id: string };
+	  }
+	| {
+			/**
+			 * The `reassignment_id` is already in use for `old_owner` with a different
+			 * `new_owner`.
+			 */
+			ReassignmentIdReused: null;
+	  }
+	| {
+			/**
+			 * `old_owner` has positions frozen for cross-canister transfer; the signed
+			 * `PositionProof`s are bound to the old principal and cannot be reassigned.
+			 */
+			PendingPositionTransfersExist: null;
+	  }
+	| {
+			/**
+			 * `old_owner` or `new_owner` has non-finalised deposit, withdrawal, settlement,
+			 * or domain-migration plans that would act on the wrong owner mid-flight.
+			 */
+			InFlightPlansExist: null;
+	  }
+	| {
+			/**
+			 * The account holds an asset whose custody this canister cannot move
+			 * on-chain, so the funds would be stranded under the old principal.
+			 */
+			UnsupportedCustodyAsset: { asset_id: string };
+	  }
+	| {
+			/**
+			 * One of the two principals is anonymous. Every account, position, deposit,
+			 * and withdrawal API rejects the anonymous caller, so an account assigned to
+			 * it would be permanently unreachable.
+			 */
+			AnonymousOwner: null;
+	  }
+	| {
+			/**
+			 * Another reassignment touching one of the two principals has not finalised.
+			 * Replay that one's `reassignment_id` to resume it.
+			 */
+			ReassignmentInProgress: null;
+	  }
+	| {
+			/**
+			 * `old_owner` has resting limit orders; they must be cancelled first so the
+			 * book's ownership assumptions are never mutated behind its back. A
+			 * controller can cancel them with `admin_cancel_limit_orders` when the old
+			 * principal can no longer sign.
+			 */
+			OpenOrdersExist: null;
+	  }
+	| {
+			/**
+			 * `old_owner` and `new_owner` are the same principal.
+			 */
+			SameOwner: null;
+	  }
+	| { Common: CommonError };
+export interface ReassignAccountParams {
+	/**
+	 * The principal the account is moved away from.
+	 */
+	old_owner: Principal;
+	/**
+	 * Controller-provided unique identifier. Replaying a call with the same id
+	 * resumes that reassignment (and returns `Ok` once it is complete) instead
+	 * of starting a second one.
+	 */
+	reassignment_id: string;
+	/**
+	 * The principal the account is moved to.
+	 */
+	new_owner: Principal;
+}
+export type ReassignAccountResult = { Ok: null } | { Err: ReassignAccountError };
 export type RefreshIcrcAssetMetadataError =
 	{ AssetNotFound: null } | { NotAnIcrcAsset: null } | { Common: CommonError };
 export interface RefreshIcrcAssetMetadataParams {
@@ -1378,8 +1535,8 @@ export type RegisterIcrcAssetResult = { Ok: null } | { Err: RegisterIcrcAssetErr
  * Settlement terms for a series. Compulsory on every market.
  *
  * Modeled as a struct (not a bare `String`) so it can grow without a breaking
- * candid change: future fields — e.g. structured `rules` (named source +
- * settle date + day-count, see issue #64) — are added as `opt` fields, which
+ * candid change: future fields (for example structured `rules`: named source +
+ * settle date + day-count, see issue #64) are added as `opt` fields, which
  * candid can decode against records persisted before the field existed.
  * Variants were considered and rejected: adding an enum variant risks decode
  * failures in already-deployed consumers, whereas appending `opt` record
@@ -1431,7 +1588,7 @@ export interface Series {
 	/**
 	 * Optional timestamp in nanoseconds since UNIX epoch at which trading opens.
 	 *
-	 * `None` means the series is tradeable from the moment it is registered —
+	 * `None` means the series is tradeable from the moment it is registered:
 	 * the historical behavior, and the canonical way to express "live now".
 	 * `Some(t)` schedules the series: it is listed and discoverable immediately
 	 * but trading is rejected until `t`. The window is inclusive at the open
@@ -1442,7 +1599,7 @@ export interface Series {
 	 * series that differ only in their trading window are distinct contracts,
 	 * so a scheduled series can never silently collide with an already-live one
 	 * and inherit a start date its creator did not ask for. To keep that
-	 * guarantee meaningful `None` is the only encoding of "already live" —
+	 * guarantee meaningful, `None` is the only encoding of "already live":
 	 * `add_series` rejects a `start_ns` at or before the current time, so the
 	 * same market cannot exist under two ids.
 	 */
@@ -1451,6 +1608,13 @@ export interface Series {
 	 * Unique identifier computed from series parameters.
 	 */
 	series_id: string;
+	/**
+	 * Upper settlement bound for `Linear` series (forwards/NDF/futures): the
+	 * fixing is clamped to `[0, settlement_cap]` at settlement and short margin
+	 * is reserved as `cap − entry`. Compulsory for `Linear`, `None` otherwise.
+	 * Additive `opt` field, so no state migration is required (see ADR 0001).
+	 */
+	settlement_cap: [] | [Price];
 	/**
 	 * The underlying asset ticker or identifier (e.g., "ICP/USD").
 	 */
@@ -1468,7 +1632,7 @@ export interface Series {
 	 * localized clones of the same market).
 	 *
 	 * When `None`, consumers should assume the default locale `"en"` and are
-	 * responsible for translating into the user's preferred locale — the
+	 * responsible for translating into the user's preferred locale; the
 	 * canister never stores translations on-chain.
 	 */
 	locale: [] | [string];
@@ -1499,7 +1663,7 @@ export interface Series {
 	icon_url: [] | [string];
 	/**
 	 * The set of trading access policies governing who may trade this series.
-	 * **Must never be empty** — every series carries at least one policy.
+	 * **Must never be empty**: every series carries at least one policy.
 	 *
 	 * Evaluated as a logical OR: a caller is authorized if **any** policy
 	 * in the list grants them access.
@@ -1547,7 +1711,7 @@ export interface SeriesPriceCandle {
 	high: Price;
 	/**
 	 * Price of the last trade in the bucket (latest timestamp, ties broken by
-	 * execution order) — the consensus a sparkline/chart plots.
+	 * execution order): the consensus a sparkline/chart plots.
 	 */
 	close: Price;
 	/**
@@ -1586,7 +1750,7 @@ export interface SeriesPriceHistory {
  * One series' settlement status, paired with the id it was requested for.
  *
  * `status` is `Some` when a settlement plan exists for the series (in any
- * [`PlanStatus`](crate::types::plans::PlanStatus) — a plan is opened the moment
+ * [`PlanStatus`](crate::types::plans::PlanStatus); a plan is opened the moment
  * settlement begins) and `None` otherwise. A `None` covers both a still-open
  * series and an unknown id; the two are not distinguished here. The `series_id`
  * is echoed on each entry so callers can align results with their requested ids
@@ -1626,8 +1790,8 @@ export interface SeriesTradeHistoryPage {
  * Each executed trade emits two [`Event`] rows (one per counterparty) that
  * share the same `event_id`, `price`, and `timestamp`. A price history needs
  * only one point per trade, so this collapses the pair to the trade-level
- * facts a front end plots — `price`/`timestamp` for the sparkline, `qty` for
- * optional volume — without exposing either counterparty's principal in a
+ * facts a front end plots (`price`/`timestamp` for the sparkline, `qty` for
+ * optional volume) without exposing either counterparty's principal in a
  * market-wide read.
  */
 export interface SeriesTradePoint {
@@ -1652,8 +1816,8 @@ export interface SeriesTradePoint {
 /**
  * One series' cumulative market-wide traded volume.
  *
- * `volume` is the traded *notional* — the sum over executed trades of
- * `qty · price`, the value that changed hands — in USD base units (the
+ * `volume` is the traded *notional*, i.e. the sum over executed trades of
+ * `qty · price` (the value that changed hands), in USD base units (the
  * `USD_DECIMALS` scale), not a contract count. `trade_count` is the number of
  * executed trades. An untraded or unknown series totals zero on both.
  */
@@ -1727,14 +1891,14 @@ export interface SettledSeriesPage {
  * Mirrors the aggregate-only contract of [`LeaderboardEntry`]: window totals
  * (settled / win counts plus net realized `PnL`) and never a per-settlement
  * breakdown. `win_count / settled_count` is the window accuracy. Only
- * principals with at least one settlement in the window are returned — a
+ * principals with at least one settlement in the window are returned: a
  * member with no settlement contributes nothing to a cohort's accuracy, and
  * the caller already knows the full set it asked for.
  */
 export interface SettlementAccuracyEntry {
 	principal: Principal;
 	/**
-	 * Net realized `PnL` over the window, in internal USD (`vUSD`) base units —
+	 * Net realized `PnL` over the window, in internal USD (`vUSD`) base units:
 	 * the signed sum of the principal's settlement cashflows.
 	 */
 	realized_pnl: bigint;
@@ -2057,6 +2221,23 @@ export type TradeError =
 	  }
 	| {
 			/**
+			 * A `Linear` (forward/NDF/future) order price exceeds the series
+			 * settlement cap. The agreed forward rate must stay within `[0, cap]` so
+			 * the short leg is fully collateralized under the bounded-linear model.
+			 */
+			PriceExceedsSettlementCap: {
+				/**
+				 * The series settlement cap, scaled to USD base units.
+				 */
+				cap_usd: bigint;
+				/**
+				 * The submitted order price, scaled to USD base units.
+				 */
+				price_usd: bigint;
+			};
+	  }
+	| {
+			/**
 			 * The series is scheduled and its trading window has not opened yet, so no
 			 * trades, orders, or transfers can be initiated on it.
 			 *
@@ -2144,6 +2325,23 @@ export type TradeError =
 	  }
 	| {
 			/**
+			 * The account this call would mutate is being, or has just been, reassigned
+			 * to another principal.
+			 *
+			 * Returned when a call that was suspended at an await straddles an
+			 * `admin_reassign_account`: resuming it would recreate state under a
+			 * principal whose account has moved. The caller should retry with the
+			 * principal that now owns the account.
+			 */
+			AccountUnderReassignment: {
+				/**
+				 * The principal whose account is being, or has just been, reassigned.
+				 */
+				user: Principal;
+			};
+	  }
+	| {
+			/**
 			 * The specified series was not found in the registry.
 			 */
 			SeriesNotFound: string;
@@ -2195,10 +2393,10 @@ export type TradeError =
  * # Combining policies
  *
  * A series may carry multiple policies simultaneously. For example:
- * - `[Open]` — open to everyone (default).
- * - `[Restricted { groups: [g1, g2] }]` — only members of g1 or g2.
- * - `[Open, Restricted { groups: [g1] }]` — open to everyone *and* additionally tagged as
- * belonging to g1 (useful for discovery/UI filtering).
+ * - `[Open]`: open to everyone (default).
+ * - `[Restricted { groups: [g1, g2] }]`: only members of g1 or g2.
+ * - `[Open, Restricted { groups: [g1] }]`: open to everyone *and* additionally tagged as belonging
+ * to g1 (useful for discovery/UI filtering).
  *
  * # Extensibility
  *
@@ -2290,6 +2488,18 @@ export type WithdrawCollateralError =
 			 * An error occurred while interacting with the asset.
 			 */
 			Asset: AssetError;
+	  }
+	| {
+			/**
+			 * The caller's account is being reassigned to another principal; its
+			 * custody subaccount is mid-move and cannot pay out.
+			 */
+			AccountUnderReassignment: {
+				/**
+				 * The principal whose account is being reassigned.
+				 */
+				user: Principal;
+			};
 	  };
 /**
  * Input parameters for withdrawing collateral.
@@ -2329,7 +2539,16 @@ export type WithdrawCollateralResult =
 			Err: WithdrawCollateralError;
 	  };
 export type WithdrawFundError =
-	{ TransferFailed: string } | { InsufficientFunds: null } | { Common: CommonError };
+	| { TransferFailed: string }
+	| {
+			/**
+			 * The insurance fund backs the default waterfall and is never withdrawn
+			 * through an administrative path; only the waterfall draws on it.
+			 */
+			InsuranceFundLocked: null;
+	  }
+	| { InsufficientFunds: null }
+	| { Common: CommonError };
 export interface WithdrawFundParams {
 	to: Principal;
 	request_id: string;
@@ -2347,10 +2566,55 @@ export interface _SERVICE {
 	 */
 	accept_position_transfer: ActorMethod<[PositionProof], AcceptPositionTransferResult>;
 	/**
+	 * Cancels the resting limit orders of `owner`, on one series or on all of
+	 * them, and releases the margin they reserved.
+	 *
+	 * The owner cancels its own orders with `cancel_limit_order`; this is the
+	 * path for when it cannot, for example an account being moved away from a
+	 * key nobody holds any more, whose orders would otherwise block
+	 * `admin_reassign_account` forever. It touches only the order book and the
+	 * reserved margin: balances and positions stay as they are.
+	 *
+	 * Returns the number of orders cancelled. Running it again cancels nothing
+	 * and returns `0`.
+	 *
+	 * # Errors
+	 *
+	 * - `AnonymousOwner`: `owner` is the anonymous principal.
+	 * - `AccountUnderReassignment`: a reassignment touching `owner` has not finalised.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	admin_cancel_limit_orders: ActorMethod<
+		[AdminCancelLimitOrdersParams],
+		AdminCancelLimitOrdersResult
+	>;
+	/**
+	 * Reassigns the entire clearing account of `old_owner` to `new_owner`.
+	 *
+	 * Moves the full [`AccountState`](crate::types::margin::AccountState) (collateral
+	 * balances across all assets and balance domains, internal cash balances (USD), and
+	 * reserved margins per domain), every open position keyed by the old principal, and
+	 * the on-ledger custody funds held in the old principal's derived subaccounts. The
+	 * generic use case is an account-ownership handover, e.g. a custodial key rotation
+	 * where an operator starts signing for the same logical account with a newly derived
+	 * principal.
+	 *
+	 * The historical event log (and the leaderboard / accuracy projections derived
+	 * from it) is left untouched: it is an audit trail of what happened under the old
+	 * principal. Finalised plans likewise stay under their original keys as records.
+	 *
+	 * See [`crate::account::reassignment`] for the guard rails, the ordering
+	 * guarantee, and how an interrupted reassignment is resumed.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	admin_reassign_account: ActorMethod<[ReassignAccountParams], ReassignAccountResult>;
+	/**
 	 * Aggregates, for a series, the long/short lean of a supplied set of
 	 * principals, broken down per outcome.
 	 *
-	 * The clearing layer ascribes no meaning to the set — it is just a list of
+	 * The clearing layer ascribes no meaning to the set: it is just a list of
 	 * principals the caller passes in; how it is assembled is a concern of the
 	 * consuming layer-2 / application, not of clearing.
 	 *
@@ -2368,14 +2632,14 @@ export interface _SERVICE {
 	 * Aggregates each supplied principal's settled-position win/total counts (and
 	 * net realized `PnL`) over an arbitrary half-open window `[from_ts, to_ts)`.
 	 *
-	 * `win_count / settled_count` per entry is that principal's window accuracy —
+	 * `win_count / settled_count` per entry is that principal's window accuracy,
 	 * the same metric [`list_leaderboard`] exposes, but over a caller-chosen span
 	 * rather than a fixed calendar bucket. A consumer scoring a cohort (e.g. one
 	 * league side of a "battle") sums the entries it gets back for that side's
 	 * members.
 	 *
 	 * Unlike [`list_leaderboard`], the arbitrary window cannot use the
-	 * `(window, period)` index, so this scans the raw `EVENTS` log once —
+	 * `(window, period)` index, so this scans the raw `EVENTS` log once:
 	 * `O(events)`, the same cost class as [`get_trade_history`] and the
 	 * post-upgrade leaderboard rebuild. Only `Settled` events count; a `Settled`
 	 * event's `qty` is the position's signed `cashflow_usd`, so a win is
@@ -2496,8 +2760,8 @@ export interface _SERVICE {
 	 * `start_time`/`end_time` window the trades considered (inclusive lower,
 	 * exclusive upper), letting the caller request just the window it draws; the
 	 * `interval` selects hourly or daily resolution. Buckets with no trades are
-	 * omitted — a young or untraded market returns an empty history rather than
-	 * fabricated points — and the result is capped at [`MAX_PRICE_HISTORY_POINTS`]
+	 * omitted (a young or untraded market returns an empty history rather than
+	 * fabricated points), and the result is capped at [`MAX_PRICE_HISTORY_POINTS`]
 	 * most-recent candles.
 	 *
 	 * Served from the same `SERIES_TRADE_HISTORY` index as
@@ -2519,7 +2783,7 @@ export interface _SERVICE {
 	get_settlement_status: ActorMethod<[string], [] | [SettlementStatusView]>;
 	/**
 	 * Retrieves the trade history for the caller. Returns events that move the
-	 * user's economic position — executed trades, settlements, and liquidations.
+	 * user's economic position: executed trades, settlements, and liquidations.
 	 * Order-placement events are excluded so the response is bounded to events
 	 * that materially settle cashflow.
 	 *
@@ -2550,7 +2814,7 @@ export interface _SERVICE {
 	 * Principals are ranked by net realized `PnL` (the signed sum of their
 	 * settlement cashflows in the window) descending, using competition ranking
 	 * (ties share a rank). Pass `members` to rank within a league / affiliation
-	 * member set instead of the whole population — that set is ranked in
+	 * member set instead of the whole population; that set is ranked in
 	 * isolation and every listed member is included even with no settlements in
 	 * the window, so the front end can read a user's rank within their league.
 	 *
@@ -2569,7 +2833,7 @@ export interface _SERVICE {
 	 */
 	list_series: ActorMethod<[], Array<Series>>;
 	/**
-	 * Returns each requested series' settlement status in one call — the batch form
+	 * Returns each requested series' settlement status in one call: the batch form
 	 * of [`get_settlement_status`].
 	 *
 	 * A resolution solver checks "is this market already settled?" for every due
@@ -2581,8 +2845,8 @@ export interface _SERVICE {
 	 * back against its input; the `series_id` is echoed on each entry so a `None`
 	 * status is still attributable.
 	 *
-	 * The work is `O(#series_ids)` map lookups — bounded by the request, not by the
-	 * number of plans — so callers should pass the (already bounded) set they care
+	 * The work is `O(#series_ids)` map lookups, bounded by the request rather than by the
+	 * number of plans, so callers should pass the (already bounded) set they care
 	 * about, e.g. the registry's "due" candidates. Reads the same
 	 * `SETTLEMENT_PLANS` map as [`get_settlement_status`] and mirrors the
 	 * aggregate-read shape of
@@ -2597,13 +2861,13 @@ export interface _SERVICE {
 	 * Returns the executed-trade history for a single series, with stable cursor
 	 * pagination.
 	 *
-	 * Unlike [`get_trade_history`] — which is caller-scoped — this surfaces every
+	 * Unlike [`get_trade_history`], which is caller-scoped, this surfaces every
 	 * participant's executed trades on `series_id`, so a front end can derive a
 	 * market-wide price history (e.g. a YES-probability sparkline) from the
 	 * per-trade `price`/`timestamp` rather than only the viewer's own fills.
 	 *
 	 * Each trade is returned as a single [`SeriesTradePoint`] (the two
-	 * counterparty rows are collapsed), ordered by `event_id` ascending — i.e.
+	 * counterparty rows are collapsed), ordered by `event_id` ascending, i.e.
 	 * execution order. Served from the `SERIES_TRADE_HISTORY` index, so the read
 	 * is `O(log series + page)` rather than a scan of the whole event log. The
 	 * cursor is the last trade's `event_id` and is exclusive; since executed-trade
@@ -2612,14 +2876,14 @@ export interface _SERVICE {
 	 */
 	list_series_trade_history: ActorMethod<[ListSeriesTradeHistoryParams], SeriesTradeHistoryPage>;
 	/**
-	 * Returns each requested series' cumulative market-wide traded volume — the
-	 * notional that changed hands (sum of `qty · price`) in USD base units — plus
+	 * Returns each requested series' cumulative market-wide traded volume (the
+	 * notional that changed hands, i.e. the sum of `qty · price`, in USD base units) plus
 	 * its executed-trade count, one entry per requested id in request order.
 	 *
 	 * Lets a front end label a page of market cards in a single call instead of a
 	 * per-card read. An unknown or untraded series totals zero. Reads the
 	 * `SERIES_TRADED_VOLUME` aggregate that [`index_executed_trade`] maintains
-	 * alongside the trade index, so the work is `O(#series_ids)` lookups — bounded
+	 * alongside the trade index, so the work is `O(#series_ids)` lookups, bounded
 	 * regardless of how many trades a series has accumulated, rather than scanning
 	 * each series' tape. Guarded by `caller_is_not_anonymous`, matching the other
 	 * series-scoped reads.
@@ -2634,8 +2898,8 @@ export interface _SERVICE {
 	 * Lists the ids of series that have been settled (resolved), with stable
 	 * cursor pagination.
 	 *
-	 * A series appears here as soon as a [`SettlementPlan`] is opened for it — in
-	 * any [`PlanStatus`] — which is precisely when it stops being tradeable. This
+	 * A series appears here as soon as a [`SettlementPlan`] is opened for it (in
+	 * any [`PlanStatus`]), which is precisely when it stops being tradeable. This
 	 * is the authoritative resolution set: the clearing canister owns settlement
 	 * state, the registry does not. Front ends that build a "currently-tradeable"
 	 * candidate set call the registry's `list_series_with` with `only_unexpired`
@@ -2802,7 +3066,11 @@ export interface _SERVICE {
 	 */
 	withdraw_collateral: ActorMethod<[WithdrawCollateralParams], WithdrawCollateralResult>;
 	/**
-	 * Withdraws assets from the Insurance Fund or Treasury to an external wallet.
+	 * Withdraws assets from the Treasury to an external wallet.
+	 *
+	 * The Insurance Fund backs the default waterfall and cannot be withdrawn:
+	 * requests for it are rejected before any plan is created, and a plan left
+	 * over from before this rule can only be cancelled (which refunds the fund).
 	 *
 	 * This method is gated to canister controllers.
 	 */
