@@ -1,7 +1,4 @@
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
-import { isDev } from '#lib/env/app.env.ts';
-
-export const REPLICA_HOST = isDev() ? window.location.origin : 'https://icp-api.io';
 
 // eslint-disable-next-line no-restricted-syntax -- This is the definition
 export const ZERO = 0n;

@@ -4870,3 +4870,208 @@ a.title-action::after {
 		animation: none;
 	}
 }
+
+/* The wordmark, type-set live per the brand book: Hanken Grotesk Bold, ALL
+ * CAPS, 0.18em tracking, in the UI face whatever the surrounding text uses.
+ * Colour resolves to parchment on dark surfaces and ink on light via the
+ * theme foreground; laurel gold is reserved for the app-icon tile and must
+ * not appear on the mark. No drop-shadow / glow / gradient hover effects on
+ * the mark itself. Global, because the app shell sets it before the app's
+ * code loads (the landing's title cover). */
+.logo-mark {
+	display: inline-block;
+	color: var(--color-foreground);
+	font-family: var(--font-display);
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	line-height: 1;
+	text-transform: uppercase;
+	transition: opacity 200ms var(--ease-vici);
+}
+
+.logo-mark.is-parchment {
+	color: var(--parchment);
+}
+
+.logo-xs {
+	font-size: var(--t-11);
+}
+
+.logo-sm {
+	font-size: var(--t-13);
+}
+
+.logo-md {
+	font-size: var(--t-20);
+}
+
+.logo-lg {
+	font-size: var(--t-24);
+}
+
+.logo:hover > .logo-mark {
+	opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.logo-mark {
+		transition: none;
+	}
+}
+
+/* The landing's title cover, drawn by the app shell's runtime
+ * (`landing-cover-shell.utils`) from the first paint: a black screen whose
+ * large words are see-through (the deck's first card plays behind them), the
+ * question, then the answer, then the viewer passes through the answer's
+ * marked letter into the card. */
+.lcv-still {
+	position: fixed;
+	inset: 0;
+	z-index: 78;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	pointer-events: none;
+}
+
+/* A light wash over the film, under the cover: it only shows inside the
+ * letters and lifts the dark parts of the picture so the words read. */
+.lcv-wash {
+	position: fixed;
+	inset: 0;
+	z-index: 79;
+	background: rgb(255 250 240 / 0.26);
+	pointer-events: none;
+}
+
+.lcv-wash.is-out {
+	opacity: 0;
+	transition: opacity 900ms ease 400ms;
+}
+
+.lcv-wash.is-fade {
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+/* Pure black and white: multiplied over the page, black hides it and white
+ * lets it through untouched. */
+.lcv {
+	position: fixed;
+	inset: 0;
+	z-index: 80;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	padding-bottom: 22vh;
+	background: #000;
+	color: #fff;
+	cursor: pointer;
+	mix-blend-mode: multiply;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+/* Tracking no tighter than -0.02em: see-through letters must not touch. */
+.lcv p {
+	grid-area: 1 / 1;
+	margin: 0;
+	font: 800 min(19vw, 30vh) / 0.86 var(--font-headline);
+	letter-spacing: -0.02em;
+	text-align: center;
+	white-space: nowrap;
+	opacity: 0;
+	transition: opacity 280ms ease;
+}
+
+/* The question carries its own line break. */
+.lcv .lcv-ask {
+	white-space: pre;
+}
+
+.lcv .lcv-call {
+	font-size: min(23vw, 44vh);
+	will-change: transform;
+}
+
+.lcv.is-ask .lcv-ask {
+	opacity: 1;
+}
+
+/* The question leaves before the answer arrives: no double exposure. */
+.lcv.is-call .lcv-call {
+	opacity: 1;
+	transition: opacity 420ms ease 300ms;
+}
+
+.lcv.is-out .lcv-call {
+	transform: scale(70);
+	transition: transform 1600ms cubic-bezier(0.6, 0, 0.8, 0.2);
+}
+
+.lcv.is-out {
+	opacity: 0;
+	transition: opacity 420ms ease 1150ms;
+}
+
+.lcv.is-fade {
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+.lcv-sign {
+	position: fixed;
+	right: clamp(16px, 3vw, 32px);
+	bottom: calc(max(7vh, 28px) + env(safe-area-inset-bottom, 0px));
+	left: clamp(16px, 3vw, 32px);
+	z-index: 81;
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	margin: 0;
+	color: var(--parchment);
+	font: 600 clamp(12px, 1.2vw, 15px) / 1.3 var(--font-display);
+	text-align: center;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 120ms ease;
+}
+
+.lcv-sign.is-on {
+	opacity: 1;
+	transition: opacity 240ms ease 120ms;
+}
+
+/* What the page keeps back while the cover is up. */
+html[data-landing-cover='cover'] [data-landing-cover-wait],
+html[data-landing-cover='reveal'] [data-landing-cover-wait] {
+	opacity: 0;
+}
+
+html[data-landing-cover='end'] [data-landing-cover-wait] {
+	transition: opacity 320ms ease;
+}
+
+/* The first card shows only its film under the cover: its text and the shade
+ * under the text fade and rise in as the cover clears. */
+html[data-landing-cover='cover'] :is([data-landing-deck-text], [data-landing-deck-veil]) {
+	opacity: 0 !important;
+}
+
+html[data-landing-cover='cover'] [data-landing-deck-text] {
+	translate: 0 10px;
+}
+
+html:is([data-landing-cover='reveal'], [data-landing-cover='end'])
+	:is([data-landing-deck-text], [data-landing-deck-veil]) {
+	transition:
+		opacity 420ms ease,
+		translate 520ms var(--lp-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-landing-cover='cover'] [data-landing-deck-text] {
+		translate: none;
+	}
+}

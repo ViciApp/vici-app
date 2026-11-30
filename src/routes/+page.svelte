@@ -51,6 +51,9 @@
 			return;
 		}
 
+		// A session the device hint missed: the shell's title cover may be up.
+		window.__viciCover?.stop();
+
 		const { market } = parseLandingLink(page.url.search);
 
 		if (isNullish(market)) {
