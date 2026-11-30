@@ -32,9 +32,16 @@ const appVersion = pkg.version ?? '0.0.0';
 const sveltekitOptions: Parameters<typeof sveltekit>[0] = {
 	preprocess: vitePreprocess(),
 	adapter: adapter({
-		fallback: 'index.html',
+		// `index.html` is the prerendered landing (`src/routes/+page.ts`); the
+		// shell nginx serves for every other address is this one.
+		fallback: '200.html',
 		precompress: false
 	}),
+	// Absolute asset paths: the service worker keeps the last page it served
+	// as the fallback for every address, so a shell must load from any depth.
+	paths: {
+		relative: false
+	},
 	version: {
 		name: appVersion
 	}

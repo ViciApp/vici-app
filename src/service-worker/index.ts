@@ -34,10 +34,11 @@ const ASSET_CACHE = `vici-cache-${version}`;
 // stays available across upgrades.
 const SHELL_CACHE = 'vici-shell';
 
-// Stable key under which any successful navigation response is stored. Because
-// the app is `prerender:false` + SPA `fallback`, every route returns the same
-// shell HTML, so a single stored entry is a valid fallback for ALL routes,
-// including the OAuth callback.
+// Stable key under which any successful navigation response is stored. Every
+// address returns an app shell (the SPA fallback, or `/`'s prerendered one,
+// which only preloads more), all with absolute asset paths, so a single
+// stored entry is a valid fallback for ALL routes, including the OAuth
+// callback.
 const SHELL_KEY = toPathname('__app_shell');
 
 // No pre-cache at install: the worker installs on a visitor's first load,

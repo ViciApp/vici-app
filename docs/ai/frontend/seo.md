@@ -6,9 +6,11 @@
 
 > Higher up the chain: [`README.md`](./README.md) → [`docs/ai/`](../README.md).
 
-The app is a static SPA (`adapter-static`, `ssr = false`, `index.html`
-fallback), so at runtime every URL serves the same shell, and what a crawler
-or a chat app's link preview reads is that shell's head. vici.app has no
+The app is a static SPA (`adapter-static`, `ssr = false`), with two shells
+from one template: `/` is prerendered to `index.html` (the landing's route
+modules preloaded), and every other URL gets the `200.html` fallback. Both
+carry the same head, so what a crawler or a chat app's link preview reads is
+that head. vici.app has no
 per-market pages and no sitemap: [`static/robots.txt`](../../../static/robots.txt)
 allows everything and names no sitemap. A sitemap is added together with
 whatever emits it, in the web image build, and only then named in
@@ -25,7 +27,8 @@ cannot import, so the web image fills them in a build step:
 
 - [`scripts/build/generate-shell-head.ts`](../../../scripts/build/generate-shell-head.ts)
   (`npm run seo:shell-head`) runs in [`Dockerfile.web`](../../../Dockerfile.web)
-  right after `npm run build` and rewrites `build/index.html` in place: title
+  right after `npm run build` and rewrites both shells (`build/index.html`
+  and `build/200.html`) in place: title
   and description (the English `seo.landing.*` catalog entries), the
   link-preview headline and image (`LANDING_SHARE_TITLE`,
   `LANDING_SHARE_IMAGE_*` in
@@ -73,7 +76,7 @@ A challenge link (`/c/<id>`) is created at runtime, so no deploy step can write 
 - **Failure mode:** a timeout, a 404 (unknown, revoked or hidden link), any other error, or a visitor past the per-client `limit_req` budget gets the generic block: the page always loads, only the preview degrades.
 - The fragment ([`challenge-head.ts`](../../../backend/src/social/challenge-head.ts)) is English, built from a fixed template with every value escaped, carries `robots: noindex, nofollow`, and always uses the landing's generic share card (`landing-share.jpg` on the app origin); the shared-drift suite pins the card and the nginx id pattern to the app constants.
 - `/c/` is deliberately not in `robots.txt`: a preview crawler that honours it would fetch nothing. The header and the meta tag keep the pages out of search instead.
-- Smoke check (Playwright does not run nginx): build the image from `Dockerfile.web`, run it with `CHALLENGE_HEAD_UPSTREAM` pointing at a stub, and check the fragment on `/c/<id>`, the generic head on a stub 404, 500 or timeout, and that `/` is byte-identical to `build/index.html`.
+- Smoke check (Playwright does not run nginx): build the image from `Dockerfile.web`, run it with `CHALLENGE_HEAD_UPSTREAM` pointing at a stub, and check the fragment on `/c/<id>`, the generic head on a stub 404, 500 or timeout, that `/` is byte-identical to `build/index.html`, and that `/flow` (the `200.html` fallback) is never cached.
 
 ## Slugged share links
 
