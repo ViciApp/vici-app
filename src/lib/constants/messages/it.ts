@@ -9,7 +9,7 @@ export const itMessages = {
 	'trade.error.insufficient_margin':
 		'Questa previsione richiede {required} e tu hai {available}. Altro saldo si libera quando le tue previsioni aperte si chiudono.',
 	'trade.error.invalid_call_size':
-		'Questa taglia di previsione non è disponibile. Scegli una taglia sul cursore e riprova.',
+		'Questo importo della previsione non è disponibile. Scegli un importo sul cursore e riprova.',
 	'trade.error.market_closed': 'Previsioni chiuse. In attesa dell’esito.',
 	'trade.error.not_authorized_to_trade': 'Non hai accesso a questo mercato.',
 	'trade.error.not_order_creator': 'Puoi annullare solo i tuoi ordini.',
@@ -398,7 +398,7 @@ export const itMessages = {
 		'VICI usa denaro virtuale chiamato VXP. Nessun deposito, e puoi giocare da ovunque.',
 	'landing.how.earn_title': 'Cosa rende una previsione',
 	'landing.how.earn_body':
-		'Una previsione usa {amount} VXP, a meno che tu non ne cambi la taglia. Una previsione giusta rende di più quanto meno era probabile. Una sbagliata perde i VXP che ha usato.',
+		'Una previsione usa {amount} VXP, a meno che tu non ne cambi l’importo. Una previsione giusta rende di più quanto meno era probabile. Una sbagliata perde i VXP che ha usato.',
 	'landing.how.markets': 'Vedi i mercati',
 	'landing.how.copyright': '© 2026 VICI Labs Limited',
 	'landing.investors.body':
@@ -633,8 +633,8 @@ export const itMessages = {
 	'card.back.source_official': 'Fonte: registro ufficiale',
 	'card.back.this_week': 'questa settimana',
 	'card.back.who_calling': 'Chi prevede cosa',
-	'card.call_size': 'Taglia della previsione',
-	'card.call_size_cap': 'Taglia massima della previsione',
+	'card.call_size': 'Importo della previsione',
+	'card.call_size_cap': 'Importo massimo della previsione',
 	'card.call_size_value': '{amount} VXP',
 	'card.favorite': 'Favorito',
 	'card.if_no_at': 'Se No ({pct}%)',
@@ -644,7 +644,7 @@ export const itMessages = {
 	'card.prior_call_drift': '{when} · da allora il pubblico si è mosso di {drift} pt',
 	'card.save': 'Salva mercato',
 	'card.unsave': 'Rimuovi dai salvati',
-	'card.size_label': 'Taglia',
+	'card.size_label': 'Importo',
 	'card.swipe_to_call': 'Scorri per prevedere',
 	'card.predicting_count': '{count} predicono',
 	'card.momentum_delta': '+{count} oggi',
@@ -790,9 +790,9 @@ export const itMessages = {
 	'flow.session_xp_subtitle': '+{xp} VXP in questa sessione',
 	'flow.stage_ended': '{stage} terminato.',
 	'flow.call_size.warning.unaffordable':
-		'Sono più VXP di quelli che hai liberi. Scegli una taglia più piccola.',
+		'Sono più VXP di quelli che hai liberi. Scegli un importo più piccolo.',
 	'flow.call_size.warning.wont_finish':
-		'Così ti resta troppo poco per le altre carte di oggi. Prova una taglia più piccola.',
+		'Così ti resta troppo poco per le altre carte di oggi. Prova un importo più piccolo.',
 	'flow.streak_combo': 'Serie ×{count}',
 	'coming_soon.contact': 'Scrivici a',
 	'coming_soon.title': 'In arrivo',
@@ -2340,7 +2340,7 @@ export const itMessages = {
 	'landing.markets.no_match': 'Nessun mercato corrisponde. Prova una ricerca più breve.',
 	'landing.markets.none_open': 'Nessun mercato aperto in questo momento.',
 	'landing.markets.search.label': 'Cerca mercati',
-	'landing.markets.size.label': 'Taglia della previsione',
+	'landing.markets.size.label': 'Importo della previsione',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Hai previsto {side} al {pct}%',
 	'landing.markets.called.earn': 'Se hai ragione, guadagni {amount} VXP.',
