@@ -152,8 +152,8 @@
 		padding: 12px 14px;
 		border: 0;
 		border-radius: 999px;
-		background: var(--laurel);
-		color: var(--ink);
+		background: var(--landing-accent);
+		color: var(--landing-ground);
 		font: 600 15px/1 var(--font-display);
 		white-space: nowrap;
 		cursor: pointer;
@@ -184,7 +184,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.ln-cta:hover {
-			background: color-mix(in srgb, var(--laurel) 86%, var(--parchment));
+			background: color-mix(in srgb, var(--landing-accent) 86%, var(--film-white));
 		}
 	}
 

@@ -48,7 +48,8 @@
 		padding: 10px 20px;
 		border: 4px solid currentColor;
 		border-radius: 10px;
-		background: color-mix(in srgb, var(--film-bg) 30%, transparent);
+		background: color-mix(in srgb, var(--film-bg) 80%, transparent);
+		box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.7);
 		font: 800 clamp(34px, 6vw, 88px) / 1 var(--font-headline, var(--font-display));
 		text-transform: uppercase;
 		opacity: 0;
@@ -63,14 +64,14 @@
 
 	.stamp.yes {
 		left: clamp(16px, 4vw, 48px);
-		color: var(--film-yes);
+		color: var(--landing-yes);
 		rotate: -12deg;
 		opacity: var(--deck-yes, 0);
 	}
 
 	.stamp.no {
 		right: clamp(16px, 4vw, 48px);
-		color: var(--film-no);
+		color: var(--landing-no);
 		rotate: 12deg;
 		opacity: var(--deck-no, 0);
 	}

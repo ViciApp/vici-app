@@ -115,12 +115,22 @@ html[data-ios-bottom-bar] {
 	 * dark under every theme, so these tones stay fixed instead of following
 	 * the semantic aliases a light canvas flips: `--yes` / `--no` deepen on
 	 * the peach theme and would lose their contrast over a clip. */
-	--film-bg: var(--ink-deep);
+	--film-bg: #0a0908;
 	--film-back: var(--ink);
 	--film-fg: var(--parchment);
 	--film-accent: var(--laurel);
 	--film-yes: #4fd3a1;
 	--film-no: #ff6b6b;
+	/* The landing's own palette: the Markets board, the stamps, the claim
+	 * and the sheets are drawn in it. A step apart from the app's ink and
+	 * parchment, measured for the dark landing. */
+	--landing-ground: #0a0907;
+	--landing-pane: #151411;
+	--landing-raised: #211f1c;
+	--landing-text: #f2eee6;
+	--landing-yes: #51daa7;
+	--landing-no: #fd736d;
+	--landing-accent: #e4b750;
 	/* The dark glass of the panels that float over footage. */
 	--film-glass: #181614;
 	/* Pure white for the controls over footage (the view switch). */
@@ -4821,4 +4831,21 @@ a.title-action::after {
 		animation-duration: 0.001ms !important;
 		transition-duration: 0.001ms !important;
 	}
+}
+
+/* A landing surface drawn in the landing palette (the Markets board, the
+ * claim capsule): the app tokens its pieces and the shared components it
+ * hosts read (rows, the price chart) take the palette's values inside it. */
+.landing-palette {
+	--laurel: var(--landing-accent);
+	--ink: var(--landing-ground);
+	--ink-raised: var(--landing-pane);
+	--ink-elevated: var(--landing-raised);
+	--parchment: var(--landing-text);
+	--yes: var(--landing-yes);
+	--no: var(--landing-no);
+	--text-base: var(--parchment);
+	--bg-base: var(--ink);
+	--color-success: var(--yes);
+	--color-destructive: var(--no);
 }
