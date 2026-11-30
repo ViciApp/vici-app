@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.75](https://github.com/ViciApp/vici-app/compare/v1.8.74...v1.8.75) (2026-11-30)
+
+
+### Features
+
+* **market:** Give the gaming macro a gaming-other catch-all ([#1881](https://github.com/ViciApp/vici-app/issues/1881)) ([a69d2eb](https://github.com/ViciApp/vici-app/commit/a69d2ebd63e9f668ffcc848f656d1e8a090cc8ea))
+
+
+### Bug Fixes
+
+* **copy:** German settle timers in the short noun form ([#1880](https://github.com/ViciApp/vici-app/issues/1880)) ([1c33ad3](https://github.com/ViciApp/vici-app/commit/1c33ad36705edff7e5a563dcf4454478326d23e6))
+* **i18n:** complete pt-BR so nothing falls back to pt-PT ([#1882](https://github.com/ViciApp/vici-app/issues/1882)) ([6c86b0f](https://github.com/ViciApp/vici-app/commit/6c86b0f239629c10895c05bf129cd2aa70bb93ac))
+* **profile:** derive the performance figures and Dash stats from settled history ([#1883](https://github.com/ViciApp/vici-app/issues/1883)) ([41fb192](https://github.com/ViciApp/vici-app/commit/41fb1927ef8735a51d52aef70fa12ed34f52fb93))
+
 ## [1.8.74](https://github.com/ViciApp/vici-app/compare/v1.8.73...v1.8.74) (2026-11-29)
 
 
