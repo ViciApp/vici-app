@@ -236,8 +236,7 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
 
 - Everything rides `/api/v1/leagues`, `/api/v1/battles`, `/api/v1/worlds` and
   `/api/v1/tournaments`. The invite code is minted server-side (the returned
-  league carries it); battle ids are uuids; accept / kickoff baselines are
-  stamped server-side.
+  league carries it); battle ids are uuids.
 - `loadLeaguesByIds` hydrates the league directory from the caller's own list
   reads, because no public by-id league read exists; an id outside them falls
   back to the shortened-id render.

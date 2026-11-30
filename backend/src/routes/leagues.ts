@@ -1,5 +1,5 @@
 // League surface: CRUD + invite lookup + membership lifecycle + ownership
-// transfer + cover images + per-league stats + the founder-award self-heal.
+// transfer + cover images + the founder-award self-heal.
 // Session-gated except the cover-image GET (an <img> src cannot carry
 // credentials cross-origin).
 
@@ -23,7 +23,6 @@ import {
 	updateLeague
 } from '../leagues/leagues';
 import { joinLeagueByInvite, removeLeagueMember, upsertLeagueMember } from '../leagues/members';
-import { getLeagueStats } from '../leagues/stats';
 import { badRequest } from '../lib/http';
 import { enforceLimit } from '../lib/rate-limit';
 import { HOUR_IN_MS } from '../lib/time';
@@ -299,16 +298,6 @@ export const leaguesRoutes = new Elysia({ prefix: '/api/v1/leagues' })
 
 			throw err;
 		}
-	})
-	// Stats
-	.get('/:leagueId/stats', async ({ request, set, params }) => {
-		const user = await requireUser(request);
-
-		if (isNullish(user)) {
-			return unauthenticated(set);
-		}
-
-		return { stats: await getLeagueStats(params.leagueId) };
 	})
 	// Founder-award self-heal: pays any of the caller's owned leagues that
 	// still lack the founder reward. Idempotent on every Leagues-page mount.

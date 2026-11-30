@@ -9,15 +9,9 @@
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { query, tx, type TxQuery } from '../db/client';
 import { DAY_IN_MS, optionalMs } from '../lib/time';
+import { MACRO_IDS, type MacroId } from '../markets/taxonomy';
 import { getLeague } from './leagues';
 import { getLeagueMember } from './members';
-import {
-	getLeagueStats,
-	isBattleScope,
-	leagueStatsBucket,
-	type BattleScope,
-	type CategoryBucket
-} from './stats';
 
 export class BattleError extends Error {}
 
@@ -33,6 +27,18 @@ export const BATTLE_AMOUNT_MIN = 0;
 export const BATTLE_AMOUNT_MAX = 500;
 export const BATTLE_TRASH_TALK_MAX_LENGTH = 60;
 export const BATTLE_RESPOND_BY_MS = 3 * DAY_IN_MS;
+/** What a battle scores: every market, or one macro category. */
+export type BattleScope = 'all' | MacroId;
+
+export const isBattleScope = (value: string): value is BattleScope =>
+	value === 'all' || (MACRO_IDS as readonly string[]).includes(value);
+
+/** A side's settled calls over the battle window and how many it won. */
+export interface CategoryBucket {
+	calls: number;
+	wins: number;
+}
+
 export const BATTLE_SCOPE_DEFAULT: BattleScope = 'all';
 
 export interface Battle {
@@ -49,8 +55,6 @@ export interface Battle {
 	trashTalk?: string;
 	respondByMs?: number;
 	respondedAtMs?: number;
-	baselineA?: CategoryBucket;
-	baselineB?: CategoryBucket;
 	scoreA?: number;
 	scoreB?: number;
 	callsA?: number;
@@ -73,8 +77,6 @@ interface BattleRow {
 	trash_talk: string | null;
 	respond_by_ms: string | null;
 	responded_at_ms: string | null;
-	baseline_a: CategoryBucket | null;
-	baseline_b: CategoryBucket | null;
 	score_a: number | null;
 	score_b: number | null;
 	calls_a: number | null;
@@ -85,7 +87,7 @@ interface BattleRow {
 
 const BATTLE_COLUMNS = `id, kind, side_a, side_b, proposer_user_id, state,
 	kickoff_ms::text, settle_ms::text, scope, amount, trash_talk,
-	respond_by_ms::text, responded_at_ms::text, baseline_a, baseline_b,
+	respond_by_ms::text, responded_at_ms::text,
 	score_a, score_b, calls_a, calls_b, winner, resolved_at_ms::text`;
 
 export const shapeBattle = (row: BattleRow): Battle => ({
@@ -102,8 +104,6 @@ export const shapeBattle = (row: BattleRow): Battle => ({
 	trashTalk: row.trash_talk ?? undefined,
 	respondByMs: optionalMs(row.respond_by_ms),
 	respondedAtMs: optionalMs(row.responded_at_ms),
-	baselineA: row.baseline_a ?? undefined,
-	baselineB: row.baseline_b ?? undefined,
 	scoreA: row.score_a ?? undefined,
 	scoreB: row.score_b ?? undefined,
 	callsA: row.calls_a ?? undefined,
@@ -211,17 +211,6 @@ const isMemberOfSide = async ({
 	userId: string;
 	q: TxQuery;
 }): Promise<boolean> => nonNullish(await getLeagueMember({ leagueId, memberUserId: userId }, q));
-
-const readBaseline = async ({
-	leagueId,
-	scope,
-	q
-}: {
-	leagueId: string;
-	scope: BattleScope;
-	q: TxQuery;
-}): Promise<CategoryBucket> =>
-	leagueStatsBucket({ stats: await getLeagueStats(leagueId, q), scope });
 
 const updateBattle = async ({
 	q,
@@ -390,8 +379,8 @@ export const acceptDuel = async ({
 
 /**
  * League accept: proposed -> in_flight in one step. The window starts at
- * acceptance (kickoff = now, the proposed duration preserved) and both sides'
- * league_stats buckets are stamped as the frozen baselines.
+ * acceptance (kickoff = now, the proposed duration preserved); each side is
+ * scored from its settled history inside that window.
  */
 export const acceptLeagueBattle = async ({
 	battleId,
@@ -417,10 +406,7 @@ export const acceptLeagueBattle = async ({
 			throw new BattleError('battles accept requires a sideB owner or admin.');
 		}
 
-		const scope = battle.scope ?? BATTLE_SCOPE_DEFAULT;
 		const durationMs = battle.settleMs - battle.kickoffMs;
-		const baselineA = await readBaseline({ leagueId: battle.sideA, scope, q });
-		const baselineB = await readBaseline({ leagueId: battle.sideB, scope, q });
 
 		return await updateBattle({
 			q,
@@ -429,9 +415,7 @@ export const acceptLeagueBattle = async ({
 				state: 'in_flight',
 				kickoff_ms: nowMs,
 				settle_ms: nowMs + durationMs,
-				responded_at_ms: nowMs,
-				baseline_a: JSON.stringify(baselineA),
-				baseline_b: JSON.stringify(baselineB)
+				responded_at_ms: nowMs
 			}
 		});
 	});
@@ -500,7 +484,7 @@ export const expireBattle = async ({
 	});
 
 /** Kickoff: accepted -> in_flight by either side's owner, once the window
- * opens. League battles stamp the frozen baselines; duels carry none. */
+ * opens. */
 export const kickoffBattle = async ({
 	battleId,
 	callerId,
@@ -529,74 +513,7 @@ export const kickoffBattle = async ({
 			throw new BattleError('battles cannot kick off before kickoffMs.');
 		}
 
-		if (battle.kind !== 'league') {
-			return await updateBattle({ q, battleId, fields: { state: 'in_flight' } });
-		}
-
-		const scope = battle.scope ?? BATTLE_SCOPE_DEFAULT;
-		const baselineA = await readBaseline({ leagueId: battle.sideA, scope, q });
-		const baselineB = await readBaseline({ leagueId: battle.sideB, scope, q });
-
-		return await updateBattle({
-			q,
-			battleId,
-			fields: {
-				state: 'in_flight',
-				baseline_a: JSON.stringify(baselineA),
-				baseline_b: JSON.stringify(baselineB)
-			}
-		});
-	});
-
-/**
- * Restart a baseline-less in-flight league battle (a row imported without a
- * kickoff snapshot can neither show standings nor resolve): any member of
- * either side reopens the window from now, the original duration preserved,
- * with fresh baselines. Only valid while the row lacks baselines.
- */
-export const restartBattle = async ({
-	battleId,
-	callerId,
-	nowMs = Date.now()
-}: {
-	battleId: string;
-	callerId: string;
-	nowMs?: number;
-}): Promise<Battle> =>
-	await tx(async (q) => {
-		const battle = await lockBattle(battleId, q);
-
-		if (battle.state !== 'in_flight' || battle.kind !== 'league') {
-			throw new BattleError('battles restart applies only to in-flight league battles.');
-		}
-
-		if (nonNullish(battle.baselineA) || nonNullish(battle.baselineB)) {
-			throw new BattleError('battles restart is only valid while the row lacks baselines.');
-		}
-
-		const isMember =
-			(await isMemberOfSide({ leagueId: battle.sideA, userId: callerId, q })) ||
-			(await isMemberOfSide({ leagueId: battle.sideB, userId: callerId, q }));
-
-		if (!isMember) {
-			throw new BattleError('battles restart requires a sideA or sideB member.');
-		}
-
-		const scope = battle.scope ?? BATTLE_SCOPE_DEFAULT;
-		const durationMs = battle.settleMs - battle.kickoffMs;
-		const baselineA = await readBaseline({ leagueId: battle.sideA, scope, q });
-		const baselineB = await readBaseline({ leagueId: battle.sideB, scope, q });
-
-		return await updateBattle({
-			q,
-			battleId,
-			fields: {
-				kickoff_ms: nowMs,
-				settle_ms: nowMs + durationMs,
-				baseline_a: JSON.stringify(baselineA),
-				baseline_b: JSON.stringify(baselineB)
-			}
-		});
+		return await updateBattle({ q, battleId, fields: { state: 'in_flight' } });
 	});
 
 /** Duel resolve: a side owner posts manual scores once the window closed;

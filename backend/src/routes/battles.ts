@@ -1,5 +1,5 @@
-// Battle surface: propose / respond / kickoff / restart / resolve / retract
-// plus the battle lists and the caller's bouts-won scalar. League battles
+// Battle surface: propose / respond / kickoff / resolve / retract plus the
+// battle lists and the live score. League battles
 // resolve from settled clearing history server-side; duels resolve with
 // manual scores and a derived winner.
 
@@ -17,13 +17,11 @@ import {
 	declineBattle,
 	expireBattle,
 	getBattle,
-	getMyBattleStats,
 	kickoffBattle,
 	listLeagueBattles,
 	listMyBattles,
 	proposeBattle,
 	resolveDuel,
-	restartBattle,
 	retractBattle
 } from '../leagues/battles';
 import { badRequest } from '../lib/http';
@@ -45,15 +43,6 @@ export const battlesRoutes = new Elysia({ prefix: '/api/v1/battles' })
 		}
 
 		return { items: await listMyBattles(user.id) };
-	})
-	.get('/my-stats', async ({ request, set }) => {
-		const user = await requireUser(request);
-
-		if (isNullish(user)) {
-			return unauthenticated(set);
-		}
-
-		return await getMyBattleStats(user.id);
 	})
 	.get('/league/:leagueId', async ({ request, set, params }) => {
 		const user = await requireUser(request);
@@ -140,14 +129,13 @@ export const battlesRoutes = new Elysia({ prefix: '/api/v1/battles' })
 	);
 
 // The response transitions share one route shape; registering them from a
-// table keeps the guard/error handling uniform across all six.
+// table keeps the guard/error handling uniform across all five.
 const transitionRoutes: { path: string; action: BattleAction }[] = [
 	{ path: '/:battleId/accept', action: acceptDuel },
 	{ path: '/:battleId/accept-league', action: acceptLeagueBattle },
 	{ path: '/:battleId/decline', action: declineBattle },
 	{ path: '/:battleId/expire', action: expireBattle },
-	{ path: '/:battleId/kickoff', action: kickoffBattle },
-	{ path: '/:battleId/restart', action: restartBattle }
+	{ path: '/:battleId/kickoff', action: kickoffBattle }
 ];
 
 for (const { path, action } of transitionRoutes) {

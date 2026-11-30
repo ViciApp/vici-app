@@ -229,8 +229,7 @@ The bound that protects each surface today:
   month before the draw, through the same helper, never by raw member
   count, so accounts that never play do not lift a league's seed. A
   user in several leagues counts in each, for the seeding and for every
-  match. Nothing a member writes decides a match, and no award reads the
-  `league_stats` rows, which nothing writes any more. The draw runs for
+  match. Nothing a member writes decides a match. The draw runs for
   the current UTC month only, and only while its round 1 window is still
   open: the round windows are anchored at the month start, so a bracket
   drawn later (or for a closed month) would conclude its closed rounds at

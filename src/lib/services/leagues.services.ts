@@ -618,16 +618,13 @@ export const proposeBattle = async ({
 /**
  * Accept a battle proposal. For a **league** battle this fuses the
  * kickoff: the window starts now (`kickoffMs = now`, the proposed
- * duration preserved as `settleMs - kickoffMs`), each side's current
- * `league_stats` bucket is stamped as the baseline the window delta is
- * measured against, and the state goes straight to `in_flight`. Duels
- * (no `league_stats` to delta) just move to `accepted` and kick off
+ * duration preserved as `settleMs - kickoffMs`) and the state goes
+ * straight to `in_flight`. Duels just move to `accepted` and kick off
  * separately. `respondedAtMs` records when the challenged side answered.
  */
 export const acceptBattle = async ({ battle }: { battle: BattleDoc }): Promise<BattleDoc> =>
 	// The two accept shapes are separate routes: the league accept fuses the
-	// kickoff and stamps baselines server-side, the duel accept just moves the
-	// state. Same fused-vs-plain split as the doc writes below.
+	// kickoff server-side, the duel accept just moves the state. Same fused-vs-plain split as the doc writes below.
 	battle.kind === 'league'
 		? await acceptLeagueBattleApi(battle.id)
 		: await acceptDuelApi(battle.id);
@@ -665,12 +662,7 @@ export const maybeExpireBattle = async ({ battle }: { battle: BattleDoc }): Prom
 	return await expireBattleApi(battle.id);
 };
 
-/**
- * Kick a battle off (`accepted → in_flight`). For league battles this
- * stamps each side's current `league_stats` bucket as the baseline the
- * window delta is measured against; the API reads both buckets itself,
- * so the client sends no baseline.
- */
+/** Kick a battle off (`accepted → in_flight`) once its window opens. */
 export const kickoffBattle = async ({ battle }: { battle: BattleDoc }): Promise<BattleDoc> =>
 	await kickoffBattleApi(battle.id);
 
@@ -692,9 +684,7 @@ export const retractBattle = async ({ battle }: { battle: BattleDoc }): Promise<
  * API's resolve route, which derives each side's accuracy from the clearing
  * canister's settlement history over the battle window (scoped to the battle's
  * market category) and writes the result itself; a client cannot forge one.
- * Idempotent server-side: an already-resolved battle is returned unchanged. A
- * legacy row that never got a kickoff baseline resolves fine, since resolution
- * reads no baselines.
+ * Idempotent server-side: an already-resolved battle is returned unchanged.
  */
 export const resolveBattle = async ({ battle }: { battle: BattleDoc }): Promise<BattleDoc> =>
 	await resolveBattleApi(battle.id);

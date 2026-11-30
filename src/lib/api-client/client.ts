@@ -1623,8 +1623,7 @@ const battleTransition = async ({
 export const acceptDuel = (battleId: string): Promise<BattleDoc> =>
 	battleTransition({ battleId, action: 'accept' });
 
-/** League accept: proposed -> in_flight in one step, baselines stamped
- * server-side from the sides' league stats. */
+/** League accept: proposed -> in_flight in one step: the window starts now. */
 export const acceptLeagueBattle = (battleId: string): Promise<BattleDoc> =>
 	battleTransition({ battleId, action: 'accept-league' });
 
