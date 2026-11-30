@@ -4848,6 +4848,7 @@ a.title-action::after {
 	--bg-base: var(--ink);
 	--color-success: var(--yes);
 	--color-destructive: var(--no);
+}
 
 /* The wordmark, type-set live per the brand book: Hanken Grotesk Bold, ALL
  * CAPS, 0.18em tracking, in the UI face whatever the surrounding text uses.
