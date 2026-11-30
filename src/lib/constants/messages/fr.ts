@@ -68,7 +68,7 @@ export const frMessages = {
 	'battle.detail.scope_label': 'Ce qui compte',
 	'battle.detail.title': 'Duel',
 	'battle.detail.trash_talk_label': 'Petite phrase',
-	'battle.detail.amount_label': 'En jeu',
+	'battle.detail.amount_label': 'On joue pour',
 	'battle.detail.amount_value': '{amount} VXP',
 	'battles.card.days_left': 'J-{days}',
 	'battles.card.count_nations': '{count} nations',
@@ -90,7 +90,7 @@ export const frMessages = {
 	'battles.create.label_opponent': 'Adversaire',
 	'battles.create.label_scope': 'Ce qui compte',
 	'battles.create.label_trash_talk': 'Petite phrase (facultatif)',
-	'battles.create.label_amount': 'En jeu (facultatif)',
+	'battles.create.label_amount': 'On joue pour (facultatif)',
 	'battles.create.label_your_league': 'Ta ligue',
 	'battles.create.loading': 'Chargement de tes ligues…',
 	'battles.create.opponent_empty': 'Aucune ligue à défier pour l’instant.',
@@ -211,7 +211,7 @@ export const frMessages = {
 	'flow.share.referral_capped_amount': '+{amount} VXP pour ton ami',
 	'flow.share.referral_capped_tail': ' quand il fait une prédiction via ton lien',
 	'flow.xp_toast.called': 'Tu as prédit {side}',
-	'flow.xp_toast.in_play': 'En jeu',
+	'flow.xp_toast.in_play': 'Dans des prédictions ouvertes',
 	'flow.swipe_hint.yes': 'Glisser Oui',
 	'flow.swipe_hint.tap': 'Touche pour les détails',
 	'flow.swipe_hint.pass': 'Glisse vers le haut pour passer',
@@ -400,7 +400,7 @@ export const frMessages = {
 		'VICI utilise de l’argent fictif appelé VXP. Aucun dépôt, et tu peux jouer où que tu sois.',
 	'landing.how.earn_title': 'Ce que rapporte une prédiction',
 	'landing.how.earn_body':
-		'Une prédiction utilise {amount} VXP sauf si tu changes sa taille. Une prédiction juste rapporte d’autant plus qu’elle était peu probable. Une fausse perd ta mise.',
+		'Une prédiction utilise {amount} VXP sauf si tu changes sa taille. Une prédiction juste rapporte d’autant plus qu’elle était peu probable. Une fausse perd les VXP qu’elle a utilisés.',
 	'landing.how.markets': 'Voir les marchés',
 	'landing.how.copyright': '© 2026 VICI Labs Limited',
 	'landing.investors.body':
@@ -583,11 +583,12 @@ export const frMessages = {
 		'Une prédiction fausse ne coûte rien tant que tu n’es pas revenu à {floor} VXP.',
 	'calibration.beat.deployed.body':
 		'Tes VXP sont dans des prédictions pas encore réglées. Chacune se règle à sa date.',
-	'calibration.beat.deployed.eyebrow': 'Tout en jeu',
+	'calibration.beat.deployed.eyebrow': 'Tout dans des prédictions ouvertes',
 	'calibration.beat.deployed.practice': 'Entraîne-toi en attendant',
 	'calibration.beat.deployed.riding_on': 'Dans {calls}',
 	'calibration.beat.deployed.see_open_calls': 'Voir les prédictions ouvertes',
-	'calibration.beat.deployed.title': 'Tout ton solde est en jeu. Rien n’est perdu.',
+	'calibration.beat.deployed.title':
+		'Tout ton solde est dans des prédictions ouvertes. Rien n’est perdu.',
 	'calibration.beat.depleted.body':
 		'Il ne te reste plus de VXP pour prédire. En Calibrage, une prédiction fausse ne coûte rien.',
 	'calibration.beat.depleted.eyebrow': 'Plus de VXP',
@@ -664,7 +665,7 @@ export const frMessages = {
 	'dash.build.bench_global_below': 'En dessous de la moyenne mondiale de {avg}%',
 	'dash.build.calls_label': 'Tes prédictions',
 	'dash.build.category_fallback': 'Marchés',
-	'dash.build.in_play': 'En jeu',
+	'dash.build.in_play': 'Dans des prédictions ouvertes',
 	'dash.build.open_empty_cta': 'Fais une prédiction',
 	'dash.build.open_empty_sub':
 		'Toutes tes prédictions sont réglées. Fais la suivante pour garder ta série.',
@@ -782,7 +783,7 @@ export const frMessages = {
 	'flow.funds.body':
 		'Ils reviennent quand tes prédictions ouvertes se règlent. Retrouve-les dans le tableau de bord.',
 	'flow.funds.eyebrow': 'Solde',
-	'flow.funds.title': 'Tous tes VXP sont en jeu.',
+	'flow.funds.title': 'Tous tes VXP sont dans des prédictions ouvertes.',
 	'flow.invite.share_text': 'Je viens de faire mes prédictions sur VICI. Essaie, toi aussi.',
 	'flow.invite.toast_copy_failed': 'Copie impossible. Réessaie.',
 	'flow.notification.insufficient_message':
@@ -818,7 +819,8 @@ export const frMessages = {
 	'inbox.pending': 'En attente',
 	'inbox.resolve.body.lost': 'Tu as perdu {amount} VXP sur « {market} ».',
 	'inbox.resolve.body.neutral': 'Ta prédiction sur « {market} » s’est réglée.',
-	'inbox.resolve.body.won': 'Tu as gagné {amount} VXP sur « {market} ».',
+	'inbox.resolve.body.won':
+		'Ta prédiction sur « {market} » était juste et t’a rapporté {amount} VXP.',
 	'inbox.resolve.title.lost': 'Prédiction manquée',
 	'inbox.resolve.title.neutral': 'Prédiction réglée',
 	'inbox.resolve.title.won': 'Bien vu',
@@ -845,7 +847,7 @@ export const frMessages = {
 	'info.doc.faq.b12': 'Est-ce que je peux supprimer une prédiction ?',
 	'info.doc.faq.b13':
 		'Non. Une prédiction est définitive dès que tu la fais. C’est ce qui donne de la valeur à ton historique.',
-	'info.doc.faq.b14': 'C’est quoi une victoire à contre-courant ?',
+	'info.doc.faq.b14': 'C’est quoi une prédiction à contre-courant ?',
 	'info.doc.faq.b15':
 		'Une prédiction juste faite quand ton côté était sous les 30 %, contre la majorité de la foule.',
 	'info.doc.faq.b16': 'Qui voit mes prédictions ?',
@@ -857,7 +859,7 @@ export const frMessages = {
 	'info.doc.faq.b2':
 		'Ouvre Flow et tu vois une question avec un prix en direct. Glisse à droite pour Oui, à gauche pour Non ou vers le haut pour passer. Touche la carte pour voir la règle et ce que les autres ont prédit.',
 	'info.doc.faq.b3':
-		'Une prédiction utilise des VXP au prix du moment. Une prédiction juste rapporte d’autant plus qu’elle était peu probable. Une fausse perd ta mise. Ta précision et ton rang se mettent à jour quand tes prédictions se règlent.',
+		'Une prédiction utilise des VXP au prix du moment. Une prédiction juste rapporte d’autant plus qu’elle était peu probable. Une fausse perd les VXP qu’elle a utilisés. Ta précision et ton rang se mettent à jour quand tes prédictions se règlent.',
 	'info.doc.faq.b4': 'C’est quoi les VXP ?',
 	'info.doc.faq.b5':
 		'Les VXP sont de l’argent de jeu. Tu les utilises pour faire des prédictions, et une prédiction juste t’en rapporte d’autres. Ils n’ont aucune valeur monétaire et ne s’échangent pas.',
@@ -883,7 +885,7 @@ export const frMessages = {
 		'La date de règlement est le jour où la source publie le résultat.',
 	'info.doc.how-resolution-works.b5': 'Quand la source publie',
 	'info.doc.how-resolution-works.b6':
-		'Les prédictions ferment à la date de règlement. Le résultat publié s’applique à chaque prédiction du marché. Une prédiction juste rapporte des VXP au prix du moment où tu l’as faite. Une fausse perd ta mise.',
+		'Les prédictions ferment à la date de règlement. Le résultat publié s’applique à chaque prédiction du marché. Une prédiction juste rapporte des VXP au prix du moment où tu l’as faite. Une fausse perd les VXP qu’elle a utilisés.',
 	'info.doc.how-resolution-works.b7': 'Si la source ne publie pas',
 	'info.doc.how-resolution-works.b8':
 		'C’est rare. Le marché est annulé et chacun récupère tous ses VXP. Ça ne compte dans la précision de personne.',
@@ -912,7 +914,7 @@ export const frMessages = {
 		'En règle générale, la source doit publier le résultat dans les sept jours suivant la clôture des prédictions. Une source au calendrier de publication fixe peut prendre plus de temps.',
 	'info.doc.resolution-rules.b7': 'Enregistrement du résultat',
 	'info.doc.resolution-rules.b8':
-		'Dans les 24 heures qui suivent la publication de la source, le résultat s’applique à chaque prédiction. Tes gains et tes pertes apparaissent aussitôt sur ton Tableau.',
+		'Dans les 24 heures qui suivent la publication de la source, le résultat s’applique à chaque prédiction. Tes prédictions justes et fausses apparaissent aussitôt sur ton Tableau.',
 	'info.doc.resolution-rules.b9': 'Cas particuliers',
 	'info.doc.resolution-rules.eyebrow': 'Mentions légales · La procédure complète',
 	'info.doc.resolution-rules.title': 'Règles de règlement',
@@ -2047,7 +2049,7 @@ export const frMessages = {
 	'transactions.filter.predictions': 'Prédictions',
 	'transactions.filter.results': 'Résultats',
 	'transactions.filters': 'Filtrer les transactions',
-	'transactions.in_play': '{amount} en jeu',
+	'transactions.in_play': '{amount} dans des prédictions ouvertes',
 	'transactions.kind.bonus': 'Bonus',
 	'transactions.kind.burned': 'Retirés',
 	'transactions.kind.liquidation': 'Clôturée automatiquement',
@@ -2113,7 +2115,7 @@ export const frMessages = {
 	'wallet.row.receive': 'Reçu',
 	'wallet.row.reward': 'Récompense',
 	'wallet.row.send': 'Envoyé',
-	'wallet.row.settlement': 'Gagné',
+	'wallet.row.settlement': 'Rapporté',
 	'wallet.row.trade': 'Prédiction',
 	'wallet.send.amount': 'Montant',
 	'wallet.send.empty':
@@ -2359,7 +2361,7 @@ export const frMessages = {
 	'landing.markets.size.label': 'Taille de la prédiction',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Tu as prédit {side} à {pct} %',
-	'landing.markets.called.earn': 'Si tu as raison, tu gagnes {amount} VXP.',
+	'landing.markets.called.earn': 'Si tu as raison, ça te rapporte {amount} VXP.',
 	'landing.markets.called.with': 'Tu as prédit {side} avec {amount} VXP.',
 	'landing.markets.waitlist': 'Les prédictions s’ouvrent avec la liste d’attente.',
 	'landing.markets.group.beyond': '{year} ou après',
@@ -2448,7 +2450,7 @@ export const frMessages = {
 	'landing.live.squad.title': 'Équipe · ce match',
 	'landing.live.squad.split': 'Prédiction principale : {yes} Oui, {no} Non',
 	'landing.live.squad.invite': '+ Inviter un ami',
-	'landing.live.squad.note': 'VXP gagnés ou perdus sur ce match.',
+	'landing.live.squad.note': 'VXP rapportés ou perdus sur ce match.',
 	'landing.live.receipt.called_it': 'Bien vu',
 	'landing.live.receipt.called': '{side} à {pct} %, {ahead} avant {cause}.',
 	'landing.live.receipt.ahead_minute_one': '{count} minute',

@@ -148,10 +148,29 @@ copy. The exception is when calling external libraries that already use
 the word "bet"; wrap the boundary so it doesn't leak into Vici code.
 
 The ban covers the whole betting lexicon in **every** locale, not just the
-word "bet": no "wager" / "stake" / "odds", no `Apuesta` / `Aposta` /
-`Mise` / `Posta` / `Einsatz` / `赌注` in user-visible copy. The single
-deliberate exception is the legal disclosure (`footer.disclosure`,
-"cannot be wagered" and its translations); never reword it.
+word "bet". The words that replace it, approved for the whole app:
+
+| Betting word              | Prediction word                                            |
+| ------------------------- | ---------------------------------------------------------- |
+| bet, wager                | call (make a call, predict)                                |
+| odds, quote               | chance ("55% chance"); price when it is the market price   |
+| stake (the amount)        | call size; as a verb, "uses N VXP"                         |
+| staked, at stake, in play | open ("in N open calls", "VXP in open calls")              |
+| payout, win (VXP)         | "earns N VXP if right"; a wrong call loses the VXP it used |
+
+Each locale reuses the word it already has for a call (`previsione`,
+`prédiction`, `Vorhersage`, `predicción`, `previsão`, `预测`). No
+multipliers. Winning a battle, a match or a round is not a payout and
+stays.
+
+`npm run check:i18n` rejects the lexicon in every catalog value:
+`BETTING_TERMS` in
+[`scripts/check-locale-catalogs.mjs`](../../../scripts/check-locale-catalogs.mjs)
+is the only list of the banned words, per locale, with the false
+positives it steps around (mail, "Mise à jour", `{placeholder}` names).
+Extend it there, never here. The legal texts in
+`legal-docs.constants.ts` name gambling to rule it out; they are not
+catalog copy, the check never reaches them, and they are never reworded.
 
 ### Imports: aliases only
 

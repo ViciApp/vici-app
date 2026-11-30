@@ -75,7 +75,7 @@ export const deMessages = {
 	'battle.detail.scope_label': 'Was zählt',
 	'battle.detail.title': 'Duell',
 	'battle.detail.trash_talk_label': 'Trash Talk',
-	'battle.detail.amount_label': 'Im Spiel',
+	'battle.detail.amount_label': 'Gespielt um',
 	'battle.detail.amount_value': '{amount} VXP',
 	'battles.card.days_left': 'Noch {days} T',
 	'battles.card.count_nations': '{count} Nationen',
@@ -97,7 +97,7 @@ export const deMessages = {
 	'battles.create.label_opponent': 'Gegner',
 	'battles.create.label_scope': 'Was zählt',
 	'battles.create.label_trash_talk': 'Trash Talk (optional)',
-	'battles.create.label_amount': 'Im Spiel (optional)',
+	'battles.create.label_amount': 'Gespielt um (optional)',
 	'battles.create.label_your_league': 'Deine Liga',
 	'battles.create.loading': 'Deine Ligen werden geladen…',
 	'battles.create.opponent_empty': 'Noch keine Ligen zum Herausfordern.',
@@ -219,7 +219,7 @@ export const deMessages = {
 	'flow.share.referral_capped_amount': '+{amount} VXP für deinen Freund',
 	'flow.share.referral_capped_tail': ', wenn er über deinen Link eine Vorhersage abgibt',
 	'flow.xp_toast.called': '{side} vorhergesagt',
-	'flow.xp_toast.in_play': 'Im Spiel',
+	'flow.xp_toast.in_play': 'In offenen Vorhersagen',
 	'flow.swipe_hint.yes': 'Wisch Ja',
 	'flow.swipe_hint.tap': 'Tippen für Details',
 	'flow.swipe_hint.pass': 'Nach oben wischen zum Passen',
@@ -409,7 +409,7 @@ export const deMessages = {
 		'VICI nutzt Spielgeld namens VXP. Keine Einzahlung, und du kannst von überall spielen.',
 	'landing.how.earn_title': 'Was eine Vorhersage bringt',
 	'landing.how.earn_body':
-		'Eine Vorhersage setzt {amount} VXP ein, außer du änderst die Größe. Eine richtige bringt umso mehr, je unwahrscheinlicher sie war. Eine falsche verliert deinen Einsatz.',
+		'Eine Vorhersage nutzt {amount} VXP, außer du änderst die Größe. Eine richtige bringt umso mehr, je unwahrscheinlicher sie war. Eine falsche verliert die VXP, die sie genutzt hat.',
 	'landing.how.markets': 'Zu den Märkten',
 	'landing.how.copyright': '© 2026 VICI Labs Limited',
 	'landing.investors.body':
@@ -589,11 +589,12 @@ export const deMessages = {
 		'Eine falsche Vorhersage kostet nichts, bis du wieder bei {floor} VXP bist.',
 	'calibration.beat.deployed.body':
 		'Deine VXP stecken in Vorhersagen, die noch nicht abgerechnet sind. Jede wird an ihrem eigenen Termin abgerechnet.',
-	'calibration.beat.deployed.eyebrow': 'Alles im Spiel',
+	'calibration.beat.deployed.eyebrow': 'Alles in offenen Vorhersagen',
 	'calibration.beat.deployed.practice': 'Übe, während du wartest',
 	'calibration.beat.deployed.riding_on': 'In {calls}',
 	'calibration.beat.deployed.see_open_calls': 'Offene Vorhersagen ansehen',
-	'calibration.beat.deployed.title': 'Dein ganzes Guthaben ist im Spiel. Nichts ist verloren.',
+	'calibration.beat.deployed.title':
+		'Dein ganzes Guthaben steckt in offenen Vorhersagen. Nichts ist verloren.',
 	'calibration.beat.depleted.body':
 		'Du hast keine VXP mehr für Vorhersagen. In der Kalibrierung kostet eine falsche Vorhersage nichts.',
 	'calibration.beat.depleted.eyebrow': 'Keine VXP mehr',
@@ -633,7 +634,7 @@ export const deMessages = {
 	'calibration.recovered.sub': 'Dein Guthaben liegt wieder über {floor} VXP.',
 	'calibration.recovered.title': 'Du kannst wieder Vorhersagen auf den Märkten abgeben.',
 	'calibration.tally.right': '· {right} von {total} richtig',
-	'calibration.tally.session': 'Sitzungsgewinn',
+	'calibration.tally.session': 'Ertrag der Sitzung',
 	'calibration.title': 'Kalibrierung',
 	'calibration.vxp': 'VXP',
 	'card.back.all_callers': 'Alle Vorhersagen',
@@ -673,7 +674,7 @@ export const deMessages = {
 	'dash.build.bench_global_below': 'Unter dem globalen Durchschnitt von {avg}%',
 	'dash.build.calls_label': 'Deine Vorhersagen',
 	'dash.build.category_fallback': 'Märkte',
-	'dash.build.in_play': 'Im Spiel',
+	'dash.build.in_play': 'In offenen Vorhersagen',
 	'dash.build.open_empty_cta': 'Gib eine Vorhersage ab',
 	'dash.build.open_empty_sub':
 		'Alle deine Vorhersagen sind abgerechnet. Gib die nächste ab, um deine Serie zu halten.',
@@ -684,7 +685,7 @@ export const deMessages = {
 	'dash.build.session_delta_pos': '▲ +{value} Pkt',
 	'dash.build.sheet_avail_sub': 'Bereit für deine nächste Vorhersage',
 	'dash.build.sheet_history': 'Transaktionsverlauf',
-	'dash.build.sheet_history_sub': 'Boni, Vorhersagen und Gewinne',
+	'dash.build.sheet_history_sub': 'Boni, Vorhersagen und Erträge',
 	'dash.build.sheet_inplay_sub_many': 'In {count} offenen Vorhersagen',
 	'dash.build.sheet_inplay_sub_none': 'Keine offenen Vorhersagen',
 	'dash.build.sheet_inplay_sub_one': 'In {count} offener Vorhersage',
@@ -793,7 +794,7 @@ export const deMessages = {
 	'flow.funds.body':
 		'Sie kommen zurück, wenn deine offenen Vorhersagen abgerechnet werden. Du siehst sie im Dashboard.',
 	'flow.funds.eyebrow': 'Guthaben',
-	'flow.funds.title': 'Deine VXP sind alle im Spiel.',
+	'flow.funds.title': 'Deine VXP stecken alle in offenen Vorhersagen.',
 	'flow.invite.share_text':
 		'Ich habe gerade meine Vorhersagen auf VICI abgegeben. Probier es auch aus.',
 	'flow.invite.toast_copy_failed': 'Kopieren hat nicht geklappt. Versuch es noch mal.',
@@ -830,7 +831,8 @@ export const deMessages = {
 	'inbox.pending': 'Ausstehend',
 	'inbox.resolve.body.lost': 'Du hast {amount} VXP bei „{market}“ verloren.',
 	'inbox.resolve.body.neutral': 'Deine Vorhersage zu „{market}“ wurde abgerechnet.',
-	'inbox.resolve.body.won': 'Du hast {amount} VXP bei „{market}“ gewonnen.',
+	'inbox.resolve.body.won':
+		'Deine Vorhersage zu „{market}“ war richtig und hat {amount} VXP gebracht.',
 	'inbox.resolve.title.lost': 'Vorhersage daneben',
 	'inbox.resolve.title.neutral': 'Vorhersage abgerechnet',
 	'inbox.resolve.title.won': 'Richtig gelegen',
@@ -868,13 +870,13 @@ export const deMessages = {
 	'info.doc.faq.b2':
 		'Öffne Flow und du siehst eine Frage mit einem Live-Preis. Wisch nach rechts für Ja, nach links für Nein oder nach oben zum Passen. Tipp die Karte an, um die Regel und die Vorhersagen der anderen zu sehen.',
 	'info.doc.faq.b3':
-		'Eine Vorhersage setzt VXP zum aktuellen Preis ein. Eine richtige bringt umso mehr, je unwahrscheinlicher sie war. Eine falsche verliert deinen Einsatz. Genauigkeit und Rang ändern sich, sobald deine Vorhersagen abgerechnet werden.',
+		'Eine Vorhersage nutzt VXP zum aktuellen Preis. Eine richtige bringt umso mehr, je unwahrscheinlicher sie war. Eine falsche verliert die VXP, die sie genutzt hat. Genauigkeit und Rang ändern sich, sobald deine Vorhersagen abgerechnet werden.',
 	'info.doc.faq.b4': 'Was ist VXP?',
 	'info.doc.faq.b5':
 		'VXP ist Spielgeld. Du setzt es für Vorhersagen ein, und eine richtige Vorhersage bringt dir mehr. Es hat keinen Geldwert und lässt sich nicht eintauschen.',
 	'info.doc.faq.b6': 'Ist das echtes Geld?',
 	'info.doc.faq.b7':
-		'Nein. VICI ist kostenlos. Keine Einzahlung, keine Auszahlung, kein Geldgewinn.',
+		'Nein. VICI ist kostenlos. Keine Einzahlung, keine Auszahlung, kein Geldpreis.',
 	'info.doc.faq.b8': 'Wie wird meine Genauigkeit berechnet?',
 	'info.doc.faq.b9':
 		'Deine richtigen Vorhersagen geteilt durch alle deine abgerechneten Vorhersagen. Eine offene Vorhersage zählt, sobald ihr Markt abgerechnet wird.',
@@ -896,7 +898,7 @@ export const deMessages = {
 		'Das Abrechnungsdatum ist der Tag, an dem die Quelle das Ergebnis veröffentlicht.',
 	'info.doc.how-resolution-works.b5': 'Wenn die Quelle veröffentlicht',
 	'info.doc.how-resolution-works.b6':
-		'Am Abrechnungsdatum schließen die Vorhersagen. Das veröffentlichte Ergebnis gilt für jede Vorhersage im Markt. Eine richtige Vorhersage bringt VXP zu dem Preis, zu dem du sie abgegeben hast. Eine falsche verliert deinen Einsatz.',
+		'Am Abrechnungsdatum schließen die Vorhersagen. Das veröffentlichte Ergebnis gilt für jede Vorhersage im Markt. Eine richtige Vorhersage bringt VXP zu dem Preis, zu dem du sie abgegeben hast. Eine falsche verliert die VXP, die sie genutzt hat.',
 	'info.doc.how-resolution-works.b7': 'Wenn die Quelle nichts veröffentlicht',
 	'info.doc.how-resolution-works.b8':
 		'Das ist selten. Der Markt wird annulliert und alle bekommen ihre VXP vollständig zurück. Es zählt bei niemandem für die Genauigkeit.',
@@ -925,7 +927,7 @@ export const deMessages = {
 		'In der Regel muss die Quelle das Ergebnis innerhalb von sieben Tagen nach Schluss der Vorhersagen veröffentlichen. Eine Quelle mit festem Veröffentlichungsplan kann länger brauchen.',
 	'info.doc.resolution-rules.b7': 'Ergebniserfassung',
 	'info.doc.resolution-rules.b8':
-		'Innerhalb von 24 Stunden nach der Veröffentlichung der Quelle gilt das Ergebnis für jede Vorhersage. Gewinne und Verluste erscheinen sofort in deiner Übersicht.',
+		'Innerhalb von 24 Stunden nach der Veröffentlichung der Quelle gilt das Ergebnis für jede Vorhersage. Richtige und falsche Vorhersagen erscheinen sofort in deiner Übersicht.',
 	'info.doc.resolution-rules.b9': 'Sonderfälle',
 	'info.doc.resolution-rules.eyebrow': 'Rechtliches · Das vollständige Verfahren',
 	'info.doc.resolution-rules.title': 'Abrechnungsregeln',
@@ -2076,7 +2078,7 @@ export const deMessages = {
 	'transactions.filter.predictions': 'Vorhersagen',
 	'transactions.filter.results': 'Ergebnisse',
 	'transactions.filters': 'Transaktionen filtern',
-	'transactions.in_play': '{amount} im Spiel',
+	'transactions.in_play': '{amount} in offenen Vorhersagen',
 	'transactions.kind.bonus': 'Bonus',
 	'transactions.kind.burned': 'Entfernt',
 	'transactions.kind.liquidation': 'Automatisch geschlossen',
@@ -2142,7 +2144,7 @@ export const deMessages = {
 	'wallet.row.receive': 'Erhalten',
 	'wallet.row.reward': 'Belohnung',
 	'wallet.row.send': 'Gesendet',
-	'wallet.row.settlement': 'Gewonnen',
+	'wallet.row.settlement': 'Erhalten',
 	'wallet.row.trade': 'Vorhersage',
 	'wallet.send.amount': 'Betrag',
 	'wallet.send.empty':
@@ -2479,7 +2481,7 @@ export const deMessages = {
 	'landing.live.squad.title': 'Squad · dieses Spiel',
 	'landing.live.squad.split': 'Hauptvorhersage: {yes} Ja, {no} Nein',
 	'landing.live.squad.invite': '+ Freund einladen',
-	'landing.live.squad.note': 'In diesem Spiel gewonnene oder verlorene VXP.',
+	'landing.live.squad.note': 'In diesem Spiel erhaltene oder verlorene VXP.',
 	'landing.live.receipt.called_it': 'Richtig gelegen',
 	'landing.live.receipt.called': '{side} bei {pct}%, {ahead} vor {cause}.',
 	'landing.live.receipt.ahead_minute_one': '{count} Minute',

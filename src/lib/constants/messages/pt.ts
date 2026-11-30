@@ -71,7 +71,7 @@ export const ptMessages = {
 	'battle.detail.scope_label': 'O que conta',
 	'battle.detail.title': 'Duelo',
 	'battle.detail.trash_talk_label': 'Provocação',
-	'battle.detail.amount_label': 'Em jogo',
+	'battle.detail.amount_label': 'Joga-se por',
 	'battle.detail.amount_value': '{amount} VXP',
 	'battles.card.days_left': '{days}d restantes',
 	'battles.card.count_nations': '{count} nações',
@@ -93,7 +93,7 @@ export const ptMessages = {
 	'battles.create.label_opponent': 'Adversário',
 	'battles.create.label_scope': 'O que conta',
 	'battles.create.label_trash_talk': 'Provocação (opcional)',
-	'battles.create.label_amount': 'Em jogo (opcional)',
+	'battles.create.label_amount': 'Joga-se por (opcional)',
 	'battles.create.label_your_league': 'A tua liga',
 	'battles.create.loading': 'A carregar as tuas ligas…',
 	'battles.create.opponent_empty': 'Ainda não há ligas para desafiar.',
@@ -213,7 +213,7 @@ export const ptMessages = {
 	'flow.share.referral_capped_amount': '+{amount} VXP para o teu amigo',
 	'flow.share.referral_capped_tail': ' quando fizer uma previsão pelo teu link',
 	'flow.xp_toast.called': 'Disseste {side}',
-	'flow.xp_toast.in_play': 'Em jogo',
+	'flow.xp_toast.in_play': 'Em previsões abertas',
 	'flow.swipe_hint.yes': 'Desliza Sim',
 	'flow.swipe_hint.tap': 'Toca para ver detalhes',
 	'flow.swipe_hint.pass': 'Desliza para cima para passar',
@@ -399,7 +399,7 @@ export const ptMessages = {
 		'O VICI usa dinheiro fictício chamado VXP. Não há depósito e podes jogar em qualquer lugar.',
 	'landing.how.earn_title': 'O que rende uma previsão',
 	'landing.how.earn_body':
-		'Uma previsão usa {amount} VXP, a não ser que mudes o tamanho. Uma previsão certa rende mais quanto menos provável era. Uma errada perde o que puseste.',
+		'Uma previsão usa {amount} VXP, a não ser que mudes o tamanho. Uma previsão certa rende mais quanto menos provável era. Uma errada perde os VXP que usou.',
 	'landing.how.markets': 'Ver os mercados',
 	'landing.how.copyright': '© 2026 VICI Labs Limited',
 	'landing.investors.body':
@@ -577,11 +577,12 @@ export const ptMessages = {
 	'calibration.banner.recovery': 'Uma previsão errada não custa nada até voltares a {floor} VXP.',
 	'calibration.beat.deployed.body':
 		'Os teus VXP estão em previsões que ainda não se resolveram. Cada uma resolve-se na sua data.',
-	'calibration.beat.deployed.eyebrow': 'Tudo em jogo',
+	'calibration.beat.deployed.eyebrow': 'Tudo em previsões abertas',
 	'calibration.beat.deployed.practice': 'Pratica enquanto esperas',
 	'calibration.beat.deployed.riding_on': 'Em {calls}',
 	'calibration.beat.deployed.see_open_calls': 'Ver previsões abertas',
-	'calibration.beat.deployed.title': 'Todo o teu saldo está em jogo. Nada está perdido.',
+	'calibration.beat.deployed.title':
+		'Todo o teu saldo está em previsões abertas. Nada está perdido.',
 	'calibration.beat.depleted.body':
 		'Já não tens VXP para fazer previsões. Na Calibração, uma previsão errada não custa nada.',
 	'calibration.beat.depleted.eyebrow': 'Sem VXP',
@@ -658,7 +659,7 @@ export const ptMessages = {
 	'dash.build.bench_global_below': 'Abaixo da média global de {avg}%',
 	'dash.build.calls_label': 'As tuas previsões',
 	'dash.build.category_fallback': 'Mercados',
-	'dash.build.in_play': 'Em jogo',
+	'dash.build.in_play': 'Em previsões abertas',
 	'dash.build.open_empty_cta': 'Faz uma previsão',
 	'dash.build.open_empty_sub':
 		'Todas as tuas previsões foram resolvidas. Faz a próxima para manteres a sequência.',
@@ -774,7 +775,7 @@ export const ptMessages = {
 	'flow.fresh_start': 'A tua sequência recomeça hoje.',
 	'flow.funds.body': 'Voltam quando as tuas previsões abertas se resolvem. Vê-as no Painel.',
 	'flow.funds.eyebrow': 'Saldo',
-	'flow.funds.title': 'Os teus VXP estão todos em jogo.',
+	'flow.funds.title': 'Os teus VXP estão todos em previsões abertas.',
 	'flow.invite.share_text': 'Acabei de fazer as minhas previsões na VICI. Experimenta também.',
 	'flow.invite.toast_copy_failed': 'Não foi possível copiar. Tenta outra vez.',
 	'flow.notification.insufficient_message':
@@ -810,7 +811,7 @@ export const ptMessages = {
 	'inbox.pending': 'Pendente',
 	'inbox.resolve.body.lost': 'Perdeste {amount} VXP em «{market}».',
 	'inbox.resolve.body.neutral': 'A tua previsão sobre «{market}» resolveu-se.',
-	'inbox.resolve.body.won': 'Ganhaste {amount} VXP em «{market}».',
+	'inbox.resolve.body.won': 'A tua previsão em «{market}» estava certa e rendeu {amount} VXP.',
 	'inbox.resolve.title.lost': 'Previsão falhada',
 	'inbox.resolve.title.neutral': 'Previsão resolvida',
 	'inbox.resolve.title.won': 'Acertaste',
@@ -837,7 +838,7 @@ export const ptMessages = {
 	'info.doc.faq.b12': 'Posso apagar uma previsão?',
 	'info.doc.faq.b13':
 		'Não. Uma previsão é definitiva assim que a fazes. É isso que dá valor ao teu histórico.',
-	'info.doc.faq.b14': 'O que é uma vitória contra a corrente?',
+	'info.doc.faq.b14': 'O que é um acerto contra a corrente?',
 	'info.doc.faq.b15':
 		'Uma previsão certa que fizeste quando o teu lado estava abaixo dos 30%, contra a maioria do público.',
 	'info.doc.faq.b16': 'Quem pode ver as minhas previsões?',
@@ -849,7 +850,7 @@ export const ptMessages = {
 	'info.doc.faq.b2':
 		'Abre o Flow e vês uma pergunta com um preço em tempo real. Desliza para a direita para Sim, para a esquerda para Não ou para cima para passar. Toca na carta para ver a regra e o que os outros previram.',
 	'info.doc.faq.b3':
-		'Uma previsão usa VXP ao preço do momento. Uma previsão certa rende mais quanto menos provável era. Uma errada perde o que puseste. A tua precisão e a tua posição atualizam-se quando as tuas previsões se resolvem.',
+		'Uma previsão usa VXP ao preço do momento. Uma previsão certa rende mais quanto menos provável era. Uma errada perde os VXP que usou. A tua precisão e a tua posição atualizam-se quando as tuas previsões se resolvem.',
 	'info.doc.faq.b4': 'O que são os VXP?',
 	'info.doc.faq.b5':
 		'Os VXP são dinheiro de jogo. Usa-os para fazer previsões, e uma previsão certa dá-te mais. Não têm valor monetário e não podem ser trocados.',
@@ -875,7 +876,7 @@ export const ptMessages = {
 		'A data de resolução é o dia em que a fonte publica o resultado.',
 	'info.doc.how-resolution-works.b5': 'Quando a fonte publica',
 	'info.doc.how-resolution-works.b6':
-		'As previsões fecham na data de resolução. O resultado publicado aplica-se a todas as previsões do mercado. Uma previsão certa ganha VXP ao preço que tinha quando a fizeste. Uma errada perde o que puseste.',
+		'As previsões fecham na data de resolução. O resultado publicado aplica-se a todas as previsões do mercado. Uma previsão certa ganha VXP ao preço que tinha quando a fizeste. Uma errada perde os VXP que usou.',
 	'info.doc.how-resolution-works.b7': 'Se a fonte não publicar',
 	'info.doc.how-resolution-works.b8':
 		'É raro. O mercado é anulado e todos recebem os seus VXP de volta por inteiro. Não conta para a precisão de ninguém.',
@@ -904,7 +905,7 @@ export const ptMessages = {
 		'Em regra, a fonte tem de publicar o resultado nos sete dias seguintes ao fecho das previsões. Uma fonte com um calendário fixo de publicação pode demorar mais.',
 	'info.doc.resolution-rules.b7': 'Registo do resultado',
 	'info.doc.resolution-rules.b8':
-		'Nas 24 horas seguintes à publicação da fonte, o resultado aplica-se a todas as previsões. Os teus ganhos e perdas aparecem logo no teu Dash.',
+		'Nas 24 horas seguintes à publicação da fonte, o resultado aplica-se a todas as previsões. Os teus acertos e erros aparecem logo no teu Dash.',
 	'info.doc.resolution-rules.b9': 'Casos especiais',
 	'info.doc.resolution-rules.eyebrow': 'Jurídico · O procedimento completo',
 	'info.doc.resolution-rules.title': 'Regras de resolução',
@@ -2025,7 +2026,7 @@ export const ptMessages = {
 	'transactions.filter.predictions': 'Previsões',
 	'transactions.filter.results': 'Resultados',
 	'transactions.filters': 'Filtrar transações',
-	'transactions.in_play': '{amount} em jogo',
+	'transactions.in_play': '{amount} em previsões abertas',
 	'transactions.kind.bonus': 'Bónus',
 	'transactions.kind.burned': 'Removidos',
 	'transactions.kind.liquidation': 'Fechada automaticamente',
