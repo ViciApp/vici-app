@@ -2512,7 +2512,7 @@ export const deMessages = {
 		'Mein Squad-Ergebnis in der Live-Vorschau von VICI. Probier es aus.',
 	'landing.live.recap.squad': 'Starte ein Squad fürs nächste Spiel',
 	'landing.live.recap.squad_ack': 'Squads öffnen mit der Warteliste.',
-	'landing.live.esports.kind': 'E-Sport',
+	'landing.live.esports.kind': 'E-Sport · Counter-Strike 2',
 	'landing.live.esports.question': 'Gewinnt {team} die Map?',
 	'landing.live.esports.tile': 'Sieg {team}',
 	'landing.live.esports.round': 'Runde {round} an {team} · {score}',

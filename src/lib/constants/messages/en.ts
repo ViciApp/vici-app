@@ -2425,7 +2425,7 @@ export const enMessages = {
 	'landing.live.recap.share_text': 'My squad result in the VICI live preview. Try it.',
 	'landing.live.recap.squad': 'Start a squad for the next match',
 	'landing.live.recap.squad_ack': 'Squads open with the waitlist.',
-	'landing.live.esports.kind': 'Esports',
+	'landing.live.esports.kind': 'Esports · Counter-Strike 2',
 	'landing.live.esports.question': 'Will {team} win the map?',
 	'landing.live.esports.tile': '{team} win',
 	'landing.live.esports.round': 'Round {round} to {team} · {score}',

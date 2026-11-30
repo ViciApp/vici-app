@@ -39,16 +39,16 @@ export const LANDING_LIVE_UPCOMING: ReadonlyArray<{
 	startsIn: { key: MessageKey; count: number };
 }> = [
 	{
-		home: 'Ashvale',
-		away: 'Kingsmere',
+		home: 'Arsenal',
+		away: 'Liverpool',
 		startsIn: { key: 'landing.live.starts_in_min', count: 40 }
 	},
-	{ home: 'Valdora', away: 'Porto Lume', startsIn: { key: 'landing.live.starts_in_h', count: 2 } }
+	{ home: 'Inter', away: 'Juventus', startsIn: { key: 'landing.live.starts_in_h', count: 2 } }
 ];
 
-// Invented clubs, so a scripted replay never puts made-up events on a real team.
-const CORVANA = 'Corvana';
-const MONTEBRIO = 'Montebrio';
+// The clubs of the football replay, named once: the catalog lines take them as `{team}`.
+const BARCELONA = 'Barcelona';
+const REAL_MADRID = 'Real Madrid';
 
 /**
  * A football match, minutes 55 to 90: three Moments (the pace of nine a
@@ -60,10 +60,10 @@ const FOOTBALL: LandingLiveEventConfig = {
 	id: 'football',
 	category: 'sport',
 	kind: 'landing.live.football.kind',
-	home: CORVANA,
-	away: MONTEBRIO,
-	question: { key: 'landing.live.football.question', params: { team: CORVANA } },
-	tileLabel: { key: 'landing.live.football.tile', params: { team: CORVANA } },
+	home: BARCELONA,
+	away: REAL_MADRID,
+	question: { key: 'landing.live.football.question', params: { team: BARCELONA } },
+	tileLabel: { key: 'landing.live.football.tile', params: { team: BARCELONA } },
 	unit: 'minute',
 	from: 55,
 	to: 90,
@@ -88,7 +88,7 @@ const FOOTBALL: LandingLiveEventConfig = {
 		{
 			at: 64,
 			kind: 'play',
-			text: { key: 'landing.live.football.goal_penalty', params: { team: CORVANA } },
+			text: { key: 'landing.live.football.goal_penalty', params: { team: BARCELONA } },
 			cause: { key: 'landing.live.football.cause_goal' },
 			pin: 'landing.live.football.pin_goal',
 			receipt: true,
@@ -98,14 +98,14 @@ const FOOTBALL: LandingLiveEventConfig = {
 		{
 			at: 78,
 			kind: 'play',
-			text: { key: 'landing.live.football.red_card', params: { team: MONTEBRIO } },
+			text: { key: 'landing.live.football.red_card', params: { team: REAL_MADRID } },
 			cause: { key: 'landing.live.football.cause_red_card' },
 			pin: 'landing.live.football.pin_red_card'
 		},
 		{
 			at: 86,
 			kind: 'play',
-			text: { key: 'landing.live.football.equaliser', params: { team: MONTEBRIO } },
+			text: { key: 'landing.live.football.equaliser', params: { team: REAL_MADRID } },
 			cause: { key: 'landing.live.football.cause_equaliser' },
 			pin: 'landing.live.football.pin_goal',
 			receipt: true,
@@ -125,7 +125,7 @@ const FOOTBALL: LandingLiveEventConfig = {
 		},
 		{
 			id: 1,
-			question: { key: 'landing.live.football.moment_equalise_80', params: { team: MONTEBRIO } },
+			question: { key: 'landing.live.football.moment_equalise_80', params: { team: REAL_MADRID } },
 			open: 67,
 			close: 71,
 			settle: 80,
