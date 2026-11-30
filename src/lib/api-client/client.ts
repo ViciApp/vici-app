@@ -1016,6 +1016,26 @@ export const listEnginePositions = async (): Promise<ClearingDid.Position[]> => 
 	return positions.map(mapPosition);
 };
 
+/**
+ * The public book of one series: every resting order, any trader's. Served
+ * from the API's short cache; `fresh` reads past it, which only a signed-in
+ * request gets (a trader walking the book to take an order).
+ */
+export const listEngineSeriesOrders = async ({
+	seriesId,
+	fresh = false
+}: {
+	seriesId: string;
+	fresh?: boolean;
+}): Promise<ClearingDid.LimitOrder[]> => {
+	const { orders } = await request<{ orders: ApiLimitOrderWire[] }>({
+		path: `/api/v1/engine/series/${encodeURIComponent(seriesId)}/orders${fresh ? '?fresh=true' : ''}`,
+		method: 'GET'
+	});
+
+	return orders.map(mapLimitOrder);
+};
+
 /** The session user's open limit orders across all series and domains. */
 export const listEngineOrders = async (): Promise<ClearingDid.LimitOrder[]> => {
 	const { orders } = await request<{ orders: ApiLimitOrderWire[] }>({

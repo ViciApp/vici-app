@@ -3,11 +3,11 @@ import {
 	ApiError,
 	cancelEngineOrder as cancelEngineOrderApi,
 	listEngineOrders as listEngineOrdersApi,
+	listEngineSeriesOrders as listEngineSeriesOrdersApi,
 	submitEngineLimitOrder as submitEngineLimitOrderApi,
 	submitEngineMarketOrder as submitEngineMarketOrderApi
 } from '#lib/api-client/client.ts';
 import { getSessionUser } from '#lib/api-client/session.ts';
-import { listOrders as listOrdersApi } from '#lib/api/clearing.api.ts';
 import { MarketClosedError } from '#lib/canisters/clearing.errors.ts';
 import { PRICE_DECIMALS, USD_DECIMALS, ZERO } from '#lib/constants/app.constants.ts';
 import { ActivityType } from '#lib/enums/social.ts';
@@ -22,60 +22,28 @@ import { walkMarketOrder } from '#lib/utils/market-order.utils.ts';
 import { parseLimitOrderPriceValue } from '#lib/utils/parse.utils.ts';
 import { refreshAllBalances, refreshOrders, refreshPositions } from '#lib/utils/refresh.utils.ts';
 import { fromNullable, isNullish, toNullable, type Nullable } from '@dfinity/utils';
-import { AnonymousIdentity, type Identity } from '@icp-sdk/core/agent';
 import { nanoid } from 'nanoid';
 
 /**
- * Core order-book fetch: threads identity + certified so a caller can pick
- * the query or the update pass.
+ * Lists the open limit orders of a market's public book, optionally filtered
+ * to a balance domain.
  */
-const fetchOrderBook = async ({
-	identity,
-	certified,
+export const getOrderBook = async ({
 	marketId,
 	domain
 }: {
-	identity: Identity;
-	certified: boolean;
 	marketId: MarketId;
 	domain?: ClearingDid.BalanceDomain;
 }): Promise<ClearingDid.LimitOrder[]> => {
-	const orders = await listOrdersApi({
-		identity,
-		certified,
-		params: { series_id: toNullable(marketId) }
-	});
+	const orders = await listEngineSeriesOrdersApi({ seriesId: marketId });
 
 	if (isNullish(domain)) {
 		return orders;
 	}
 
-	return orders.filter((o) => {
-		const [orderDomain] = Object.keys(o.balance_domain);
-		const [targetDomain] = Object.keys(domain);
+	const [targetDomain] = Object.keys(domain);
 
-		return orderDomain === targetDomain;
-	});
-};
-
-/**
- * Lists open limit orders for a market, optionally filtered to a balance domain.
- * Certified by default; pass `certified: false` for the fast query pass.
- */
-export const getOrderBook = async ({
-	marketId,
-	domain,
-	identity: identityOverride,
-	certified = true
-}: {
-	marketId: MarketId;
-	domain?: ClearingDid.BalanceDomain;
-	identity?: Identity;
-	certified?: boolean;
-}): Promise<ClearingDid.LimitOrder[]> => {
-	const identity = identityOverride ?? new AnonymousIdentity();
-
-	return await fetchOrderBook({ identity, certified, marketId, domain });
+	return orders.filter((o) => Object.keys(o.balance_domain)[0] === targetDomain);
 };
 
 /**
@@ -182,15 +150,12 @@ export const placeOrder = async ({
 		const targetOutcomeId = outcome === 'YES' || outcome === 'NO' ? undefined : outcome;
 
 		const fetchMatchingOrders = async (): Promise<ClearingDid.LimitOrder[]> => {
-			// The book itself is a public on-chain query. The caller's engine
-			// principal lives server-side, so their own resting orders are
-			// excluded by id (from the session-gated own-orders read) instead of
-			// by creator.
+			// The book is the public one, read fresh: a resting order may have
+			// filled since the cached read. The caller's engine principal lives
+			// server-side, so their own resting orders are excluded by id (from
+			// the session-gated own-orders read) instead of by creator.
 			const [orders, ownOrderIds] = await Promise.all([
-				listOrdersApi({
-					identity: new AnonymousIdentity(),
-					params: { series_id: toNullable(marketId) }
-				}),
+				listEngineSeriesOrdersApi({ seriesId: marketId, fresh: true }),
 				listEngineOrdersApi().then((own) => new Set(own.map((o) => o.order_id)))
 			]);
 

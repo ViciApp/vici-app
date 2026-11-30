@@ -16,7 +16,7 @@ What `ls` and `package.json` cannot tell you:
 
 - **Generated, never hand-edited:** `src/declarations/**` and the vendored `backend/src/declarations/**` (`npm run did`; the hand-written wiring `src/declarations/{index,_factory,_types}.ts` is the exception).
 - **The Rust risk engine is in [`../icdc-core/`](https://github.com/AntonioVentilii/icdc-core)**, with its own `AGENTS.md`. Never modify it from here.
-- **The app has one backend: the HTTP API in `backend/`** (vici.app). The browser holds no signing identity; the only direct canister read left in the frontend is the public order book. The legacy Juno satellite (vici.market) is retired: it only sends visitors to vici.app (see [`retired-satellite.md`](./.agents/workflows/retired-satellite.md)), and vici.app starts with no legacy account. See [`api-client.md`](./docs/ai/frontend/api-client.md) for the client seam.
+- **The app has one backend: the HTTP API in `backend/`** (vici.app). The browser holds no signing identity; the only direct canister read left in the frontend is the public ICRC fee query the VXP sweep reserves for. The legacy Juno satellite (vici.market) is retired: it only sends visitors to vici.app (see [`retired-satellite.md`](./.agents/workflows/retired-satellite.md)), and vici.app starts with no legacy account. See [`api-client.md`](./docs/ai/frontend/api-client.md) for the client seam.
 
 The full protected-paths table is in [`governance.md`](./docs/ai/governance.md#boundaries).
 

@@ -9,10 +9,10 @@ import { getSessionUser } from '#lib/api-client/session.ts';
 import { transactionFee } from '#lib/api/icrc-ledger.api.ts';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { VXP_TOKEN } from '#lib/constants/tokens/tokens.ic.constants.ts';
-import { anonymousIdentity } from '#lib/services/identity.services.ts';
 import { refreshAllBalances } from '#lib/utils/refresh.utils.ts';
 import { resolveClearingAssetId } from '#lib/utils/tokens.utils.ts';
 import { isNullish } from '@dfinity/utils';
+import { AnonymousIdentity } from '@icp-sdk/core/agent';
 import { nanoid } from 'nanoid';
 
 const makeOperationId = ({ prefix, hint }: { prefix: string; hint?: bigint }): string => {
@@ -121,7 +121,9 @@ export const getSweepableVxpAmount = async (): Promise<bigint> => {
 
 	const [{ balances }, fee] = await Promise.all([
 		getWalletBalancesApi(),
-		transactionFee({ identity: anonymousIdentity(), ledgerCanisterId })
+		// The ledger's fee is public: read anonymously, the client holds no
+		// signed-in identity.
+		transactionFee({ identity: new AnonymousIdentity(), ledgerCanisterId })
 	]);
 
 	const rawBalance =
