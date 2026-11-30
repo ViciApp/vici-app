@@ -581,18 +581,14 @@ export const searchProfiles = async (queryStr: string): Promise<UserProfile[]> =
 	return items.map(mapProfile);
 };
 
-/** The caller's dashboard stat cache, or `undefined` before the first sync. */
-export const getUserStats = async (): Promise<UserStatsDoc | undefined> => {
-	const { stats } = await request<{ stats: ApiUserStatsWire | null }>({
+/** The caller's Dash stats, derived from their settled history on the read. */
+export const getUserStats = async (): Promise<UserStatsDoc> => {
+	const {
+		stats: { userId, ...rest }
+	} = await request<{ stats: ApiUserStatsWire }>({
 		path: '/api/v1/profiles/me/stats',
 		method: 'GET'
 	});
-
-	if (isNullish(stats)) {
-		return;
-	}
-
-	const { userId, ...rest } = stats;
 
 	return { owner: userId, ...rest };
 };
@@ -1547,10 +1543,6 @@ export const listLeagueBattles = async (leagueId: string): Promise<BattleDoc[]> 
 
 	return items.map(mapBattle);
 };
-
-/** Count of resolved battles the caller's side won. */
-export const getMyBattleStats = async (): Promise<{ boutsWon: number }> =>
-	await request({ path: '/api/v1/battles/my-stats', method: 'GET' });
 
 /** One battle by id, or `undefined` when unknown. */
 export const getBattle = async (battleId: string): Promise<BattleDoc | undefined> => {

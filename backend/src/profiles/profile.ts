@@ -1,6 +1,8 @@
 // Profile domain: the client-synced profile doc backed by typed columns,
 // shaped for the API (preferences sanitized, role hydrated) and read by id
-// or by search. The guarded write lives in `profile-write.ts`.
+// or by search. The guarded write lives in `profile-write.ts`; the
+// performance figures a single-profile read carries are derived by
+// `settled-stats.ts`, never stored from a client.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { query, type TxQuery } from '../db/client';
@@ -11,6 +13,7 @@ import {
 	MIN_NICKNAME_LENGTH,
 	nicknameUniqueKey
 } from './nickname';
+import { withSettledFigures } from './settled-stats';
 
 /** Client-facing validation failure: routes answer it as a 400/409 with the
  * message, mirroring the write-guard errors clients already handle. */
@@ -356,7 +359,7 @@ export const getProfileView = async ({
 		return;
 	}
 
-	return callerId === userId ? shapeOwnProfile(row) : shapeProfile(row);
+	return await withSettledFigures(callerId === userId ? shapeOwnProfile(row) : shapeProfile(row));
 };
 
 const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
@@ -443,5 +446,5 @@ export const getProfileByHandle = async (handle: string): Promise<Profile | unde
 		[exactKey, lookalikeKey, HANDLE_PATTERN.source, typed]
 	);
 
-	return nonNullish(rows[0]) ? shapeProfile(rows[0]) : undefined;
+	return nonNullish(rows[0]) ? await withSettledFigures(shapeProfile(rows[0])) : undefined;
 };

@@ -31,10 +31,9 @@ export const MARATHON_DAILY_STREAK_TARGET = 30;
 // disband via `mergeUnlockedAchievements`.
 export const LEAGUE_FOUNDER_MIN_MEMBERS = 3;
 // `top-decile` unlocks after holding a top-10% global-leaderboard
-// position for this many consecutive calendar days. The streak is
-// bumped at most once per calendar day inside `calculateAndSyncStats`
-// (client-side, persisted to the profile doc); this evaluator only
-// reads the already-persisted value.
+// position for this many consecutive calendar days. This evaluator only
+// reads the profile's `topDecileStreak`, which nothing bumps since the
+// client stats sync was removed.
 const TOP_DECILE_STREAK_TARGET = 7;
 
 interface AchievementsInput {

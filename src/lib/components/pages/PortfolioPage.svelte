@@ -159,8 +159,8 @@
 		return `${sign}${abs.toFixed(0)} ${VXP_TOKEN.symbol}`;
 	});
 
-	// `profile.accuracy` is persisted as a 0..100 percentage (see
-	// `profile.services.ts` `calculateAndSyncStats`). Render directly:
+	// `profile.accuracy` is a 0..100 percentage the API derives from settled
+	// history (kept fresh by `LoaderMyStats`). Render directly:
 	// multiplying by 100 here gave 10000% for a fully-accurate user.
 	const accuracyValue = $derived($userStore.profile?.accuracy ?? 0);
 

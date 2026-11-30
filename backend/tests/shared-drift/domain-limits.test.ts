@@ -48,7 +48,14 @@ import {
 	RESERVED_HANDLE_KEYS
 } from '../../src/profiles/nickname';
 import { MAX_PROFILE_POINTS } from '../../src/profiles/profile-write';
-import { MONTHLY_MIN_CALLS, USER_STATS_RECENT_LIMIT } from '../../src/profiles/stats';
+import {
+	COMEBACK_COLD_STREAK_LOSSES,
+	MAGPIE_MIN_CATEGORY_ACCURACY,
+	MAGPIE_MIN_CATEGORY_CALLS,
+	SETTLED_PROFILE_FIELDS,
+	USER_STATS_RECENT_LIMIT
+} from '../../src/profiles/settled-stats';
+import { MONTHLY_MIN_CALLS } from '../../src/profiles/stats';
 import {
 	SCHOOL_CODE_MAX_ATTEMPTS,
 	SCHOOL_CODE_TTL_MS,
@@ -107,6 +114,7 @@ const appSource = {
 	flowRewards: readRepoSource('src/lib/constants/flow-rewards.constants.ts'),
 	icdc: readRepoSource('src/lib/constants/icdc.constants.ts'),
 	league: readRepoSource('src/lib/types/league.ts'),
+	menagerie: readRepoSource('src/lib/constants/menagerie.constants.ts'),
 	monthAnchor: readRepoSource('src/lib/utils/month-anchor.utils.ts'),
 	monthlyStats: readRepoSource('src/lib/types/user-monthly-stats.ts'),
 	profile: readRepoSource('src/lib/constants/profile.constants.ts'),
@@ -284,6 +292,27 @@ describe('shared drift: profiles', () => {
 		expectPairs({
 			pairs: { MONTHLY_MIN_CALLS },
 			read: (constName) => extractDecimalConst({ source: appSource.monthlyStats, constName })
+		});
+	});
+
+	test('the profile fields derived from settled history', () => {
+		const fields: string[] = [...SETTLED_PROFILE_FIELDS];
+
+		expect(fields).toEqual(
+			quotedStrings(
+				extractBlock({ source: appSource.profile, marker: 'export const SETTLED_PROFILE_FIELDS' })
+			)
+		);
+	});
+
+	test('trophy thresholds the settled figures are counted against', () => {
+		expectPairs({
+			pairs: {
+				COMEBACK_COLD_STREAK_LOSSES,
+				MAGPIE_MIN_CATEGORY_CALLS,
+				MAGPIE_MIN_CATEGORY_ACCURACY
+			},
+			read: (constName) => extractDecimalConst({ source: appSource.menagerie, constName })
 		});
 	});
 });

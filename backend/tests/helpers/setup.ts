@@ -16,6 +16,15 @@ process.env.DATABASE_URL = url;
 // pin it before src/env.ts is first imported.
 process.env.ROOT_SECRET = 'test-root-secret';
 
+// No suite reaches the real canisters: an engine call a suite did not stub
+// fails at once, the way an unreachable canister answers, instead of waiting
+// on mainnet. A suite's own stub restores to this one.
+const { setEngineActorProvider } = await import('../../src/engine/actors');
+const offline = (): Promise<never> =>
+	Promise.reject(new Error('no engine in tests: stub it with setEngineActorProvider'));
+
+setEngineActorProvider({ clearing: offline, registry: offline, ledger: offline });
+
 /** Whether the DB-backed suites can run: probed once with a short timeout so
  * a missing local Postgres degrades to skipped suites instead of a hang. */
 export const dbAvailable = await (async () => {

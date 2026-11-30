@@ -294,11 +294,10 @@
 	// ── Friends ranked list ─────────────────────────────────────────
 	// Accuracy is sourced live from the clearing canister's all-time
 	// standings (`win_count / settled_count`), NOT from the profile doc:
-	// `profile.accuracy` is recomputed only when its owner signs in
-	// (`calculateAndSyncStats`), so a friend's cached figure goes stale the
-	// moment one of their predictions settles while they're away; the
-	// Leaderboard (live) and this tab (cached) would then disagree about
-	// the same predictor. The profile snapshot stays as the fallback while
+	// `profile.accuracy` is derived on each profile read, so the copy cached
+	// in `profilesStore` goes stale the moment one of their predictions
+	// settles after it was fetched; the Leaderboard (live) and this tab
+	// (cached) would then disagree about the same predictor. The profile snapshot stays as the fallback while
 	// the slice loads, on load failure, or for a friend beyond the fetched
 	// pages.
 	const allTimeAccuracyByOwner = $derived.by(() => {

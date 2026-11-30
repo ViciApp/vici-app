@@ -1,10 +1,9 @@
 // Worlds standings. Two windows per affiliation, both recomputed on read
-// over the CURRENT opted-in roster: the lifetime window from each member's
-// profile totals (a joining member brings their full record; a leaver takes
-// it away) and the monthly window from settled history (each member's
-// settled calls over the month so far, read from the clearing canister,
-// never a client-written counter, and reused for a few minutes across
-// reads). Both are views. A CLOSED month is different: its ranking is
+// over the CURRENT opted-in roster from settled history (each member's
+// settled calls, read from the clearing canister, never a client-written
+// counter, and reused for a few minutes across reads): the lifetime window
+// over all time (a joining member brings their full record; a leaver takes
+// it away) and the monthly window over the month so far. Both are views. A CLOSED month is different: its ranking is
 // computed once from the same settled history and frozen as immutable
 // snapshot rows (write-once by primary key plus the all-or-nothing month
 // gate), so podium awards and champion cups can never drift as the roster
@@ -80,41 +79,59 @@ const monthlyComparator = compareAffiliationRank({
 	callsOf: (doc) => doc.monthTotalCalls
 });
 
+/** Lifetime settled calls and wins per affiliation identifier. */
+type LifetimeTallies = Map<string, { totalCalls: number; wins: number }>;
+
 /**
  * Lifetime tally per affiliation of a kind over the current opted-in roster:
- * each member contributes their profile's totalTrades plus the derived win
- * count (round(trades x winRate / 100), capped at the trade count). Members
- * who opted out of Worlds sharing (preferences.sharing.worldsOptIn === false)
- * or have no activity contribute nothing.
+ * each member contributes their settled calls and wins over all time, read
+ * from the clearing canister like the month window, so a joining member
+ * brings their full record and a leaver takes it away. Members who opted out
+ * of Worlds sharing (preferences.sharing.worldsOptIn === false) or have
+ * settled nothing contribute nothing. Shared by every read of the kind for
+ * {@link SETTLED_STANDINGS_TTL_MS}.
  */
-const aggregateMembersLifetime = async ({
+const lifetimeTallies = ({
 	kind,
-	affiliationIdentifier
+	nowMs
 }: {
 	kind: AffiliationKind;
-	affiliationIdentifier?: string;
-}): Promise<Map<string, { totalCalls: number; wins: number }>> => {
-	const rows = await query<{ affiliation_identifier: string; total_calls: string; wins: string }>(
-		`select a.affiliation_identifier,
-		        sum(p.total_trades)::text as total_calls,
-		        sum(least(p.total_trades, round(p.total_trades * p.win_rate / 100)))::text as wins
-		 from affiliations a
-		 join profiles p on p.user_id = a.member_user_id
-		 where a.kind = $1
-		   and ($2::text is null or a.affiliation_identifier = $2)
-		   and p.total_trades > 0
-		   and ${WORLDS_OPTED_IN_SQL}
-		 group by a.affiliation_identifier`,
-		[kind, affiliationIdentifier ?? null]
-	);
+	nowMs: number;
+}): Promise<LifetimeTallies> =>
+	cached({
+		key: `worlds-lifetime:${kind}`,
+		ttlMs: SETTLED_STANDINGS_TTL_MS,
+		load: async () => {
+			const members = await query<{ member_user_id: string; affiliation_identifier: string }>(
+				`select a.member_user_id, a.affiliation_identifier
+				 from affiliations a
+				 left join profiles p on p.user_id = a.member_user_id
+				 where a.kind = $1
+				   and ${WORLDS_OPTED_IN_SQL}`,
+				[kind]
+			);
+			const settled = await settledTotalsByUser({
+				userIds: members.map((m) => m.member_user_id),
+				fromMs: 0,
+				toMs: nowMs
+			});
+			const tallies: LifetimeTallies = new Map();
 
-	return new Map(
-		rows.map((row) => [
-			row.affiliation_identifier,
-			{ totalCalls: Number(row.total_calls), wins: Number(row.wins) }
-		])
-	);
-};
+			for (const { member_user_id, affiliation_identifier } of members) {
+				const totals = settled.get(member_user_id);
+
+				if (nonNullish(totals)) {
+					const bucket = tallies.get(affiliation_identifier) ?? { totalCalls: 0, wins: 0 };
+
+					bucket.totalCalls += totals.calls;
+					bucket.wins += totals.wins;
+					tallies.set(affiliation_identifier, bucket);
+				}
+			}
+
+			return tallies;
+		}
+	});
 
 type MonthTallies = Map<string, { monthTotalCalls: number; monthWins: number }>;
 
@@ -215,9 +232,7 @@ export const getAffiliationStats = async ({
 	nowMs?: number;
 }): Promise<AffiliationStats | undefined> => {
 	const anchor = monthAnchorFromMs(nowMs);
-	const lifetime = (await aggregateMembersLifetime({ kind, affiliationIdentifier })).get(
-		affiliationIdentifier
-	);
+	const lifetime = (await lifetimeTallies({ kind, nowMs })).get(affiliationIdentifier);
 	const month = (await displayMonthTallies({ kind, monthAnchor: anchor, nowMs })).get(
 		affiliationIdentifier
 	);
@@ -253,7 +268,7 @@ export const listAffiliationStats = async ({
 	nowMs?: number;
 }): Promise<AffiliationStats[]> => {
 	const anchor = monthAnchorFromMs(nowMs);
-	const lifetime = await aggregateMembersLifetime({ kind });
+	const lifetime = await lifetimeTallies({ kind, nowMs });
 	const monthly = await displayMonthTallies({ kind, monthAnchor: anchor, nowMs });
 
 	const stats: AffiliationStats[] = [];

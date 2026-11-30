@@ -9,7 +9,7 @@
 // order is cached, the listing is read fresh on every request, so a profile
 // leaves the board as soon as it opts out or is hidden.
 
-import { isNullish, nonNullish } from '@dfinity/utils';
+import { isNullish } from '@dfinity/utils';
 import { settledTotalsByUser } from '../auth/identity';
 import { query } from '../db/client';
 import { cached, PUBLIC_READ_TTL_MS } from '../engine/cache';
@@ -41,6 +41,7 @@ const RANKED_FROM = `from profiles p
 interface RankedUser {
 	userId: string;
 	calls: number;
+	wins: number;
 	score: number;
 }
 
@@ -75,6 +76,7 @@ const loadRankedUsers = async (): Promise<RankedUser[]> => {
 		.map(([userId, { calls, wins }]): RankedUser => ({
 			userId,
 			calls,
+			wins,
 			score: leaderboardScore({ calls, wins })
 		}))
 		.filter(({ calls }) => calls >= LEADERBOARD_QUALIFY_MIN)
@@ -109,39 +111,43 @@ export const readLeaderboardListing = async (userIds: string[]): Promise<Map<str
 
 /** The ranking as it stands now: the cached order, each profile with its
  * fresh listing, hidden ones dropped. */
-const currentRanking = async (): Promise<{ userId: string; listed: boolean }[]> => {
+const currentRanking = async (): Promise<(RankedUser & { listed: boolean })[]> => {
 	const ranked = await rankedUsers();
 	const listing = await readLeaderboardListing(ranked.map(({ userId }) => userId));
 
-	return ranked.flatMap(({ userId }) => {
-		const listed = listing.get(userId);
+	return ranked.flatMap((user) => {
+		const listed = listing.get(user.userId);
 
-		return isNullish(listed) ? [] : [{ userId, listed }];
+		return isNullish(listed) ? [] : [{ ...user, listed }];
 	});
 };
 
-const profilesOf = async (userIds: string[]): Promise<Profile[]> => {
-	if (userIds.length === 0) {
+/** The ranked users' profiles in rank order, each carrying the settled
+ * accuracy it was ranked on, so a row shows the record that placed it. */
+const profilesOf = async (ranked: RankedUser[]): Promise<Profile[]> => {
+	if (ranked.length === 0) {
 		return [];
 	}
 
 	const rows = await query<ProfileRow>(
 		`select ${PROFILE_COLUMNS} ${RANKED_FROM} and p.user_id = any($1::uuid[])`,
-		[userIds]
+		[ranked.map(({ userId }) => userId)]
 	);
 	const byUser = new Map(rows.map((row) => [row.user_id, shapeProfile(row)]));
 
-	return userIds.map((userId) => byUser.get(userId)).filter(nonNullish);
+	return ranked.flatMap(({ userId, calls, wins }) => {
+		const profile = byUser.get(userId);
+		const accuracy = calls > 0 ? (wins / calls) * 100 : 0;
+
+		return isNullish(profile) ? [] : [{ ...profile, winRate: accuracy, accuracy }];
+	});
 };
 
 /** The top {@link LEADERBOARD_LIMIT} ranked profiles, matching what the
  * leaderboard surface displays. */
 export const listLeaderboard = async (): Promise<Profile[]> =>
 	await profilesOf(
-		(await currentRanking())
-			.filter(({ listed }) => listed)
-			.slice(0, LEADERBOARD_LIMIT)
-			.map(({ userId }) => userId)
+		(await currentRanking()).filter(({ listed }) => listed).slice(0, LEADERBOARD_LIMIT)
 	);
 
 /**

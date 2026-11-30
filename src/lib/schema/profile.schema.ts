@@ -74,53 +74,46 @@ export const UserProfileSchema = z.strictObject({
 	// `resumeMyAccount` at any time to clear it. Mutually exclusive with
 	// `deletedAtMs` (a soft-deleted account can't be hibernated).
 	hibernatedAtMs: z.number().optional(),
-	// IDs of achievements the user has ever unlocked (append-only). Source of
-	// truth for the achievement system: `evaluateAchievements` re-derives
-	// current eligibility on every stats sync, and any newly-true ids are
-	// merged in here (with their XP credited to `points`). Unlocks never
-	// rescind: if a stat regresses, the achievement stays "earned".
+	// IDs of achievements the user has ever unlocked (append-only), the
+	// client's display copy: `recordActivity` merges in what
+	// `evaluateAchievements` finds true on each day's first activity, and it
+	// never mints (the API pays each achievement from its own data,
+	// `backend/src/vxp/achievements.ts`). Unlocks never rescind.
 	unlockedAchievements: z.array(z.string()).default([]),
 	// Lifetime count of wins on long-shot trades (execution price at or
 	// below `CONTRARIAN_PRICE_THRESHOLD`). Drives the `contrarian`
-	// achievement progress; recomputed from clearing history during
-	// `calculateAndSyncStats`.
+	// achievement progress; derived by the API from settled history on every
+	// read (`backend/src/profiles/settled-stats.ts`), never client-written.
 	contrarianWins: z.number().default(0),
 	// Rarest single upset: the smallest execution consensus (0..1) among
 	// the user's settled wins; lower = rarer. Drives the Octopus trophy's
 	// reversed ladder. `optional()` with NO default: absence means "no
 	// settled win yet", and a numeric default would either fake a
 	// world-class upset (0) or a never-matched worst case that still reads
-	// as data (1). Recomputed from clearing history during
-	// `calculateAndSyncStats`.
+	// as data (1). Derived by the API from settled history on every read.
 	bestUpsetConsensus: z.number().optional(),
 	// Longest consecutive-win run the user has ever recorded across settled
 	// history: the high-water sibling of `streak` (which tracks only the
 	// CURRENT run and resets on every loss). Drives the Snake trophy, whose
-	// rungs must not regress when a run ends. Recomputed from clearing
-	// history during `calculateAndSyncStats`, kept monotonic via
-	// `max(existing, recomputed)`.
+	// rungs must not regress when a run ends. Derived by the API from the
+	// whole settled history on every read, so it never falls back.
 	onFireStreak: z.number().default(0),
 	// Lifetime cold-streak recoveries: settled wins that snapped a run of
 	// at least `COMEBACK_COLD_STREAK_LOSSES` consecutive settled losses.
-	// Drives the Honey Badger trophy. Recomputed from clearing history
-	// during `calculateAndSyncStats`, kept monotonic via `max(existing,
-	// recomputed)`.
+	// Drives the Honey Badger trophy. Derived by the API from the whole
+	// settled history on every read.
 	comebacks: z.number().default(0),
 	// Breadth: distinct market categories where the user has at least
 	// `MAGPIE_MIN_CATEGORY_CALLS` settled calls at a win ratio of at least
-	// `MAGPIE_MIN_CATEGORY_ACCURACY`. Drives the Magpie trophy. Recomputed
-	// from clearing history + market tags during `calculateAndSyncStats`,
-	// kept monotonic via `max(existing, recomputed)` (the tag lookup
-	// degrades to "untagged" when market metadata isn't hydrated, and a
-	// thin sync must not strip an earned rung).
+	// `MAGPIE_MIN_CATEGORY_ACCURACY`. Drives the Magpie trophy. Derived by
+	// the API on every read from settled history and each market's stored
+	// taxonomy tags.
 	winningCategories: z.number().default(0),
 	// League-life milestones (drive the Bee trophy's join → win-a-bout →
-	// found ladder). All three are recomputed from the caller's league
-	// memberships / battles during `calculateAndSyncStats` and kept
-	// monotonic via `max(existing, recomputed)`, leaving a league or a
-	// failed read must not strip an earned rung.
-	// High-water count of league memberships (any role), because of the
-	// monotonic guard, leaving a league never decrements it.
+	// found ladder). The API derives all three on every read from the
+	// caller's league memberships and battles and keeps the highest count
+	// ever seen, so leaving a league never strips an earned rung.
+	// High-water count of league memberships (any role).
 	leaguesJoined: z.number().default(0),
 	// High-water count of resolved battles (league bouts or duels) the
 	// user's side won.
@@ -130,10 +123,8 @@ export const UserProfileSchema = z.strictObject({
 	leaguesFounded: z.number().default(0),
 	// Consecutive calendar days the user has held a top-10% global
 	// leaderboard position (rank ≤ profileCount / 10). Drives the
-	// `top-decile` achievement. Bumped at most once per local day in
-	// `calculateAndSyncStats` (mirrors the `dailyStreak` once-per-day
-	// pattern) and reset to 0 the first time a sync on a new day finds the
-	// user outside the top decile.
+	// `top-decile` achievement. Nothing bumps it since the client stats sync
+	// was removed: it stays at its stored value until the API derives it.
 	topDecileStreak: z.number().default(0),
 	// Local `YYYY-MM-DD` of the last day `topDecileStreak` was evaluated:
 	// the once-per-day guard for the streak bump. `optional()` with no

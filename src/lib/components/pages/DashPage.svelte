@@ -41,6 +41,7 @@
 		resolvedPositionsNotInitialized
 	} from '#lib/derived/resolved-positions.derived.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
+	import { myUserStats } from '#lib/derived/user-stats.derived.ts';
 	import {
 		vxpBacked,
 		vxpHoldingsNotInitialized,
@@ -48,7 +49,6 @@
 		vxpSpendable
 	} from '#lib/derived/vxp-holdings.derived.ts';
 	import { getProfile } from '#lib/services/profile.services.ts';
-	import { loadMyUserStats } from '#lib/services/user-stats.services.ts';
 	import { friendsListStore } from '#lib/stores/friends.store.ts';
 	import { markResolutionsSeen, maturedResolutions } from '#lib/stores/inbox.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -56,7 +56,6 @@
 	import { profilesStore } from '#lib/stores/profiles.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
 	import type { CallSide, Market } from '#lib/types/market.ts';
-	import type { UserStatsDoc } from '#lib/types/user-stats.ts';
 	import {
 		decimalFixedValueToNumber,
 		formatRelativeAgoShort,
@@ -81,7 +80,7 @@
 	const accuracyPct = $derived(accuracyValue.toFixed(1));
 	const streak = $derived(profile?.dailyStreak ?? 0);
 
-	let userStats = $state<UserStatsDoc | undefined>(undefined);
+	const userStats = $derived($myUserStats);
 
 	// ─── Holdings (playground / VXP domain) ────────────────────────────
 	const holdingsDisplay = $derived(
@@ -348,12 +347,6 @@
 			userStore.update((s) => ({ ...s, profile: profileDoc.data }));
 		} catch (err) {
 			console.error('DashPage: failed to refresh the profile', err);
-		}
-
-		try {
-			userStats = await loadMyUserStats();
-		} catch (err) {
-			console.error('DashPage: failed to load user_stats', err);
 		}
 	});
 </script>

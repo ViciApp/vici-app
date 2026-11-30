@@ -101,3 +101,27 @@ export const handleCooldownDaysLeft = ({
  * is pinned by the shared-drift suite.
  */
 export const MAX_PROFILE_POINTS = 1_000_000_000;
+
+/**
+ * The profile fields the API derives from the owner's settled history and
+ * league rows on every read, never from a client write: the periodic refresh
+ * (`LoaderMyStats`) copies exactly these onto the cached own profile, so a
+ * save in flight is never overwritten. The API's list
+ * (`SETTLED_PROFILE_FIELDS` in `backend/src/profiles/settled-stats.ts`) is
+ * pinned equal by the shared-drift suite.
+ */
+export const SETTLED_PROFILE_FIELDS = [
+	'totalTrades',
+	'winRate',
+	'accuracy',
+	'pnl',
+	'streak',
+	'contrarianWins',
+	'bestUpsetConsensus',
+	'onFireStreak',
+	'comebacks',
+	'winningCategories',
+	'leaguesJoined',
+	'leaguesFounded',
+	'boutsWon'
+] as const;

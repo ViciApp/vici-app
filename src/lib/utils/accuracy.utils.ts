@@ -2,8 +2,9 @@
  * Headline accuracy figure shown on a user's OWN stat surfaces (profile,
  * portfolio, settings).
  *
- * `profile.accuracy` is persisted as a 0..100 win-rate, defaulting to `0` (see
- * `profile.services.ts` `calculateAndSyncStats`). For a user who has not had a
+ * `profile.accuracy` is a 0..100 win-rate the API derives from settled
+ * history on every read (`backend/src/profiles/settled-stats.ts`), `0` with
+ * nothing settled. For a user who has not had a
  * single prediction settle yet, that `0` is indistinguishable from "wrong every
  * time": a discouraging, misleading read for someone whose calls are simply
  * still in flight. So when there are no settled (won/lost) predictions we render

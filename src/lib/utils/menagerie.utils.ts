@@ -153,36 +153,34 @@ const METRICS: Record<MenagerieSlug, (stats: MenagerieStats) => number> = {
 	hatchling: (stats) => stats.calls,
 	beaver: (stats) => stats.calls,
 	rooster: (stats) => stats.dailyStreak,
-	// Snake reads the longest consecutive-win run ever recorded (recomputed
-	// from clearing history in `calculateAndSyncStats`), a high-water mark,
-	// so a rung once earned doesn't read as regressed when the current run
-	// ends.
+	// Snake reads the longest consecutive-win run ever recorded (derived by
+	// the API from the whole settled history), so a rung once earned doesn't
+	// read as regressed when the current run ends.
 	snake: (stats) => stats.onFireStreak,
 	// Owl is gated: accuracy only counts once the owner has enough settled calls
 	// for it to be a real calibration signal.
 	owl: (stats) => (stats.calls >= MENAGERIE_OWL_MIN_CALLS ? stats.accuracyRatio : 0),
 	// Raven: lifetime wins on long-shot calls, settled wins whose execution
 	// price sat at or under `CONTRARIAN_PRICE_THRESHOLD`, the same counter the
-	// `contrarian` achievement reads (derived from clearing history in
-	// `calculateAndSyncStats`).
+	// `contrarian` achievement reads (derived by the API from settled
+	// history).
 	raven: (stats) => stats.contrarianWins,
 	// Octopus: rarest single upset, the smallest execution consensus among
-	// settled wins (recomputed from clearing history in
-	// `calculateAndSyncStats`). Reversed ladder, so an owner with no settled
+	// settled wins (derived by the API from settled history). Reversed
+	// ladder, so an owner with no settled
 	// win reads the worst value (1) and stays below every rung.
 	octopus: (stats) => stats.bestUpsetConsensus ?? 1,
-	// Magpie: breadth, distinct categories with a winning record, persisted
-	// on the profile from the per-category buckets in `calculateAndSyncStats`
-	// (see `countWinningCategories`).
+	// Magpie: breadth, distinct categories with a winning record, derived by
+	// the API from the same per-category buckets the Dash reads.
 	magpie: (stats) => stats.winningCategories,
-	// Honey Badger reads the persisted cold-streak recovery tally: wins that
-	// snapped a run of at least `COMEBACK_COLD_STREAK_LOSSES` straight losses
-	// (recomputed from clearing history in `calculateAndSyncStats`).
+	// Honey Badger reads the cold-streak recovery tally: wins that snapped a
+	// run of at least `COMEBACK_COLD_STREAK_LOSSES` straight losses (derived
+	// by the API from settled history).
 	badger: (stats) => stats.comebacks,
 	parrot: (stats) => stats.referrals,
 	// Bee: league-life milestones, one point per rung of the ladder, joined
-	// a league, won a bout, founded a league (the counters are persisted by
-	// `calculateAndSyncStats`). Matching the rule copy, each milestone counts
+	// a league, won a bout, founded a league (high-water counters the API
+	// derives from the league and battle rows). Matching the rule copy, each milestone counts
 	// once no matter how many times it's repeated.
 	bee: (stats) =>
 		(stats.leaguesJoined > 0 ? 1 : 0) +

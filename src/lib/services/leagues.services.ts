@@ -6,7 +6,6 @@ import {
 	deleteLeagueImage as deleteLeagueImageApi,
 	expireBattle as expireBattleApi,
 	getBattle as getBattleApi,
-	getMyBattleStats as getMyBattleStatsApi,
 	joinLeagueByInvite as joinLeagueByInviteApi,
 	kickoffBattle as kickoffBattleApi,
 	listChallengeableLeagues as listChallengeableLeaguesApi,
@@ -537,16 +536,6 @@ export const listLeagueBattles = async ({ leagueId }: { leagueId: string }): Pro
  * `kickoffMs` ascending.
  */
 export const listMyBattles = async (): Promise<BattleDoc[]> => await listMyBattlesApi();
-
-/**
- * Count of resolved battles the caller's side won, tallied
- * server-side: duels by principal match on the winning side, league
- * bouts by ownership of the winning league. Backs the profile's
- * `boutsWon` counter in the stats sync without paging the full battle
- * list.
- */
-export const getMyBattleStats = async (): Promise<{ boutsWon: number }> =>
-	await getMyBattleStatsApi();
 
 /**
  * Propose a new battle (kind='league'). The caller must be an owner or

@@ -8,6 +8,7 @@
 	import LoaderMarketMetadata from '#lib/components/loaders/LoaderMarketMetadata.svelte';
 	import LoaderMarketTags from '#lib/components/loaders/LoaderMarketTags.svelte';
 	import LoaderMarkets from '#lib/components/loaders/LoaderMarkets.svelte';
+	import LoaderMyStats from '#lib/components/loaders/LoaderMyStats.svelte';
 	import LoaderOrders from '#lib/components/loaders/LoaderOrders.svelte';
 	import LoaderPositions from '#lib/components/loaders/LoaderPositions.svelte';
 	import LoaderReceivedReactions from '#lib/components/loaders/LoaderReceivedReactions.svelte';
@@ -54,6 +55,8 @@
 <LoaderMarketTags />
 
 <LoaderMarketMetadata />
+
+<LoaderMyStats />
 
 {#if deferredReady}
 	<LoaderLeaderboard />

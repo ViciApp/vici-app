@@ -572,7 +572,7 @@ A school's / country's Worlds standing is its **current members'** record,
 not a running tally that outlives them. The live windows, the all-time
 board and the current-month column, are recomputed on read over the
 affiliation's present roster: the all-time accuracy sums each member's
-lifetime, and the month sums each member's settled calls so far this month
+settled calls over all time, and the month sums each member's settled calls so far this month
 (refreshed every few minutes). So the instant a member leaves (allowed after the 90-day affiliation
 lock) or turns off the **Worlds** sharing toggle
 (`preferences.sharing.worldsOptIn`), their contribution drops out of the

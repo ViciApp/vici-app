@@ -16,11 +16,11 @@
 	import { SCHOOL_PASS2_ENABLED } from '#lib/constants/school-picker.constants.ts';
 	import { lookupWorldsAffiliation } from '#lib/constants/worlds-affiliations.constants.ts';
 	import { myMenagerieLoading, myMenagerieRows } from '#lib/derived/menagerie.derived.ts';
+	import { myUserStats } from '#lib/derived/user-stats.derived.ts';
 	import { userIsAdmin } from '#lib/derived/user.derived.ts';
 	import { loadMyMenagerieSignals } from '#lib/services/menagerie.services.ts';
 	import { isHandleChange, upsertProfile } from '#lib/services/profile.services.ts';
 	import { getMyReferralCode } from '#lib/services/referral.services.ts';
-	import { loadMyUserStats } from '#lib/services/user-stats.services.ts';
 	import { myAffiliationsStore, refreshMyAffiliations } from '#lib/stores/affiliations.store.ts';
 	import { myAvatarParts } from '#lib/stores/avatar.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -30,7 +30,6 @@
 	import { userStore } from '#lib/stores/user.store.ts';
 	import type { AffiliationKind } from '#lib/types/affiliation.ts';
 	import type { UserProfile } from '#lib/types/profile.ts';
-	import type { UserStatsDoc } from '#lib/types/user-stats.ts';
 	import { affiliationChipStyle } from '#lib/utils/affiliation-chip.utils.ts';
 	import { countryDisplayName } from '#lib/utils/affiliation-name.utils.ts';
 	import { writeToClipboard } from '#lib/utils/clipboard.utils.ts';
@@ -258,7 +257,7 @@
 
 	/* User-stats: drives the Oracle insight's latest-settled record line. */
 
-	let userStats = $state<UserStatsDoc | undefined>(undefined);
+	const userStats = $derived(isOwnProfile ? $myUserStats : undefined);
 
 	const recentSettlements = $derived(userStats?.recentSettlements ?? []);
 
@@ -480,14 +479,6 @@
 		if (!isOwnProfile) {
 			return;
 		}
-
-		void (async () => {
-			try {
-				userStats = await loadMyUserStats();
-			} catch (err) {
-				console.error('ProfileDashboard: failed to load user_stats', err);
-			}
-		})();
 
 		// Hydrate the Menagerie's live signals (global standings + referral count)
 		// into the shared store the rail derives from. Best-effort: each leg

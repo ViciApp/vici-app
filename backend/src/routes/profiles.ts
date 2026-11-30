@@ -32,7 +32,7 @@ import {
 	shapeOwnProfile
 } from '../profiles/profile';
 import { upsertMyProfile } from '../profiles/profile-write';
-import { getUserStats, upsertUserStats } from '../profiles/stats';
+import { getUserStats, withSettledFigures } from '../profiles/settled-stats';
 import { mintFlowOvertime } from '../vxp/flow';
 import { runProfileAwardTriggers } from '../vxp/triggers';
 
@@ -62,7 +62,7 @@ export const profilesRoutes = new Elysia({ prefix: '/api/v1/profiles' })
 
 		const row = await getProfileRow({ userId: user.id });
 
-		return { profile: isNullish(row) ? null : shapeOwnProfile(row) };
+		return { profile: isNullish(row) ? null : await withSettledFigures(shapeOwnProfile(row)) };
 	})
 	.put('/me', async ({ request, set, body }) => {
 		const user = await requireUser(request);
@@ -77,10 +77,10 @@ export const profilesRoutes = new Elysia({ prefix: '/api/v1/profiles' })
 				body: (body ?? {}) as Record<string, unknown>
 			});
 
-			// Only the registration grant rides the profile write. The streak,
-			// call-count, achievement and comeback fields here are the client's
-			// display copy and never mint: those awards read server-side truth
-			// on the trade activity write.
+			// Only the registration grant rides the profile write. The streak and
+			// achievement fields here are the client's display copy and never
+			// mint: those awards read server-side truth on the trade activity
+			// write.
 			await runProfileAwardTriggers({ userId: user.id });
 
 			return { profile };
@@ -284,51 +284,8 @@ export const profilesRoutes = new Elysia({ prefix: '/api/v1/profiles' })
 			return unauthenticated(set);
 		}
 
-		return { stats: (await getUserStats({ userId: user.id })) ?? null };
+		return { stats: await getUserStats({ userId: user.id }) };
 	})
-	.put(
-		'/me/stats',
-		async ({ request, set, body }) => {
-			const user = await requireUser(request);
-
-			if (isNullish(user)) {
-				return unauthenticated(set);
-			}
-
-			try {
-				const stats = await upsertUserStats({
-					userId: user.id,
-					categoryStats: body.categoryStats,
-					recentSettlements: body.recentSettlements,
-					computedAtMs: body.computedAtMs
-				});
-
-				return { stats };
-			} catch (err) {
-				if (err instanceof ProfileValidationError) {
-					return badRequest(set, err.message);
-				}
-
-				throw err;
-			}
-		},
-		{
-			body: t.Object({
-				categoryStats: t.Record(t.String(), t.Object({ calls: t.Number(), wins: t.Number() })),
-				recentSettlements: t.Array(
-					t.Object({
-						marketId: t.String(),
-						tag: t.String(),
-						win: t.Boolean(),
-						settledAtMs: t.Number(),
-						vxp: t.Number(),
-						contrarian: t.Boolean()
-					})
-				),
-				computedAtMs: t.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER })
-			})
-		}
-	)
 	.get('/:userId', async ({ request, params }) => {
 		// Accounts are keyed by uuid, so any other id (an on-chain principal,
 		// say) can never match a row; answer it as absent instead of letting the
