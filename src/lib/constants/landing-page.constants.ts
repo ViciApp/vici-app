@@ -100,6 +100,9 @@ export const LANDING_MARKETS_RISE_PX = 56;
 export const LANDING_FLOAT_WAIT_MS = 1500;
 export const LANDING_FLOAT_MISS_FADE_MS = 200;
 
+/** Markets mounts in the background once the page is idle after the cover, at the latest this long after. */
+export const LANDING_MARKETS_WARM_TIMEOUT_MS = 2000;
+
 /** Corner radius of the Markets lead artwork the card lands on. */
 export const LANDING_FLOAT_LAND_RADIUS_PX = 14;
 
