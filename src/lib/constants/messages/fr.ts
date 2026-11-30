@@ -1423,6 +1423,7 @@ export const frMessages = {
 	'market.micro.college-football': 'Football universitaire',
 	'market.micro.college-basketball': 'Basket universitaire',
 	'market.micro.esports': 'Esports',
+	'market.micro.gaming-other': 'Autre gaming',
 	'market.micro.auctions': 'Enchères',
 	'market.micro.museums': 'Musées',
 	'market.micro.art-other': 'Autre art',

@@ -1425,6 +1425,7 @@ export const esMessages = {
 	'market.micro.college-football': 'Fútbol americano universitario',
 	'market.micro.college-basketball': 'Baloncesto universitario',
 	'market.micro.esports': 'Esports',
+	'market.micro.gaming-other': 'Otro gaming',
 	'market.micro.auctions': 'Subastas',
 	'market.micro.museums': 'Museos',
 	'market.micro.art-other': 'Otro arte',

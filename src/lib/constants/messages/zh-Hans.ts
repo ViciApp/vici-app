@@ -1348,6 +1348,7 @@ export const zhHansMessages = {
 	'market.micro.college-football': '大学橄榄球',
 	'market.micro.college-basketball': '大学篮球',
 	'market.micro.esports': '电竞',
+	'market.micro.gaming-other': '其他游戏',
 	'market.micro.auctions': '拍卖',
 	'market.micro.museums': '博物馆',
 	'market.micro.art-other': '其他艺术',

@@ -1442,6 +1442,7 @@ export const deMessages = {
 	'market.micro.college-football': 'College Football',
 	'market.micro.college-basketball': 'College-Basketball',
 	'market.micro.esports': 'E-Sport',
+	'market.micro.gaming-other': 'Sonstiges Gaming',
 	'market.micro.auctions': 'Auktionen',
 	'market.micro.museums': 'Museen',
 	'market.micro.art-other': 'Sonstige Kunst',

@@ -1407,6 +1407,7 @@ export const ptMessages = {
 	'market.micro.college-football': 'Futebol americano universitário',
 	'market.micro.college-basketball': 'Basquetebol universitário',
 	'market.micro.esports': 'Esports',
+	'market.micro.gaming-other': 'Outro gaming',
 	'market.micro.auctions': 'Leilões',
 	'market.micro.museums': 'Museus',
 	'market.micro.art-other': 'Outra arte',
