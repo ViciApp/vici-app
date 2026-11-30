@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 describe('displayAccuracyPct', () => {
 	it('shows the empty value when nothing has settled yet', () => {
 		assert.equal(
-			displayAccuracyPct({ accuracy: 0, settledCount: 0, initialized: true }),
+			displayAccuracyPct({ accuracy: 47.5, settledCount: 0, initialized: true }),
 			EMPTY_VALUE
 		);
 	});
