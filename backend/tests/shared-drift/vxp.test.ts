@@ -12,14 +12,7 @@ import {
 	COMEBACK_AWAY_DAYS,
 	COMEBACK_BALANCE_FLOOR_BASE_UNITS,
 	COMEBACK_RESTORE_TARGET_BASE_UNITS,
-	CONTRARIAN_PRICE_THRESHOLD,
-	CONTRARIAN_WIN_TARGET,
-	LEAGUE_FOUNDER_MIN_MEMBERS,
-	MARATHON_DAILY_STREAK_TARGET,
-	ON_FIRE_STREAK_TARGET,
 	ONBOARDING_MILESTONE_AMOUNTS,
-	ORACLE_ACCURACY_TARGET,
-	ORACLE_TRADES_TARGET,
 	parseVxp,
 	REFERRAL_MAX_PAID,
 	REFERRAL_VXP_BONUS_BASE_UNITS,
@@ -42,7 +35,6 @@ import {
 } from '../../src/vxp/constants';
 import {
 	extractBlock,
-	extractDecimalConst,
 	extractIntConst,
 	extractNumericRecord,
 	extractProductConst,
@@ -248,8 +240,6 @@ describe('shared drift: VXP amounts', () => {
 });
 
 describe('shared drift: server-evaluated award rules', () => {
-	const achievements = readRepoSource('src/lib/utils/achievements.utils.ts');
-
 	test('the streak forgiveness window matches the app streak engine', () => {
 		expect(STREAK_MAX_CONTINUING_DAY_DELTA).toBe(
 			extractIntConst({
@@ -259,30 +249,13 @@ describe('shared drift: server-evaluated award rules', () => {
 		);
 	});
 
-	test('achievement unlock thresholds match the app evaluator', () => {
+	test('the achievement accuracy gate matches the app Flow gate', () => {
 		expect(ACHIEVEMENT_ACCURACY_GATE_CALLS).toBe(
 			extractIntConst({
 				source: readRepoSource('src/lib/constants/flow-rewards.constants.ts'),
 				constName: 'ACCURACY_GATE_CALLS'
 			})
 		);
-
-		const thresholds: Record<string, number> = {
-			CONTRARIAN_PRICE_THRESHOLD,
-			CONTRARIAN_WIN_TARGET,
-			ON_FIRE_STREAK_TARGET,
-			ORACLE_ACCURACY_TARGET,
-			ORACLE_TRADES_TARGET,
-			MARATHON_DAILY_STREAK_TARGET,
-			LEAGUE_FOUNDER_MIN_MEMBERS
-		};
-
-		for (const [constName, backend] of Object.entries(thresholds)) {
-			expect({ constName, value: backend }).toEqual({
-				constName,
-				value: extractDecimalConst({ source: achievements, constName })
-			});
-		}
 	});
 });
 

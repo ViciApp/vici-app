@@ -616,7 +616,7 @@ export const listLeaderboard = async (): Promise<UserProfile[]> => {
 	return items.map(mapProfile);
 };
 
-/** One account's place in the full points ranking plus the ranked population
+/** One account's place in the full settled-history ranking plus the ranked population
  * size. The wire carries an unranked account's `rank` as `null`; the app shape
  * leaves it absent. */
 export const getUserRankAndCount = async ({

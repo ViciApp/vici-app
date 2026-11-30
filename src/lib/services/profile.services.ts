@@ -11,12 +11,10 @@ import { handleUniqueKey } from '#lib/constants/handle.constants.ts';
 import { defaultPreferences } from '#lib/constants/settings.constants.ts';
 import { MINUTE_IN_MS } from '#lib/constants/time.constants.ts';
 import { ProfileVisibility } from '#lib/enums/profile.ts';
-import { notifyAchievementsUnlocked } from '#lib/services/achievements.services.ts';
 import { profilesStore } from '#lib/stores/profiles.store.ts';
 import { userStore } from '#lib/stores/user.store.ts';
 import type { KeyedDoc } from '#lib/types/keyed-doc.ts';
 import type { UserProfile } from '#lib/types/profile.ts';
-import { evaluateAchievements, mergeUnlockedAchievements } from '#lib/utils/achievements.utils.ts';
 import { shortenWithMiddleEllipsis } from '#lib/utils/format.utils.ts';
 import type { HandleRefusal } from '#lib/utils/handle.utils.ts';
 import { applyDailyStreakBump } from '#lib/utils/streak.utils.ts';
@@ -583,38 +581,6 @@ export const recordActivity = async (principal: PrincipalText): Promise<void> =>
 		return;
 	}
 
-	// Re-evaluate so streak-driven achievements (`marathon`) can fire
-	// on the very write that crosses the threshold. The other achievement
-	// axes (trades, accuracy, contrarian, league-founder, top-decile)
-	// re-use the persisted values; they're not the trigger here, and any
-	// already-earned sticky award stays unlocked through the merge.
-	// `ownsQualifyingLeague` is left `false`: this path never flips
-	// `league-founder` on, but it can't rescind one either, since unlocks
-	// are sticky.
-	const evaluations = evaluateAchievements({
-		totalTrades: profileDoc.data.totalTrades ?? 0,
-		winStreak: profileDoc.data.streak ?? 0,
-		dailyStreak: bump.streak,
-		accuracy: profileDoc.data.accuracy ?? 0,
-		contrarianWins: profileDoc.data.contrarianWins ?? 0,
-		ownsQualifyingLeague: false,
-		topDecileStreak: profileDoc.data.topDecileStreak ?? 0,
-		// Reuse the persisted monthly-award state so this path can't rescind
-		// a sticky unlock (the `marathon` daily-streak bump is the only
-		// trigger here).
-		sharpestEyeBestTier: profileDoc.data.sharpestEyeBestTier,
-		wonBoldCallerMonth: (profileDoc.data.unlockedAchievements ?? []).includes('bold-caller')
-	});
-
-	const { unlocked, newlyUnlocked } = mergeUnlockedAchievements({
-		previouslyUnlocked: profileDoc.data.unlockedAchievements ?? [],
-		evaluations
-	});
-
-	const bonusXp = newlyUnlocked.reduce((acc, evaluation) => acc + evaluation.def.xp, 0);
-	const points = (profileDoc.data.points ?? 0) + bonusXp;
-	const level = bonusXp > 0 ? Math.floor(points / 500) + 1 : (profileDoc.data.level ?? 1);
-
 	// Patch via the shared queue so this orders against the overlapping
 	// `persistDailyStreak` writer on the same trade.
 	await patchProfile({
@@ -624,12 +590,7 @@ export const recordActivity = async (principal: PrincipalText): Promise<void> =>
 			// Keep the personal-best in lock-step with the bump (same
 			// high-water-mark rule as `persistDailyStreak`).
 			longestStreak: Math.max(profileDoc.data.longestStreak ?? 0, bump.streak),
-			lastActiveDay: bump.lastActiveDay,
-			points,
-			level,
-			unlockedAchievements: unlocked
+			lastActiveDay: bump.lastActiveDay
 		}
 	});
-
-	notifyAchievementsUnlocked(newlyUnlocked);
 };

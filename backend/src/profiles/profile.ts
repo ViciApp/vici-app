@@ -13,7 +13,7 @@ import {
 	MIN_NICKNAME_LENGTH,
 	nicknameUniqueKey
 } from './nickname';
-import { NO_HISTORY_FIGURES, withSettledFigures } from './settled-stats';
+import { levelOf, NO_HISTORY_FIGURES, withSettledFigures } from './settled-stats';
 
 /** Client-facing validation failure: routes answer it as a 400/409 with the
  * message, mirroring the write-guard errors clients already handle. */
@@ -39,7 +39,6 @@ export interface ProfileRow {
 	daily_goal_done: number;
 	daily_goal_date: string | null;
 	points: number;
-	level: number;
 	archetype: string;
 	interests: string[];
 	last_active_day: string | null;
@@ -234,7 +233,7 @@ export const shapeProfile = (row: ProfileRow): Profile => ({
 	dailyGoalDone: row.daily_goal_done ?? 0,
 	dailyGoalDate: row.daily_goal_date ?? undefined,
 	points: row.points ?? 0,
-	level: row.level ?? 1,
+	level: levelOf(row.points ?? 0),
 	archetype: row.archetype ?? '',
 	interests: row.interests ?? [],
 	lastActiveDay: row.last_active_day ?? undefined,
@@ -296,7 +295,7 @@ export const shapeOwnProfile = (row: ProfileRow): OwnProfile => ({
 
 export const PROFILE_COLUMNS = `p.user_id, p.nickname, p.avatar, p.avatar_parts, p.email,
 	p.visibility, p.daily_streak, p.longest_streak, p.daily_goal_done, p.daily_goal_date,
-	p.points, p.level, p.archetype, p.interests, p.last_active_day, p.deleted_at_ms::text,
+	p.points, p.archetype, p.interests, p.last_active_day, p.deleted_at_ms::text,
 	p.hibernated_at_ms::text, p.unlocked_achievements, p.leagues_joined, p.bouts_won,
 	p.leagues_founded, p.top_decile_streak, p.last_top_decile_day, p.sharpest_eye_best_tier,
 	p.school_status, p.earned_menagerie, p.handle_last_change_ms::text, p.preferences, u.role`;

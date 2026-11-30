@@ -95,22 +95,15 @@ export const handleCooldownDaysLeft = ({
 };
 
 /**
- * Ceiling of a profile's lifetime `points` (display XP): far above any real
- * total and well inside the range where numbers stay exact. The API refuses
- * a profile write past it; its copy (`backend/src/profiles/profile-write.ts`)
- * is pinned by the shared-drift suite.
- */
-export const MAX_PROFILE_POINTS = 1_000_000_000;
-
-/**
- * The profile fields the API derives from the owner's settled history and
- * league rows on every read, never from a client write: the periodic refresh
+ * The profile fields the API derives on every read from its own data
+ * (settled history, the league rows, the VXP it paid, the recorded
+ * standings), never from a client write: the periodic refresh
  * (`LoaderMyStats`) copies exactly these onto the cached own profile, so a
  * save in flight is never overwritten. The API's list
- * (`SETTLED_PROFILE_FIELDS` in `backend/src/profiles/settled-stats.ts`) is
+ * (`DERIVED_PROFILE_FIELDS` in `backend/src/profiles/settled-stats.ts`) is
  * pinned equal by the shared-drift suite.
  */
-export const SETTLED_PROFILE_FIELDS = [
+export const DERIVED_PROFILE_FIELDS = [
 	'totalTrades',
 	'winRate',
 	'accuracy',
@@ -123,5 +116,11 @@ export const SETTLED_PROFILE_FIELDS = [
 	'winningCategories',
 	'leaguesJoined',
 	'leaguesFounded',
-	'boutsWon'
+	'boutsWon',
+	'points',
+	'level',
+	'unlockedAchievements',
+	'topDecileStreak',
+	'lastTopDecileDay',
+	'sharpestEyeBestTier'
 ] as const;

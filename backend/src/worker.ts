@@ -23,6 +23,7 @@ import { env } from './env';
 import { treasuryIcPrincipalText } from './lib/keys';
 import { logger } from './lib/logger';
 import { HOUR_IN_MS } from './lib/time';
+import { recordDailyStandings } from './profiles/standings';
 import { pruneChallengeLinks } from './social/challenge-upkeep';
 import { pruneResolvedResults } from './social/resolved-results';
 import { tournamentDrawTick, tournamentResolveTick } from './tournaments/tournaments';
@@ -184,6 +185,21 @@ export const jobs: WorkerJob[] = [
 
 			if (frozen > 0) {
 				logger.info(`worlds month ${monthAnchor} frozen (${frozen} snapshot rows)`);
+			}
+		},
+		everyNthTick: HOURLY_TICKS
+	},
+	{
+		// Records the top-decile day and the closed month's sharpest-eye tiers;
+		// the day stamp and the best-tier guard make every later pass a no-op.
+		name: 'profile-standings',
+		run: async () => {
+			const { topDecileDays, sharpestEyeTiers } = await recordDailyStandings();
+
+			if (topDecileDays > 0 || sharpestEyeTiers > 0) {
+				logger.info(
+					`profile standings: ${topDecileDays} top-decile days, ${sharpestEyeTiers} sharpest-eye tiers`
+				);
 			}
 		},
 		everyNthTick: HOURLY_TICKS
