@@ -807,11 +807,14 @@ const fetchMarket = async ({
 
 /**
  * Single-market detail with book, categorical probabilities if applicable, and
- * resolution status from clearing's `get_settlement_status`. Fires `onLoad` up
- * to twice: once for the uncertified query, then again for the certified update. Stale
+ * resolution status from clearing's `get_settlement_status`.
+ *
+ * With the default `query_and_update` strategy it fires `onLoad` up to twice:
+ * once for the uncertified query, then again for the certified update. Stale
  * query responses that arrive after the update has settled are dropped by the
- * underlying `queryAndUpdate`. A load that delivers nothing fires both
- * `onQueryError` and `onUpdateError`.
+ * underlying `queryAndUpdate`, and a load that delivers nothing fires both
+ * `onQueryError` and `onUpdateError`. With `query` it fires `onLoad` at most
+ * once (`certified: false`), and only `onQueryError` on a failure.
  */
 export const loadMarket = ({
 	marketId,
