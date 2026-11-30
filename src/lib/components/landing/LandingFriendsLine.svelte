@@ -110,7 +110,8 @@
 
 	.lfl.is-back {
 		--lav-size: 24px;
-		font: 500 14px/1.35 var(--font-display);
+		font: 500 15px/1.4 var(--font-display);
+		opacity: 0.8;
 	}
 
 	.lfl.is-lead {
@@ -161,6 +162,19 @@
 	@media (max-height: 620px) {
 		.lfl.is-front {
 			display: none;
+		}
+	}
+
+	/* The back gives its room to the chart, except on a wide, tall screen. */
+	@media (max-height: 820px) {
+		.lfl.is-back {
+			display: none;
+		}
+	}
+
+	@media (min-width: 900px) and (min-height: 601px) {
+		.lfl.is-back {
+			display: flex;
 		}
 	}
 </style>

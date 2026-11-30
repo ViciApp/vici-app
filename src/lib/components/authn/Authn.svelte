@@ -21,10 +21,10 @@
 	 * authenticated session. Read by the root gate (`src/routes/+page.svelte`)
 	 * on a cold load of `/`: while the auth handshake is still unresolved, a
 	 * device carrying this hint is almost certainly resuming a session, so the
-	 * gate holds a branded spinner (instead of the blank brand shell) until it
-	 * bounces to `/flow` via a client-side `goto`. Wrapped in try/catch for SSR
-	 * / private-mode safety: a missing flag just means the gate shows the
-	 * blank shell during that window instead.
+	 * gate holds a branded spinner (instead of the landing) until it bounces
+	 * to `/flow` via a client-side `goto`. Wrapped in try/catch for SSR /
+	 * private-mode safety: a missing flag just means the gate opens the
+	 * landing during that window instead.
 	 */
 	const setSignedInFlag = (signedIn: boolean): void => {
 		if (!browser) {
@@ -108,7 +108,7 @@
 	onMount(() => {
 		// The root gate (src/routes/+page.svelte) keys off `userStore.authBusy`,
 		// which boots `true`, so the probe must resolve it in BOTH outcomes or a
-		// visitor hangs on the brand shell forever: the signed-out one here, the
+		// resuming device hangs on the spinner forever: the signed-out one here, the
 		// live one through the hydration effect below, which releases it together
 		// with the user (on success and on failure). Releasing it here for a live
 		// session would open a window with no user and no busy flag, which the

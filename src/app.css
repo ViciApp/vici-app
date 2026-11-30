@@ -121,6 +121,13 @@ html[data-ios-bottom-bar] {
 	--film-accent: var(--laurel);
 	--film-yes: #4fd3a1;
 	--film-no: #ff6b6b;
+	/* The dark glass of the panels that float over footage. */
+	--film-glass: #181614;
+	/* Pure white for the controls over footage (the view switch). */
+	--film-white: #ffffff;
+	/* The deep Yes / No the call buttons tint with on hover. */
+	--film-yes-deep: #1f8f66;
+	--film-no-deep: #d04444;
 	/* The film's one call to action: a step brighter than laurel so it holds
 	 * over moving footage, and its hover. */
 	--film-cta: #f0c14b;

@@ -100,54 +100,52 @@ const liveIcBalances = async (address: string): Promise<AssetBalanceRow[]> => {
 	return reads.filter(nonNullish);
 };
 
-/** For display only: a withdrawal reads its own fee when it is requested.
- * Cached because the catalog is a public read. Null for an asset that cannot
- * be withdrawn now, or whose fee could not be read. */
-const displayedWithdrawalFee = async (asset: Asset): Promise<string | null> => {
-	const adapter = getAdapter(asset.chain);
-
-	if (!adapter.enabled || !isWithdrawable(asset)) {
-		return null;
-	}
-
+/** The fee the asset's chain charges a transfer out, read once a minute per
+ * asset: on the IC it is the ledger's transfer fee, which both the withdrawal
+ * quote and the sweep's reserve show, so the two share one read. Null when
+ * the read fails. */
+const cachedChainFee = async ({
+	asset,
+	label
+}: {
+	asset: Asset;
+	label: string;
+}): Promise<string | null> => {
 	try {
 		const fee = await cached({
 			key: `withdrawal-fee:${asset.id}`,
 			ttlMs: MINUTE_IN_MS,
-			load: () => adapter.withdrawalFee({ asset })
+			load: () => getAdapter(asset.chain).withdrawalFee({ asset })
 		});
 
 		return fee.toString();
 	} catch (err: unknown) {
-		logger.error(`withdrawal fee read failed for ${asset.chain}:${asset.symbol}:`, err);
+		logger.error(`${label} fee read failed for ${asset.chain}:${asset.symbol}:`, err);
 
 		return null;
 	}
+};
+
+/** For display only: a withdrawal reads its own fee when it is requested.
+ * Cached because the catalog is a public read. Null for an asset that cannot
+ * be withdrawn now, or whose fee could not be read. */
+const displayedWithdrawalFee = async (asset: Asset): Promise<string | null> => {
+	if (!getAdapter(asset.chain).enabled || !isWithdrawable(asset)) {
+		return null;
+	}
+
+	return await cachedChainFee({ asset, label: 'withdrawal' });
 };
 
 /** The ICRC transfer fee of an IC asset's ledger, for the app's VXP sweep,
  * which leaves a reserve of it behind. Null for another chain, a disabled
  * one, or a read that failed. */
 const icTransferFee = async (asset: Asset): Promise<string | null> => {
-	const adapter = getAdapter(asset.chain);
-
-	if (asset.chain !== 'ic' || !adapter.enabled) {
+	if (asset.chain !== 'ic' || !getAdapter(asset.chain).enabled) {
 		return null;
 	}
 
-	try {
-		const fee = await cached({
-			key: `transfer-fee:${asset.id}`,
-			ttlMs: MINUTE_IN_MS,
-			load: () => adapter.withdrawalFee({ asset })
-		});
-
-		return fee.toString();
-	} catch (err: unknown) {
-		logger.error(`transfer fee read failed for ${asset.chain}:${asset.symbol}:`, err);
-
-		return null;
-	}
+	return await cachedChainFee({ asset, label: 'transfer' });
 };
 
 export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })

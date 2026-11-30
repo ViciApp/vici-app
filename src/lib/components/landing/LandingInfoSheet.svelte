@@ -168,7 +168,7 @@
 		font: 700 15px/1 var(--font-display);
 		text-decoration: none;
 		cursor: pointer;
-		transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+		transition: transform 140ms var(--lp-out);
 	}
 
 	.lis-btn.is-ghost {

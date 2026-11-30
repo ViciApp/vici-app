@@ -696,7 +696,7 @@ const fetchMarket = async ({ marketId }: { marketId: MarketId }): Promise<Market
 		isCategorical && nonNullish(s.outcomes?.[0])
 			? calculateCategoricalProbabilities({
 					outcomes: s.outcomes[0],
-					orders: await getOrderBook({ marketId })
+					orders: rawOrders
 				})
 			: undefined;
 
