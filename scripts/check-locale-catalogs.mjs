@@ -11,6 +11,11 @@
  *   English at runtime, so a partial catalog is valid. Only `extra` keys
  *   (keys not present in `en`) are flagged.
  *
+ * It also rejects the betting lexicon (`BETTING_TERMS`) in every catalog
+ * value: VICI is a prediction game, so "bet", "stake", "odds", "in play" and
+ * their translations never reach a screen. This list is the only copy of
+ * that rule; `docs/ai/frontend/structure.md` links here.
+ *
  * Exits non-zero on any drift, with a per-locale report. Wired into
  * `npm run check:i18n` and `npm run lint`.
  *
@@ -83,6 +88,148 @@ const readRegistry = () => {
 	return locales;
 };
 
+/**
+ * The betting lexicon, per catalog file. A catalog without an entry is only
+ * checked against the English terms, so a locale added later starts guarded.
+ * Each pattern sits beside the false positive it steps around.
+ */
+const PORTUGUESE_BETTING_TERMS = [/apost[ae]/i, /\bcotaç/i, /\bodds\b/i, /\bem jogo\b/i];
+
+const BETTING_TERMS = {
+	en: [
+		/\bbet(s|ting|tor)?\b/i,
+		/\bwager/i,
+		/\bstak(e|es|ed|ing)\b/i,
+		/\bodds\b/i,
+		/\bpay ?outs?\b/i,
+		/\bwinnings\b/i,
+		/\bin play\b/i,
+		/\bon the line\b/i,
+		// Winning a battle or a match stays; only VXP that is "won" is a payout.
+		/\b(win|wins|won|winning)\s+(\+\s*)?VXP\b/i,
+		/\bVXP\s+(won|win)\b/i
+	],
+	it: [
+		/scommess/i,
+		/puntat[aei]/i,
+		/\bquot[ae]\b/i,
+		// Bare "posta" is mail ("Controlla la posta"): only the stake sense is banned.
+		/\bposta in gioco\b/i,
+		/\bin gioco\b/i,
+		/\bvincit[ae]\b/i,
+		/\b(vinc[eio]|vint[aeio])\s+(\+\s*)?VXP\b/i,
+		/\bVXP\s+vint[aeio]\b/i
+	],
+	fr: [
+		/\bpari(s|er)?\b/i,
+		// "Mise à jour" is an update, not a stake.
+		/\bmises?\b(?! à jour)/i,
+		/\bcotes?\b/i,
+		/\ben jeu\b/i
+	],
+	de: [
+		// "Wetter" is the weather.
+		/\bwett(e|en|est|et)\b/i,
+		/einsatz/i,
+		/einsätze/i,
+		/\bquoten?\b/i,
+		// "Willkommen im Spiel" welcomes someone to the game, it is not VXP in play.
+		/(?<!willkommen )\bim spiel\b/i,
+		/\bgewinn\w*\s+(\+\s*)?VXP\b/i,
+		/\bVXP\b[^.]*\bgewonnen/i,
+		/\bgewonnene\b[^.]*\bVXP\b/i
+	],
+	es: [/apuest/i, /\bcuotas?\b/i, /\ben juego\b/i],
+	pt: PORTUGUESE_BETTING_TERMS,
+	'pt-BR': PORTUGUESE_BETTING_TERMS,
+	// 投入 is VXP "put in" a call; 赢 (win) next to VXP is a payout, a won match is not.
+	'zh-Hans': [/赌/, /下注/, /投注/, /押注/, /赔率/, /投入/, /赢得?了?\s*\+?\s*VXP/, /VXP\s*已?赢/],
+	ja: [/賭/, /オッズ/]
+};
+
+/**
+ * Yield each `[key, value]` of a catalog, a value spanning the lines up to
+ * the next key. `{placeholder}` names (such as `{stake}`) are code, not
+ * copy, so they are dropped before matching.
+ *
+ * @param {string} filePath
+ * @returns {[string, string][]}
+ */
+const extractEntries = (filePath) => {
+	const entries = [];
+	let current;
+
+	for (const line of fs.readFileSync(filePath, 'utf8').split('\n')) {
+		const match = line.match(/^\t'((?:\\'|[^'])+)'\s*:(.*)$/);
+
+		if (nonNullish(match)) {
+			current = [match[1], match[2]];
+			entries.push(current);
+		} else if (nonNullish(current)) {
+			current[1] += ` ${line}`;
+		}
+	}
+
+	return entries.map(([key, value]) => [key, value.replace(/\{[^}]*\}/g, '')]);
+};
+
+/**
+ * @param {string} locale
+ * @returns {{ key: string, term: string }[]}
+ */
+const findBettingTerms = (locale) => {
+	const catalogPath = path.join(messagesDir, `${locale}.ts`);
+
+	if (!fs.existsSync(catalogPath)) {
+		return [];
+	}
+
+	const patterns = [...BETTING_TERMS.en, ...(locale === 'en' ? [] : (BETTING_TERMS[locale] ?? []))];
+	const hits = [];
+
+	for (const [key, value] of extractEntries(catalogPath)) {
+		for (const pattern of patterns) {
+			const found = value.match(pattern);
+
+			if (nonNullish(found)) {
+				hits.push({ key, term: found[0] });
+			}
+		}
+	}
+
+	return hits;
+};
+
+/**
+ * @param {{ id: string }[]} registry
+ * @returns {boolean} true when every catalog is free of the betting lexicon.
+ */
+const checkBettingTerms = (registry) => {
+	const offenders = registry
+		.map(({ id }) => ({ locale: id, hits: findBettingTerms(id) }))
+		.filter(({ hits }) => hits.length > 0);
+
+	if (offenders.length === 0) {
+		return true;
+	}
+
+	console.error('✗ Betting words in catalog copy (VICI is a prediction game).\n');
+
+	for (const { locale, hits } of offenders) {
+		console.error(`  [${locale}]`);
+
+		for (const { key, term } of hits) {
+			console.error(`    - ${key}: "${term}"`);
+		}
+	}
+
+	console.error(
+		'\nFix: use the prediction vocabulary (call, chance, price, call size, uses, earns, open). See docs/ai/frontend/structure.md.'
+	);
+
+	return false;
+};
+
 const main = () => {
 	const registry = readRegistry();
 	const baseLocale = 'en';
@@ -137,7 +284,13 @@ const main = () => {
 		}
 	}
 
+	const lexiconClean = checkBettingTerms(registry);
+
 	if (failures.length === 0) {
+		if (!lexiconClean) {
+			process.exit(1);
+		}
+
 		console.log(
 			`✓ i18n catalogs aligned across ${liveChecked + 1} live locales (${baseKeys.size} keys); soon locales fall back to English.`
 		);

@@ -61,7 +61,7 @@ export const ptBRMessages = {
 	'battle.detail.scope_label': 'O que conta',
 	'battle.detail.title': 'Duelo',
 	'battle.detail.trash_talk_label': 'Provocação',
-	'battle.detail.amount_label': 'Em jogo',
+	'battle.detail.amount_label': 'Valendo',
 	'battle.detail.amount_value': '{amount} VXP',
 	'battles.card.days_left': '{days}d restantes',
 	'battles.card.count_nations': '{count} nações',
@@ -83,7 +83,7 @@ export const ptBRMessages = {
 	'battles.create.label_opponent': 'Adversário',
 	'battles.create.label_scope': 'O que conta',
 	'battles.create.label_trash_talk': 'Provocação (opcional)',
-	'battles.create.label_amount': 'Em jogo (opcional)',
+	'battles.create.label_amount': 'Valendo (opcional)',
 	'battles.create.label_your_league': 'Sua liga',
 	'battles.create.loading': 'Carregando suas ligas…',
 	'battles.create.opponent_empty': 'Ainda não há ligas para desafiar.',
@@ -203,7 +203,7 @@ export const ptBRMessages = {
 	'flow.share.referral_capped_amount': '+{amount} VXP para o seu amigo',
 	'flow.share.referral_capped_tail': ' quando fizer uma previsão pelo seu link',
 	'flow.xp_toast.called': 'Você disse {side}',
-	'flow.xp_toast.in_play': 'Em jogo',
+	'flow.xp_toast.in_play': 'Em previsões abertas',
 	'flow.swipe_hint.yes': 'Deslize Sim',
 	'flow.swipe_hint.tap': 'Toque para ver detalhes',
 	'flow.swipe_hint.pass': 'Deslize para cima para passar',
@@ -513,11 +513,12 @@ export const ptBRMessages = {
 		'Uma previsão errada não custa nada até você voltar a {floor} VXP.',
 	'calibration.beat.deployed.body':
 		'Seus VXP estão em previsões que ainda não se resolveram. Cada uma se resolve na sua data.',
-	'calibration.beat.deployed.eyebrow': 'Tudo em jogo',
+	'calibration.beat.deployed.eyebrow': 'Tudo em previsões abertas',
 	'calibration.beat.deployed.practice': 'Pratique enquanto espera',
 	'calibration.beat.deployed.riding_on': 'Em {calls}',
 	'calibration.beat.deployed.see_open_calls': 'Ver previsões abertas',
-	'calibration.beat.deployed.title': 'Todo o seu saldo está em jogo. Nada está perdido.',
+	'calibration.beat.deployed.title':
+		'Todo o seu saldo está em previsões abertas. Nada está perdido.',
 	'calibration.beat.depleted.body':
 		'Você não tem mais VXP para fazer previsões. Na Calibração, uma previsão errada não custa nada.',
 	'calibration.beat.depleted.eyebrow': 'Sem VXP',
@@ -595,7 +596,7 @@ export const ptBRMessages = {
 	'dash.build.bench_global_below': 'Abaixo da média global de {avg}%',
 	'dash.build.calls_label': 'Suas previsões',
 	'dash.build.category_fallback': 'Mercados',
-	'dash.build.in_play': 'Em jogo',
+	'dash.build.in_play': 'Em previsões abertas',
 	'dash.build.open_empty_cta': 'Faça uma previsão',
 	'dash.build.open_empty_sub':
 		'Todas as suas previsões foram resolvidas. Faça a próxima para manter a sequência.',
@@ -711,7 +712,7 @@ export const ptBRMessages = {
 	'flow.funds.body':
 		'Eles voltam quando suas previsões abertas se resolvem. Veja as previsões no seu Painel.',
 	'flow.funds.eyebrow': 'Saldo',
-	'flow.funds.title': 'Seus VXP estão todos em jogo.',
+	'flow.funds.title': 'Seus VXP estão todos em previsões abertas.',
 	'flow.invite.share_text': 'Acabei de fazer minhas previsões na VICI. Experimente você também.',
 	'flow.invite.toast_copy_failed': 'Não foi possível copiar. Tente de novo.',
 	'flow.notification.insufficient_message':
@@ -757,7 +758,7 @@ export const ptBRMessages = {
 	'inbox.pending': 'Pendente',
 	'inbox.resolve.body.lost': 'Você perdeu {amount} VXP em “{market}”.',
 	'inbox.resolve.body.neutral': 'Sua previsão sobre “{market}” se resolveu.',
-	'inbox.resolve.body.won': 'Você ganhou {amount} VXP em “{market}”.',
+	'inbox.resolve.body.won': 'Sua previsão em “{market}” estava certa e rendeu {amount} VXP.',
 	'inbox.resolve.title.lost': 'Previsão errada',
 	'inbox.resolve.title.neutral': 'Previsão resolvida',
 	'inbox.resolve.title.won': 'Acertou',
@@ -784,7 +785,7 @@ export const ptBRMessages = {
 	'info.doc.faq.b12': 'Posso apagar uma previsão?',
 	'info.doc.faq.b13':
 		'Não. Uma previsão é definitiva assim que você faz. É isso que dá valor ao seu histórico.',
-	'info.doc.faq.b14': 'O que é uma vitória na contramão?',
+	'info.doc.faq.b14': 'O que é um acerto na contramão?',
 	'info.doc.faq.b15':
 		'Uma previsão certa que você fez quando seu lado estava abaixo de 30%, contra a maioria do público.',
 	'info.doc.faq.b16': 'Quem vê minhas previsões?',
@@ -796,7 +797,7 @@ export const ptBRMessages = {
 	'info.doc.faq.b2':
 		'Abra o Flow e você vê uma pergunta com um preço em tempo real. Deslize para a direita para Sim, para a esquerda para Não ou para cima para passar. Toque no card para ver a regra e o que os outros previram.',
 	'info.doc.faq.b3':
-		'Uma previsão usa VXP ao preço do momento. Uma previsão certa rende mais quanto menos provável era. Uma errada perde o que você colocou. Sua precisão e sua posição se atualizam quando suas previsões se resolvem.',
+		'Uma previsão usa VXP ao preço do momento. Uma previsão certa rende mais quanto menos provável era. Uma errada perde os VXP que usou. Sua precisão e sua posição se atualizam quando suas previsões se resolvem.',
 	'info.doc.faq.b4': 'O que é VXP?',
 	'info.doc.faq.b5':
 		'VXP é dinheiro de jogo. Você usa para fazer previsões, e uma previsão certa te dá mais. Não tem valor em dinheiro e não pode ser trocado.',
@@ -821,7 +822,7 @@ export const ptBRMessages = {
 		'A data de resolução é o dia em que a fonte publica o resultado.',
 	'info.doc.how-resolution-works.b5': 'Quando a fonte publica',
 	'info.doc.how-resolution-works.b6':
-		'As previsões fecham na data de resolução. O resultado publicado vale para todas as previsões do mercado. Uma previsão certa ganha VXP ao preço do momento em que você a fez. Uma errada perde o que você colocou.',
+		'As previsões fecham na data de resolução. O resultado publicado vale para todas as previsões do mercado. Uma previsão certa ganha VXP ao preço do momento em que você a fez. Uma errada perde os VXP que usou.',
 	'info.doc.how-resolution-works.b7': 'Se a fonte não publicar',
 	'info.doc.how-resolution-works.b8':
 		'É raro. O mercado é anulado e todos recebem seus VXP de volta por inteiro. Não conta para a precisão de ninguém.',
@@ -850,7 +851,7 @@ export const ptBRMessages = {
 		'Em geral, a fonte precisa publicar o resultado em até sete dias depois do fechamento das previsões. Uma fonte com calendário fixo de publicação pode levar mais tempo.',
 	'info.doc.resolution-rules.b7': 'Registro do resultado',
 	'info.doc.resolution-rules.b8':
-		'Em até 24 horas após a publicação da fonte, o resultado vale para todas as previsões. Seus ganhos e perdas aparecem na hora no seu Dash.',
+		'Em até 24 horas após a publicação da fonte, o resultado vale para todas as previsões. Seus acertos e erros aparecem na hora no seu Dash.',
 	'info.doc.resolution-rules.b9': 'Casos especiais',
 	'info.doc.resolution-rules.eyebrow': 'Jurídico · O procedimento completo',
 	'info.doc.resolution-rules.title': 'Regras de resolução',
@@ -1124,7 +1125,7 @@ export const ptBRMessages = {
 		'O VICI usa dinheiro de jogo chamado VXP. Não tem depósito, e você pode jogar de qualquer lugar.',
 	'landing.how.earn_title': 'O que uma previsão rende',
 	'landing.how.earn_body':
-		'Uma previsão usa {amount} VXP, a menos que você mude o tamanho. Uma previsão certa rende mais quanto menos provável ela era. Uma errada perde o que você colocou.',
+		'Uma previsão usa {amount} VXP, a menos que você mude o tamanho. Uma previsão certa rende mais quanto menos provável ela era. Uma errada perde os VXP que usou.',
 	'landing.how.markets': 'Ver os mercados',
 	'landing.how.copyright': '© 2026 VICI Labs Limited',
 	'landing.investors.body':
@@ -2008,7 +2009,7 @@ export const ptBRMessages = {
 	'transactions.filter.predictions': 'Previsões',
 	'transactions.filter.results': 'Resultados',
 	'transactions.filters': 'Filtrar transações',
-	'transactions.in_play': '{amount} em jogo',
+	'transactions.in_play': '{amount} em previsões abertas',
 	'transactions.kind.bonus': 'Bônus',
 	'transactions.kind.burned': 'Removidos',
 	'transactions.kind.liquidation': 'Fechada automaticamente',
