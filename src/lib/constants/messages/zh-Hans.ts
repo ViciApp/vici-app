@@ -2374,7 +2374,6 @@ export const zhHansMessages = {
 	'landing.live.esports.start': '下半场 · {team} 8–7 领先',
 	'landing.live.esports.pause': '技术暂停',
 	'landing.live.esports.pause_feed': '技术暂停。预测已暂停。',
-	'landing.live.footage_label': '示例画面',
 	'landing.live.footage_aria': '虚构比赛的示例画面',
 	'landing.markets.share.label': '分享这个问题',
 	'landing.markets.share.text': '{question} 大家认为是 {pct}%。你怎么看？',

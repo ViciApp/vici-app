@@ -2479,7 +2479,6 @@ export const ptBRMessages = {
 	'landing.live.esports.start': 'Segunda metade · {team} lidera por 8–7',
 	'landing.live.esports.pause': 'Pausa técnica',
 	'landing.live.esports.pause_feed': 'Pausa técnica. Previsões pausadas.',
-	'landing.live.footage_label': 'Imagens de exemplo',
 	'landing.live.footage_aria': 'Imagens de exemplo de uma partida fictícia',
 	'landing.markets.share.label': 'Compartilhar esta pergunta',
 	'landing.markets.share.text': '{question} A galera diz {pct}%. Qual é a sua previsão?',

@@ -4,6 +4,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import LandingAvatar from '#lib/components/landing/LandingAvatar.svelte';
 	import LandingLiveShare from '#lib/components/landing/LandingLiveShare.svelte';
+	import { LANDING_LIVE_RECAP_SCROLL_GAP_PX } from '#lib/constants/landing-live.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type {
 		LandingLiveEventConfig,
@@ -105,8 +106,33 @@
 	let announced = $state(false);
 	let card = $state<HTMLElement | undefined>(undefined);
 
+	// The card comes to the top of whatever scrolls it, so the reveal is seen
+	// wherever the visitor had scrolled.
+	const bringToTop = (element: HTMLElement): void => {
+		for (let node = element.parentElement; nonNullish(node); node = node.parentElement) {
+			const { overflowY } = getComputedStyle(node);
+
+			if (
+				(overflowY === 'auto' || overflowY === 'scroll') &&
+				node.scrollHeight > node.clientHeight
+			) {
+				node.scrollTop = Math.max(
+					0,
+					node.scrollTop +
+						element.getBoundingClientRect().top -
+						node.getBoundingClientRect().top -
+						LANDING_LIVE_RECAP_SCROLL_GAP_PX
+				);
+
+				return;
+			}
+		}
+	};
+
 	$effect(() => {
-		card?.scrollIntoView({ block: 'nearest' });
+		if (nonNullish(card)) {
+			bringToTop(card);
+		}
 
 		if (!playing) {
 			const now = setTimeout(() => (announced = true));
@@ -429,6 +455,18 @@
 
 		.p3 .llrp-stand {
 			height: 18px;
+		}
+
+		.llrp-stand {
+			font-size: 13px;
+		}
+
+		.llrp-points {
+			font-size: 15px;
+		}
+
+		.p1 .llrp-points {
+			font-size: 20px;
 		}
 
 		.llrp-line {

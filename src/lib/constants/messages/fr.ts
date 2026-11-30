@@ -2500,7 +2500,6 @@ export const frMessages = {
 	'landing.live.esports.start': 'Seconde mi-temps · {team} mène 8–7',
 	'landing.live.esports.pause': 'Pause technique',
 	'landing.live.esports.pause_feed': 'Pause technique. Prédictions en pause.',
-	'landing.live.footage_label': 'Images d’exemple',
 	'landing.live.footage_aria': 'Images d’exemple d’un match fictif',
 	'landing.markets.share.label': 'Partager cette question',
 	'landing.markets.share.text':

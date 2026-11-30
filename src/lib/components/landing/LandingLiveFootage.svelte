@@ -62,7 +62,6 @@
 		<source src={footage.webm} type="video/webm" />
 		<source src={footage.mp4} type="video/mp4" />
 	</video>
-	<span class="llv-label">{t({ locale: $localeStore, key: 'landing.live.footage_label' })}</span>
 	<span class="llv-muted" aria-hidden="true">
 		<svg
 			fill="none"
@@ -99,23 +98,12 @@
 		object-fit: cover;
 	}
 
-	.llv-label,
 	.llv-muted {
 		position: absolute;
 		top: 10px;
+		right: 10px;
 		background: color-mix(in srgb, var(--ink-deep) 72%, transparent);
 		color: var(--parchment);
-	}
-
-	.llv-label {
-		left: 10px;
-		padding: 5px 8px;
-		border-radius: 8px;
-		font: 600 12px/1 var(--font-display);
-	}
-
-	.llv-muted {
-		right: 10px;
 		display: grid;
 		place-items: center;
 		width: 26px;

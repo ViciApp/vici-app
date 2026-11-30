@@ -2445,7 +2445,6 @@ export const enMessages = {
 	'landing.live.esports.start': 'Second half · {team} lead 8–7',
 	'landing.live.esports.pause': 'Technical pause',
 	'landing.live.esports.pause_feed': 'Technical pause. Calls paused.',
-	'landing.live.footage_label': 'Sample footage',
 	'landing.live.footage_aria': 'Sample footage of a fictional match',
 	'landing.markets.share.label': 'Share this question',
 	'landing.markets.share.text': "{question} The crowd says {pct}%. What's your call?",

@@ -128,12 +128,19 @@
 		border-radius: 20px;
 		background: var(--lm-pane-a);
 		box-shadow: var(--lm-ring);
-		animation: llrc-in 360ms var(--ease-vici) both;
+		animation:
+			llrc-fade 260ms ease both,
+			llrc-in 360ms var(--ease-vici) both;
+	}
+
+	@keyframes llrc-fade {
+		from {
+			opacity: 0;
+		}
 	}
 
 	@keyframes llrc-in {
 		from {
-			opacity: 0;
 			transform: translateY(8px);
 		}
 	}

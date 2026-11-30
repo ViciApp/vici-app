@@ -531,6 +531,45 @@
 
 		.is-expanded .llr-anchor {
 			--llch-min: 140px;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-rows: auto minmax(0, 1fr);
+			gap: 8px 16px;
+			align-items: center;
+		}
+
+		.is-expanded .llr-q {
+			grid-area: 1 / 1;
+		}
+
+		.is-expanded .llr-big {
+			grid-area: 1 / 2;
+			justify-content: flex-end;
+			justify-self: end;
+			max-width: 60%;
+		}
+
+		.is-expanded .llr-anchor > :global(.llch-wrap) {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			align-self: stretch;
+		}
+
+		.is-expanded .llr-team {
+			font-size: 15px;
+		}
+
+		.is-expanded .llr-c1 {
+			gap: 12px;
+			padding-bottom: 6px;
+		}
+
+		/* The chart keeps to its lines: no band labels, no friends' faces,
+		   and "You" without its price. */
+		.llr-room.is-expanded :global(.llch.is-detailed .llch-band em),
+		.llr-room.is-expanded :global(.llch.is-detailed .llch-friend),
+		.llr-room.is-expanded :global(.llch.is-detailed .llch-mine-at) {
+			display: none;
 		}
 	}
 </style>
