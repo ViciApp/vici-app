@@ -94,7 +94,7 @@ backs it. Amounts are **not** repeated here; follow the link.
 | **Flow overtime**          | Repeatable, once per day on an overtime finish (daily counter hits the hard cap), minted inline by the Flow swipe write; a rolling wall-clock cap, counted before each mint, limits it (the day key is client-set). | `VXP_FLOW_OVERTIME_BONUS`, `VXP_FLOW_OVERTIME_ROLLING_CAP`, `VXP_FLOW_OVERTIME_ROLLING_WINDOW_MS` ([`vxp-economy.constants.ts`](../../src/lib/constants/vxp-economy.constants.ts))                               |
 | **Calibration recovery**   | Pays for a correct call on a finalized market **only while the caller's balance is below the recovery floor**; bounded by a daily and an hourly cap. The skill-based way back from depletion.                       | `VXP_CALIBRATION_REWARD_BASE_UNITS`, `CALIBRATION_RECOVERY_FLOOR_BASE_UNITS`, `CALIBRATION_DAILY_CAP`, `CALIBRATION_HOURLY_CAP` ([`vxp-economy.constants.ts`](../../src/lib/constants/vxp-economy.constants.ts)) |
 | **Comeback restore**       | One-time top-up _to_ a target for a user returning after an absence (between two server-recorded activity days) with a depleted balance. The re-engagement nudge, triggered by absence, not skill.                  | `COMEBACK_RESTORE_TARGET_BASE_UNITS`, `COMEBACK_BALANCE_FLOOR_BASE_UNITS`, `COMEBACK_AWAY_DAYS` ([`vxp-economy.constants.ts`](../../src/lib/constants/vxp-economy.constants.ts))                                 |
-| **Achievement unlock**     | Catalog XP, once per achievement, only for an unlock the server evaluates from its own data, never the client's `unlockedAchievements`; three achievements mint nothing (see the caps section).                     | `ACHIEVEMENTS` ([`achievements.constants.ts`](../../src/lib/constants/achievements.constants.ts)), thresholds in [`achievements.utils.ts`](../../src/lib/utils/achievements.utils.ts)                            |
+| **Achievement unlock**     | Catalog XP, once per achievement, only for an unlock the server evaluates from its own data, never the client's `unlockedAchievements`; three achievements mint nothing (see the caps section).                     | `ACHIEVEMENTS` ([`achievements.constants.ts`](../../src/lib/constants/achievements.constants.ts)), thresholds in [`backend/src/vxp/constants.ts`](../../backend/src/vxp/constants.ts)                            |
 | **League founder**         | Awarded once per league founded, bounded by a lifetime per-account cap.                                                                                                                                             | `VXP_LEAGUE_FOUNDER_REWARD_BASE_UNITS`, `VXP_LEAGUE_FOUNDER_MAX_AWARDS` ([`vxp-economy.constants.ts`](../../src/lib/constants/vxp-economy.constants.ts))                                                         |
 | **Worlds podium**          | Tiered award for a top-three monthly finish, ranked from the members' settled history over the closed month, never a client-written counter.                                                                        | `VXP_WORLDS_PODIUM` ([`vxp-economy.constants.ts`](../../src/lib/constants/vxp-economy.constants.ts))                                                                                                             |
 | **Tournament prize**       | Tiered, one per member per tournament, to a podium league member (winner, finalist, semifinal loser) who joined before the draw and settled a call in its window; every match is scored from settled history.       | `TOURNAMENT_PRIZE_TIERS` ([`tournament.ts`](../../src/lib/types/tournament.ts))                                                                                                                                  |
@@ -157,15 +157,15 @@ The bound that protects each surface today:
   and `contrarian` from the engine's fills and settlements, `marathon`
   from the server-derived streak, `league-founder` from the league
   rosters, where every row is a member who joined themselves (a league
-  owner changes an existing member's role but never adds anyone). `top-decile` (days held in the leaderboard's top decile),
-  `sharpest-eye` and `bold-caller` (monthly accuracy awards) are not paid
-  by the API. The top-decile day counter and bold-caller's consensus
-  at each call are figures only the client computes; the API scores the
-  sharpest-eye podium from settled history for the current and the previous
-  month (`GET /api/v1/leaderboard/monthly/:monthAnchor`) but no award reads it.
-  **Owner decision pending:** give them a server-side source (a daily
-  leaderboard snapshot, server-computed monthly awards), or leave them
-  unpaid.
+  owner changes an existing member's role but never adds anyone).
+  `top-decile` (days held in the leaderboard's top decile) and
+  `sharpest-eye` (a top-three finish on a closed month's accuracy podium)
+  are unlocked on the profile but **not paid**: the API's daily standings
+  job records both from settled history
+  ([`backend/src/profiles/standings.ts`](../../backend/src/profiles/standings.ts)),
+  and paying them is a separate economy decision. `bold-caller` is
+  neither unlocked nor paid: it needs the consensus at the moment of each
+  call, which nothing records.
 - **Contrarian wins** are judged on the entry price, never on the
   `Settled` event's price: that is the settlement price (1 for YES, 0
   for NO), so it would make every NO win a long shot. The entry price
@@ -255,11 +255,11 @@ transaction behind a per-user, per-award-type lock (`grantCappedAward` in
 concurrent claims cannot slip past it. The lock is released before the
 ledger transfer.
 
-No profile field the client writes (`dailyStreak`, `lastActiveDay`,
-`unlockedAchievements`) drives a mint: those fields are the client's
-display copy. The performance figures (`totalTrades`, accuracy, P&L, the
-trophy counters) are not client fields at all: the API derives them from
-settled history on every read
+No profile field the client writes (`dailyStreak`, `lastActiveDay`)
+drives a mint: those fields are the client's display copy. The performance
+figures (`totalTrades`, accuracy, P&L, the trophy counters), the points and
+level, the unlocked achievements and the standings are not client fields
+at all: the API derives them from its own data
 ([`backend/src/profiles/settled-stats.ts`](../../backend/src/profiles/settled-stats.ts))
 and ignores them on a profile write. The profile write carries only the
 registration grant. The Flow overtime mint reads the daily goal count,

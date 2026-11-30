@@ -1,7 +1,7 @@
 // Global leaderboard: every non-hidden profile with enough settled calls,
 // ranked by the confidence-adjusted score of its all-time settled history,
 // read from the clearing canister like every accuracy-judged surface, never
-// the client-written `points` (the profile's display copy). The parameters
+// the lifetime `points` (a profile figure, never a rank). The parameters
 // are the app's visible board's, so the same order backs the visible top
 // slice and the rank/count pair, and they agree row-for-row. A profile that
 // turned off "Show on global leaderboard" is left out of both, and the ranks
@@ -149,6 +149,31 @@ export const listLeaderboard = async (): Promise<Profile[]> =>
 	await profilesOf(
 		(await currentRanking()).filter(({ listed }) => listed).slice(0, LEADERBOARD_LIMIT)
 	);
+
+/**
+ * Every ranked profile's own place, the one {@link getUserRankAndCount}
+ * gives its owner: a listed profile among the listed ones, an opted-out one
+ * placed among them and counted in. One ranking read for the whole board.
+ */
+export const ownRankPlaces = async (): Promise<
+	{ userId: string; rank: number; count: number }[]
+> => {
+	const ranked = await currentRanking();
+	const count = ranked.filter(({ listed }) => listed).length;
+	let listedAhead = 0;
+
+	return ranked.map(({ userId, listed }) => {
+		const place = {
+			userId,
+			rank: listedAhead + 1,
+			count: listed ? count : count + 1
+		};
+
+		listedAhead += listed ? 1 : 0;
+
+		return place;
+	});
+};
 
 /**
  * The 1-based rank of `userId` among the listed profiles and the count of

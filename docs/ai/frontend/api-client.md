@@ -174,10 +174,11 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
 - `leaderboard.services.ts` / `menagerie.services.ts`: the API ranks from
   settled history, never `points` (see
   [`PRODUCT.md`](../PRODUCT.md#global-leaderboard-qualify-gate--confidence-adjusted-ranking)).
-- The profile's performance figures (`SETTLED_PROFILE_FIELDS` in
-  `profile.constants.ts`: calls, accuracy, P&L, the trophy counters) and the
-  Dash stats are derived by the API from settled history on every read; the
-  client never writes them. `LoaderMyStats` re-reads both while the app is
+- The profile's server-derived fields (`DERIVED_PROFILE_FIELDS` in
+  `profile.constants.ts`: calls, accuracy, P&L, the trophy counters, points
+  and level, unlocked achievements, the top-decile and sharpest-eye
+  standings) and the Dash stats come from the API's own data on every read;
+  the client never writes them. `LoaderMyStats` re-reads both while the app is
   open (and when the tab comes back) and copies only those fields onto the
   cached own profile, so the numbers move as markets settle.
 
