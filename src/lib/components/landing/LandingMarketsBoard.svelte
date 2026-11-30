@@ -31,6 +31,8 @@
 		sections: { group?: SettleGroup; markets: Market[] }[];
 		filtering: boolean;
 		loading: boolean;
+		/** On a phone the loading lead is where a card floating in lands; on wider layouts its shape differs from the artwork, so it is not a target. */
+		phone?: boolean;
 		nowMs: number;
 		selectedId?: string;
 		/** Id of the detail panel a market opens in. */
@@ -47,6 +49,7 @@
 		sections,
 		filtering,
 		loading,
+		phone = false,
 		nowMs,
 		selectedId,
 		panelId,
@@ -92,8 +95,12 @@
 {#if liveShown && live?.only === true}
 	<LandingLiveList rooms={live} {uid} />
 {:else if loading}
-	<!-- A card floating in before the list has loaded lands on the lead's place. -->
-	<div class="lmb-skeleton is-lead" aria-busy="true" data-landing-markets-lead-art></div>
+	<!-- On a phone, a card floating in before the list has loaded lands on the lead's place. -->
+	<div
+		class="lmb-skeleton is-lead"
+		aria-busy="true"
+		data-landing-markets-lead-art={phone ? '' : undefined}
+	></div>
 	{#each [0, 1, 2, 3, 4] as row (row)}
 		<div class="lmb-skeleton" aria-hidden="true"></div>
 	{/each}

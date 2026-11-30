@@ -612,12 +612,12 @@ export const loadMarketsProgressive = async ({
 
 	// Phase 1.5: real traded volume before first paint, so the volume-sorted
 	// list lands in its final order instead of reshuffling when volume arrives.
-	// Only the markets still open hold up the paint (a few hundred, one or two
-	// reads); the resolved ones, most of the catalog, follow right after it.
+	// Only the open markets hold up the paint (a few hundred, one or two reads);
+	// the expired and resolved ones, most of the catalog, follow right after it.
 	// Fails open (keeps the seeded / last-known volume).
-	const isSettled = ({ status }: Market): boolean => status === 'Resolved';
+	const isLater = ({ status }: Market): boolean => status !== 'Open';
 	const openWithVolume = await enrichMarketsWithVolume({
-		markets: seeded.filter((market) => !isSettled(market))
+		markets: seeded.filter((market) => !isLater(market))
 	});
 
 	if (isStale?.()) {
@@ -627,15 +627,15 @@ export const loadMarketsProgressive = async ({
 	const openById = new Map(openWithVolume.map((market) => [market.id, market]));
 	onUpdate(seeded.map((market) => openById.get(market.id) ?? market));
 
-	const settledWithVolume = await enrichMarketsWithVolume({ markets: seeded.filter(isSettled) });
+	const laterWithVolume = await enrichMarketsWithVolume({ markets: seeded.filter(isLater) });
 
 	if (isStale?.()) {
 		return;
 	}
 
-	const settledById = new Map(settledWithVolume.map((market) => [market.id, market]));
+	const laterById = new Map(laterWithVolume.map((market) => [market.id, market]));
 	const withVolume = seeded.map(
-		(market) => openById.get(market.id) ?? settledById.get(market.id) ?? market
+		(market) => openById.get(market.id) ?? laterById.get(market.id) ?? market
 	);
 
 	onUpdate(withVolume);
