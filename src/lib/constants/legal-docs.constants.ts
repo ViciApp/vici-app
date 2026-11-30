@@ -46,7 +46,7 @@ export const TERMS: InfoDoc = {
 	title: 'Terms of Service',
 	eyebrow: 'Legal · Effective 10 June 2026',
 	blocks: [
-		{ kind: 'p', text: 'Last updated: 10 June 2026' },
+		{ kind: 'p', text: 'Last updated: 29 November 2026' },
 		{ kind: 'h', text: '1. Who we are and what these Terms cover' },
 		{
 			kind: 'lede',
@@ -124,7 +124,7 @@ export const TERMS: InfoDoc = {
 		{ kind: 'h', text: '10. Infrastructure and availability' },
 		{
 			kind: 'p',
-			text: 'The Service runs on the Internet Computer Protocol, a decentralised public network (see Privacy Policy Section 5). We aim to keep the Service available but do not guarantee uninterrupted or error-free operation, and availability may depend on networks and infrastructure outside our control. We may modify, suspend or discontinue any part of the Service at any time.'
+			text: 'The Service runs on cloud servers we rent and on the Internet Computer Protocol, a decentralised public network (see Privacy Policy Section 5). We aim to keep the Service available but do not guarantee uninterrupted or error-free operation, and availability may depend on networks and infrastructure outside our control. We may modify, suspend or discontinue any part of the Service at any time.'
 		},
 		{ kind: 'h', text: '11. Disclaimers' },
 		{
@@ -201,7 +201,7 @@ const legalDate = (iso: string): string => {
  * printed from it. The landing's waitlist stores it with each reservation as
  * the policy the visitor was shown, so it moves with every change to the text.
  */
-export const PRIVACY_POLICY_VERSION = '2026-11-27';
+export const PRIVACY_POLICY_VERSION = '2026-11-29';
 
 export const PRIVACY: InfoDoc = {
 	slug: 'privacy',
@@ -216,7 +216,7 @@ export const PRIVACY: InfoDoc = {
 		},
 		{
 			kind: 'p',
-			text: 'We are the controller of the personal data described in this policy, meaning we decide why and how it is processed. Because Vici runs on a decentralised network (see Section 5), there is no separate hosting company acting as our processor; we alone are responsible for your data.'
+			text: 'We are the controller of the personal data described in this policy, meaning we decide why and how it is processed. Fly.io hosts our database and servers (see Section 5) and acts as our processor: it stores and runs that data only on our instructions, and we remain responsible for your data.'
 		},
 		{
 			kind: 'p',
@@ -282,16 +282,20 @@ export const PRIVACY: InfoDoc = {
 		{ kind: 'h', text: '5. Where your data is stored (hosting and data location)' },
 		{
 			kind: 'p',
-			text: "Vici runs on the Internet Computer Protocol (ICP), a decentralised public network, using the Juno platform. Our application data and analytics data are hosted on ICP's European subnet, which is composed exclusively of nodes located within Europe. As a result, the personal data in our containers is stored and replicated only on nodes inside the European region."
+			text: 'Our application data and analytics data, including your account and profile, are stored in a database hosted by Fly.io in its Amsterdam region, in the Netherlands. As a result, the personal data in our database is stored only inside the European Union.'
 		},
 		{
 			kind: 'p',
-			text: 'We are the sole controller of these containers and the data in them. The Internet Computer supports data mutability and deletion, which means we are able to amend or erase your personal data on request and to give effect to the rights described in Section 11.'
+			text: 'Your VXP balance, predictions and positions are also recorded by our market engine on the Internet Computer Protocol (ICP), a decentralised public network whose nodes are located in several countries, inside and outside Europe. The engine records them against a pseudonymous account identifier; it does not hold your name, email address or profile.'
+		},
+		{
+			kind: 'p',
+			text: 'We can change and delete the records in our database, which means we are able to amend or erase your personal data there on request and to give effect to the rights described in Section 11. The engine works differently: we cannot change or erase the predictions and positions it has already recorded. When you delete your account, we delete your profile and sign-in details from our database and cancel your open orders on the engine; your past records stay in the engine under the pseudonymous identifier only, which is then no longer linked to your name, email address or profile.'
 		},
 		{ kind: 'h', text: '6. Advertising and attribution' },
 		{
 			kind: 'p',
-			text: 'Vici is supported in part by advertising. Where we integrate third-party advertising, attribution or measurement technologies, those providers act as separate controllers or processors and may receive certain device and usage data. Data handled by those third parties is governed by their own terms and may be processed outside the European region; it does not stay within the ICP European subnet described in Section 5.'
+			text: 'Vici is supported in part by advertising. Where we integrate third-party advertising, attribution or measurement technologies, those providers act as separate controllers or processors and may receive certain device and usage data. Data handled by those third parties is governed by their own terms and may be processed outside the European region; it does not stay within the database described in Section 5.'
 		},
 		{
 			kind: 'p',
@@ -315,7 +319,7 @@ export const PRIVACY: InfoDoc = {
 		{ kind: 'h', text: '8. International data transfers' },
 		{
 			kind: 'p',
-			text: 'Because our data is hosted in the European region (Section 5), if you use Vici from outside Europe your data is transferred to the European region for storage. The EU/EEA is widely recognised as providing a high standard of data protection, so transfers in this direction are generally permitted under the laws of the markets we serve. Where your local law requires specific safeguards or disclosures, we comply with them.'
+			text: 'Because our database is hosted in the European Union (Section 5), if you use Vici from outside Europe your data is transferred to the European Union for storage. The pseudonymous records our engine keeps on the Internet Computer Protocol are replicated on nodes in several countries (Section 5). The EU/EEA is widely recognised as providing a high standard of data protection, so transfers in this direction are generally permitted under the laws of the markets we serve. Where your local law requires specific safeguards or disclosures, we comply with them.'
 		},
 		{ kind: 'h', text: '9. How long we keep your data' },
 		{
@@ -562,7 +566,7 @@ export const AVISO_MX: InfoDoc = {
 	title: 'Aviso de Privacidad',
 	eyebrow: 'Legal · México · Vigente 10 de junio de 2026',
 	blocks: [
-		{ kind: 'p', text: 'Última actualización: 10 de junio de 2026' },
+		{ kind: 'p', text: 'Última actualización: 29 de noviembre de 2026' },
 		{ kind: 'h', text: '1. Identidad y domicilio del responsable' },
 		{
 			kind: 'lede',
@@ -628,7 +632,7 @@ export const AVISO_MX: InfoDoc = {
 		{ kind: 'h', text: '5. Dónde se almacenan sus datos y transferencias' },
 		{
 			kind: 'p',
-			text: 'Vici opera sobre la red descentralizada Internet Computer Protocol (ICP). Sus datos se almacenan en la subred europea de ICP, integrada exclusivamente por nodos ubicados en Europa; por ello, sus datos personales se conservan y replican únicamente en nodos dentro de la región europea. Esto implica una transferencia internacional de sus datos hacia infraestructura ubicada en Europa, región reconocida por un alto nivel de protección de datos.'
+			text: 'Sus datos personales, incluidos su cuenta y su perfil, se almacenan en una base de datos alojada por Fly.io en su región de Ámsterdam, en los Países Bajos, dentro de la Unión Europea. Su saldo de VXP, sus pronósticos y sus posiciones también quedan registrados en nuestro motor de mercado sobre la red descentralizada Internet Computer Protocol (ICP), cuyos nodos se ubican en varios países, dentro y fuera de Europa; el motor los registra con un identificador de cuenta seudónimo y no guarda su nombre, su correo electrónico ni su perfil. Esto implica una transferencia internacional de sus datos hacia infraestructura ubicada en Europa, región reconocida por un alto nivel de protección de datos, y hacia los nodos de ICP.'
 		},
 		{
 			kind: 'p',
@@ -680,7 +684,7 @@ export const AVISO_BR: InfoDoc = {
 	title: 'Aviso de Privacidade',
 	eyebrow: 'Legal · Brasil · Em vigor em 10 de junho de 2026',
 	blocks: [
-		{ kind: 'p', text: 'Última atualização: 10 de junho de 2026' },
+		{ kind: 'p', text: 'Última atualização: 29 de novembro de 2026' },
 		{ kind: 'h', text: '1. Quem somos (controlador)' },
 		{
 			kind: 'lede',
@@ -732,7 +736,7 @@ export const AVISO_BR: InfoDoc = {
 		{ kind: 'h', text: '5. Onde seus dados são armazenados e transferências internacionais' },
 		{
 			kind: 'p',
-			text: 'O Vici opera sobre a rede descentralizada Internet Computer Protocol (ICP). Seus dados são armazenados na sub-rede europeia da ICP, composta exclusivamente por nós localizados na Europa; assim, seus dados pessoais são mantidos e replicados apenas em nós dentro da região europeia. Isso implica uma transferência internacional dos seus dados para infraestrutura localizada na Europa, região reconhecida por um alto nível de proteção de dados, nos termos do art. 33 da LGPD.'
+			text: 'Seus dados pessoais, incluindo sua conta e seu perfil, são armazenados em um banco de dados hospedado pela Fly.io na sua região de Amsterdã, nos Países Baixos, dentro da União Europeia. Seu saldo de VXP, suas previsões e suas posições também ficam registrados no nosso motor de mercado na rede descentralizada Internet Computer Protocol (ICP), cujos nós ficam em vários países, dentro e fora da Europa; o motor os registra com um identificador de conta pseudônimo e não guarda seu nome, seu e-mail nem seu perfil. Isso implica uma transferência internacional dos seus dados para infraestrutura localizada na Europa, região reconhecida por um alto nível de proteção de dados, e para os nós da ICP, nos termos do art. 33 da LGPD.'
 		},
 		{
 			kind: 'p',
