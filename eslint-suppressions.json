@@ -297,11 +297,6 @@
 			"count": 1
 		}
 	},
-	"src/lib/utils/achievements.utils.ts": {
-		"complexity": {
-			"count": 1
-		}
-	},
 	"src/lib/utils/flow-art/wc/figure.ts": {
 		"complexity": {
 			"count": 1
