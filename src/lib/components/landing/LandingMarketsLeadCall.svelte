@@ -80,7 +80,8 @@
 		cursor: pointer;
 		transition:
 			transform 140ms var(--ease-vici),
-			background 160ms ease;
+			background 160ms ease,
+			filter 140ms ease;
 	}
 
 	.lmlk-cta button:active:not(:disabled) {

@@ -37,6 +37,6 @@ export const priceMove24h = ({
 export const formatPriceMove = ({ move, locale }: { move: number; locale: AppLocale }): string =>
 	new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }).format(move).replace('-', '\u2212');
 
-/** "+4 in 24h" / "-3 in 24h" / "0 in 24h", in `locale`. */
+/** "+4 in 24h" / "\u22123 in 24h" / "0 in 24h", in `locale`. */
 export const formatPriceMove24h = ({ move, locale }: { move: number; locale: AppLocale }): string =>
 	t({ locale, key: 'market.move_24h', params: { move: formatPriceMove({ move, locale }) } });
