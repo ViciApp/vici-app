@@ -93,6 +93,8 @@ const readRegistry = () => {
  * checked against the English terms, so a locale added later starts guarded.
  * Each pattern sits beside the false positive it steps around.
  */
+const PORTUGUESE_BETTING_TERMS = [/apost[ae]/i, /\bcotaç/i, /\bodds\b/i, /\bem jogo\b/i];
+
 const BETTING_TERMS = {
 	en: [
 		/\bbet(s|ting|tor)?\b/i,
@@ -102,7 +104,10 @@ const BETTING_TERMS = {
 		/\bpay ?outs?\b/i,
 		/\bwinnings\b/i,
 		/\bin play\b/i,
-		/\bon the line\b/i
+		/\bon the line\b/i,
+		// Winning a battle or a match stays; only VXP that is "won" is a payout.
+		/\b(win|wins|won|winning)\s+(\+\s*)?VXP\b/i,
+		/\bVXP\s+(won|win)\b/i
 	],
 	it: [
 		/scommess/i,
@@ -111,7 +116,9 @@ const BETTING_TERMS = {
 		// Bare "posta" is mail ("Controlla la posta"): only the stake sense is banned.
 		/\bposta in gioco\b/i,
 		/\bin gioco\b/i,
-		/\bvincit[ae]\b/i
+		/\bvincit[ae]\b/i,
+		/\b(vinc[eio]|vint[aeio])\s+(\+\s*)?VXP\b/i,
+		/\bVXP\s+vint[aeio]\b/i
 	],
 	fr: [
 		/\bpari(s|er)?\b/i,
@@ -127,12 +134,16 @@ const BETTING_TERMS = {
 		/einsätze/i,
 		/\bquoten?\b/i,
 		// "Willkommen im Spiel" welcomes someone to the game, it is not VXP in play.
-		/(?<!willkommen )\bim spiel\b/i
+		/(?<!willkommen )\bim spiel\b/i,
+		/\bgewinn\w*\s+(\+\s*)?VXP\b/i,
+		/\bVXP\b[^.]*\bgewonnen/i,
+		/\bgewonnene\b[^.]*\bVXP\b/i
 	],
 	es: [/apuest/i, /\bcuotas?\b/i, /\ben juego\b/i],
-	pt: [/apost[ae]/i, /\bcotaç/i, /\bodds\b/i, /\bem jogo\b/i],
-	'pt-BR': [/apost[ae]/i, /\bcotaç/i, /\bodds\b/i, /\bem jogo\b/i],
-	'zh-Hans': [/赌/, /下注/, /投注/, /押注/, /赔率/],
+	pt: PORTUGUESE_BETTING_TERMS,
+	'pt-BR': PORTUGUESE_BETTING_TERMS,
+	// 投入 is VXP "put in" a call; 赢 (win) next to VXP is a payout, a won match is not.
+	'zh-Hans': [/赌/, /下注/, /投注/, /押注/, /赔率/, /投入/, /赢得?了?\s*\+?\s*VXP/, /VXP\s*已?赢/],
 	ja: [/賭/, /オッズ/]
 };
 
