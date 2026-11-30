@@ -136,8 +136,11 @@
 		display: contents;
 	}
 
+	/* With a ×: the header's buttons move 48px in, and the title keeps 44px
+	   more room on its right, the ×'s own width. */
 	.lmp {
 		--lmp-close-room: 0px;
+		--lmp-close-title-room: 0px;
 		position: relative;
 		display: flex;
 		flex-direction: column;
@@ -155,6 +158,7 @@
 
 	.lmp.is-closable {
 		--lmp-close-room: 48px;
+		--lmp-close-title-room: 44px;
 	}
 
 	.lmp:not(.is-open) {
