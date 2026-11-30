@@ -100,7 +100,10 @@
 	// so it is ready when a card floats in. Never inside a gesture: mounting
 	// renders every market and starts its reads, which stalls a card mid-swipe.
 	let marketsMounted = $state(false);
-	let pointerHeld = false;
+	// Pointers down on the page right now: a mount due while any is held waits.
+	// Plain bookkeeping, read only inside handlers: nothing renders from it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const heldPointers = new Set<number>();
 	let warmPending = false;
 	let focusSeriesId = $state<string>();
 	let focusDetail = $state(false);
@@ -272,7 +275,7 @@
 	};
 
 	const warmMarkets = (): void => {
-		if (pointerHeld) {
+		if (heldPointers.size > 0) {
 			warmPending = true;
 
 			return;
@@ -290,14 +293,14 @@
 		return onIdle({ run: warmMarkets, timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS });
 	});
 
-	const holdPointer = (): void => {
-		pointerHeld = true;
+	const holdPointer = ({ pointerId }: PointerEvent): void => {
+		heldPointers.add(pointerId);
 	};
 
-	const releasePointer = (): void => {
-		pointerHeld = false;
+	const releasePointer = ({ pointerId }: PointerEvent): void => {
+		heldPointers.delete(pointerId);
 
-		if (warmPending) {
+		if (warmPending && heldPointers.size === 0) {
 			onIdle({ run: warmMarkets, timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS });
 		}
 	};
