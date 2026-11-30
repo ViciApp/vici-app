@@ -1,8 +1,9 @@
+import type { LANDING_VIEWS } from '#lib/constants/landing-markets.constants.ts';
 import type { WaitlistSource, WaitlistState } from '#lib/constants/waitlist.constants.ts';
 import type { HandleFormatIssue } from '#lib/utils/handle.utils.ts';
 
 /** The landing's two views, switched from the top bar. */
-export type LandingView = 'cards' | 'markets';
+export type LandingView = (typeof LANDING_VIEWS)[number];
 
 /** The field the claim capsule shows: one at a time, then the claimed handle. */
 export type LandingClaimStep = 'handle' | 'email' | 'done';

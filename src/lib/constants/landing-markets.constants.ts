@@ -41,6 +41,9 @@ export const LANDING_MARKET_PARAM = 'm';
 /** Query parameter opening the landing on one of its views (`/?view=markets`). */
 export const LANDING_VIEW_PARAM = 'view';
 
+/** The landing's two views, switched from the top bar. */
+export const LANDING_VIEWS = ['cards', 'markets'] as const;
+
 /**
  * Query parameter opening the claim capsule (`/?claim=1`): where every
  * signed-out call and every invite or league link outside the landing leads.

@@ -12,6 +12,7 @@ src/
 ├── app.d.ts                Ambient SvelteKit types
 ├── app.html                HTML shell
 ├── custom-events.d.ts      Ambient custom-event types for Svelte
+├── hooks.server.ts         Fills the HTML shell at render (the landing's title cover script)
 ├── landing.css             Unscoped shared primitives (`.flow-card`, `.btn`, `.tag`, …), imported by app.css
 │
 ├── routes/                 SvelteKit file-based routing, one folder per URL
