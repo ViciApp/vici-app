@@ -44,7 +44,7 @@
 		table = false
 	}: Props = $props();
 
-	// Rows past the first screen enter together.
+	// Only the first screen of rows animates in; the rest render in place.
 	const STAGGER_LIMIT = 10;
 
 	const title = $derived(view.titleOf(market));
