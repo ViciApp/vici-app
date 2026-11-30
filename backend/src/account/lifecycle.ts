@@ -269,7 +269,6 @@ export const hardDeleteAccount = async (userId: string): Promise<void> => {
 		await q(`delete from vxp_awards where user_id = $1`, [userId]);
 		await q(`delete from calibration_attempts where user_id = $1`, [userId]);
 		await q(`delete from activity_days where user_id = $1`, [userId]);
-		await q(`delete from user_stats where user_id = $1`, [userId]);
 		await q(`delete from user_monthly_stats where user_id = $1`, [userId]);
 		await q(`delete from resolved_results where user_id = $1`, [userId]);
 		await q(`delete from school_submissions where user_id = $1`, [userId]);

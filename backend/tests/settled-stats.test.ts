@@ -302,12 +302,12 @@ describe.if(dbAvailable)('settled figures on read', () => {
 			leaguesJoined: 0
 		});
 
-		const [stored] = await query<{ total_trades: number; leagues_joined: number }>(
-			`select total_trades, leagues_joined from profiles where user_id = $1`,
+		const [stored] = await query<{ leagues_joined: number }>(
+			`select leagues_joined from profiles where user_id = $1`,
 			[userId]
 		);
 
-		expect(stored).toEqual({ total_trades: 0, leagues_joined: 0 });
+		expect(stored).toEqual({ leagues_joined: 0 });
 	});
 
 	test('the Dash stats are the settled categories and settlements, read fresh', async () => {
@@ -447,13 +447,9 @@ describe.if(dbAvailable)('settled figures on read', () => {
 		expect(later.unlockedAchievements).toEqual(first.unlockedAchievements);
 	});
 
-	test('an unreachable engine leaves the profile readable with no record, never a stored copy', async () => {
+	test('an unreachable engine leaves the profile readable with no record', async () => {
 		const { userId } = await createTestProfile();
 
-		// Figures stored before they were derived must not show through.
-		await query(`update profiles set total_trades = 42, accuracy = 80 where user_id = $1`, [
-			userId
-		]);
 		settleFor(userId, settledRun({ cashflows: [100] }));
 		clearCache();
 		failing = true;

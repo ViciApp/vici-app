@@ -395,7 +395,6 @@ describe.if(dbAvailable)('account lifecycle', () => {
 				timestamp: nowMs,
 				activityTitle: ''
 			});
-			await query(`insert into user_stats (user_id) values ($1)`, [userId]);
 			await query(`insert into user_monthly_stats (user_id, month_anchor) values ($1, '2026-10')`, [
 				userId
 			]);
@@ -413,7 +412,6 @@ describe.if(dbAvailable)('account lifecycle', () => {
 
 			await hardDeleteAccount(userId);
 
-			expect(await countRows('user_stats', 'user_id', userId)).toBe(0);
 			expect(await countRows('user_monthly_stats', 'user_id', userId)).toBe(0);
 			expect(await countRows('resolved_results', 'user_id', userId)).toBe(0);
 			expect(await countRows('school_submissions', 'user_id', userId)).toBe(0);
