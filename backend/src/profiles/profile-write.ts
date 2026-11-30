@@ -31,22 +31,16 @@ import {
 import { withSettledFigures } from './settled-stats';
 
 /** Ceiling of every client-written integer counter on the profile (the
- * streaks, the level, the top-decile run): far above any real activity, and
- * far below the `int` columns that hold them. */
+ * daily streaks): far above any real activity, and far below the `int`
+ * columns that hold them. */
 export const MAX_PROFILE_COUNTER = 1_000_000;
-
-/** Ceiling of the client-written lifetime points score, the sort key of the
- * points ranking (leaderboard, rank, rival): far above any real total, and
- * small enough that the ordering stays exact. Equal to the app's
- * `MAX_PROFILE_POINTS` (`src/lib/constants/profile.constants.ts`); the
- * shared-drift suite pins the two. */
-export const MAX_PROFILE_POINTS = 1_000_000_000;
 
 /** Client-writable profile doc: everything but the identity, the role, the
  * server-owned Flow daily goal, the server-set `schoolStatus` (only school
- * verification writes it) and the performance figures, which are derived on
- * every read (`settled-stats.ts`); a client write keeps the stored ones and
- * any of those fields it sends are ignored. */
+ * verification writes it) and the server-derived fields
+ * (`DERIVED_PROFILE_FIELDS` in `settled-stats.ts`: the performance figures,
+ * points, level, achievements and standings); a client write keeps the
+ * stored ones and any of those fields it sends are ignored. */
 export interface ProfileInput {
 	nickname: string;
 	avatar: string;
@@ -55,15 +49,9 @@ export interface ProfileInput {
 	visibility: ProfileVisibility;
 	dailyStreak: number;
 	longestStreak: number;
-	points: number;
-	level: number;
 	archetype: string;
 	interests: string[];
 	lastActiveDay?: string;
-	unlockedAchievements: string[];
-	topDecileStreak: number;
-	lastTopDecileDay?: string;
-	sharpestEyeBestTier?: string;
 	earnedMenagerie?: string[];
 	handleLastChangeMs?: number;
 	preferences: ProfilePreferences;
@@ -156,20 +144,9 @@ export const parseProfileInput = (body: Record<string, unknown>): ProfileInput =
 		visibility: visibility as ProfileVisibility,
 		dailyStreak: counter(body.dailyStreak, 'dailyStreak', 0),
 		longestStreak: counter(body.longestStreak, 'longestStreak', 0),
-		points: boundedInteger({
-			value: body.points,
-			field: 'points',
-			fallback: 0,
-			max: MAX_PROFILE_POINTS
-		}),
-		level: counter(body.level, 'level', 1),
 		archetype: stringField(body.archetype, 'archetype', ''),
 		interests: stringArray(body.interests, 'interests'),
 		lastActiveDay: optionalString(body.lastActiveDay, 'lastActiveDay'),
-		unlockedAchievements: stringArray(body.unlockedAchievements, 'unlockedAchievements'),
-		topDecileStreak: counter(body.topDecileStreak, 'topDecileStreak', 0),
-		lastTopDecileDay: optionalString(body.lastTopDecileDay, 'lastTopDecileDay'),
-		sharpestEyeBestTier: optionalString(body.sharpestEyeBestTier, 'sharpestEyeBestTier'),
 		earnedMenagerie: isNullish(body.earnedMenagerie)
 			? undefined
 			: stringArray(body.earnedMenagerie, 'earnedMenagerie'),
@@ -325,12 +302,10 @@ export const upsertMyProfile = async ({
 			await q(
 				`insert into profiles (
 				   user_id, nickname, nickname_key, handle_key, avatar, avatar_parts, email, visibility,
-				   daily_streak, longest_streak, points, level, archetype, interests, last_active_day,
-				   unlocked_achievements, top_decile_streak, last_top_decile_day, sharpest_eye_best_tier,
-				   earned_menagerie, handle_last_change_ms, preferences, updated_at
+				   daily_streak, longest_streak, archetype, interests, last_active_day, earned_menagerie,
+				   handle_last_change_ms, preferences, updated_at
 				 ) values (
-				   $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-				   $19, $20, $21, $22, now()
+				   $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now()
 				 )
 				 on conflict (user_id) do update set
 				   nickname = excluded.nickname,
@@ -342,15 +317,9 @@ export const upsertMyProfile = async ({
 				   visibility = excluded.visibility,
 				   daily_streak = excluded.daily_streak,
 				   longest_streak = excluded.longest_streak,
-				   points = excluded.points,
-				   level = excluded.level,
 				   archetype = excluded.archetype,
 				   interests = excluded.interests,
 				   last_active_day = excluded.last_active_day,
-				   unlocked_achievements = excluded.unlocked_achievements,
-				   top_decile_streak = excluded.top_decile_streak,
-				   last_top_decile_day = excluded.last_top_decile_day,
-				   sharpest_eye_best_tier = excluded.sharpest_eye_best_tier,
 				   earned_menagerie = excluded.earned_menagerie,
 				   handle_last_change_ms = excluded.handle_last_change_ms,
 				   preferences = excluded.preferences,
@@ -366,15 +335,9 @@ export const upsertMyProfile = async ({
 					proposed.visibility,
 					proposed.dailyStreak,
 					proposed.longestStreak,
-					proposed.points,
-					proposed.level,
 					proposed.archetype,
 					JSON.stringify(proposed.interests),
 					proposed.lastActiveDay ?? null,
-					JSON.stringify(proposed.unlockedAchievements),
-					proposed.topDecileStreak,
-					proposed.lastTopDecileDay ?? null,
-					proposed.sharpestEyeBestTier ?? null,
 					nonNullish(proposed.earnedMenagerie) ? JSON.stringify(proposed.earnedMenagerie) : null,
 					proposed.handleLastChangeMs ?? null,
 					JSON.stringify(proposed.preferences)

@@ -51,6 +51,11 @@ export const UserProfileSchema = z.strictObject({
 	dailyGoalDate: z.string().optional(),
 	streak: z.number().default(0),
 	accuracy: z.number().default(0),
+	// Lifetime points ("VXP" on the profile): the VXP the treasury really
+	// paid the account plus what its winning settlements paid out, kept as
+	// the highest ever reached. Derived by the API on every read
+	// (`backend/src/profiles/settled-stats.ts`), never client-written; the
+	// level follows from it.
 	points: z.number().default(0),
 	level: z.number().default(1),
 	archetype: z.string().default(''),
@@ -74,11 +79,11 @@ export const UserProfileSchema = z.strictObject({
 	// `resumeMyAccount` at any time to clear it. Mutually exclusive with
 	// `deletedAtMs` (a soft-deleted account can't be hibernated).
 	hibernatedAtMs: z.number().optional(),
-	// IDs of achievements the user has ever unlocked (append-only), the
-	// client's display copy: `recordActivity` merges in what
-	// `evaluateAchievements` finds true on each day's first activity, and it
-	// never mints (the API pays each achievement from its own data,
-	// `backend/src/vxp/achievements.ts`). Unlocks never rescind.
+	// IDs of achievements the user has ever unlocked (append-only): every
+	// unlock the API proves from its own data (engine history, activity
+	// days, league rosters, recorded standings, an achievement already
+	// minted), unioned on every read. Unlocks never rescind. Minting is
+	// separate (`backend/src/vxp/achievements.ts`).
 	unlockedAchievements: z.array(z.string()).default([]),
 	// Lifetime count of wins on long-shot trades (execution price at or
 	// below `CONTRARIAN_PRICE_THRESHOLD`). Drives the `contrarian`
@@ -123,19 +128,20 @@ export const UserProfileSchema = z.strictObject({
 	leaguesFounded: z.number().default(0),
 	// Consecutive calendar days the user has held a top-10% global
 	// leaderboard position (rank ≤ profileCount / 10). Drives the
-	// `top-decile` achievement. Nothing bumps it since the client stats sync
-	// was removed: it stays at its stored value until the API derives it.
+	// `top-decile` achievement. Recorded once per UTC day by the API's
+	// standings job (`backend/src/profiles/standings.ts`), never
+	// client-written.
 	topDecileStreak: z.number().default(0),
-	// Local `YYYY-MM-DD` of the last day `topDecileStreak` was evaluated:
+	// UTC `YYYY-MM-DD` of the last day `topDecileStreak` was evaluated:
 	// the once-per-day guard for the streak bump. `optional()` with no
 	// default so a never-evaluated profile reads as absent.
 	lastTopDecileDay: z.string().optional(),
 	// Best monthly sharpest-eye placement the user has ever earned:
 	// `'gold'` (#1), `'silver'` (#2), or `'bronze'` (#3). Drives the
-	// `sharpest-eye` album award's tier wash. The client sets it (keeping the
-	// best of the existing and the new tier) when a completed month's
-	// `getMonthlyLeaderboard` places the user top-3. `optional()` with NO
-	// default: absence means "never placed", which is the meaningful
+	// `sharpest-eye` album award's tier wash. The API's standings job raises
+	// the tier, never lowering one, when a closed month's sharpest-eye podium
+	// places the user top-3. `optional()` with NO default: absence means
+	// "never placed", which is the meaningful
 	// backward-compatible state for every legacy row. A single field (not
 	// per-month history) is the v1 storage shape.
 	sharpestEyeBestTier: z.string().optional(),

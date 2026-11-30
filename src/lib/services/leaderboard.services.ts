@@ -3,7 +3,7 @@ import type { UserProfile } from '#lib/types/profile.ts';
 
 /**
  * Fetches the top profiles of the server's global ranking (settled history,
- * never the client-written points). The server keeps the cap
+ * never the profile's points). The server keeps the cap
  * (`LEADERBOARD_LIMIT`) and the ranking authoritative.
  *
  * Nicknames are returned as-is for every row the caller is allowed to

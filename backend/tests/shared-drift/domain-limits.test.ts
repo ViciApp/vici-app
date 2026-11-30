@@ -47,12 +47,11 @@ import {
 	NICKNAME_REFUSALS,
 	RESERVED_HANDLE_KEYS
 } from '../../src/profiles/nickname';
-import { MAX_PROFILE_POINTS } from '../../src/profiles/profile-write';
 import {
 	COMEBACK_COLD_STREAK_LOSSES,
+	DERIVED_PROFILE_FIELDS,
 	MAGPIE_MIN_CATEGORY_ACCURACY,
 	MAGPIE_MIN_CATEGORY_CALLS,
-	SETTLED_PROFILE_FIELDS,
 	USER_STATS_RECENT_LIMIT
 } from '../../src/profiles/settled-stats';
 import { MONTHLY_MIN_CALLS } from '../../src/profiles/stats';
@@ -204,7 +203,7 @@ describe('shared drift: waitlist', () => {
 describe('shared drift: profiles', () => {
 	test('nickname bounds, handle cooldown and points ceiling', () => {
 		expectPairs({
-			pairs: { MIN_NICKNAME_LENGTH, MAX_NICKNAME_LENGTH, HANDLE_COOLDOWN_DAYS, MAX_PROFILE_POINTS },
+			pairs: { MIN_NICKNAME_LENGTH, MAX_NICKNAME_LENGTH, HANDLE_COOLDOWN_DAYS },
 			read: (constName) => extractIntConst({ source: appSource.profile, constName })
 		});
 	});
@@ -295,12 +294,12 @@ describe('shared drift: profiles', () => {
 		});
 	});
 
-	test('the profile fields derived from settled history', () => {
-		const fields: string[] = [...SETTLED_PROFILE_FIELDS];
+	test('the profile fields the server derives', () => {
+		const fields: string[] = [...DERIVED_PROFILE_FIELDS];
 
 		expect(fields).toEqual(
 			quotedStrings(
-				extractBlock({ source: appSource.profile, marker: 'export const SETTLED_PROFILE_FIELDS' })
+				extractBlock({ source: appSource.profile, marker: 'export const DERIVED_PROFILE_FIELDS' })
 			)
 		);
 	});

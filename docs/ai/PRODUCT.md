@@ -35,8 +35,10 @@ Terminology: always **"prediction"**, never "bet".
   balance, and the same auto-sweep moves it into clearing, where it stays
   available until a prediction backs it.
 - **Profile / leaderboard "VXP"** is the lifetime points score that
-  drives level. It only ever grows and is **not** the token balance.
-  The client writes it, so it is display copy: no rank reads it (see
+  drives level (one level per 500 points). It is the VXP the treasury
+  really paid the account plus what its winning settlements paid out,
+  derived by the API and kept as the highest ever reached, so it only ever
+  grows; it is **not** the token balance, and no rank reads it (see
   [Global leaderboard](#global-leaderboard-qualify-gate--confidence-adjusted-ranking)).
 
 VXP has 4 decimals: compare and transfer in base units
@@ -465,7 +467,7 @@ the same shrinkage score over its all-time settled history read from the
 clearing canister (more settled calls, then the account id, break a
 tie). A profile below the gate is unranked there too, so the "Top X%"
 line is the viewer's place among
-ranked predictors. The client-written `points` never decides a rank.
+ranked predictors. The lifetime `points` never decides a rank.
 The ranking is read at most once per public read window
 (`rankedUsers` in
 [`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts));
