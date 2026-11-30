@@ -9,7 +9,7 @@ export const itMessages = {
 	'trade.error.insufficient_margin':
 		'Questa previsione richiede {required} e tu hai {available}. Altro saldo si libera quando le tue previsioni aperte si chiudono.',
 	'trade.error.invalid_call_size':
-		'Questa taglia di previsione non è disponibile. Scegli una taglia sul cursore e riprova.',
+		'Questo importo della previsione non è disponibile. Scegli un importo sul cursore e riprova.',
 	'trade.error.market_closed': 'Previsioni chiuse. In attesa dell’esito.',
 	'trade.error.not_authorized_to_trade': 'Non hai accesso a questo mercato.',
 	'trade.error.not_order_creator': 'Puoi annullare solo i tuoi ordini.',
@@ -68,7 +68,7 @@ export const itMessages = {
 	'battle.detail.scope_label': 'Cosa conta',
 	'battle.detail.title': 'Scontro',
 	'battle.detail.trash_talk_label': 'Provocazione',
-	'battle.detail.amount_label': 'In gioco',
+	'battle.detail.amount_label': 'Si gioca per',
 	'battle.detail.amount_value': '{amount} VXP',
 	'battles.card.days_left': '{days}g rimasti',
 	'battles.card.count_nations': '{count} nazioni',
@@ -90,7 +90,7 @@ export const itMessages = {
 	'battles.create.label_opponent': 'Avversario',
 	'battles.create.label_scope': 'Cosa conta',
 	'battles.create.label_trash_talk': 'Provocazione (facoltativa)',
-	'battles.create.label_amount': 'In gioco (facoltativo)',
+	'battles.create.label_amount': 'Si gioca per (facoltativo)',
 	'battles.create.label_your_league': 'La tua lega',
 	'battles.create.loading': 'Caricamento delle tue leghe…',
 	'battles.create.opponent_empty': 'Ancora nessuna lega da sfidare.',
@@ -210,7 +210,7 @@ export const itMessages = {
 	'flow.share.referral_capped_amount': '+{amount} VXP per il tuo amico',
 	'flow.share.referral_capped_tail': ' quando fa una previsione con il tuo link',
 	'flow.xp_toast.called': 'Hai scelto {side}',
-	'flow.xp_toast.in_play': 'In gioco',
+	'flow.xp_toast.in_play': 'In previsioni aperte',
 	'flow.swipe_hint.yes': 'Scorri Sì',
 	'flow.swipe_hint.tap': 'Tocca per i dettagli',
 	'flow.swipe_hint.pass': 'Scorri in su per passare',
@@ -398,7 +398,7 @@ export const itMessages = {
 		'VICI usa denaro virtuale chiamato VXP. Nessun deposito, e puoi giocare da ovunque.',
 	'landing.how.earn_title': 'Cosa rende una previsione',
 	'landing.how.earn_body':
-		'Una previsione usa {amount} VXP, a meno che tu non ne cambi la taglia. Una previsione giusta rende di più quanto meno era probabile. Una sbagliata perde quanto hai messo.',
+		'Una previsione usa {amount} VXP, a meno che tu non ne cambi l’importo. Una previsione giusta rende di più quanto meno era probabile. Una sbagliata perde i VXP che ha usato.',
 	'landing.how.markets': 'Vedi i mercati',
 	'landing.how.copyright': '© 2026 VICI Labs Limited',
 	'landing.investors.body':
@@ -578,11 +578,12 @@ export const itMessages = {
 		'Una previsione sbagliata non costa nulla finché non torni a {floor} VXP.',
 	'calibration.beat.deployed.body':
 		'I tuoi VXP sono in previsioni che non si sono ancora chiuse. Ognuna si chiude alla sua data.',
-	'calibration.beat.deployed.eyebrow': 'Tutto in gioco',
+	'calibration.beat.deployed.eyebrow': 'Tutto in previsioni aperte',
 	'calibration.beat.deployed.practice': 'Allenati mentre aspetti',
 	'calibration.beat.deployed.riding_on': 'In {calls}',
 	'calibration.beat.deployed.see_open_calls': 'Vedi le previsioni aperte',
-	'calibration.beat.deployed.title': 'Tutto il tuo saldo è in gioco. Non hai perso nulla.',
+	'calibration.beat.deployed.title':
+		'Tutto il tuo saldo è in previsioni aperte. Non hai perso nulla.',
 	'calibration.beat.depleted.body':
 		'Non ti restano VXP per fare previsioni. In Calibrazione una previsione sbagliata non costa nulla.',
 	'calibration.beat.depleted.eyebrow': 'VXP esauriti',
@@ -632,8 +633,8 @@ export const itMessages = {
 	'card.back.source_official': 'Fonte: registro ufficiale',
 	'card.back.this_week': 'questa settimana',
 	'card.back.who_calling': 'Chi prevede cosa',
-	'card.call_size': 'Taglia della previsione',
-	'card.call_size_cap': 'Taglia massima della previsione',
+	'card.call_size': 'Importo della previsione',
+	'card.call_size_cap': 'Importo massimo della previsione',
 	'card.call_size_value': '{amount} VXP',
 	'card.favorite': 'Favorito',
 	'card.if_no_at': 'Se No ({pct}%)',
@@ -643,7 +644,7 @@ export const itMessages = {
 	'card.prior_call_drift': '{when} · da allora il pubblico si è mosso di {drift} pt',
 	'card.save': 'Salva mercato',
 	'card.unsave': 'Rimuovi dai salvati',
-	'card.size_label': 'Taglia',
+	'card.size_label': 'Importo',
 	'card.swipe_to_call': 'Scorri per prevedere',
 	'card.predicting_count': '{count} predicono',
 	'card.momentum_delta': '+{count} oggi',
@@ -659,7 +660,7 @@ export const itMessages = {
 	'dash.build.bench_global_below': 'Sotto la media globale del {avg}%',
 	'dash.build.calls_label': 'Le tue previsioni',
 	'dash.build.category_fallback': 'Mercati',
-	'dash.build.in_play': 'In gioco',
+	'dash.build.in_play': 'In previsioni aperte',
 	'dash.build.open_empty_cta': 'Fai una previsione',
 	'dash.build.open_empty_sub':
 		'Tutte le tue previsioni sono chiuse. Fai la prossima per tenere la serie.',
@@ -670,7 +671,7 @@ export const itMessages = {
 	'dash.build.session_delta_pos': '▲ +{value} pt',
 	'dash.build.sheet_avail_sub': 'Pronti per la prossima previsione',
 	'dash.build.sheet_history': 'Cronologia transazioni',
-	'dash.build.sheet_history_sub': 'Bonus, previsioni e vincite',
+	'dash.build.sheet_history_sub': 'Bonus, previsioni e guadagni',
 	'dash.build.sheet_inplay_sub_many': 'In {count} previsioni aperte',
 	'dash.build.sheet_inplay_sub_none': 'Nessuna previsione aperta',
 	'dash.build.sheet_inplay_sub_one': 'In {count} previsione aperta',
@@ -775,7 +776,7 @@ export const itMessages = {
 	'flow.funds.body':
 		'Tornano disponibili quando le tue previsioni aperte si chiudono. Le trovi nella Dashboard.',
 	'flow.funds.eyebrow': 'Saldo',
-	'flow.funds.title': 'I tuoi VXP sono tutti in gioco.',
+	'flow.funds.title': 'I tuoi VXP sono tutti in previsioni aperte.',
 	'flow.invite.share_text': 'Ho appena fatto le mie previsioni su VICI. Provalo anche tu.',
 	'flow.invite.toast_copy_failed': 'Copia non riuscita. Riprova.',
 	'flow.notification.insufficient_message':
@@ -789,9 +790,9 @@ export const itMessages = {
 	'flow.session_xp_subtitle': '+{xp} VXP in questa sessione',
 	'flow.stage_ended': '{stage} terminato.',
 	'flow.call_size.warning.unaffordable':
-		'Sono più VXP di quelli che hai liberi. Scegli una taglia più piccola.',
+		'Sono più VXP di quelli che hai liberi. Scegli un importo più piccolo.',
 	'flow.call_size.warning.wont_finish':
-		'Così ti resta troppo poco per le altre carte di oggi. Prova una taglia più piccola.',
+		'Così ti resta troppo poco per le altre carte di oggi. Prova un importo più piccolo.',
 	'flow.streak_combo': 'Serie ×{count}',
 	'coming_soon.contact': 'Scrivici a',
 	'coming_soon.title': 'In arrivo',
@@ -811,7 +812,7 @@ export const itMessages = {
 	'inbox.pending': 'In sospeso',
 	'inbox.resolve.body.lost': 'Hai perso {amount} VXP su “{market}”.',
 	'inbox.resolve.body.neutral': 'La tua previsione su “{market}” si è chiusa.',
-	'inbox.resolve.body.won': 'Hai vinto {amount} VXP su “{market}”.',
+	'inbox.resolve.body.won': 'La tua previsione su “{market}” era giusta e ha reso {amount} VXP.',
 	'inbox.resolve.title.lost': 'Previsione sbagliata',
 	'inbox.resolve.title.neutral': 'Previsione chiusa',
 	'inbox.resolve.title.won': 'Indovinato',
@@ -838,7 +839,7 @@ export const itMessages = {
 	'info.doc.faq.b12': 'Posso cancellare una previsione?',
 	'info.doc.faq.b13':
 		'No. Una previsione è definitiva appena la fai. È questo che dà valore al tuo storico.',
-	'info.doc.faq.b14': 'Cos’è una vittoria controcorrente?',
+	'info.doc.faq.b14': 'Cos’è una previsione controcorrente?',
 	'info.doc.faq.b15':
 		'Una previsione giusta fatta quando il tuo lato era sotto il 30%, contro la maggior parte del pubblico.',
 	'info.doc.faq.b16': 'Chi vede le mie previsioni?',
@@ -850,13 +851,13 @@ export const itMessages = {
 	'info.doc.faq.b2':
 		'Apri Flow e vedi una domanda con un prezzo in tempo reale. Scorri a destra per Sì, a sinistra per No o in alto per passare. Tocca la carta per vedere la regola e cosa hanno previsto gli altri.',
 	'info.doc.faq.b3':
-		'Una previsione usa VXP al prezzo del momento. Una previsione giusta rende di più quanto meno era probabile. Una sbagliata perde quanto hai messo. Precisione e posizione si aggiornano quando le tue previsioni si chiudono.',
+		'Una previsione usa VXP al prezzo del momento. Una previsione giusta rende di più quanto meno era probabile. Una sbagliata perde i VXP che ha usato. Precisione e posizione si aggiornano quando le tue previsioni si chiudono.',
 	'info.doc.faq.b4': 'Cosa sono i VXP?',
 	'info.doc.faq.b5':
 		'I VXP sono denaro di gioco. Li usi per fare previsioni, e una previsione giusta te ne fa guadagnare altri. Non hanno valore in denaro e non si possono convertire.',
 	'info.doc.faq.b6': 'Sono soldi veri?',
 	'info.doc.faq.b7':
-		'No. VICI è gratuito. Nessun deposito, nessun prelievo, nessuna vincita in denaro.',
+		'No. VICI è gratuito. Nessun deposito, nessun prelievo, nessun premio in denaro.',
 	'info.doc.faq.b8': 'Come si calcola la mia precisione?',
 	'info.doc.faq.b9':
 		'Le tue previsioni giuste divise per tutte le tue previsioni chiuse. Una previsione aperta conta quando il suo mercato si chiude.',
@@ -878,7 +879,7 @@ export const itMessages = {
 		'La data di chiusura è il giorno in cui la fonte pubblica l’esito.',
 	'info.doc.how-resolution-works.b5': 'Quando la fonte pubblica',
 	'info.doc.how-resolution-works.b6':
-		'Alla data di chiusura non si possono più fare previsioni. L’esito pubblicato vale per ogni previsione sul mercato. Una previsione giusta guadagna VXP al prezzo che avevi quando l’hai fatta. Una sbagliata perde quanto hai messo.',
+		'Alla data di chiusura non si possono più fare previsioni. L’esito pubblicato vale per ogni previsione sul mercato. Una previsione giusta guadagna VXP al prezzo che avevi quando l’hai fatta. Una sbagliata perde i VXP che ha usato.',
 	'info.doc.how-resolution-works.b7': 'Se la fonte non pubblica',
 	'info.doc.how-resolution-works.b8':
 		'Succede di rado. Il mercato viene annullato e ognuno riceve indietro tutti i suoi VXP. Non conta per la precisione di nessuno.',
@@ -907,7 +908,7 @@ export const itMessages = {
 		'Di norma la fonte deve pubblicare l’esito entro sette giorni dalla chiusura delle previsioni. Una fonte con un calendario di pubblicazione fisso può metterci di più.',
 	'info.doc.resolution-rules.b7': 'Registrazione dell’esito',
 	'info.doc.resolution-rules.b8':
-		'Entro 24 ore dalla pubblicazione della fonte, l’esito vale per ogni previsione. Vittorie e sconfitte compaiono subito nel tuo Pannello.',
+		'Entro 24 ore dalla pubblicazione della fonte, l’esito vale per ogni previsione. Previsioni giuste e sbagliate compaiono subito nel tuo Pannello.',
 	'info.doc.resolution-rules.b9': 'Casi particolari',
 	'info.doc.resolution-rules.eyebrow': 'Legale · La procedura completa',
 	'info.doc.resolution-rules.title': 'Regole di chiusura',
@@ -2032,7 +2033,7 @@ export const itMessages = {
 	'transactions.filter.predictions': 'Previsioni',
 	'transactions.filter.results': 'Risultati',
 	'transactions.filters': 'Filtra le transazioni',
-	'transactions.in_play': '{amount} in gioco',
+	'transactions.in_play': '{amount} in previsioni aperte',
 	'transactions.kind.bonus': 'Bonus',
 	'transactions.kind.burned': 'Rimossi',
 	'transactions.kind.liquidation': 'Chiusa in automatico',
@@ -2098,7 +2099,7 @@ export const itMessages = {
 	'wallet.row.receive': 'Ricevuto',
 	'wallet.row.reward': 'Ricompensa',
 	'wallet.row.send': 'Inviato',
-	'wallet.row.settlement': 'Vinto',
+	'wallet.row.settlement': 'Guadagnato',
 	'wallet.row.trade': 'Previsione',
 	'wallet.send.amount': 'Importo',
 	'wallet.send.empty':
@@ -2325,7 +2326,7 @@ export const itMessages = {
 	'landing.markets.detail.volume': 'Volume',
 	'landing.markets.detail.predictions': 'Previsioni',
 	'landing.markets.detail.sub': 'probabilità · {settles}',
-	'landing.markets.earns': 'vinci {amount} VXP',
+	'landing.markets.earns': 'rende {amount} VXP',
 	'landing.markets.earns_unknown': 'ancora senza prezzo',
 	'landing.markets.lead.meta': '{category} · {settles}',
 	'landing.settles.now': 'si chiude ora',
@@ -2339,10 +2340,10 @@ export const itMessages = {
 	'landing.markets.no_match': 'Nessun mercato corrisponde. Prova una ricerca più breve.',
 	'landing.markets.none_open': 'Nessun mercato aperto in questo momento.',
 	'landing.markets.search.label': 'Cerca mercati',
-	'landing.markets.size.label': 'Taglia della previsione',
+	'landing.markets.size.label': 'Importo della previsione',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Hai previsto {side} al {pct}%',
-	'landing.markets.called.earn': 'Se hai ragione, vinci {amount} VXP.',
+	'landing.markets.called.earn': 'Se hai ragione, guadagni {amount} VXP.',
 	'landing.markets.called.with': 'Hai previsto {side} con {amount} VXP.',
 	'landing.markets.waitlist': "Le previsioni si aprono con la lista d'attesa.",
 	'landing.markets.group.beyond': '{year} o dopo',
@@ -2431,7 +2432,7 @@ export const itMessages = {
 	'landing.live.squad.title': 'Squadra · questa partita',
 	'landing.live.squad.split': 'Previsione principale: {yes} Sì, {no} No',
 	'landing.live.squad.invite': '+ Invita un amico',
-	'landing.live.squad.note': 'VXP vinti o persi in questa partita.',
+	'landing.live.squad.note': 'VXP guadagnati o persi in questa partita.',
 	'landing.live.receipt.called_it': 'Indovinato',
 	'landing.live.receipt.called': '{side} al {pct}%, {ahead} prima ({cause}).',
 	'landing.live.receipt.ahead_minute_one': '{count} minuto',

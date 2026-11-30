@@ -72,7 +72,7 @@ export const esMessages = {
 	'battle.detail.scope_label': 'Qué cuenta',
 	'battle.detail.title': 'Combate',
 	'battle.detail.trash_talk_label': 'Provocación',
-	'battle.detail.amount_label': 'En juego',
+	'battle.detail.amount_label': 'Se juega por',
 	'battle.detail.amount_value': '{amount} VXP',
 	'battles.card.days_left': '{days}d restantes',
 	'battles.card.count_nations': '{count} naciones',
@@ -94,7 +94,7 @@ export const esMessages = {
 	'battles.create.label_opponent': 'Rival',
 	'battles.create.label_scope': 'Qué cuenta',
 	'battles.create.label_trash_talk': 'Provocación (opcional)',
-	'battles.create.label_amount': 'En juego (opcional)',
+	'battles.create.label_amount': 'Se juega por (opcional)',
 	'battles.create.label_your_league': 'Tu liga',
 	'battles.create.loading': 'Cargando tus ligas…',
 	'battles.create.opponent_empty': 'Aún no hay ligas para retar.',
@@ -215,7 +215,7 @@ export const esMessages = {
 	'flow.share.referral_capped_amount': '+{amount} VXP para tu amigo',
 	'flow.share.referral_capped_tail': ' cuando haga una predicción con tu enlace',
 	'flow.xp_toast.called': 'Elegiste {side}',
-	'flow.xp_toast.in_play': 'En juego',
+	'flow.xp_toast.in_play': 'En predicciones abiertas',
 	'flow.swipe_hint.yes': 'Desliza Sí',
 	'flow.swipe_hint.tap': 'Toca para ver detalles',
 	'flow.swipe_hint.pass': 'Desliza arriba para pasar',
@@ -404,7 +404,7 @@ export const esMessages = {
 		'VICI usa dinero ficticio llamado VXP. No hay depósito y puedes jugar desde cualquier lugar.',
 	'landing.how.earn_title': 'Lo que gana una predicción',
 	'landing.how.earn_body':
-		'Una predicción usa {amount} VXP salvo que cambies su tamaño. Una predicción acertada gana más cuanto menos probable era. Una fallida pierde lo que pusiste.',
+		'Una predicción usa {amount} VXP salvo que cambies su tamaño. Una predicción acertada gana más cuanto menos probable era. Una fallida pierde los VXP que usó.',
 	'landing.how.markets': 'Ver los mercados',
 	'landing.how.copyright': '© 2026 VICI Labs Limited',
 	'landing.investors.body':
@@ -585,11 +585,12 @@ export const esMessages = {
 		'Una predicción fallida no cuesta nada hasta que vuelvas a {floor} VXP.',
 	'calibration.beat.deployed.body':
 		'Tus VXP están en predicciones que aún no se han resuelto. Cada una se resuelve en su fecha.',
-	'calibration.beat.deployed.eyebrow': 'Todo en juego',
+	'calibration.beat.deployed.eyebrow': 'Todo en predicciones abiertas',
 	'calibration.beat.deployed.practice': 'Practica mientras esperas',
 	'calibration.beat.deployed.riding_on': 'En {calls}',
 	'calibration.beat.deployed.see_open_calls': 'Ver predicciones abiertas',
-	'calibration.beat.deployed.title': 'Todo tu saldo está en juego. No has perdido nada.',
+	'calibration.beat.deployed.title':
+		'Todo tu saldo está en predicciones abiertas. No has perdido nada.',
 	'calibration.beat.depleted.body':
 		'No te quedan VXP para predecir. En Calibración, una predicción fallida no cuesta nada.',
 	'calibration.beat.depleted.eyebrow': 'Sin VXP',
@@ -667,7 +668,7 @@ export const esMessages = {
 	'dash.build.bench_global_below': 'Por debajo de la media global del {avg}%',
 	'dash.build.calls_label': 'Tus predicciones',
 	'dash.build.category_fallback': 'Mercados',
-	'dash.build.in_play': 'En juego',
+	'dash.build.in_play': 'En predicciones abiertas',
 	'dash.build.open_empty_cta': 'Haz una predicción',
 	'dash.build.open_empty_sub':
 		'Todas tus predicciones se han resuelto. Haz la siguiente para mantener tu racha.',
@@ -782,7 +783,7 @@ export const esMessages = {
 	'flow.fresh_start': 'Tu racha vuelve a empezar hoy.',
 	'flow.funds.body': 'Vuelven cuando se resuelvan tus predicciones abiertas. Míralas en el Panel.',
 	'flow.funds.eyebrow': 'Saldo',
-	'flow.funds.title': 'Todos tus VXP están en juego.',
+	'flow.funds.title': 'Todos tus VXP están en predicciones abiertas.',
 	'flow.invite.share_text': 'Acabo de hacer mis predicciones en VICI. Pruébalo tú también.',
 	'flow.invite.toast_copy_failed': 'No se pudo copiar. Inténtalo de nuevo.',
 	'flow.notification.insufficient_message':
@@ -818,7 +819,7 @@ export const esMessages = {
 	'inbox.pending': 'Pendiente',
 	'inbox.resolve.body.lost': 'Perdiste {amount} VXP en «{market}».',
 	'inbox.resolve.body.neutral': 'Tu predicción sobre «{market}» se resolvió.',
-	'inbox.resolve.body.won': 'Ganaste {amount} VXP en «{market}».',
+	'inbox.resolve.body.won': 'Tu predicción en «{market}» acertó y ganó {amount} VXP.',
 	'inbox.resolve.title.lost': 'Predicción fallida',
 	'inbox.resolve.title.neutral': 'Predicción resuelta',
 	'inbox.resolve.title.won': 'Acertaste',
@@ -845,7 +846,7 @@ export const esMessages = {
 	'info.doc.faq.b12': '¿Puedo borrar una predicción?',
 	'info.doc.faq.b13':
 		'No. Una predicción es definitiva en cuanto la haces. Eso es lo que da valor a tu historial.',
-	'info.doc.faq.b14': '¿Qué es una victoria a contracorriente?',
+	'info.doc.faq.b14': '¿Qué es un acierto a contracorriente?',
 	'info.doc.faq.b15':
 		'Una predicción acertada que hiciste cuando tu lado estaba por debajo del 30 %, contra la mayoría de la gente.',
 	'info.doc.faq.b16': '¿Quién ve mis predicciones?',
@@ -857,7 +858,7 @@ export const esMessages = {
 	'info.doc.faq.b2':
 		'Abre Flow y verás una pregunta con un precio en vivo. Desliza a la derecha para Sí, a la izquierda para No o hacia arriba para pasar. Toca la carta para ver la regla y lo que predijeron los demás.',
 	'info.doc.faq.b3':
-		'Una predicción usa VXP al precio del momento. Una predicción acertada gana más cuanto menos probable era. Una fallida pierde lo que pusiste. Tu precisión y tu puesto se actualizan cuando tus predicciones se resuelven.',
+		'Una predicción usa VXP al precio del momento. Una predicción acertada gana más cuanto menos probable era. Una fallida pierde los VXP que usó. Tu precisión y tu puesto se actualizan cuando tus predicciones se resuelven.',
 	'info.doc.faq.b4': '¿Qué son los VXP?',
 	'info.doc.faq.b5':
 		'Los VXP son dinero de juego. Los usas para hacer predicciones, y una predicción acertada te da más. No tienen valor monetario y no se pueden canjear.',
@@ -884,7 +885,7 @@ export const esMessages = {
 		'La fecha de resolución es el día en que la fuente publica el resultado.',
 	'info.doc.how-resolution-works.b5': 'Cuando la fuente publica',
 	'info.doc.how-resolution-works.b6':
-		'Las predicciones se cierran en la fecha de resolución. El resultado publicado se aplica a cada predicción del mercado. Una predicción acertada gana VXP al precio que tenía cuando la hiciste. Una fallida pierde lo que pusiste.',
+		'Las predicciones se cierran en la fecha de resolución. El resultado publicado se aplica a cada predicción del mercado. Una predicción acertada gana VXP al precio que tenía cuando la hiciste. Una fallida pierde los VXP que usó.',
 	'info.doc.how-resolution-works.b7': 'Si la fuente no publica',
 	'info.doc.how-resolution-works.b8':
 		'Pasa muy poco. El mercado se anula y todos recuperan sus VXP completos. No cuenta para la precisión de nadie.',
@@ -2045,7 +2046,7 @@ export const esMessages = {
 	'transactions.filter.predictions': 'Predicciones',
 	'transactions.filter.results': 'Resultados',
 	'transactions.filters': 'Filtrar transacciones',
-	'transactions.in_play': '{amount} en juego',
+	'transactions.in_play': '{amount} en predicciones abiertas',
 	'transactions.kind.bonus': 'Bono',
 	'transactions.kind.burned': 'Retirados',
 	'transactions.kind.liquidation': 'Cerrada automáticamente',
