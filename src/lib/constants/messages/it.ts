@@ -2462,7 +2462,7 @@ export const itMessages = {
 		'Il risultato della mia squadra nell’anteprima live di VICI. Provala.',
 	'landing.live.recap.squad': 'Crea una squadra per la prossima partita',
 	'landing.live.recap.squad_ack': 'Le squadre aprono con la lista d’attesa.',
-	'landing.live.esports.kind': 'Esports',
+	'landing.live.esports.kind': 'Esports · Counter-Strike 2',
 	'landing.live.esports.question': '{team} vincerà la mappa?',
 	'landing.live.esports.tile': 'Vince {team}',
 	'landing.live.esports.round': 'Round {round} a {team} · {score}',

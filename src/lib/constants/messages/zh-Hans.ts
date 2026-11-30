@@ -2354,7 +2354,7 @@ export const zhHansMessages = {
 	'landing.live.recap.share_text': '我在 VICI 直播预览中的小队成绩。来试试。',
 	'landing.live.recap.squad': '为下一场组建小队',
 	'landing.live.recap.squad_ack': '小队将随候补名单开放。',
-	'landing.live.esports.kind': '电竞',
+	'landing.live.esports.kind': '电竞 · Counter-Strike 2',
 	'landing.live.esports.question': '{team} 会赢下这张地图吗？',
 	'landing.live.esports.tile': '{team} 胜',
 	'landing.live.esports.round': '第 {round} 回合 {team} 胜 · {score}',

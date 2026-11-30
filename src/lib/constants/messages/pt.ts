@@ -2455,7 +2455,7 @@ export const ptMessages = {
 		'O resultado do meu grupo na pré-visualização em direto do VICI. Experimenta.',
 	'landing.live.recap.squad': 'Cria um grupo para o próximo jogo',
 	'landing.live.recap.squad_ack': 'Os grupos abrem com a lista de espera.',
-	'landing.live.esports.kind': 'Esports',
+	'landing.live.esports.kind': 'Esports · Counter-Strike 2',
 	'landing.live.esports.question': 'A {team} vai ganhar o mapa?',
 	'landing.live.esports.tile': 'Vitória da {team}',
 	'landing.live.esports.round': 'Ronda {round} para {team} · {score}',
