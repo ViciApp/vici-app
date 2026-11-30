@@ -216,7 +216,7 @@ export const PRIVACY: InfoDoc = {
 		},
 		{
 			kind: 'p',
-			text: 'We are the controller of the personal data described in this policy, meaning we decide why and how it is processed. Because Vici runs on a decentralised network (see Section 5), there is no separate hosting company acting as our processor; we alone are responsible for your data.'
+			text: 'We are the controller of the personal data described in this policy, meaning we decide why and how it is processed. Fly.io hosts our database and servers (see Section 5) and acts as our processor: it stores and runs that data only on our instructions, and we remain responsible for your data.'
 		},
 		{
 			kind: 'p',
@@ -290,7 +290,7 @@ export const PRIVACY: InfoDoc = {
 		},
 		{
 			kind: 'p',
-			text: 'We are the sole controller of this data. Both the database and the engine let us change and delete records, which means we are able to amend or erase your personal data on request and to give effect to the rights described in Section 11.'
+			text: 'We can change and delete the records in our database, which means we are able to amend or erase your personal data there on request and to give effect to the rights described in Section 11. The engine works differently: we cannot change or erase the predictions and positions it has already recorded. When you delete your account, we delete your profile and sign-in details from our database and cancel your open orders on the engine; your past records stay in the engine under the pseudonymous identifier only, which is then no longer linked to your name, email address or profile.'
 		},
 		{ kind: 'h', text: '6. Advertising and attribution' },
 		{
