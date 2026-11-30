@@ -92,7 +92,8 @@
 {#if liveShown && live?.only === true}
 	<LandingLiveList rooms={live} {uid} />
 {:else if loading}
-	<div class="lmb-skeleton is-lead" aria-busy="true"></div>
+	<!-- A card floating in before the list has loaded lands on the lead's place. -->
+	<div class="lmb-skeleton is-lead" aria-busy="true" data-landing-markets-lead-art></div>
 	{#each [0, 1, 2, 3, 4] as row (row)}
 		<div class="lmb-skeleton" aria-hidden="true"></div>
 	{/each}
