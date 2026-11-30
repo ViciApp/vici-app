@@ -131,6 +131,8 @@ html[data-ios-bottom-bar] {
 	--landing-yes: #51daa7;
 	--landing-no: #fd736d;
 	--landing-accent: #e4b750;
+	/* Where a market's placeholder art starts, before its picture loads. */
+	--landing-art: #2a261e;
 	/* The dark glass of the panels that float over footage. */
 	--film-glass: #181614;
 	/* Pure white for the controls over footage (the view switch). */
@@ -4848,6 +4850,25 @@ a.title-action::after {
 	--bg-base: var(--ink);
 	--color-success: var(--yes);
 	--color-destructive: var(--no);
+}
+
+/* A tapped Yes / No on the landing presses in, holds 520ms, and lets go:
+ * 140ms in, 380ms held, 140ms out (660ms in all). */
+.landing-call-hit {
+	animation: landing-call-hit 660ms var(--lp-out) both;
+}
+
+@keyframes landing-call-hit {
+	21%,
+	79% {
+		transform: scale(0.96);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.landing-call-hit {
+		animation: none;
+	}
 }
 
 /* The wordmark, type-set live per the brand book: Hanken Grotesk Bold, ALL

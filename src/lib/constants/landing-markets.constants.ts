@@ -21,6 +21,12 @@ export const LANDING_MARKETS_LAYOUT_STORAGE_KEY = 'vici.landing.markets.layout';
  */
 export const LANDING_MARKETS_HOLD_MS = 1500;
 
+/**
+ * A row's price that moves flashes the side it moved to for this long, then
+ * fades back to its own colour.
+ */
+export const LANDING_MARKETS_PRICE_FLASH_MS = 80;
+
 /** Tiles in "Moving now". */
 export const LANDING_MOVERS_LIMIT = 4;
 

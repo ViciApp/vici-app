@@ -499,6 +499,8 @@
 	}
 
 	.lp-markets {
+		/* Markets moves on the landing's ease-out. */
+		--ease-vici: var(--lp-out);
 		position: fixed;
 		inset: 0;
 		z-index: 20;

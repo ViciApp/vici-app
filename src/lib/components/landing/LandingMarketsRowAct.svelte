@@ -34,6 +34,7 @@
 				class="is-{side}"
 				class:is-dim={nonNullish(held) && held !== side}
 				class:is-held={held === side}
+				class:landing-call-hit={held === side}
 				aria-label={t({ locale: $localeStore, key: LABEL_KEYS[side], params: { title } })}
 				disabled={isNullish(percents)}
 				onclick={() => view.oncall({ market, side })}
@@ -65,7 +66,8 @@
 		cursor: pointer;
 		transition:
 			transform 140ms var(--ease-vici),
-			background 160ms ease;
+			background 160ms ease,
+			filter 140ms ease;
 	}
 
 	button:active:not(:disabled) {

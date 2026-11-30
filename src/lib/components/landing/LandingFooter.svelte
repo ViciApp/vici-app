@@ -73,7 +73,7 @@
 		--lf-quiet: color-mix(in srgb, var(--parchment) 64%, transparent);
 		display: grid;
 		gap: 28px;
-		margin-top: 36px;
+		margin-top: 56px;
 		padding: 32px 0 calc(28px + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid color-mix(in srgb, var(--parchment) 14%, transparent);
 		color: var(--lf-quiet);

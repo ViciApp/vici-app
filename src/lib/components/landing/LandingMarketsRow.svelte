@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { nonNullish } from '@dfinity/utils';
+	import { isNullish, nonNullish } from '@dfinity/utils';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsArt from '#lib/components/landing/LandingMarketsArt.svelte';
 	import LandingMarketsRowAct from '#lib/components/landing/LandingMarketsRowAct.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
+	import { LANDING_MARKETS_PRICE_FLASH_MS } from '#lib/constants/landing-markets.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { SIDE_LABEL_KEYS, sidePercents } from '#lib/utils/landing-markets.utils.ts';
 	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
+	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
 
 	/**
 	 * One market in the Markets list: one decision per row. Art, the
@@ -48,6 +50,27 @@
 	const title = $derived(view.titleOf(market));
 	const called = $derived(view.calledOf(market));
 	const percents = $derived(sidePercents(market.yesProbability));
+
+	// A live price that moves flashes the side it moved to.
+	let flash = $state<'up' | 'down'>();
+	let shownYes: number | undefined;
+
+	$effect(() => {
+		const yes = percents?.yes;
+		const before = shownYes;
+
+		shownYes = yes;
+
+		if (isNullish(yes) || isNullish(before) || yes === before || prefersReducedMotion()) {
+			return;
+		}
+
+		flash = yes > before ? 'up' : 'down';
+
+		const timer = setTimeout(() => (flash = undefined), LANDING_MARKETS_PRICE_FLASH_MS);
+
+		return () => clearTimeout(timer);
+	});
 	const settlesIn = $derived(
 		formatSettlesCountdown({
 			expiryMs: Number(market.expiryDate),
@@ -91,7 +114,7 @@
 			{/if}
 			<small><LandingFriendsLine after={settlesIn} seriesId={market.id} variant="row" /></small>
 		</span>
-		<span class="lmr-price">
+		<span class="lmr-price" class:is-down={flash === 'down'} class:is-up={flash === 'up'}>
 			{#if nonNullish(percents)}
 				{percents.yes}%
 			{:else}
@@ -111,13 +134,18 @@
 		gap: 14px;
 		padding: 10px 12px;
 		border-radius: 18px;
-		animation: lmr-in 420ms var(--ease-vici) both;
+	}
+
+	/* The rows come in each time Markets opens, a step apart. */
+	:global(.lp-markets.is-on) .lmr {
+		animation:
+			lmr-fade 300ms var(--ease-vici) both,
+			lmr-rise 420ms var(--ease-vici) both;
 		animation-delay: calc(var(--lmr-i) * 30ms);
 	}
 
-	@keyframes lmr-in {
+	@keyframes lmr-rise {
 		from {
-			opacity: 0;
 			transform: translateY(8px);
 		}
 	}
@@ -180,7 +208,7 @@
 		height: 44px;
 		overflow: hidden;
 		border-radius: 13px;
-		background: linear-gradient(140deg, var(--ink-elevated), var(--ink-raised));
+		background: linear-gradient(140deg, var(--landing-art), var(--ink-raised));
 		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent);
 		pointer-events: none;
 	}
@@ -227,6 +255,17 @@
 		font: 800 20px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.03em;
 		font-variant-numeric: tabular-nums;
+		transition: color 600ms ease;
+	}
+
+	.lmr-price.is-up {
+		color: var(--yes);
+		transition: none;
+	}
+
+	.lmr-price.is-down {
+		color: var(--no);
+		transition: none;
 	}
 
 	@media (min-width: 901px) {
@@ -269,10 +308,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.lmr {
-			animation-name: lmr-fade;
-			animation-duration: 160ms;
-			animation-delay: 0s;
+		:global(.lp-markets.is-on) .lmr {
+			animation: lmr-fade 160ms ease both;
 		}
 	}
 

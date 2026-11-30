@@ -137,7 +137,7 @@
 	}
 
 	.lmd-head h3 {
-		padding-right: calc(56px + var(--lmp-close-room, 0px));
+		padding-right: calc(56px + var(--lmp-close-title-room, 0px));
 	}
 
 	h3 {

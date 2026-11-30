@@ -21,6 +21,7 @@ import { isNullish } from '@dfinity/utils';
 
 const PICTURE_SELECTOR = 'picture, video, canvas, [data-landing-deck-art]';
 const VEIL_SELECTOR = '[data-landing-deck-veil]';
+const STAMP_SELECTOR = '[data-landing-deck-stamp]';
 
 const coverFrame = ({ video, canvas }: { video: HTMLVideoElement; canvas: HTMLCanvasElement }) => {
 	const { clientWidth: width, clientHeight: height, videoWidth, videoHeight } = video;
@@ -159,6 +160,11 @@ const land = ({
 	const { dx, dy, scale, insetY, insetX, radius } = landingFloatLanding({
 		viewport,
 		target: target.getBoundingClientRect()
+	});
+
+	// The stamp of the call is gone the moment the card lifts.
+	card.querySelectorAll<HTMLElement>(STAMP_SELECTOR).forEach((stamp) => {
+		stamp.style.opacity = '0';
 	});
 
 	// Only the picture travels: the card's own text leaves first, then the

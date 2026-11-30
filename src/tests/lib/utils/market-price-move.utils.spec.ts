@@ -61,7 +61,7 @@ describe('market-price-move.utils', () => {
 	describe('formatPriceMove', () => {
 		it('signs the move in points', () => {
 			assert.equal(formatPriceMove({ move: 4, locale: 'en' }), '+4');
-			assert.equal(formatPriceMove({ move: -3, locale: 'en' }), '-3');
+			assert.equal(formatPriceMove({ move: -3, locale: 'en' }), '\u22123');
 			assert.equal(formatPriceMove({ move: 0, locale: 'en' }), '0');
 		});
 	});
@@ -69,7 +69,7 @@ describe('market-price-move.utils', () => {
 	describe('formatPriceMove24h', () => {
 		it('signs the move and names the 24h window', () => {
 			assert.equal(formatPriceMove24h({ move: 4, locale: 'en' }), '+4 in 24h');
-			assert.equal(formatPriceMove24h({ move: -3, locale: 'en' }), '-3 in 24h');
+			assert.equal(formatPriceMove24h({ move: -3, locale: 'en' }), '\u22123 in 24h');
 			assert.equal(formatPriceMove24h({ move: 0, locale: 'en' }), '0 in 24h');
 		});
 	});
