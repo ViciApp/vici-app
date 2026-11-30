@@ -218,8 +218,7 @@ Component (.svelte)
   - Accept a typed input.
   - Gate "signed in" on the session store (`getSessionUser()` from
     `#lib/api-client/session.ts`, or `isSignedIn` / `getSignedInOwner` from
-    [`#lib/services/identity.services.ts`](../../../src/lib/services/identity.services.ts));
-    a public canister read takes `anonymousIdentity()` from the same module.
+    [`#lib/services/identity.services.ts`](../../../src/lib/services/identity.services.ts)).
   - Surface errors via the project's notification / toast pattern (`#lib/stores/notification.store.ts`).
   - Never throw to the caller for expected user errors; return an
     informative result.
@@ -256,7 +255,7 @@ a new market / oracle path, **read that doc first**. The single place that
 pins `VICI_ENGINE_ID` is
 [`src/lib/constants/icdc.constants.ts`](../../../src/lib/constants/icdc.constants.ts).
 
-The browser's direct canister reads (the public order books) get their agent
+The browser's direct canister read (the public ICRC fee query) gets its agent
 from `getAgent` in
 [`src/lib/actors/agents.ic.ts`](../../../src/lib/actors/agents.ic.ts): one
 agent per identity, shared even while it is being created, so reads that start

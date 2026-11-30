@@ -5,6 +5,7 @@ import {
 	getMe,
 	getUserRankAndCount,
 	getWalletBalances,
+	listEngineSeriesOrders,
 	listEngineSettlementStatuses,
 	requestWalletWithdrawal
 } from '#lib/api-client/client.ts';
@@ -180,6 +181,59 @@ describe('getEngineAccountState', () => {
 		assert.ok(urls[0].endsWith('/api/v1/engine/account?domain=ViciXp'));
 		assert.equal(account.total_equity_usd, 7n);
 		assert.equal(account.available_margin_usd, 5n);
+	});
+});
+
+describe('listEngineSeriesOrders', () => {
+	const originalFetch = globalThis.fetch;
+
+	const wireOrder = {
+		qty: '764',
+		creator: '2vxsx-fae',
+		outcome_id: [],
+		blocked_margin_usd: '3361600',
+		series_id: 's1',
+		side: { Buy: null },
+		order_id: 'MM_1',
+		price: { timestamp: [], oracle_id: [], decimal: { value: '44', decimals: 2 } },
+		balance_domain: { ViciXp: null }
+	};
+
+	let urls: string[] = [];
+
+	beforeEach(() => {
+		urls = [];
+
+		globalThis.fetch = (...[url]: Parameters<typeof fetch>): Promise<Response> => {
+			urls.push(String(url));
+
+			return Promise.resolve(
+				new Response(JSON.stringify({ orders: [wireOrder] }), { status: 200 })
+			);
+		};
+	});
+
+	afterEach(() => {
+		globalThis.fetch = originalFetch;
+	});
+
+	it('reads the cached book by default and the fresh one when asked', async () => {
+		await listEngineSeriesOrders({ seriesId: 's1' });
+		await listEngineSeriesOrders({ seriesId: 's1', fresh: true });
+
+		assert.ok(urls[0].endsWith('/api/v1/engine/series/s1/orders'));
+		assert.ok(urls[1].endsWith('/api/v1/engine/series/s1/orders?fresh=true'));
+	});
+
+	it('maps the wire order back to the clearing shape', async () => {
+		const [order] = await listEngineSeriesOrders({ seriesId: 's1' });
+
+		assert.equal(order.qty, 764n);
+		assert.equal(order.blocked_margin_usd, 3361600n);
+		assert.equal(order.creator.toText(), '2vxsx-fae');
+		assert.equal(order.price.decimal.value, 44n);
+		assert.deepEqual(order.side, { Buy: null });
+		assert.deepEqual(order.balance_domain, { ViciXp: null });
 	});
 });
 
