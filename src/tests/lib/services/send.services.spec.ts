@@ -20,7 +20,8 @@ const icpAsset: ApiWalletAsset = {
 	decimals: 8,
 	chainEnabled: true,
 	withdrawable: true,
-	withdrawalFee: '10000'
+	withdrawalFee: '10000',
+	transferFee: '10000'
 };
 
 const intent: SendIntent = { ledgerCanisterId: ICP_LEDGER, to: 'aaaaa-aa', amount: BigInt(250) };

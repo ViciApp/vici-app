@@ -1,7 +1,8 @@
 import {
 	LANDING_CLAIM_PARAM,
 	LANDING_MARKET_PARAM,
-	LANDING_VIEW_PARAM
+	LANDING_VIEW_PARAM,
+	LANDING_VIEWS
 } from '#lib/constants/landing-markets.constants.ts';
 import type { LandingView } from '#lib/types/landing-claim.ts';
 import { marketShareIdPrefix } from '#lib/utils/market-slug.utils.ts';
@@ -27,7 +28,7 @@ export interface LandingLink {
 }
 
 const isLandingView = (value: string | null): value is LandingView =>
-	value === 'cards' || value === 'markets';
+	LANDING_VIEWS.some((view) => view === value);
 
 /** Reads a landing link's query string. */
 export const parseLandingLink = (search: string): LandingLink => {

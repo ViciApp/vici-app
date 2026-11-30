@@ -9,18 +9,16 @@ multi-step flow, or create cross-view shared state.
 Component (.svelte)
   ↳ #lib/services/*.services.ts          orchestration, error handling, store mutations
        ↳ #lib/api-client/client.ts       typed wrappers around the HTTP API routes
-       ↳ #lib/api/*.api.ts               the public canister reads left (order book, ledger fee)
-       ↳ #lib/canisters/*.canister.ts    typed canister actor factories behind them
 ```
 
-| You need…                                           | Layer                                                                                                                                                                                                              |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| To call an API route                                | Add the route in `backend/` (see [`../../backend/workflows/`](../../backend/workflows/)), then a typed wrapper in `#lib/api-client/client.ts` ([`../api-client.md`](../api-client.md)).                            |
-| A new engine read or write                          | Add it to the API's engine bridge (the API signs account calls with the custodial identity), then wrap the route in `client.ts`. The browser never signs a canister call.                                          |
-| A new public canister read the API cannot serve     | Only with a reason: regenerate bindings via `npm run did`, then add a wrapper in `#lib/api/<canister>.api.ts` called with an `AnonymousIdentity` built at the call site (the browser holds no signed-in identity). |
-| To orchestrate calls + notifications + side effects | `#lib/services/<thing>.services.ts`.                                                                                                                                                                               |
-| To share reactive state across views                | A Svelte store in `#lib/stores/`.                                                                                                                                                                                  |
-| To compute derived state from stores                | A `derived(...)` Svelte store in `#lib/derived/`.                                                                                                                                                                  |
+| You need…                                           | Layer                                                                                                                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| To call an API route                                | Add the route in `backend/` (see [`../../backend/workflows/`](../../backend/workflows/)), then a typed wrapper in `#lib/api-client/client.ts` ([`../api-client.md`](../api-client.md)). |
+| A new engine read or write                          | Add it to the API's engine bridge (the API signs account calls with the custodial identity), then wrap the route in `client.ts`. The browser never signs a canister call.               |
+| A public canister read (a book, a ledger fee)       | Serve it from the API like the rest: the browser holds no agent and reads no canister, so add the route and wrap it in `client.ts`.                                                     |
+| To orchestrate calls + notifications + side effects | `#lib/services/<thing>.services.ts`.                                                                                                                                                    |
+| To share reactive state across views                | A Svelte store in `#lib/stores/`.                                                                                                                                                       |
+| To compute derived state from stores                | A `derived(...)` Svelte store in `#lib/derived/`.                                                                                                                                       |
 
 ## Steps
 
@@ -70,8 +68,8 @@ Component (.svelte)
 ## Don'ts
 
 - Call `client.ts` or `fetch` directly from a component.
-- Call `#lib/api/*` or `#lib/canisters/*` directly from a component (skip
-  the service layer).
+- Read a canister from the browser: the API serves every engine and ledger
+  read, and an agent in the bundle costs every page its weight.
 - Use the `0n` literal (eslint enforces `ZERO`).
 - `return undefined;` (eslint: bare `return;`).
 - Hand-edit `src/declarations/**` or any upstream `.did` file.
