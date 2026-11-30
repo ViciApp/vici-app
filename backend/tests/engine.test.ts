@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun
 import { createSession } from '../src/auth/sessions';
 import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
-import { cached, clearCache } from '../src/engine/cache';
+import { cached, clearCache, forgetPrefix } from '../src/engine/cache';
 import * as clearing from '../src/engine/clearing';
 import * as registry from '../src/engine/registry';
 import { app } from '../src/index';
@@ -436,6 +436,155 @@ describe('POST /api/v1/engine/series/settlements', () => {
 	});
 });
 
+describe('order book cache', () => {
+	test('an order placed, taken or cancelled here drops the cached books', async () => {
+		let loads = 0;
+
+		mockProvider({
+			clearing: {
+				list_orders: () => {
+					loads++;
+
+					return Promise.resolve([]);
+				},
+				submit_limit_order: () => Promise.resolve({ Ok: true }),
+				submit_market_order: () => Promise.resolve({ Ok: true }),
+				cancel_limit_order: () => Promise.resolve({ Ok: true })
+			}
+		});
+
+		const read = async (): Promise<void> => {
+			await clearing.listSeriesOrders({ seriesId: 's1' });
+			await clearing.listSeriesOrders({ seriesId: 's1' });
+		};
+
+		await read();
+
+		expect(loads).toBe(1);
+
+		await clearing.submitLimitOrder({
+			userId: USER_A,
+			params: {
+				order_id: 'o1',
+				series_id: 's1',
+				outcome_id: toNullable<string>(),
+				side: { Buy: null },
+				qty: BigInt(1),
+				price: {
+					timestamp: toNullable<bigint>(),
+					oracle_id: toNullable<string>(),
+					decimal: { value: BigInt(50), decimals: 2 }
+				}
+			}
+		});
+		await read();
+
+		expect(loads).toBe(2);
+
+		await clearing.submitMarketOrder({
+			userId: USER_A,
+			params: { trade_id: 't1', matching_order_id: 'o2', qty: toNullable<bigint>() }
+		});
+		await read();
+
+		expect(loads).toBe(3);
+
+		await clearing.cancelLimitOrder({ userId: USER_A, params: { order_id: 'o1' } });
+		await read();
+
+		expect(loads).toBe(4);
+	});
+});
+
+describe.if(dbAvailable)('GET /api/v1/engine/series/:id/orders', () => {
+	let cookie: string;
+
+	beforeAll(async () => {
+		await ensureMigrated();
+
+		cookie = `vici_session=${await createSession(await createTestUser())}`;
+	});
+
+	test('fresh=true reads past the cache for a session, never without one', async () => {
+		let loads = 0;
+
+		mockProvider({
+			clearing: {
+				list_orders: () => {
+					loads++;
+
+					return Promise.resolve([]);
+				}
+			}
+		});
+
+		const read = async (headers?: Record<string, string>): Promise<number> =>
+			(
+				await app.handle(
+					new Request('http://localhost/api/v1/engine/series/s1/orders?fresh=true', { headers })
+				)
+			).status;
+
+		expect(await read()).toBe(200);
+		expect(await read()).toBe(200);
+		expect(loads).toBe(1);
+
+		expect(await read({ cookie })).toBe(200);
+		expect(await read({ cookie })).toBe(200);
+		expect(loads).toBe(3);
+	});
+});
+
+describe('forgetPrefix', () => {
+	test('a load in flight when the entry is dropped is never stored', async () => {
+		const finishes: ((value: string) => void)[] = [];
+		const load = (): Promise<string> =>
+			new Promise((resolve) => {
+				finishes.push(resolve);
+			});
+
+		const before = cached({ key: 'book:s1', ttlMs: 60_000, load });
+
+		forgetPrefix('book:');
+
+		// The first read after the write starts its own load.
+		const after = cached({ key: 'book:s1', ttlMs: 60_000, load });
+
+		expect(finishes.length).toBe(2);
+
+		finishes[0]?.('before');
+		finishes[1]?.('after');
+
+		expect(await before).toBe('before');
+		expect(await after).toBe('after');
+
+		// Only the post-write value is cached.
+		expect(await cached({ key: 'book:s1', ttlMs: 60_000, load })).toBe('after');
+		expect(finishes.length).toBe(2);
+	});
+
+	test('the post-write load is kept even when the pre-write one finishes last', async () => {
+		const finishes: ((value: string) => void)[] = [];
+		const load = (): Promise<string> =>
+			new Promise((resolve) => {
+				finishes.push(resolve);
+			});
+
+		const before = cached({ key: 'book:s2', ttlMs: 60_000, load });
+
+		forgetPrefix('book:');
+
+		const after = cached({ key: 'book:s2', ttlMs: 60_000, load });
+
+		finishes[1]?.('after');
+		await after;
+		finishes[0]?.('before');
+		await before;
+
+		expect(await cached({ key: 'book:s2', ttlMs: 60_000, load })).toBe('after');
+	});
+});
+
 describe('public engine routes', () => {
 	const SERIES = 'series-1';
 
@@ -445,6 +594,7 @@ describe('public engine routes', () => {
 		{ path: '/api/v1/engine/series' },
 		{ path: '/api/v1/engine/series?tradeable_now=true' },
 		{ path: `/api/v1/engine/series/${SERIES}` },
+		{ path: `/api/v1/engine/series/${SERIES}/orders` },
 		{ path: `/api/v1/engine/series/${SERIES}/settlement` },
 		{ path: `/api/v1/engine/series/${SERIES}/price-history?interval=day` },
 		{ path: `/api/v1/engine/series/${SERIES}/trades` },
@@ -481,6 +631,7 @@ describe('public engine routes', () => {
 
 			mockProvider({
 				clearing: {
+					list_orders: () => Promise.resolve([]),
 					get_settlement_status: () => Promise.resolve(toNullable()),
 					list_series_settlement_statuses: () => Promise.resolve([]),
 					get_series_price_history: () => Promise.resolve({ candles: [] }),

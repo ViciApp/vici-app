@@ -4841,6 +4841,7 @@ a.title-action::after {
  * claim capsule): the app tokens its pieces and the shared components it
  * hosts read (rows, the price chart) take the palette's values inside it. */
 .landing-palette {
+	--laurel: var(--landing-accent);
 	--ink: var(--landing-ground);
 	--ink-raised: var(--landing-pane);
 	--ink-elevated: var(--landing-raised);
