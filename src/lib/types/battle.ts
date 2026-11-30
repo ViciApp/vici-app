@@ -11,22 +11,21 @@
  *
  *   - `duel`: proposer principal vs challenger principal. Same
  *     state machine, simpler auth (both principals are explicit
- *     on the doc). Duels have no `league_stats` to delta, so they are
- *     out of scope for auto-resolution for now.
+ *     on the doc). Duels resolve with manual scores, not from
+ *     settled history.
  *
  * State machine (forward-only):
  *
  *   proposed → accepted → in_flight → resolved
  *
- * The API gates each transition on caller + current state. Kickoff
- * stamps each side's baseline counter snapshot; a league resolve reads
- * both scores from settlement history and derives the winner server
- * side, so a hand-crafted request cannot post a false score.
+ * The API gates each transition on caller + current state. A league
+ * resolve reads both scores from settlement history and derives the
+ * winner server side, so a hand-crafted request cannot post a false
+ * score.
  */
 
 import { MACRO_IDS, type MacroId } from '#lib/constants/market-taxonomy.constants.ts';
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
-import type { CategoryStatsBucket } from '#lib/types/user-stats.ts';
 
 export type BattleKind = 'league' | 'duel';
 
@@ -132,15 +131,6 @@ export interface BattleDoc {
 	 * Drives the proposer's inbox card "when".
 	 */
 	respondedAtMs?: number;
-	/**
-	 * Side A's `league_stats` bucket for the battle's {@link scope} at
-	 * kickoff, stamped server-side when the league accept starts the
-	 * window and write-once thereafter. Resolution does not read it: the
-	 * score comes from the members' settled calls in the window.
-	 */
-	baselineA?: CategoryStatsBucket;
-	/** Side B's counter snapshot at kickoff. See {@link baselineA}. */
-	baselineB?: CategoryStatsBucket;
 	/** Side A accuracy score (0–100) over the window. Write-once at `resolved`. */
 	scoreA?: number;
 	/** Side B accuracy score (0–100) over the window. Write-once at `resolved`. */

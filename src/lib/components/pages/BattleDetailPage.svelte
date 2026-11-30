@@ -58,7 +58,7 @@
 	let actingBattleId = $state<string | null>(null);
 	// Provisional standings while the battle is in flight: null until the
 	// read returns, or for any battle that can't be scored live (duel,
-	// non-in_flight, legacy row missing baselines).
+	// non-in_flight).
 	let liveScore = $state<BattleLiveScore | null>(null);
 	// True only while the in-flight live-score read is in flight, so the
 	// face-off scores can pulse instead of sitting on a static "–" while the
@@ -304,9 +304,9 @@
 		return membershipByLeagueId.has(battle.sideB) ? battle.sideB : undefined;
 	});
 
-	// Resolution reads each side's accuracy from clearing settlement history,
-	// so it needs no kickoff baseline; a settled battle (legacy or not)
-	// resolves once a member of either side opens it past its settle time.
+	// Resolution reads each side's accuracy from clearing settlement history:
+	// a settled battle resolves once a member of either side opens it past
+	// its settle time.
 	const canResolve = $derived(
 		battle?.state === 'in_flight' && nonNullish(resolverSide) && Date.now() >= battle.settleMs
 	);

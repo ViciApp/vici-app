@@ -13,7 +13,7 @@ import {
 	MIN_NICKNAME_LENGTH,
 	nicknameUniqueKey
 } from './nickname';
-import { withSettledFigures } from './settled-stats';
+import { NO_HISTORY_FIGURES, withSettledFigures } from './settled-stats';
 
 /** Client-facing validation failure: routes answer it as a 400/409 with the
  * message, mirroring the write-guard errors clients already handle. */
@@ -33,16 +33,11 @@ export interface ProfileRow {
 	avatar: string;
 	avatar_parts: string;
 	email: string;
-	pnl: number;
 	visibility: ProfileVisibility;
-	total_trades: number;
-	win_rate: number;
 	daily_streak: number;
 	longest_streak: number;
 	daily_goal_done: number;
 	daily_goal_date: string | null;
-	streak: number;
-	accuracy: number;
 	points: number;
 	level: number;
 	archetype: string;
@@ -51,11 +46,6 @@ export interface ProfileRow {
 	deleted_at_ms: string | null;
 	hibernated_at_ms: string | null;
 	unlocked_achievements: string[];
-	contrarian_wins: number;
-	best_upset_consensus: number | null;
-	on_fire_streak: number;
-	comebacks: number;
-	winning_categories: number;
 	leagues_joined: number;
 	bouts_won: number;
 	leagues_founded: number;
@@ -227,23 +217,22 @@ export const sanitizePreferences = ({
 };
 
 /** Shape a stored row into the API profile: defaults applied, role hydrated
- * from the users table ('user' is the canonical "no role" state). */
+ * from the users table ('user' is the canonical "no role" state). The
+ * settled-history figures read as no record here: a single-profile read fills
+ * them in with `withSettledFigures`, a list read that shows them (the
+ * leaderboard) with the record it ranked. */
 export const shapeProfile = (row: ProfileRow): Profile => ({
 	userId: row.user_id,
 	nickname: row.nickname ?? '',
 	avatar: row.avatar ?? '',
 	avatarParts: row.avatar_parts ?? '',
-	pnl: row.pnl ?? 0,
 	visibility: row.visibility,
+	...NO_HISTORY_FIGURES,
 	...(nonNullish(row.role) && row.role !== 'user' ? { role: row.role } : {}),
-	totalTrades: row.total_trades ?? 0,
-	winRate: row.win_rate ?? 0,
 	dailyStreak: row.daily_streak ?? 0,
 	longestStreak: row.longest_streak ?? 0,
 	dailyGoalDone: row.daily_goal_done ?? 0,
 	dailyGoalDate: row.daily_goal_date ?? undefined,
-	streak: row.streak ?? 0,
-	accuracy: row.accuracy ?? 0,
 	points: row.points ?? 0,
 	level: row.level ?? 1,
 	archetype: row.archetype ?? '',
@@ -252,11 +241,6 @@ export const shapeProfile = (row: ProfileRow): Profile => ({
 	deletedAtMs: optionalMs(row.deleted_at_ms),
 	hibernatedAtMs: optionalMs(row.hibernated_at_ms),
 	unlockedAchievements: row.unlocked_achievements ?? [],
-	contrarianWins: row.contrarian_wins ?? 0,
-	bestUpsetConsensus: row.best_upset_consensus ?? undefined,
-	onFireStreak: row.on_fire_streak ?? 0,
-	comebacks: row.comebacks ?? 0,
-	winningCategories: row.winning_categories ?? 0,
 	leaguesJoined: row.leagues_joined ?? 0,
 	boutsWon: row.bouts_won ?? 0,
 	leaguesFounded: row.leagues_founded ?? 0,
@@ -310,14 +294,12 @@ export const shapeOwnProfile = (row: ProfileRow): OwnProfile => ({
 	email: row.email ?? ''
 });
 
-export const PROFILE_COLUMNS = `p.user_id, p.nickname, p.avatar, p.avatar_parts, p.email, p.pnl,
-	p.visibility, p.total_trades, p.win_rate, p.daily_streak, p.longest_streak,
-	p.daily_goal_done, p.daily_goal_date, p.streak, p.accuracy, p.points, p.level,
-	p.archetype, p.interests, p.last_active_day, p.deleted_at_ms::text, p.hibernated_at_ms::text,
-	p.unlocked_achievements, p.contrarian_wins, p.best_upset_consensus, p.on_fire_streak,
-	p.comebacks, p.winning_categories, p.leagues_joined, p.bouts_won, p.leagues_founded,
-	p.top_decile_streak, p.last_top_decile_day, p.sharpest_eye_best_tier, p.school_status,
-	p.earned_menagerie, p.handle_last_change_ms::text, p.preferences, u.role`;
+export const PROFILE_COLUMNS = `p.user_id, p.nickname, p.avatar, p.avatar_parts, p.email,
+	p.visibility, p.daily_streak, p.longest_streak, p.daily_goal_done, p.daily_goal_date,
+	p.points, p.level, p.archetype, p.interests, p.last_active_day, p.deleted_at_ms::text,
+	p.hibernated_at_ms::text, p.unlocked_achievements, p.leagues_joined, p.bouts_won,
+	p.leagues_founded, p.top_decile_streak, p.last_top_decile_day, p.sharpest_eye_best_tier,
+	p.school_status, p.earned_menagerie, p.handle_last_change_ms::text, p.preferences, u.role`;
 
 export const getProfileRow = async ({
 	userId,

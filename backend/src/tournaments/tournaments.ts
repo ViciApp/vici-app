@@ -4,7 +4,7 @@
 // league id as the deterministic tie-break, resolved round by round from the
 // settled history of each league's members who joined by the draw over the
 // round window (7-day windows, 50-call forfeit floor; read from the clearing
-// canister like league battles, never from the member-writable league_stats),
+// canister like league battles, never from a member-written counter),
 // and paid out through the economy's idempotent prize grants.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
@@ -402,8 +402,8 @@ interface WindowScore {
 const drawRosterCutoffMs = (drawnAtMs: number): number => drawnAtMs + 1;
 
 /** A league's accuracy in a round window, from its members' settled history
- * over [startMs, endMs): the source league battles are scored from, never the
- * member-writable league_stats. Only memberships joined by the draw count.
+ * over [startMs, endMs): the source league battles are scored from, never a
+ * member-written counter. Only memberships joined by the draw count.
  * Below the per-match floor the league forfeits. */
 const leagueWindowAccuracy = async ({
 	leagueId,

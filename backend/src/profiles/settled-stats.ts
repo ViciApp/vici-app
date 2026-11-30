@@ -325,9 +325,10 @@ export const readLeagueFigures = async ({ userId }: { userId: string }): Promise
 			};
 };
 
-/** The history figures of an account with nothing settled: what a profile
- * read shows while the engine cannot be read, rather than any stored copy. */
-const NO_HISTORY_FIGURES: HistoryFigures = deriveSettledHistoryStats({
+/** The history figures of an account with nothing settled: what a list read
+ * shows (none is stored) and what a profile read shows while the engine
+ * cannot be read. */
+export const NO_HISTORY_FIGURES: HistoryFigures = deriveSettledHistoryStats({
 	events: [],
 	macroOfSeries: new Map(),
 	usdDecimals: 0

@@ -692,10 +692,9 @@ draw. This is the same win/total metric the leaderboard uses, so a battle
 and the leaderboard tell the same story. No worker job resolves battles, so
 a settled battle resolves **lazily**: the first time a member of either
 side opens the battle after the window closes. Reading from real
-settlement history means a battle accepted before kickoff baselines
-existed resolves exactly like any other; there is **no separate
-legacy-restart path**, and a long-overdue battle no longer hangs in
-`Finalizing…`. Resolution is **server-side**: the API reads clearing,
+settlement history means every battle resolves the same way, with no
+kickoff snapshot and **no separate restart path**, and a long-overdue
+battle no longer hangs in `Finalizing…`. Resolution is **server-side**: the API reads clearing,
 computes the scoreline, and writes the resolved battle itself; a league
 battle refuses manual scores, so no client can post a fabricated result.
 **Known limitations (by design):** membership is read at resolve time, so
