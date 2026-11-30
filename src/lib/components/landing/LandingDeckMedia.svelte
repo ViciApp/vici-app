@@ -1,13 +1,14 @@
 <script lang="ts" module>
-	// How far each clip has played, by its file: the first card takes over
-	// from its stand-in mid-clip, and carries on from the same frame instead
-	// of starting the film again.
-	const clipTimes: Record<string, number> = {};
+	// Where each clip was, by its file, when it went away: the first card
+	// takes over from its stand-in mid-clip and carries on from the same frame
+	// instead of starting the film again.
+	const leftClips: Record<string, { time: number; left_ms: number }> = {};
 </script>
 
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import {
+		LANDING_DECK_CLIP_HANDOFF_MS,
 		LANDING_DECK_CLIP_TYPE_MP4,
 		LANDING_DECK_CLIP_TYPE_WEBM
 	} from '#lib/constants/landing.constants.ts';
@@ -74,15 +75,17 @@
 		video.play().catch(() => {});
 	});
 
-	const resume = (): void => {
-		const time = clipTimes[cut.clipMp4];
+	// Taken when this clip mounts, applied once it knows its length.
+	let resumeAt: number | undefined;
 
-		if (nonNullish(video) && nonNullish(time)) {
-			video.currentTime = time;
+	const resume = (): void => {
+		if (nonNullish(video) && nonNullish(resumeAt)) {
+			video.currentTime = resumeAt;
 		}
 	};
 
-	// Read when the clip goes away, so the next one picks up the exact frame.
+	// Only a clip of the same file that went away in this same update hands
+	// over its frame: one left from an earlier visit is stale.
 	$effect(() => {
 		const element = video;
 		const file = cut.clipMp4;
@@ -91,8 +94,15 @@
 			return;
 		}
 
+		const left = leftClips[file];
+		delete leftClips[file];
+		resumeAt =
+			nonNullish(left) && performance.now() - left.left_ms <= LANDING_DECK_CLIP_HANDOFF_MS
+				? left.time
+				: undefined;
+
 		return () => {
-			clipTimes[file] = element.currentTime;
+			leftClips[file] = { time: element.currentTime, left_ms: performance.now() };
 		};
 	});
 </script>
