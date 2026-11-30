@@ -6,7 +6,6 @@ import {
 } from '#lib/api-client/client.ts';
 import { getSessionUser } from '#lib/api-client/session.ts';
 import { ZERO } from '#lib/constants/app.constants.ts';
-import { anonymousIdentity } from '#lib/services/identity.services.ts';
 import { fetchMarketsLite } from '#lib/services/market.services.ts';
 import { filterByMarketIds } from '#lib/utils/balance-domain.utils.ts';
 import {
@@ -29,7 +28,7 @@ const fetchUserTradeHistory = async (
 		listEngineTradeHistoryApi(),
 		// Order-book-free: trade history only needs the market id set to scope
 		// events to the current domain.
-		fetchMarketsLite({ identity: anonymousIdentity(), certified: true, domain })
+		fetchMarketsLite({ domain })
 	]);
 
 	const marketIds = new Set(markets.map((m) => m.id));
