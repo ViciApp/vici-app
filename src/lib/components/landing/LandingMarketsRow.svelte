@@ -44,7 +44,7 @@
 		table = false
 	}: Props = $props();
 
-	// Rows past the first screen enter together.
+	// Only the first screen of rows animates in; the rest render in place.
 	const STAGGER_LIMIT = 10;
 
 	const title = $derived(view.titleOf(market));
@@ -82,8 +82,9 @@
 </script>
 
 <li
-	style:--lmr-i={Math.min(index, STAGGER_LIMIT)}
+	style:--lmr-i={index}
 	class="lmr"
+	class:is-entering={index < STAGGER_LIMIT}
 	class:is-selected={selected}
 	class:is-table={table}
 >
@@ -136,8 +137,10 @@
 		border-radius: 18px;
 	}
 
-	/* The rows come in each time Markets opens, a step apart. */
-	:global(.lp-markets.is-on) .lmr {
+	/* The first screen of rows comes in each time Markets opens, a step apart.
+	   Only those animate: every row below the fold starts in place, so switching
+	   views never runs one animation per market. */
+	:global(.lp-markets.is-on) .lmr.is-entering {
 		animation:
 			lmr-fade 300ms var(--ease-vici) both,
 			lmr-rise 420ms var(--ease-vici) both;
@@ -308,7 +311,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		:global(.lp-markets.is-on) .lmr {
+		:global(.lp-markets.is-on) .lmr.is-entering {
 			animation: lmr-fade 160ms ease both;
 		}
 	}

@@ -25,6 +25,7 @@
 		LANDING_MARKETS_WARM_TIMEOUT_MS,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
+	import { LANDING_DECK_CLIP_RESUME_MS } from '#lib/constants/landing.constants.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
 	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { landingCallsStore } from '#lib/stores/landing-calls.store.ts';
@@ -117,6 +118,23 @@
 	let deckHandedOver = $state(false);
 
 	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
+
+	// Leaving the cards rests the deck at once; coming back, it wakes (its clip
+	// plays, its keys answer) only once Markets has faded out, so no film starts
+	// under the fade.
+	let deckClipHeld = $state(false);
+
+	$effect(() => {
+		if (view !== 'cards') {
+			deckClipHeld = true;
+
+			return;
+		}
+
+		const timer = setTimeout(() => (deckClipHeld = false), LANDING_DECK_CLIP_RESUME_MS);
+
+		return () => clearTimeout(timer);
+	});
 
 	// The live replays run only while Markets is on screen.
 	const liveRooms = setLandingLiveRooms(
@@ -452,7 +470,7 @@
 	<main>
 		{#if deckReady && !deckEmpty}
 			<LandingDeck
-				active={view === 'cards' && !deckHandedOver}
+				active={view === 'cards' && !deckHandedOver && !deckClipHeld}
 				{attract}
 				held={covered}
 				{leadSeriesId}

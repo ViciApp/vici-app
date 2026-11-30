@@ -23,47 +23,11 @@ const PICTURE_SELECTOR = 'picture, video, canvas, [data-landing-deck-art]';
 const VEIL_SELECTOR = '[data-landing-deck-veil]';
 const STAMP_SELECTOR = '[data-landing-deck-stamp]';
 
-const coverFrame = ({ video, canvas }: { video: HTMLVideoElement; canvas: HTMLCanvasElement }) => {
-	const { clientWidth: width, clientHeight: height, videoWidth, videoHeight } = video;
-	const scale = Math.max(width / videoWidth, height / videoHeight);
-	const [focusX = 50, focusY = 50] = getComputedStyle(video)
-		.objectPosition.split(' ')
-		.map((value) => Number.parseFloat(value));
-
-	canvas.width = width;
-	canvas.height = height;
-	canvas
-		.getContext('2d')
-		?.drawImage(
-			video,
-			((width - videoWidth * scale) * focusX) / 100,
-			((height - videoHeight * scale) * focusY) / 100,
-			videoWidth * scale,
-			videoHeight * scale
-		);
-};
-
-// A copied `<video>` starts over with no frame. A clip that was showing is
-// replaced by the frame it was on; one that was not gives way to the still.
-const freezeClips = ({ source, copy }: { source: HTMLElement; copy: HTMLElement }): void => {
-	const playing = [...source.querySelectorAll('video')];
-
-	[...copy.querySelectorAll('video')].forEach((clip, index) => {
-		const video = playing[index];
-
-		if (isNullish(video) || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-			clip.remove();
-
-			return;
-		}
-
-		const canvas = document.createElement('canvas');
-
-		canvas.className = clip.className;
-		canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
-		coverFrame({ video, canvas });
-		clip.replaceWith(canvas);
-	});
+// The copy travels on the card's still, as the deck shows it before its clip:
+// a copied `<video>` would start over with no frame, and painting the frame it
+// was on costs the tap a full-size draw on the main thread.
+const stillOnly = (copy: HTMLElement): void => {
+	copy.querySelectorAll('video').forEach((clip) => clip.remove());
 };
 
 /**
@@ -81,7 +45,7 @@ export const liftLandingCard = ({
 	const copy = source.cloneNode(true) as HTMLElement;
 	const { transform } = getComputedStyle(source);
 
-	freezeClips({ source, copy });
+	stillOnly(copy);
 
 	copy.removeAttribute('data-landing-deck-card');
 	copy.setAttribute('aria-hidden', 'true');
