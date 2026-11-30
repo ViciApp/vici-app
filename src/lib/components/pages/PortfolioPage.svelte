@@ -164,8 +164,8 @@
 	// multiplying by 100 here gave 10000% for a fully-accurate user.
 	const accuracyValue = $derived($userStore.profile?.accuracy ?? 0);
 
-	// A user with no settled predictions yet shows an optimistic 100% rather
-	// than a misleading 0% (display-only; see `displayAccuracyPct`). This is
+	// A user with no settled predictions yet shows "–%", as the Dash does,
+	// rather than a misleading 0% (see `displayAccuracyPct`). This is
 	// always the viewer's own portfolio, so the `resolvedPositions`-derived
 	// count is the right gate.
 	const accuracyDisplay = $derived(

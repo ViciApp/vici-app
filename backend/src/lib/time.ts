@@ -5,9 +5,7 @@ import { nonNullish } from '@dfinity/utils';
 
 const NS_PER_MS = BigInt(1_000_000);
 
-export const SECOND_IN_MS = 1000;
-
-export const MINUTE_IN_MS = 60 * SECOND_IN_MS;
+export const MINUTE_IN_MS = 60 * 1000;
 
 export const TEN_MINUTES_IN_MS = 10 * MINUTE_IN_MS;
 
