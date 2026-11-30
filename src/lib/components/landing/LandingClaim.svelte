@@ -283,7 +283,7 @@
 
 <style lang="postcss">
 	.lc {
-		--lc-out: cubic-bezier(0.23, 1, 0.32, 1);
+		--lc-out: var(--lp-out);
 		position: absolute;
 		top: calc(11px + env(safe-area-inset-top, 0px));
 		right: var(--ln-pad);

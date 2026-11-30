@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { ChallengeView } from '#lib/types/challenge.ts';
 	import { challengeLineText } from '#lib/utils/challenge.utils.ts';
@@ -14,9 +15,18 @@
 	const { challenge, active = true }: Props = $props();
 
 	const line = $derived(challengeLineText({ view: challenge, locale: $localeStore }));
+
+	// The line rises in once its first frame has painted.
+	let shown = $state(false);
+
+	onMount(() => {
+		const frame = requestAnimationFrame(() => (shown = true));
+
+		return () => cancelAnimationFrame(frame);
+	});
 </script>
 
-<aside class="challenge-line" class:is-off={!active} aria-hidden={!active}>
+<aside class="challenge-line" class:is-off={!active || !shown} aria-hidden={!active}>
 	<span class="eyebrow">{t({ locale: $localeStore, key: 'landing.deck.challenge.eyebrow' })}</span>
 	<p class="line">{line}</p>
 </aside>
@@ -30,27 +40,30 @@
 		box-sizing: border-box;
 		width: max-content;
 		max-width: calc(100vw - 2 * clamp(16px, 3vw, 32px));
-		padding: 10px 16px 11px;
-		border: 1px solid color-mix(in srgb, var(--film-fg) 18%, transparent);
-		border-radius: 16px;
-		background: color-mix(in srgb, var(--film-bg) 72%, transparent);
+		padding: 10px 16px;
+		border-radius: 22px;
+		background: color-mix(in srgb, var(--film-glass) 80%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--film-fg) 18%, transparent);
 		color: var(--film-fg);
 		text-align: center;
 		transform: translateX(-50%);
-		transition: opacity 200ms ease;
+		transition:
+			opacity 220ms var(--lp-out),
+			transform 320ms var(--lp-out);
 		pointer-events: none;
-		-webkit-backdrop-filter: blur(12px);
-		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(30px) saturate(170%);
+		backdrop-filter: blur(30px) saturate(170%);
 	}
 
 	.challenge-line.is-off {
 		opacity: 0;
+		transform: translate(-50%, -6px);
 	}
 
 	.eyebrow {
 		display: block;
 		margin-bottom: 3px;
-		color: var(--film-accent);
+		color: var(--film-cta);
 		font: 600 13px/1.2 var(--font-display);
 	}
 
@@ -60,7 +73,7 @@
 		text-wrap: balance;
 	}
 
-	@media (max-width: 420px) {
+	@media (max-width: 520px) {
 		.line {
 			font-size: 14px;
 		}

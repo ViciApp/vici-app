@@ -322,7 +322,7 @@
 	) {
 		transition:
 			opacity 420ms ease,
-			translate 520ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+			translate 520ms var(--lp-out) !important;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

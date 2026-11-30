@@ -2,6 +2,12 @@ import { PublicPath } from '#lib/constants/routes.constants.ts';
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 
 /** The calls a signed-out visitor made on the landing, kept for the claim that follows. */
+/**
+ * The landing's one ease-out, for every transition and animation it runs.
+ * Set on the landing's root as `--lp-out`, which the components' styles read.
+ */
+export const LANDING_EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
 export const LANDING_CALLS_STORAGE_KEY = 'vici.landing.calls.v1';
 
 /** Only the latest calls are kept: the claim carries a handful, not a history. */
@@ -71,7 +77,7 @@ export const LANDING_FLOAT_PULL = {
 export const LANDING_FLOAT_SETTLE = {
 	scale: 1.03,
 	durationMs: 320,
-	easing: 'cubic-bezier(0.23, 1, 0.32, 1)'
+	easing: LANDING_EASE_OUT
 } as const;
 
 /**
