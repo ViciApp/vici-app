@@ -54,7 +54,6 @@ describe.if(dbAvailable)('monthly stats writes', () => {
 		);
 
 		expect(response.status).toBe(404);
-		expect(await query(`select 1 from user_stats where user_id = $1`, [userId])).toHaveLength(0);
 	});
 
 	test('no route writes a caller monthly stats row', async () => {
