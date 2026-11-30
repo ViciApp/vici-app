@@ -20,7 +20,7 @@ import { ZERO } from '../lib/constants';
 import { userIcIdentity } from '../lib/keys';
 import { msToNs } from '../lib/time';
 import { readerClearing, userClearing, userLedger } from './actors';
-import { cached, getRetained, PUBLIC_READ_TTL_MS, retain } from './cache';
+import { cached, forgetPrefix, getRetained, PUBLIC_READ_TTL_MS, retain } from './cache';
 import { orderRejectedError } from './order-rejections';
 import { expectOk } from './result';
 
@@ -295,6 +295,11 @@ export const getTradeHistory = async ({
 	return await actor.get_trade_history();
 };
 
+/** Cache keys of the books (`listSeriesOrders`). An order this process places,
+ * takes or cancels changes a book, so it drops them all: the trader's next
+ * read, and everyone's after, sees the order instead of a cached book. */
+const SERIES_ORDERS_KEY = 'clearing:orders:';
+
 export const submitLimitOrder = async ({
 	userId,
 	params
@@ -303,8 +308,11 @@ export const submitLimitOrder = async ({
 	params: ClearingDid.SubmitLimitOrderParams;
 }): Promise<boolean> => {
 	const actor = await userClearing(userId);
+	const placed = expectOrderOk(await actor.submit_limit_order(params), 'submit_limit_order');
 
-	return expectOrderOk(await actor.submit_limit_order(params), 'submit_limit_order');
+	forgetPrefix(SERIES_ORDERS_KEY);
+
+	return placed;
 };
 
 export const submitMarketOrder = async ({
@@ -315,8 +323,11 @@ export const submitMarketOrder = async ({
 	params: ClearingDid.SubmitMarketOrderParams;
 }): Promise<boolean> => {
 	const actor = await userClearing(userId);
+	const filled = expectOrderOk(await actor.submit_market_order(params), 'submit_market_order');
 
-	return expectOrderOk(await actor.submit_market_order(params), 'submit_market_order');
+	forgetPrefix(SERIES_ORDERS_KEY);
+
+	return filled;
 };
 
 export const cancelLimitOrder = async ({
@@ -327,8 +338,11 @@ export const cancelLimitOrder = async ({
 	params: ClearingDid.CancelLimitOrderParams;
 }): Promise<boolean> => {
 	const actor = await userClearing(userId);
+	const cancelled = expectOrderOk(await actor.cancel_limit_order(params), 'cancel_limit_order');
 
-	return expectOrderOk(await actor.cancel_limit_order(params), 'cancel_limit_order');
+	forgetPrefix(SERIES_ORDERS_KEY);
+
+	return cancelled;
 };
 
 // Public market-wide reads (engine reader identity, cached)
@@ -366,7 +380,7 @@ export const listSeriesOrders = async ({
 	fresh
 		? await loadSeriesOrders(seriesId)
 		: await cached({
-				key: `clearing:orders:${seriesId ?? '*'}`,
+				key: `${SERIES_ORDERS_KEY}${seriesId ?? '*'}`,
 				ttlMs: PUBLIC_READ_TTL_MS,
 				load: () => loadSeriesOrders(seriesId)
 			});
