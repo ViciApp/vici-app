@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.74](https://github.com/ViciApp/vici-app/compare/v1.8.73...v1.8.74) (2026-11-29)
+
+
+### Bug Fixes
+
+* **copy:** final v3 sweep, German Vorhersage, one word per locale ([#1879](https://github.com/ViciApp/vici-app/issues/1879)) ([56fa5c3](https://github.com/ViciApp/vici-app/commit/56fa5c382da786f49c371d27d16670a9146cae1f))
+* **copy:** flow, card and trade copy in the v3 voice ([#1871](https://github.com/ViciApp/vici-app/issues/1871)) ([95fde9f](https://github.com/ViciApp/vici-app/commit/95fde9f6778a94398a91ade267b733406a2d1e21))
+* **i18n:** catch-all micro labels follow their macro ([#1876](https://github.com/ViciApp/vici-app/issues/1876)) ([d625e20](https://github.com/ViciApp/vici-app/commit/d625e20b0fe3cac35e0c9e46ffdf830ed5ed6830))
+
+
+### Code Refactoring
+
+* **frontend:** drop the last exports the retired satellite left ([#1877](https://github.com/ViciApp/vici-app/issues/1877)) ([1ee8bc3](https://github.com/ViciApp/vici-app/commit/1ee8bc37e460b08a35d81b117a8b8b53fd2decbd))
+
 ## [1.8.73](https://github.com/ViciApp/vici-app/compare/v1.8.72...v1.8.73) (2026-11-29)
 
 

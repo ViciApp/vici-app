@@ -13,8 +13,6 @@ const MINUTE_IN_SECONDS = 60n;
 const HOUR_IN_SECONDS = 60n * MINUTE_IN_SECONDS;
 const DAY_IN_SECONDS = 24n * HOUR_IN_SECONDS;
 export const DAY_IN_NANOSECONDS = DAY_IN_SECONDS * SECOND_IN_NANOSECONDS;
-const WEEK_IN_SECONDS = 7n * DAY_IN_SECONDS;
-export const WEEK_IN_NANOSECONDS = WEEK_IN_SECONDS * SECOND_IN_NANOSECONDS;
 
 /**
  * The longest delay `setTimeout` honours: a signed 32-bit millisecond count (about 24.8 days).

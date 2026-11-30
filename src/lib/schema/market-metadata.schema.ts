@@ -40,11 +40,3 @@ export const MarketMetadataSchema = z.strictObject({
 	updatedAt: z.number(),
 	updatedBy: PrincipalTextSchema
 });
-
-// One bucket of the `market tag → seriesId[]` reverse index. The doc key is
-// the tag id; `seriesIds` is the de-duplicated set of series carrying that tag.
-export const MarketTagIndexSchema = z.strictObject({
-	tag: z.string(),
-	seriesIds: z.array(z.string()).default([]),
-	updatedAtMs: z.number()
-});
