@@ -458,8 +458,6 @@ const clearingMethods: Partial<Record<keyof ClearingService, unknown>> = {
 	list_series_trade_history: () => Promise.resolve({ items: [], next_cursor: toNullable() }),
 	list_series_traded_volumes: () => Promise.resolve([]),
 	get_usd_decimals: () => Promise.resolve(4),
-	aggregate_lean: ({ series_id }: ClearingDid.AggregateLeanParams) =>
-		Promise.resolve({ series_id, total: ZERO, outcomes: [] }),
 	list_leaderboard: () => Promise.resolve({ items: [], total: ZERO, next_cursor: toNullable() }),
 	aggregate_settlement_accuracy: () => Promise.resolve([]),
 	get_position: () => Promise.resolve(toNullable()),
