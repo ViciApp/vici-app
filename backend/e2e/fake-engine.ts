@@ -81,7 +81,8 @@ const toSeries = (fixture: E2eSeries): RegistryDid.Series => ({
 	price_precision: 8,
 	balance_domain: VICI_XP,
 	oracle_source: E2E_ORACLE_ID,
-	forked_from: toNullable()
+	forked_from: toNullable(),
+	settlement_cap: toNullable()
 });
 
 const ALL_SERIES = E2E_ALL_SERIES.map(toSeries);
