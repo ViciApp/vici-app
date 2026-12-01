@@ -366,13 +366,29 @@ describe('LandingDeckClipRest', () => {
 	const setupRest = () => {
 		const { motion } = setup();
 		const changes: boolean[] = [];
+		const flight = { leaving: false };
 		const rest = new LandingDeckClipRest({
 			motion: () => motion,
+			leaving: () => flight.leaving,
 			onchange: (resting) => changes.push(resting)
 		});
 
-		return { motion, rest, changes };
+		return { motion, rest, changes, flight };
 	};
+
+	it('stays at rest while a thrown card is still on its way out', () => {
+		const { rest, changes, flight } = setupRest();
+
+		rest.rest();
+		flight.leaving = true;
+		rest.wake();
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS * 2);
+		assert.deepEqual(changes, [true]);
+
+		flight.leaving = false;
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS);
+		assert.deepEqual(changes, [true, false]);
+	});
 
 	it('rests at once and wakes a moment after the release', () => {
 		const { rest, changes } = setupRest();
