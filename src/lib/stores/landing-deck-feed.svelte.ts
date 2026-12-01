@@ -71,34 +71,34 @@ export class LandingDeckFeed {
 	}
 
 	async #load(): Promise<void> {
-		// Read everything first, then apply it in one go once no finger is
-		// down: a price refresh never re-renders a card mid-swipe.
-		const updates: (() => void)[] = [];
-		const answered: string[] = [];
+		await Promise.all(this.#series.map((entry) => this.#loadOne(entry)));
+	}
 
-		await Promise.all(
-			this.#series.map(async (entry) => {
-				await loadLandingDeckSeries({
-					entry,
-					onMarket: (market) =>
-						updates.push(() => {
-							if (isNullish(market)) {
-								this.#markets.delete(entry.seriesId);
-								this.#histories.delete(entry.seriesId);
-							} else {
-								this.#markets.set(entry.seriesId, market);
-							}
-						}),
-					onHistory: (history) => updates.push(() => this.#histories.set(entry.seriesId, history))
-				});
-			})
-		);
+	// Each series is read first, then applied in one go once no finger is down:
+	// a price refresh never re-renders a card mid-swipe. Series apply one by
+	// one as their reads land, so a slow one holds back only itself.
+	async #loadOne(entry: LandingDeckSeries): Promise<void> {
+		const updates: (() => void)[] = [];
+
+		await loadLandingDeckSeries({
+			entry,
+			onMarket: (market) =>
+				updates.push(() => {
+					if (isNullish(market)) {
+						this.#markets.delete(entry.seriesId);
+						this.#histories.delete(entry.seriesId);
+					} else {
+						this.#markets.set(entry.seriesId, market);
+					}
+				}),
+			onHistory: (history) => updates.push(() => this.#histories.set(entry.seriesId, history))
+		});
 
 		await new Promise<void>((resolve) => {
 			onIdleOutsideGesture({
 				run: () => {
 					updates.forEach((update) => update());
-					answered.forEach((seriesId) => this.#answered.add(seriesId));
+					this.#answered.add(entry.seriesId);
 					resolve();
 				},
 				timeout_ms: LANDING_DECK_APPLY_TIMEOUT_MS
