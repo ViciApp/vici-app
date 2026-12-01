@@ -549,7 +549,7 @@ export const loadMarketsProgressive = async ({
 	onUpdate,
 	previous,
 	isStale,
-	openOnly = false
+	openOnly
 }: {
 	domain: RegistryDid.BalanceDomain;
 	onUpdate: (markets: Market[]) => void;
@@ -566,7 +566,7 @@ export const loadMarketsProgressive = async ({
 	// Phase 1: instant render from the order-book-free set (open + resolved).
 	const lite = onlyOpenIf({
 		markets: await fetchMarkets({ domain, includeOrderBook: false }),
-		openOnly
+		openOnly: openOnly === true
 	});
 
 	if (isStale?.()) {
