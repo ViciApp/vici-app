@@ -64,6 +64,7 @@ export const idlFactory = ({ IDL }) => {
 	});
 	const PayoffType = IDL.Variant({
 		Put: IDL.Null,
+		Linear: IDL.Null,
 		Binary: IDL.Null,
 		Call: IDL.Null,
 		Categorical: IDL.Null
@@ -128,6 +129,7 @@ export const idlFactory = ({ IDL }) => {
 		expiry_ns: IDL.Nat64,
 		banner_url: IDL.Opt(IDL.Text),
 		start_ns: IDL.Opt(IDL.Nat64),
+		settlement_cap: IDL.Opt(Price),
 		underlying: IDL.Text,
 		locale: IDL.Opt(IDL.Text),
 		description: Description,
@@ -140,10 +142,12 @@ export const idlFactory = ({ IDL }) => {
 		oracle_source: IDL.Text
 	});
 	const SeriesError = IDL.Variant({
+		InvalidSettlementCap: IDL.Null,
 		RewardDescriptionTooLong: IDL.Null,
 		SocialMaxPerUserReached: IDL.Null,
 		DescriptionTooLong: IDL.Null,
 		StartNotBeforeExpiry: IDL.Null,
+		LinearRequiresSettlementCap: IDL.Null,
 		TitleTooLong: IDL.Null,
 		RewardIconUrlTooLong: IDL.Null,
 		SocialMarketRequiresNonMonetaryPayout: IDL.Null,
@@ -151,6 +155,7 @@ export const idlFactory = ({ IDL }) => {
 		SocialMarketMustBeRestricted: IDL.Null,
 		EngineIdRequired: IDL.Null,
 		Unauthorized: IDL.Null,
+		SettlementCapOnlyForLinear: IDL.Null,
 		ForkMustBeRestricted: IDL.Null,
 		UnsupportedPayoutUnit: IDL.Null,
 		InvalidLocale: IDL.Null,
@@ -162,7 +167,9 @@ export const idlFactory = ({ IDL }) => {
 		StartNotInFuture: IDL.Null,
 		RewardTitleTooLong: IDL.Null,
 		SeriesNotFound: IDL.Null,
-		EngineRoleNotHeld: IDL.Null
+		EngineRoleNotHeld: IDL.Null,
+		LinearRejectsOutcomes: IDL.Null,
+		LinearRejectsStrike: IDL.Null
 	});
 	const AddSeriesResult = IDL.Variant({ Ok: IDL.Text, Err: SeriesError });
 	const CreateGroupParams = IDL.Record({
@@ -241,6 +248,7 @@ export const idlFactory = ({ IDL }) => {
 		banner_url: IDL.Opt(IDL.Text),
 		start_ns: IDL.Opt(IDL.Nat64),
 		series_id: IDL.Text,
+		settlement_cap: IDL.Opt(Price),
 		underlying: IDL.Text,
 		locale: IDL.Opt(IDL.Text),
 		description: Description,

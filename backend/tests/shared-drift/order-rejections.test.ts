@@ -15,11 +15,14 @@ describe('shared drift: order rejection codes', () => {
 	const appCodes = [...block.matchAll(/^\s*([a-z_]+):/gm)].map((match) => match[1]);
 
 	test('the app maps exactly the codes the API answers', () => {
+		// Several variants may answer with one code; the app maps each code once.
 		const apiCodes = [
-			...Object.values(ORDER_REJECTIONS)
-				.filter(nonNullish)
-				.map(({ code }) => code),
-			...ORDER_ROUTE_REFUSAL_CODES
+			...new Set([
+				...Object.values(ORDER_REJECTIONS)
+					.filter(nonNullish)
+					.map(({ code }) => code),
+				...ORDER_ROUTE_REFUSAL_CODES
+			])
 		];
 
 		expect(appCodes.sort()).toEqual(apiCodes.sort());

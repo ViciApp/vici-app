@@ -90,6 +90,7 @@ export interface ApiSeriesWire {
 	balance_domain: RegistryDid.BalanceDomain;
 	oracle_source: string;
 	forked_from: Opt<string>;
+	settlement_cap: Opt<ApiPriceWire>;
 }
 
 export const mapSeries = (wire: ApiSeriesWire): RegistryDid.Series => ({
@@ -114,7 +115,8 @@ export const mapSeries = (wire: ApiSeriesWire): RegistryDid.Series => ({
 	price_precision: wire.price_precision,
 	balance_domain: wire.balance_domain,
 	oracle_source: wire.oracle_source,
-	forked_from: wire.forked_from
+	forked_from: wire.forked_from,
+	settlement_cap: mapOpt({ value: wire.settlement_cap, map: mapPrice })
 });
 
 type ApiSettlementInputWire = { Price: ApiPriceWire } | { Outcome: string };

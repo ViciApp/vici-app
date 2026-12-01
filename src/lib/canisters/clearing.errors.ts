@@ -149,6 +149,16 @@ export const mapTradeError = (err: ClearingDid.TradeError): TradeErrorMessage =>
 		return { key: 'trade.error.not_authorized_to_trade' };
 	}
 
+	// Only a `Linear` series has a cap; the price the order named is out of range.
+	if ('PriceExceedsSettlementCap' in err) {
+		return { key: 'trade.error.common.invalid_input' };
+	}
+
+	// Transient: the account is mid-move to another principal, nothing the user can fix.
+	if ('AccountUnderReassignment' in err) {
+		return { key: 'trade.error.generic' };
+	}
+
 	if ('Common' in err) {
 		return mapCommonError(err.Common);
 	}

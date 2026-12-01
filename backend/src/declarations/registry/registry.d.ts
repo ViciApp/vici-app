@@ -69,6 +69,11 @@ export interface AddSeriesParams {
 	 */
 	start_ns: [] | [bigint];
 	/**
+	 * Upper settlement bound for `Linear` series (forwards/NDF/futures).
+	 * Compulsory for `Linear`, `None` otherwise. See `Series::settlement_cap`.
+	 */
+	settlement_cap: [] | [Price];
+	/**
 	 * The underlying asset ticker (case-insensitive, e.g., "ICP").
 	 */
 	underlying: string;
@@ -87,7 +92,7 @@ export interface AddSeriesParams {
 	description: Description;
 	/**
 	 * The settlement terms describing how this market resolves.
-	 * Compulsory — every new series must state how it settles.
+	 * Compulsory: every new series must state how it settles.
 	 */
 	resolution: Resolution;
 	/**
@@ -100,7 +105,7 @@ export interface AddSeriesParams {
 	icon_url: [] | [string];
 	/**
 	 * Initial trading access policies for the new series.
-	 * **Must not be empty** — pass at least `[Open]`.
+	 * **Must not be empty**: pass at least `[Open]`.
 	 *
 	 * Controls who may submit orders on this market once it is registered.
 	 * Pass `[Restricted { groups: [g1, g2, ...] }]` to limit trading to
@@ -167,7 +172,7 @@ export type Asset =
 export type BalanceDomain =
 	| {
 			/**
-			 * VICI XP (loyalty points) — segregated from Playground test assets.
+			 * VICI XP (loyalty points), segregated from Playground test assets.
 			 */
 			ViciXp: null;
 	  }
@@ -179,7 +184,7 @@ export type BalanceDomain =
 	  }
 	| {
 			/**
-			 * Testnet / sandbox collateral (e.g. TESTICP, Sepolia) — not real funds.
+			 * Testnet / sandbox collateral (e.g. TESTICP, Sepolia), not real funds.
 			 */
 			Playground: null;
 	  }
@@ -489,9 +494,9 @@ export interface GrantEngineRoleParams {
  * Groups are the building blocks of restricted trading access.
  * A group has three roles:
  *
- * - **Creator** — immutable, recorded at creation, always treated as an admin.
- * - **Admins** — can manage other admins, manage members, update metadata, and delete the group.
- * - **Members** — can trade on series restricted to this group, nothing else.
+ * - **Creator**: immutable, recorded at creation, always treated as an admin.
+ * - **Admins**: can manage other admins, manage members, update metadata, and delete the group.
+ * - **Members**: can trade on series restricted to this group, nothing else.
  *
  * The `admins` and `members` sets are independent: an admin is NOT automatically
  * a member. If an admin should also trade, they must appear in both sets.
@@ -648,7 +653,7 @@ export interface ListSeriesParams {
 	payout_unit: [] | [PayoutUnit];
 	/**
 	 * When `Some(true)`, return only series that are inside their trading
-	 * window right now — at or past `start_ns` (when set) *and* strictly before
+	 * window right now: at or past `start_ns` (when set) *and* strictly before
 	 * `expiry_ns`. `Some(false)` and `None` apply no filtering.
 	 *
 	 * This is strictly narrower than [`Self::only_unexpired`], which admits
@@ -671,7 +676,7 @@ export interface ListSeriesParams {
 	underlying: [] | [string];
 	/**
 	 * When `Some(true)`, exclude series whose `expiry_ns` is at or before the
-	 * registry's current time — i.e. return only series that are still open
+	 * registry's current time, i.e. return only series that are still open
 	 * for trading. `Some(false)` and `None` are equivalent and apply no expiry
 	 * filtering (the historical behavior).
 	 *
@@ -841,6 +846,16 @@ export type PayoffType =
 	  }
 	| {
 			/**
+			 * A linear (delta-one) payoff `net_qty · (S_T − F)`: outright forwards,
+			 * non-deliverable forwards (NDFs), and dated futures. The agreed forward
+			 * rate `F` is the trade price (captured in reserved margin, like an option
+			 * premium); settlement is bounded to `[0, settlement_cap]` to keep the
+			 * system solvent without a running liquidation engine. See ADR 0001.
+			 */
+			Linear: null;
+	  }
+	| {
+			/**
 			 * A fixed payoff if the condition is met (all-or-nothing).
 			 */
 			Binary: null;
@@ -912,8 +927,8 @@ export type RegisterEngineResult = { Ok: string } | { Err: EngineError };
  * Settlement terms for a series. Compulsory on every market.
  *
  * Modeled as a struct (not a bare `String`) so it can grow without a breaking
- * candid change: future fields — e.g. structured `rules` (named source +
- * settle date + day-count, see issue #64) — are added as `opt` fields, which
+ * candid change: future fields (for example structured `rules`: named source +
+ * settle date + day-count, see issue #64) are added as `opt` fields, which
  * candid can decode against records persisted before the field existed.
  * Variants were considered and rejected: adding an enum variant risks decode
  * failures in already-deployed consumers, whereas appending `opt` record
@@ -986,7 +1001,7 @@ export interface Series {
 	/**
 	 * Optional timestamp in nanoseconds since UNIX epoch at which trading opens.
 	 *
-	 * `None` means the series is tradeable from the moment it is registered —
+	 * `None` means the series is tradeable from the moment it is registered:
 	 * the historical behavior, and the canonical way to express "live now".
 	 * `Some(t)` schedules the series: it is listed and discoverable immediately
 	 * but trading is rejected until `t`. The window is inclusive at the open
@@ -997,7 +1012,7 @@ export interface Series {
 	 * series that differ only in their trading window are distinct contracts,
 	 * so a scheduled series can never silently collide with an already-live one
 	 * and inherit a start date its creator did not ask for. To keep that
-	 * guarantee meaningful `None` is the only encoding of "already live" —
+	 * guarantee meaningful, `None` is the only encoding of "already live":
 	 * `add_series` rejects a `start_ns` at or before the current time, so the
 	 * same market cannot exist under two ids.
 	 */
@@ -1006,6 +1021,13 @@ export interface Series {
 	 * Unique identifier computed from series parameters.
 	 */
 	series_id: string;
+	/**
+	 * Upper settlement bound for `Linear` series (forwards/NDF/futures): the
+	 * fixing is clamped to `[0, settlement_cap]` at settlement and short margin
+	 * is reserved as `cap − entry`. Compulsory for `Linear`, `None` otherwise.
+	 * Additive `opt` field, so no state migration is required (see ADR 0001).
+	 */
+	settlement_cap: [] | [Price];
 	/**
 	 * The underlying asset ticker or identifier (e.g., "ICP/USD").
 	 */
@@ -1023,7 +1045,7 @@ export interface Series {
 	 * localized clones of the same market).
 	 *
 	 * When `None`, consumers should assume the default locale `"en"` and are
-	 * responsible for translating into the user's preferred locale — the
+	 * responsible for translating into the user's preferred locale; the
 	 * canister never stores translations on-chain.
 	 */
 	locale: [] | [string];
@@ -1054,7 +1076,7 @@ export interface Series {
 	icon_url: [] | [string];
 	/**
 	 * The set of trading access policies governing who may trade this series.
-	 * **Must never be empty** — every series carries at least one policy.
+	 * **Must never be empty**: every series carries at least one policy.
 	 *
 	 * Evaluated as a logical OR: a caller is authorized if **any** policy
 	 * in the list grants them access.
@@ -1087,6 +1109,12 @@ export interface Series {
 export type SeriesError =
 	| {
 			/**
+			 * The provided `settlement_cap` is not strictly positive.
+			 */
+			InvalidSettlementCap: null;
+	  }
+	| {
+			/**
 			 * Social reward description exceeds limit.
 			 */
 			RewardDescriptionTooLong: null;
@@ -1109,6 +1137,12 @@ export type SeriesError =
 			 * which the series could ever be traded.
 			 */
 			StartNotBeforeExpiry: null;
+	  }
+	| {
+			/**
+			 * A `Linear` series requires a `settlement_cap`.
+			 */
+			LinearRequiresSettlementCap: null;
 	  }
 	| {
 			/**
@@ -1151,6 +1185,12 @@ export type SeriesError =
 			 * Returned when the caller is not authorized to add a series.
 			 */
 			Unauthorized: null;
+	  }
+	| {
+			/**
+			 * `settlement_cap` was provided on a non-`Linear` series.
+			 */
+			SettlementCapOnlyForLinear: null;
 	  }
 	| {
 			/**
@@ -1227,6 +1267,19 @@ export type SeriesError =
 			 * The specified Engine does not exist or the caller does not hold the required role on it.
 			 */
 			EngineRoleNotHeld: null;
+	  }
+	| {
+			/**
+			 * A `Linear` series must not define categorical `outcomes`.
+			 */
+			LinearRejectsOutcomes: null;
+	  }
+	| {
+			/**
+			 * A `Linear` series must not define a `strike`: the forward rate is the
+			 * trade price, not a series-fixed strike.
+			 */
+			LinearRejectsStrike: null;
 	  };
 /**
  * A paginated page of registered series.
@@ -1264,7 +1317,7 @@ export type SeriesStatus =
 	  }
 	| {
 			/**
-			 * `start_ns` is set and still in the future — listed, but not yet tradeable.
+			 * `start_ns` is set and still in the future: listed, but not yet tradeable.
 			 */
 			Upcoming: null;
 	  };
@@ -1313,10 +1366,10 @@ export interface SocialReward {
  * # Combining policies
  *
  * A series may carry multiple policies simultaneously. For example:
- * - `[Open]` — open to everyone (default).
- * - `[Restricted { groups: [g1, g2] }]` — only members of g1 or g2.
- * - `[Open, Restricted { groups: [g1] }]` — open to everyone *and* additionally tagged as
- * belonging to g1 (useful for discovery/UI filtering).
+ * - `[Open]`: open to everyone (default).
+ * - `[Restricted { groups: [g1, g2] }]`: only members of g1 or g2.
+ * - `[Open, Restricted { groups: [g1] }]`: open to everyone *and* additionally tagged as belonging
+ * to g1 (useful for discovery/UI filtering).
  *
  * # Extensibility
  *
@@ -1541,8 +1594,8 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::GroupNotFound`] — the `group_id` does not exist.
-	 * * [`GroupError::Unauthorized`] — the caller is not a group admin.
+	 * * [`GroupError::GroupNotFound`]: the `group_id` does not exist.
+	 * * [`GroupError::Unauthorized`]: the caller is not a group admin.
 	 *
 	 * # Access
 	 *
@@ -1556,8 +1609,8 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::GroupNotFound`] — the `group_id` does not exist.
-	 * * [`GroupError::Unauthorized`] — the caller is not a group admin.
+	 * * [`GroupError::GroupNotFound`]: the `group_id` does not exist.
+	 * * [`GroupError::Unauthorized`]: the caller is not a group admin.
 	 *
 	 * # Access
 	 *
@@ -1592,7 +1645,7 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::NameTooLong`] — if `params.name` exceeds [`MAX_GROUP_NAME_LEN`] chars.
+	 * * [`GroupError::NameTooLong`]: if `params.name` exceeds [`MAX_GROUP_NAME_LEN`] chars.
 	 *
 	 * # Access
 	 *
@@ -1609,8 +1662,8 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::GroupNotFound`] — the `group_id` does not exist.
-	 * * [`GroupError::Unauthorized`] — the caller is not a group admin.
+	 * * [`GroupError::GroupNotFound`]: the `group_id` does not exist.
+	 * * [`GroupError::Unauthorized`]: the caller is not a group admin.
 	 *
 	 * # Access
 	 *
@@ -1631,7 +1684,7 @@ export interface _SERVICE {
 	 * `NonMonetary` payout) into their own closed circle, subject to the same per-user rate limits
 	 * as social market creation. This is the "Challenge your friends" flow.
 	 *
-	 * In all cases the fork's `trading_access` must be fully `Restricted` — a fork
+	 * In all cases the fork's `trading_access` must be fully `Restricted`: a fork
 	 * never widens access.
 	 */
 	fork_series: ActorMethod<[ForkSeriesParams], AddSeriesResult>;
@@ -1644,7 +1697,7 @@ export interface _SERVICE {
 	 *
 	 * # Access
 	 *
-	 * Public query — any caller.
+	 * Public query, open to any caller.
 	 */
 	get_group: ActorMethod<[string], [] | [Group]>;
 	/**
@@ -1661,7 +1714,7 @@ export interface _SERVICE {
 	 *
 	 * Clients could derive this from `start_ns`/`expiry_ns` themselves, but only
 	 * against their own clock. This evaluates the window with the canister's
-	 * `time()`, which is the same clock the trading gate uses — so a countdown built
+	 * `time()`, which is the same clock the trading gate uses, so a countdown built
 	 * on it cannot disagree with whether an order will actually be accepted.
 	 *
 	 * Settlement state is not folded in: it lives in the clearing canister. A series
@@ -1686,7 +1739,7 @@ export interface _SERVICE {
 	 *
 	 * # Access
 	 *
-	 * Public query — any caller.
+	 * Public query, open to any caller.
 	 */
 	is_group_member: ActorMethod<[string, Principal], boolean>;
 	/**
@@ -1709,11 +1762,11 @@ export interface _SERVICE {
 	 * the referenced groups.
 	 * 4. If no policy grants access, returns `false`.
 	 *
-	 * **Note:** `trading_access` must never be empty — the API layer enforces this.
+	 * **Note:** `trading_access` must never be empty; the API layer enforces this.
 	 *
 	 * # Access
 	 *
-	 * Public query — any caller. Called by the clearing canister during
+	 * Public query, open to any caller. Called by the clearing canister during
 	 * `submit_limit_order` / `submit_market_order` for restricted series.
 	 */
 	is_trading_authorized: ActorMethod<[Principal, string], boolean>;
@@ -1726,12 +1779,12 @@ export interface _SERVICE {
 	 *
 	 * # Arguments
 	 *
-	 * * `creator` — if `Some`, only groups created by this principal are returned. If `None`, all
+	 * * `creator`: if `Some`, only groups created by this principal are returned. If `None`, all
 	 * groups are returned.
 	 *
 	 * # Access
 	 *
-	 * Public query — any caller.
+	 * Public query, open to any caller.
 	 */
 	list_groups: ActorMethod<[[] | [Principal]], Array<Group>>;
 	/**
@@ -1774,8 +1827,8 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::GroupNotFound`] — the `group_id` does not exist.
-	 * * [`GroupError::Unauthorized`] — the caller is not a group admin.
+	 * * [`GroupError::GroupNotFound`]: the `group_id` does not exist.
+	 * * [`GroupError::Unauthorized`]: the caller is not a group admin.
 	 *
 	 * # Access
 	 *
@@ -1789,8 +1842,8 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::GroupNotFound`] — the `group_id` does not exist.
-	 * * [`GroupError::Unauthorized`] — the caller is not a group admin.
+	 * * [`GroupError::GroupNotFound`]: the `group_id` does not exist.
+	 * * [`GroupError::Unauthorized`]: the caller is not a group admin.
 	 *
 	 * # Access
 	 *
@@ -1825,9 +1878,9 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::GroupNotFound`] — the `group_id` does not exist.
-	 * * [`GroupError::Unauthorized`] — the caller is not a group admin.
-	 * * [`GroupError::NameTooLong`] — if a new name exceeds [`MAX_GROUP_NAME_LEN`] chars.
+	 * * [`GroupError::GroupNotFound`]: the `group_id` does not exist.
+	 * * [`GroupError::Unauthorized`]: the caller is not a group admin.
+	 * * [`GroupError::NameTooLong`]: if a new name exceeds [`MAX_GROUP_NAME_LEN`] chars.
 	 *
 	 * # Access
 	 *
@@ -1845,7 +1898,7 @@ export interface _SERVICE {
 	 *
 	 * Only `description`, `icon_url`, `banner_url`, and `locale` can be changed.
 	 * The series' identity-bearing economic fields, `title`, and `resolution` are
-	 * immutable here by design — see [`UpdateSeriesMetadataParams`].
+	 * immutable here by design (see [`UpdateSeriesMetadataParams`]).
 	 *
 	 * # Authorization
 	 *
@@ -1865,9 +1918,9 @@ export interface _SERVICE {
 	 *
 	 * # Errors
 	 *
-	 * * [`GroupError::EmptyTradingAccess`] — the provided list is empty.
-	 * * [`GroupError::Unauthorized`] — the caller is not a canister controller.
-	 * * [`GroupError::SeriesNotFound`] — the series ID does not exist.
+	 * * [`GroupError::EmptyTradingAccess`]: the provided list is empty.
+	 * * [`GroupError::Unauthorized`]: the caller is not a canister controller.
+	 * * [`GroupError::SeriesNotFound`]: the series ID does not exist.
 	 *
 	 * # Access
 	 *
