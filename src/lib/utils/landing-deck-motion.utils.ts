@@ -413,5 +413,11 @@ export class LandingDeckClipRest {
 		}, LANDING_DECK_CLIP_WAKE_MS);
 	};
 
+	/** A card is leaving, by a drag, a button or a key: rest the clip and wake it once the card is gone. */
+	restThroughExit = (): void => {
+		this.rest();
+		this.wake();
+	};
+
 	stop = (): void => clearTimeout(this.#timer);
 }

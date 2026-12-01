@@ -376,6 +376,19 @@ describe('LandingDeckClipRest', () => {
 		return { motion, rest, changes, flight };
 	};
 
+	it('rests through an exit made without a pointer, then wakes once the card is gone', () => {
+		const { rest, changes, flight } = setupRest();
+
+		flight.leaving = true;
+		rest.restThroughExit();
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS * 2);
+		assert.deepEqual(changes, [true]);
+
+		flight.leaving = false;
+		mock.timers.tick(LANDING_DECK_CLIP_WAKE_MS);
+		assert.deepEqual(changes, [true, false]);
+	});
+
 	it('stays at rest while a thrown card is still on its way out', () => {
 		const { rest, changes, flight } = setupRest();
 

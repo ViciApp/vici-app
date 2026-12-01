@@ -350,6 +350,7 @@
 		}
 
 		item.motion.exit({ exit, velocity, fly: !handover });
+		clipRest.restThroughExit();
 		promote(item);
 
 		if (handover) {
