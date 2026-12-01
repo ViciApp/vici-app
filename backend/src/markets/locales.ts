@@ -33,5 +33,8 @@ export type AppLocale = (typeof REGISTERED_LOCALE_IDS)[number];
 
 const REGISTERED_LOCALE_ID_SET: ReadonlySet<string> = new Set(REGISTERED_LOCALE_IDS);
 
+/** The language a first visit reads the app in (the app's default too). */
+export const DEFAULT_LOCALE: AppLocale = 'en';
+
 export const isRegisteredLocale = (locale: string): locale is AppLocale =>
 	REGISTERED_LOCALE_ID_SET.has(locale);
