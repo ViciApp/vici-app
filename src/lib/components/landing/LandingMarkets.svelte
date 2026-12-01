@@ -458,6 +458,7 @@
 				{nowMs}
 				onselect={select}
 				{panelId}
+				phone={phone.current}
 				{sections}
 				selectedId={detailOpen ? detailId : undefined}
 				{uid}
