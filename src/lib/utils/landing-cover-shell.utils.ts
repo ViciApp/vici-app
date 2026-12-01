@@ -284,7 +284,18 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 		at({ ms: config.at.call, run: () => go('call') });
 
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			at({ ms: config.at.reducedFade, run: skip });
+			// Reduced motion fades instead of passing, and waits for the deck the same way.
+			at({
+				ms: config.at.reducedFade,
+				run: () => {
+					reducedDue = true;
+
+					if (deckReady) {
+						skip();
+					}
+				}
+			});
+			at({ ms: config.at.gateCap, run: ready });
 
 			return;
 		}
@@ -308,6 +319,7 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 
 	let deckReady = false;
 	let throughDue = false;
+	let reducedDue = false;
 
 	const pass = (): void => {
 		if (phase !== 'call') {
@@ -329,6 +341,10 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 
 		if (throughDue) {
 			pass();
+		}
+
+		if (reducedDue) {
+			skip();
 		}
 	};
 

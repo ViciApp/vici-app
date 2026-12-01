@@ -11,10 +11,18 @@
 
 	const { onlift = () => {}, settled = false }: Props = $props();
 
+	// Polling for the deck's stills stops once there is nothing left to wait
+	// for: the cover lifted, or the deck answered with no card.
+	let waiting = true;
+
 	$effect(() => {
-		if (settled) {
-			window.__viciCover?.ready();
+		if (!settled) {
+			return;
 		}
+
+		waiting = false;
+		window.__viciCover?.dropStill();
+		window.__viciCover?.ready();
 	});
 
 	/**
@@ -47,7 +55,17 @@
 		let frame = 0;
 		let done = false;
 
+		const lifted = (): boolean => {
+			const state = document.documentElement.dataset.landingCover;
+
+			return isNullish(state) || state === 'end';
+		};
+
 		const handOver = (): void => {
+			if (!waiting || lifted()) {
+				return;
+			}
+
 			const still = document.querySelector<HTMLImageElement>('[data-landing-deck-still]');
 
 			if (isNullish(still)) {
@@ -75,10 +93,7 @@
 		let readyFrame = 0;
 
 		const whenCardUp = (): void => {
-			// The cover has lifted (on its cap, or skipped): nothing left to wait for.
-			const state = document.documentElement.dataset.landingCover;
-
-			if (done || isNullish(state) || state === 'end') {
+			if (done || !waiting || lifted()) {
 				return;
 			}
 
