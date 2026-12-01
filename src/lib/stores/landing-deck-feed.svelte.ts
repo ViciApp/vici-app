@@ -71,13 +71,41 @@ export class LandingDeckFeed {
 			runImmediately: true
 		});
 
+		this.#stopped = false;
+
 		return () => {
+			this.#stopped = true;
 			clearTimeout(this.#retry);
 			stopPolling();
 		};
 	}
 
 	#retry: ReturnType<typeof setTimeout> | undefined;
+	#stopped = false;
+
+	// A retry honours what the polling does: nothing once the feed is stopped,
+	// and no read while the tab is hidden (it tries again when it comes back).
+	#scheduleRetry(): void {
+		clearTimeout(this.#retry);
+
+		if (this.#stopped) {
+			return;
+		}
+
+		this.#retry = setTimeout(() => {
+			if (this.#stopped) {
+				return;
+			}
+
+			if (document.hidden) {
+				this.#scheduleRetry();
+
+				return;
+			}
+
+			void this.#load();
+		}, LANDING_DECK_RETRY_MS);
+	}
 
 	async #load(): Promise<void> {
 		const snapshot = await loadLanding().catch(() => undefined);
@@ -86,8 +114,7 @@ export class LandingDeckFeed {
 		// the page over to Markets. Until the first read lands the deck keeps its
 		// film and tries again soon; after it, the cards keep what they show.
 		if (isNullish(snapshot) && !this.ready) {
-			clearTimeout(this.#retry);
-			this.#retry = setTimeout(() => void this.#load(), LANDING_DECK_RETRY_MS);
+			this.#scheduleRetry();
 
 			return;
 		}
