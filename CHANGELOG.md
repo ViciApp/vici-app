@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.83](https://github.com/ViciApp/vici-app/compare/v1.8.82...v1.8.83) (2026-12-01)
+
+
+### Bug Fixes
+
+* **landing:** the next card's clip waits for the thrown card to leave ([#1939](https://github.com/ViciApp/vici-app/issues/1939)) ([a78ef23](https://github.com/ViciApp/vici-app/commit/a78ef239ed1cc24aab50de8aa82eae062d9cad81))
+* **landing:** the title cover keeps its last look until it is removed ([#1938](https://github.com/ViciApp/vici-app/issues/1938)) ([89d13e2](https://github.com/ViciApp/vici-app/commit/89d13e2d0803cd544e86149fe437accddd97b0c3))
+
 ## [1.8.82](https://github.com/ViciApp/vici-app/compare/v1.8.81...v1.8.82) (2026-12-01)
 
 
