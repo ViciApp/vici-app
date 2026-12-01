@@ -4,10 +4,10 @@
 	import { get } from 'svelte/store';
 	import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 	import { balanceDomain } from '#lib/derived/balance-domain.derived.ts';
-	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { listMarketTagsBySeries } from '#lib/services/market-tags.services.ts';
 	import { loadMarketsProgressive } from '#lib/services/market.services.ts';
 	import { loadMarketPriceCandles } from '#lib/services/trade.services.ts';
+	import { minuteWhile } from '#lib/stores/minute-while.svelte.ts';
 	import type {
 		LandingMarketsHistory,
 		LandingMarketsHistoryRequest
@@ -35,20 +35,12 @@
 
 	// Each run carries the last set forward so rows keep their price while the
 	// books are re-read, and a newer run retires the one before it.
-	// The minute the list was last asked for. Off screen it stays put: no
-	// refresh reads, and no re-render landing under a card being swiped. Back
-	// on screen it catches up, and the list refreshes once.
-	let askedMinute = untrack(() => $minuteTick_ms);
-	const refreshMinute = $derived.by(() => {
-		if (live) {
-			askedMinute = $minuteTick_ms;
-		}
-
-		return askedMinute;
-	});
+	// Off screen the list keeps what it read: no refresh reads, and no
+	// re-render landing under a card being swiped. Back on screen it catches up.
+	const minute = minuteWhile(() => live);
 
 	$effect(() => {
-		void refreshMinute;
+		void minute();
 
 		let stale = false;
 

@@ -55,7 +55,8 @@ export const listSeriesCatalog = (): Promise<RegistryDid.Series[]> => listEngine
  */
 const fetchMarkets = async ({
 	domain,
-	includeOrderBook = true
+	includeOrderBook = true,
+	withOutcomes
 }: {
 	domain: RegistryDid.BalanceDomain;
 	// When `false`, skip the per-market `getOrderBook` round-trip and leave
@@ -64,11 +65,17 @@ const fetchMarkets = async ({
 	// history, the calibration deck) pass `false` to avoid an N-wide
 	// order-book fan-out they'd immediately discard (see {@link getMarketsLite}).
 	includeOrderBook?: boolean;
+	/**
+	 * `false` skips the settlement activity read, which only labels resolved
+	 * markets' outcomes: for a caller that keeps the open markets alone.
+	 * Whether a market is resolved still comes from the settled set.
+	 */
+	withOutcomes?: boolean;
 }): Promise<Market[]> => {
 	const [allSeries, settledIds, settlementActivities] = await Promise.all([
 		listSeriesCatalog(),
 		getSettledSeriesIds(),
-		getSettlementActivities()
+		withOutcomes === false ? Promise.resolve([]) : getSettlementActivities()
 	]);
 
 	// TODO(temporary): until multiple-choice (categorical) markets are fully
@@ -565,7 +572,11 @@ export const loadMarketsProgressive = async ({
 }): Promise<void> => {
 	// Phase 1: instant render from the order-book-free set (open + resolved).
 	const lite = onlyOpenIf({
-		markets: await fetchMarkets({ domain, includeOrderBook: false }),
+		markets: await fetchMarkets({
+			domain,
+			includeOrderBook: false,
+			withOutcomes: openOnly !== true
+		}),
 		openOnly: openOnly === true
 	});
 
