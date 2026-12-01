@@ -23,7 +23,7 @@
 	interface Props {
 		entry: LandingDeckFilm;
 		viewport: DeckViewport;
-		/** Mount the clip over the still. Off for cards not on top, so their clip is not fetched early. */
+		/** Mount the clip over the still. The deck turns it on for the top card, and for the card under it once the page is idle. */
 		clip?: boolean;
 		playing?: boolean;
 		/** The still is the first thing the visitor sees: fetch it ahead of everything else. */

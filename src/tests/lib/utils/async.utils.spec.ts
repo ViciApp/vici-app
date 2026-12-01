@@ -1,4 +1,10 @@
-import { createLoadEpoch, settleAll, startPolling } from '#lib/utils/async.utils.ts';
+import {
+	createLoadEpoch,
+	onIdle,
+	onIdleOutsideGesture,
+	settleAll,
+	startPolling
+} from '#lib/utils/async.utils.ts';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
@@ -231,6 +237,104 @@ describe('async.utils', () => {
 
 			assert.equal(isCurrent(), true);
 		});
+	});
+});
+
+describe('onIdle', () => {
+	const scope = globalThis as unknown as {
+		requestIdleCallback?: (run: () => void, options: { timeout: number }) => number;
+		cancelIdleCallback?: (handle: number) => void;
+	};
+
+	afterEach(() => {
+		delete scope.requestIdleCallback;
+		delete scope.cancelIdleCallback;
+		mock.timers.reset();
+	});
+
+	it('hands the run to requestIdleCallback with the deadline', () => {
+		const calls: { timeout: number }[] = [];
+
+		// Stands in for the browser API, so it keeps the browser's signature.
+		// eslint-disable-next-line local-rules/prefer-object-params
+		scope.requestIdleCallback = (run, options) => {
+			calls.push(options);
+			run();
+
+			return 7;
+		};
+
+		scope.cancelIdleCallback = () => {};
+
+		let ran = 0;
+
+		onIdle({ run: () => (ran += 1), timeout_ms: 2000 });
+
+		assert.equal(ran, 1);
+		assert.deepEqual(calls, [{ timeout: 2000 }]);
+	});
+
+	it('cancels the idle callback it scheduled', () => {
+		const cancelled: number[] = [];
+		scope.requestIdleCallback = () => 7;
+		scope.cancelIdleCallback = (handle) => cancelled.push(handle);
+
+		const cancel = onIdle({ run: () => {}, timeout_ms: 2000 });
+		cancel();
+
+		assert.deepEqual(cancelled, [7]);
+	});
+
+	it('falls back to a short timer without requestIdleCallback', () => {
+		mock.timers.enable({ apis: ['setTimeout'] });
+		let ran = 0;
+
+		onIdle({ run: () => (ran += 1), timeout_ms: 2000 });
+		mock.timers.tick(199);
+		assert.equal(ran, 0);
+		mock.timers.tick(1);
+
+		assert.equal(ran, 1);
+	});
+
+	it('cancels the fallback timer', () => {
+		mock.timers.enable({ apis: ['setTimeout'] });
+		let ran = 0;
+
+		const cancel = onIdle({ run: () => (ran += 1), timeout_ms: 2000 });
+		cancel();
+		mock.timers.tick(2000);
+
+		assert.equal(ran, 0);
+	});
+});
+
+describe('onIdleOutsideGesture', () => {
+	it('waits for every pointer to lift before it runs', () => {
+		const target = new EventTarget();
+		const scope = globalThis as unknown as { window?: EventTarget };
+		scope.window = target;
+		mock.timers.enable({ apis: ['setTimeout'] });
+		const pointer = ({ type, pointerId }: { type: string; pointerId: number }): Event =>
+			Object.assign(new Event(type), { pointerId });
+		let ran = 0;
+
+		onIdleOutsideGesture({ run: () => (ran += 1), timeout_ms: 2000 });
+		target.dispatchEvent(pointer({ type: 'pointerdown', pointerId: 1 }));
+		target.dispatchEvent(pointer({ type: 'pointerdown', pointerId: 2 }));
+		mock.timers.tick(200);
+		assert.equal(ran, 0);
+
+		target.dispatchEvent(pointer({ type: 'pointerup', pointerId: 1 }));
+		mock.timers.tick(200);
+		assert.equal(ran, 0);
+
+		target.dispatchEvent(pointer({ type: 'pointercancel', pointerId: 2 }));
+		mock.timers.tick(200);
+		assert.equal(ran, 1);
+
+		mock.timers.reset();
+		delete scope.window;
 	});
 });
 

@@ -22,8 +22,10 @@
 		LANDING_MARKETS_RISE_DELAY_MS,
 		LANDING_MARKETS_RISE_MS,
 		LANDING_MARKETS_RISE_PX,
+		LANDING_MARKETS_WARM_TIMEOUT_MS,
 		LANDING_SHARE_NUDGE_MS
 	} from '#lib/constants/landing-page.constants.ts';
+	import { LANDING_DECK_CLIP_RESUME_MS } from '#lib/constants/landing.constants.ts';
 	import { landingWaitlistSubmit } from '#lib/services/landing-waitlist.services.ts';
 	import { resolveMarketShareSeriesId } from '#lib/services/market-share.services.ts';
 	import { landingCallsStore } from '#lib/stores/landing-calls.store.ts';
@@ -33,6 +35,7 @@
 	import type { LandingCall } from '#lib/types/landing-call.ts';
 	import type { LandingView } from '#lib/types/landing-claim.ts';
 	import type { LandingInfoKind, LandingOpening, LandingSheetKind } from '#lib/types/landing.ts';
+	import { onIdleOutsideGesture } from '#lib/utils/async.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import type { DeckExit } from '#lib/utils/landing-deck-motion.utils.ts';
 	import { isDeckSeries } from '#lib/utils/landing-deck.utils.ts';
@@ -94,8 +97,9 @@
 	let deckReady = $state(false);
 	let deckEmpty = $state(false);
 	let leadSeriesId = $state<string>();
-	// Markets loads from the visitor's first move on the page, so it is ready
-	// when a card floats in, and the first paint does not wait on it.
+	// Markets mounts in the background once the page is idle after the cover,
+	// so it is ready when a card floats in. Never inside a gesture: mounting
+	// renders every market and starts its reads, which stalls a card mid-swipe.
 	let marketsMounted = $state(false);
 	let focusSeriesId = $state<string>();
 	let focusDetail = $state(false);
@@ -109,6 +113,23 @@
 	let deckHandedOver = $state(false);
 
 	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
+
+	// Leaving the cards rests the deck at once; coming back, it wakes (its clip
+	// plays, its keys answer) only once Markets has faded out, so no film starts
+	// under the fade.
+	let deckClipHeld = $state(false);
+
+	$effect(() => {
+		if (view !== 'cards') {
+			deckClipHeld = true;
+
+			return;
+		}
+
+		const timer = setTimeout(() => (deckClipHeld = false), LANDING_DECK_CLIP_RESUME_MS);
+
+		return () => clearTimeout(timer);
+	});
 
 	// The live replays run only while Markets is on screen.
 	const liveRooms = setLandingLiveRooms(
@@ -266,9 +287,16 @@
 		void openMarkets({ seriesId: top?.dataset.landingDeckCard, source: top });
 	};
 
-	const warmMarkets = (): void => {
-		marketsMounted = true;
-	};
+	$effect(() => {
+		if (covered || !deckReady || marketsMounted) {
+			return;
+		}
+
+		return onIdleOutsideGesture({
+			run: () => (marketsMounted = true),
+			timeout_ms: LANDING_MARKETS_WARM_TIMEOUT_MS
+		});
+	});
 
 	// A passed card has flown off: Markets rises in after it, with no card.
 	const riseIntoMarkets = (): void => {
@@ -394,8 +422,6 @@
 	};
 </script>
 
-<svelte:window onkeydowncapture={warmMarkets} onpointerdowncapture={warmMarkets} />
-
 <div bind:this={root} style:--lp-out={LANDING_EASE_OUT} class="lp">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
@@ -413,7 +439,7 @@
 	<main>
 		{#if deckReady && !deckEmpty}
 			<LandingDeck
-				active={view === 'cards' && !deckHandedOver}
+				active={view === 'cards' && !deckHandedOver && !deckClipHeld}
 				{attract}
 				held={covered}
 				{leadSeriesId}
