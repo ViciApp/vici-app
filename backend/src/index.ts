@@ -17,6 +17,7 @@ import { battlesRoutes } from './routes/battles';
 import { challengesRoutes } from './routes/challenges';
 import { engineRoutes } from './routes/engine';
 import { eventsRoutes } from './routes/events';
+import { landingRoutes } from './routes/landing';
 import { leaderboardRoutes } from './routes/leaderboard';
 import { leaguesRoutes } from './routes/leagues';
 import { marketsRoutes } from './routes/markets';
@@ -195,6 +196,7 @@ export const app = new Elysia({ serve: { maxRequestBodySize: MAX_REQUEST_BODY_BY
 	.use(leaderboardRoutes)
 	.use(socialRoutes)
 	.use(marketsRoutes)
+	.use(landingRoutes)
 	.use(eventsRoutes)
 	.use(vxpRoutes)
 	.use(leaguesRoutes)

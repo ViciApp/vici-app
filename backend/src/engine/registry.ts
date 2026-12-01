@@ -57,3 +57,21 @@ export const listSeries = (params?: RegistryDid.ListSeriesParams): Promise<Regis
 			}
 		}
 	});
+
+/** The series open for trading right now, by the registry's own clock: the
+ * catalog a surface that shows only callable markets reads. */
+export const listTradeableSeries = (): Promise<RegistryDid.Series[]> =>
+	listSeries({
+		strike: toNullable(),
+		creator: toNullable(),
+		payoff_type: toNullable(),
+		payout_unit: toNullable(),
+		tradeable_now: toNullable(true),
+		pagination: toNullable(),
+		underlying: toNullable(),
+		only_unexpired: toNullable(),
+		search_term: toNullable(),
+		balance_domain: toNullable(),
+		oracle_source: toNullable(),
+		due: toNullable()
+	});
