@@ -14,7 +14,8 @@
 	 * it from the first paint (`landing-cover-shell.utils`), before this code
 	 * has loaded; mounting here only plays it when the shell did not (a visit
 	 * that reached `/` inside the app) and hands the page its lift. Any tap or
-	 * key skips it; reduced motion fades it instead of the pass.
+	 * key skips it; reduced motion fades it instead of the pass. It passes into
+	 * the first card only once the deck has that card up, or at its cap.
 	 *
 	 * While it is up, `<html data-landing-cover>` tells the page what to keep
 	 * back: `[data-landing-cover-wait]` (the bar, the deck's controls and
@@ -61,12 +62,40 @@
 
 		handOver();
 
+		// The cover passes into the first card only once that card is up: the
+		// deck has its prices and the card's still is decoded.
+		let readyFrame = 0;
+
+		const whenCardUp = (): void => {
+			const still = document.querySelector<HTMLImageElement>(
+				'[data-landing-deck-card] [data-landing-deck-still]'
+			);
+
+			if (isNullish(still)) {
+				readyFrame = requestAnimationFrame(whenCardUp);
+
+				return;
+			}
+
+			still
+				.decode()
+				.catch(() => undefined)
+				.then(() => {
+					if (!done) {
+						cover.ready();
+					}
+				});
+		};
+
+		whenCardUp();
+
 		const unsubscribe = cover.onLift(onlift);
 
 		// Leaving the landing mid-cover takes the cover with it.
 		return () => {
 			done = true;
 			cancelAnimationFrame(frame);
+			cancelAnimationFrame(readyFrame);
 			unsubscribe();
 			cover.stop();
 		};
