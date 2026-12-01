@@ -5,9 +5,17 @@
 	interface Props {
 		/** The cover has lifted: what waits for it (the deck's introduction) can start. */
 		onlift?: () => void;
+		/** The deck has answered with no card to show: nothing to wait for. */
+		settled?: boolean;
 	}
 
-	const { onlift = () => {} }: Props = $props();
+	const { onlift = () => {}, settled = false }: Props = $props();
+
+	$effect(() => {
+		if (settled) {
+			window.__viciCover?.ready();
+		}
+	});
 
 	/**
 	 * The title cover of a first visit in the tab. The app shell draws and runs
