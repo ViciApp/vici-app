@@ -22,24 +22,39 @@
 	 */
 	interface Props {
 		histories: LandingMarketsHistoryRequest[];
+		/** Markets is on screen: the list refreshes each minute only then. */
+		live?: boolean;
 		onmarkets: (markets: Market[]) => void;
 		ontags: (tags: Record<string, string[]>) => void;
 		onhistory: (loaded: LandingMarketsHistoryRequest & { history: LandingMarketsHistory }) => void;
 	}
 
-	const { histories, onmarkets, ontags, onhistory }: Props = $props();
+	const { histories, live = true, onmarkets, ontags, onhistory }: Props = $props();
 
 	let latest: Market[] | undefined;
 
 	// Each run carries the last set forward so rows keep their price while the
 	// books are re-read, and a newer run retires the one before it.
+	// The minute the list was last asked for. Off screen it stays put: no
+	// refresh reads, and no re-render landing under a card being swiped. Back
+	// on screen it catches up, and the list refreshes once.
+	let askedMinute = untrack(() => $minuteTick_ms);
+	const refreshMinute = $derived.by(() => {
+		if (live) {
+			askedMinute = $minuteTick_ms;
+		}
+
+		return askedMinute;
+	});
+
 	$effect(() => {
-		void $minuteTick_ms;
+		void refreshMinute;
 
 		let stale = false;
 
 		void loadMarketsProgressive({
 			domain: get(balanceDomain),
+			openOnly: true,
 			previous: latest,
 			onUpdate: (markets) => {
 				latest = markets;

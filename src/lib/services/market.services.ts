@@ -541,19 +541,33 @@ const backfillResolutionOutcomes = async ({
 	});
 };
 
+const onlyOpenIf = ({ markets, openOnly }: { markets: Market[]; openOnly: boolean }): Market[] =>
+	openOnly ? markets.filter(({ status }) => status === 'Open') : markets;
+
 export const loadMarketsProgressive = async ({
 	domain,
 	onUpdate,
 	previous,
-	isStale
+	isStale,
+	openOnly = false
 }: {
 	domain: RegistryDid.BalanceDomain;
 	onUpdate: (markets: Market[]) => void;
 	previous?: Market[];
 	isStale?: () => boolean;
+	/**
+	 * Only the markets still open, for a surface that shows nothing else (the
+	 * landing): no volume, outcome repair or book read for the rest of the
+	 * catalog, which is most of it (the repair has nothing to do without
+	 * resolved markets).
+	 */
+	openOnly?: boolean;
 }): Promise<void> => {
 	// Phase 1: instant render from the order-book-free set (open + resolved).
-	const lite = await fetchMarkets({ domain, includeOrderBook: false });
+	const lite = onlyOpenIf({
+		markets: await fetchMarkets({ domain, includeOrderBook: false }),
+		openOnly
+	});
 
 	if (isStale?.()) {
 		return;

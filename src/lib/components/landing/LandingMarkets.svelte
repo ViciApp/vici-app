@@ -87,6 +87,8 @@
 		focusDetail?: boolean;
 		/** A card is flying in (`holding`), then has landed (`revealing`). */
 		arrival?: 'holding' | 'revealing';
+		/** Markets is on screen: its list refreshes each minute only then. */
+		onScreen?: boolean;
 		calls?: LandingCall[];
 		/** A market's link was shared or copied (the table's detail header). */
 		onshare?: (seriesId: string) => void;
@@ -101,6 +103,7 @@
 		focusSeriesId,
 		focusDetail = false,
 		arrival,
+		onScreen = true,
 		calls = [],
 		onshare,
 		footer
@@ -405,6 +408,7 @@
 
 <LandingMarketsLoader
 	histories={historyRequests}
+	live={onScreen}
 	onhistory={({ seriesId, period, history }) => {
 		if (period === '30d') {
 			months[seriesId] = history;
