@@ -370,17 +370,22 @@ export class LandingDeckCardMotion {
 export class LandingDeckClipRest {
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	readonly #motion: () => LandingDeckCardMotion | undefined;
+	readonly #leaving: () => boolean;
 	readonly #onchange: (resting: boolean) => void;
 
 	constructor({
 		motion,
+		leaving,
 		onchange
 	}: {
 		/** The top card's motion, if a card is up. */
 		motion: () => LandingDeckCardMotion | undefined;
+		/** A card thrown off is still on its way out: no clip starts under its flight. */
+		leaving: () => boolean;
 		onchange: (resting: boolean) => void;
 	}) {
 		this.#motion = motion;
+		this.#leaving = leaving;
 		this.#onchange = onchange;
 	}
 
@@ -395,8 +400,9 @@ export class LandingDeckClipRest {
 			const motion = this.#motion();
 
 			if (
-				nonNullish(motion) &&
-				(motion.face.held || Math.abs(motion.x) >= LANDING_DECK_CLIP_REST_PX)
+				this.#leaving() ||
+				(nonNullish(motion) &&
+					(motion.face.held || Math.abs(motion.x) >= LANDING_DECK_CLIP_REST_PX))
 			) {
 				this.wake();
 
