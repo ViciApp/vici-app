@@ -97,6 +97,8 @@ export const LANDING_READ_REUSE_MS = 15_000;
 export const LANDING_DECK_REFRESH_INTERVAL_MS = 30_000;
 /** A price read applies once no finger is down and the page is idle, at the latest this long after it lands. */
 export const LANDING_DECK_APPLY_TIMEOUT_MS = 1000;
+/** A failed first read is tried again this soon; the deck keeps its film meanwhile. */
+export const LANDING_DECK_RETRY_MS = 3000;
 
 /** At or below this width a tap turns the card over in 3D; wider screens reveal the back in place. */
 export const LANDING_DECK_FLIP_3D_MAX_WIDTH = 760;
