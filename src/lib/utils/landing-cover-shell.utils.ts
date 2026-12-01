@@ -9,6 +9,7 @@ import {
 import {
 	LANDING_COVER_CALL_AT_MS,
 	LANDING_COVER_END_AT_MS,
+	LANDING_COVER_GATE_CAP_AT_MS,
 	LANDING_COVER_PLAYED_SESSION_KEY,
 	LANDING_COVER_REDUCED_FADE_AT_MS,
 	LANDING_COVER_REPLAY_PARAM,
@@ -58,6 +59,7 @@ export interface LandingCoverShellConfig {
 		through: number;
 		reveal: number;
 		end: number;
+		gateCap: number;
 		reducedFade: number;
 		skipFade: number;
 		settle: number;
@@ -274,9 +276,47 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 			return;
 		}
 
-		at({ ms: config.at.through, run: passThrough });
-		at({ ms: config.at.reveal, run: () => go('reveal') });
-		at({ ms: config.at.end, run: end });
+		// The pass into the card waits for the deck: until its first card is up
+		// the cover holds on its call, and a thin line says it is coming.
+		at({
+			ms: config.at.through,
+			run: () => {
+				throughDue = true;
+
+				if (deckReady) {
+					pass();
+				} else {
+					nodes?.sign.classList.add('is-wait');
+				}
+			}
+		});
+		at({ ms: config.at.gateCap, run: ready });
+	};
+
+	let deckReady = false;
+	let throughDue = false;
+
+	const pass = (): void => {
+		if (phase !== 'call') {
+			return;
+		}
+
+		nodes?.sign.classList.remove('is-wait');
+		passThrough();
+		at({ ms: config.at.reveal - config.at.through, run: () => go('reveal') });
+		at({ ms: config.at.end - config.at.through, run: end });
+	};
+
+	const ready = (): void => {
+		if (deckReady) {
+			return;
+		}
+
+		deckReady = true;
+
+		if (throughDue) {
+			pass();
+		}
 	};
 
 	const plays = (): boolean => {
@@ -323,6 +363,7 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 				}
 			};
 		},
+		ready,
 		dropStill: () => {
 			nodes?.still?.remove();
 
@@ -409,6 +450,7 @@ export const landingCoverShellConfig = async (): Promise<LandingCoverShellConfig
 			through: LANDING_COVER_THROUGH_AT_MS,
 			reveal: LANDING_COVER_REVEAL_AT_MS,
 			end: LANDING_COVER_END_AT_MS,
+			gateCap: LANDING_COVER_GATE_CAP_AT_MS,
 			reducedFade: LANDING_COVER_REDUCED_FADE_AT_MS,
 			skipFade: LANDING_COVER_SKIP_FADE_MS,
 			settle: LANDING_COVER_SETTLE_MS,
