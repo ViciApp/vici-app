@@ -350,6 +350,7 @@
 		}
 
 		item.motion.exit({ exit, velocity, fly: !handover });
+		clipRest.restThroughExit();
 		promote(item);
 
 		if (handover) {
@@ -473,6 +474,7 @@
 	// A press anywhere rests the clip.
 	const clipRest = new LandingDeckClipRest({
 		motion: () => topItem()?.motion,
+		leaving: () => items.some(({ place }) => place === 'out'),
 		onchange: (resting) => (clipResting = resting)
 	});
 
