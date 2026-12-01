@@ -5045,6 +5045,57 @@ a.title-action::after {
 	transition: opacity 240ms ease 120ms;
 }
 
+/* The deck is not up yet when the cover would pass into it: a thin line under
+ * the sign says it is coming. It shows only after a moment, so a deck that is
+ * a beat late never flashes it. */
+.lcv-sign::after {
+	content: '';
+	position: absolute;
+	top: calc(100% + 8px);
+	left: 50%;
+	width: 56px;
+	height: 2px;
+	border-radius: 2px;
+	transform: translateX(-50%);
+	background:
+		linear-gradient(
+				90deg,
+				transparent,
+				color-mix(in srgb, var(--parchment) 70%, transparent),
+				transparent
+			)
+			0 0 / 50% 100% no-repeat,
+		color-mix(in srgb, var(--parchment) 18%, transparent);
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+.lcv-sign.is-wait::after {
+	opacity: 1;
+	transition-delay: 600ms;
+	animation: lcv-wait 1100ms ease-in-out infinite;
+}
+
+@keyframes lcv-wait {
+	from {
+		background-position:
+			-100% 0,
+			0 0;
+	}
+
+	to {
+		background-position:
+			200% 0,
+			0 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lcv-sign.is-wait::after {
+		animation: none;
+	}
+}
+
 /* What the page keeps back while the cover is up. */
 html[data-landing-cover='cover'] [data-landing-cover-wait],
 html[data-landing-cover='reveal'] [data-landing-cover-wait] {
