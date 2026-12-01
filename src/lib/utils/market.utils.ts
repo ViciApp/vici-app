@@ -2,7 +2,7 @@ import type { ClearingDid, RegistryDid } from '#declarations';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 import type { Market, MarketStatus, Outcome, TradingAccessUI } from '#lib/types/market.ts';
-import type { OrderBookLevel, OrderType } from '#lib/types/order.ts';
+import type { BookOrder, OrderBookLevel, OrderType } from '#lib/types/order.ts';
 import { decimalFixedValueToNumber } from '#lib/utils/format.utils.ts';
 import { marketCoverUrl } from '#lib/utils/market-cover.utils.ts';
 import { resolveMarketDisplayToken } from '#lib/utils/market-token.utils.ts';
@@ -273,7 +273,7 @@ export const calculateMarketStats = ({
 	orders,
 	outcome = 'YES'
 }: {
-	orders: ClearingDid.LimitOrder[];
+	orders: BookOrder[];
 	outcome?: string;
 }) => {
 	const isBinarySide = outcome === 'YES' || outcome === 'NO';

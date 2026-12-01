@@ -4,6 +4,7 @@ import {
 	intervalToWire,
 	leaderboardWindowToWire,
 	mapAccountStateResponse,
+	mapBookOrder,
 	mapCollateralAssetInfo,
 	mapEvent,
 	mapLeaderboardEntry,
@@ -15,6 +16,7 @@ import {
 	mapSeriesTradedVolume,
 	mapSettlementStatus,
 	type ApiAccountStateResponseWire,
+	type ApiBookOrderWire,
 	type ApiCollateralAssetInfoWire,
 	type ApiEventWire,
 	type ApiLeaderboardEntryWire,
@@ -62,6 +64,7 @@ import type {
 	OwnChallenge
 } from '#lib/types/challenge.ts';
 import type { ExitSignalReason } from '#lib/types/exit-signal.ts';
+import type { LandingRead } from '#lib/types/landing.ts';
 import type { LeagueMemberDoc, LeagueMemberRole } from '#lib/types/league-member.ts';
 import type { LeagueDoc } from '#lib/types/league.ts';
 import type { MarketMetadata, MarketMetadataInput } from '#lib/types/market-metadata.ts';
@@ -830,6 +833,49 @@ export const listEngineSeries = async ({
 	});
 
 	return series.map(mapSeries);
+};
+
+interface ApiLandingWire {
+	series: ApiSeriesWire[];
+	books: Record<string, ApiBookOrderWire[]>;
+	volumes: ApiSeriesTradedVolumeWire[];
+	tags: Record<string, string[]>;
+	translations: MarketTranslation[];
+	history: { startNs: string; endNs: string; candles: Record<string, ApiPriceCandleWire[]> };
+}
+
+const mapRecord = <W, V>({
+	record,
+	map
+}: {
+	record: Record<string, W>;
+	map: (wire: W) => V;
+}): Record<string, V> =>
+	Object.fromEntries(Object.entries(record).map(([key, wire]) => [key, map(wire)]));
+
+/**
+ * Everything the signed-out landing shows, in one read the API serves from
+ * memory: the open markets' series, books, volumes, tags, translations in
+ * `locales` and a week of candles.
+ */
+export const getLanding = async (locales: readonly string[]): Promise<LandingRead> => {
+	const { series, books, volumes, tags, translations, history } = await request<ApiLandingWire>({
+		path: `/api/v1/landing?${encodeQuery({ locales: locales.join(',') })}`,
+		method: 'GET'
+	});
+
+	return {
+		series: series.map(mapSeries),
+		books: mapRecord({ record: books, map: (orders) => orders.map(mapBookOrder) }),
+		volumes: volumes.map(mapSeriesTradedVolume),
+		tags,
+		translations,
+		history: {
+			startNs: BigInt(history.startNs),
+			endNs: BigInt(history.endNs),
+			candles: mapRecord({ record: history.candles, map: (candles) => candles.map(mapPriceCandle) })
+		}
+	};
 };
 
 /** One series by id, or `undefined` when the registry does not know it. */

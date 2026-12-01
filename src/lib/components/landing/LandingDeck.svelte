@@ -23,7 +23,6 @@
 	} from '#lib/constants/landing.constants.ts';
 	import { LandingDeckFeed } from '#lib/stores/landing-deck-feed.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
-	import { hydrate as hydrateMarketTranslations } from '#lib/stores/market-translations.store.ts';
 	import type { LandingDeckCall, LandingDeckSide } from '#lib/types/landing.ts';
 	import { haptic } from '#lib/utils/haptics.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
@@ -501,7 +500,6 @@
 		clipAllowed = !reducedMotion && !prefersSavedData();
 
 		setUnderProgress(0);
-		void hydrateMarketTranslations(series.map(({ seriesId }) => seriesId));
 
 		const stopFeed = feed.start();
 

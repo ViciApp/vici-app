@@ -3,18 +3,19 @@ import {
 	LANDING_DECK_REFRESH_INTERVAL_MS
 } from '#lib/constants/landing.constants.ts';
 import { minuteTick_ms } from '#lib/derived/time.derived.ts';
-import { loadLandingDeckSeries } from '#lib/services/landing-deck.services.ts';
+import { loadLanding, type LandingSnapshot } from '#lib/services/landing.services.ts';
 import type { LandingDeckCard, LandingDeckSeries } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
 import { onIdleOutsideGesture, startPolling } from '#lib/utils/async.utils.ts';
 import { toLandingDeckCard } from '#lib/utils/landing-deck.utils.ts';
+import { landingPriceHistory } from '#lib/utils/landing-markets.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { fromStore } from 'svelte/store';
 
 /**
- * Live data behind the landing deck: the curated series, read through the
- * public market reads and refreshed while the tab is visible.
+ * Live data behind the landing deck: the curated series, out of the
+ * landing's one read, refreshed while the tab is visible.
  *
  * `cards` holds only the series that can be shown honestly (loaded, Yes/No,
  * open, released and priced), in curated order; a series that fails is
@@ -71,38 +72,43 @@ export class LandingDeckFeed {
 	}
 
 	async #load(): Promise<void> {
+		// An unreadable landing keeps what the deck shows; the deck still learns
+		// the read is over, so it can tell which card comes first.
+		const snapshot = await loadLanding().catch(() => undefined);
+
 		// Read everything first, then apply it in one go once no finger is
 		// down: a price refresh never re-renders a card mid-swipe.
-		const updates: (() => void)[] = [];
-		const answered: string[] = [];
-
-		await Promise.all(
-			this.#series.map(async (entry) => {
-				await loadLandingDeckSeries({
-					entry,
-					onMarket: (market) =>
-						updates.push(() => {
-							if (isNullish(market)) {
-								this.#markets.delete(entry.seriesId);
-								this.#histories.delete(entry.seriesId);
-							} else {
-								this.#markets.set(entry.seriesId, market);
-							}
-						}),
-					onHistory: (history) => updates.push(() => this.#histories.set(entry.seriesId, history))
-				});
-			})
-		);
-
 		await new Promise<void>((resolve) => {
 			onIdleOutsideGesture({
 				run: () => {
-					updates.forEach((update) => update());
-					answered.forEach((seriesId) => this.#answered.add(seriesId));
+					if (nonNullish(snapshot)) {
+						this.#apply(snapshot);
+					}
+
+					this.#series.forEach(({ seriesId }) => this.#answered.add(seriesId));
 					resolve();
 				},
 				timeout_ms: LANDING_DECK_APPLY_TIMEOUT_MS
 			});
+		});
+	}
+
+	/** A series that is no longer open leaves the deck: the read holds only open ones. */
+	#apply({ markets, history }: LandingSnapshot): void {
+		this.#series.forEach(({ seriesId }) => {
+			const market = markets.find(({ id }) => id === seriesId);
+
+			if (isNullish(market)) {
+				this.#markets.delete(seriesId);
+				this.#histories.delete(seriesId);
+
+				return;
+			}
+
+			const { yes, xs } = landingPriceHistory({ history, seriesId, period: '1d' });
+
+			this.#markets.set(seriesId, market);
+			this.#histories.set(seriesId, { yes, xs });
 		});
 	}
 }

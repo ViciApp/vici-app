@@ -190,6 +190,7 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   empty book, priced as unknown) so a failed book read never blanks the
   page. A market order walks the book with `fresh: true`, which the API
   honours for a session only.
+- `landing.services.ts`: the signed-out landing reads everything it shows from `GET /api/v1/landing` (`getLanding`), which the API serves whole from memory: the open series, their books trimmed to what prices them, volumes, tags, translations in the visitor's locale chain and a week of candles. Only the lead's month chart and a history the read does not hold are read on their own.
 - `market-tags.services.ts`: the catalog-wide tag and metadata projections
   read `GET /api/v1/markets/metadata` (public).
 - `market-metadata.services.ts` / `market-translation.services.ts`: reads and

@@ -87,6 +87,12 @@ export const LANDING_DECK_SERIES: readonly LandingDeckSeries[] = [
  */
 export const LANDING_DECK_CARDS_TO_DONE = 3;
 
+/**
+ * How long one landing read answers the deck's and Markets' refreshes alike,
+ * so the two share a request instead of each sending its own.
+ */
+export const LANDING_READ_REUSE_MS = 15_000;
+
 /** How often the deck re-reads its series while the tab is visible. */
 export const LANDING_DECK_REFRESH_INTERVAL_MS = 30_000;
 /** A price read applies once no finger is down and the page is idle, at the latest this long after it lands. */
