@@ -2,7 +2,7 @@
 // volumes, tags, translations in the asked languages and the week of prices,
 // served from memory (and compressed when the caller takes it) to everyone.
 
-import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { gunzipSync } from 'node:zlib';
 import { query } from '../src/db/client';
 import type { ClearingService, RegistryService } from '../src/declarations';
@@ -23,7 +23,12 @@ afterEach(() => {
 });
 
 describe('cachedWhileRefreshing', () => {
+	afterEach(() => {
+		setSystemTime();
+	});
+
 	test('serves the held value past its window while one reload runs behind it', async () => {
+		const start = Date.now();
 		let loads = 0;
 		let finish: ((value: string) => void) | undefined;
 
@@ -37,21 +42,25 @@ describe('cachedWhileRefreshing', () => {
 					});
 		};
 
-		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 0, load })).toBe('first');
+		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 1_000, load })).toBe('first');
+
+		setSystemTime(new Date(start + 2_000));
 
 		// Expired: both callers get the held value, and only one reload starts.
-		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 0, load })).toBe('first');
-		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 0, load })).toBe('first');
+		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 1_000, load })).toBe('first');
+		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 1_000, load })).toBe('first');
 		expect(loads).toBe(2);
 
 		finish?.('second');
 		await Promise.resolve();
 		await Promise.resolve();
 
-		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 60_000, load })).toBe('second');
+		expect(await cachedWhileRefreshing({ key: 'swr', ttlMs: 1_000, load })).toBe('second');
+		expect(loads).toBe(2);
 	});
 
 	test('a failed reload keeps the held value', async () => {
+		const start = Date.now();
 		let loads = 0;
 
 		const load = (): Promise<string> => {
@@ -60,12 +69,16 @@ describe('cachedWhileRefreshing', () => {
 			return loads === 1 ? Promise.resolve('held') : Promise.reject(new Error('engine down'));
 		};
 
-		expect(await cachedWhileRefreshing({ key: 'swr-fail', ttlMs: 0, load })).toBe('held');
-		expect(await cachedWhileRefreshing({ key: 'swr-fail', ttlMs: 0, load })).toBe('held');
+		expect(await cachedWhileRefreshing({ key: 'swr-fail', ttlMs: 1_000, load })).toBe('held');
+
+		setSystemTime(new Date(start + 2_000));
+
+		expect(await cachedWhileRefreshing({ key: 'swr-fail', ttlMs: 1_000, load })).toBe('held');
 
 		await Promise.resolve();
 
-		expect(await cachedWhileRefreshing({ key: 'swr-fail', ttlMs: 0, load })).toBe('held');
+		expect(await cachedWhileRefreshing({ key: 'swr-fail', ttlMs: 1_000, load })).toBe('held');
+		expect(loads).toBe(3);
 	});
 });
 
@@ -240,6 +253,26 @@ describe.if(dbAvailable)('GET /api/v1/landing', () => {
 		) as LandingWire;
 
 		expect(body.series.length).toBe(2);
+	});
+
+	test('does not answer gzip to a caller that refuses it', async () => {
+		installEngine();
+
+		const response = await read('/api/v1/landing?locales=it', {
+			'accept-encoding': 'gzip;q=0, identity'
+		});
+
+		expect(response.headers.get('content-encoding')).toBeNull();
+		expect(((await response.json()) as LandingWire).series.length).toBe(2);
+	});
+
+	test('the same languages in another order share one body', async () => {
+		const calls = installEngine();
+
+		await read('/api/v1/landing?locales=it,en');
+		await read('/api/v1/landing?locales=en,it');
+
+		expect(calls.listSeries).toBe(1);
 	});
 
 	test('unknown languages are dropped, so they share the plain variant', async () => {

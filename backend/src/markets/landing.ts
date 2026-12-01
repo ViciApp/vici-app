@@ -3,6 +3,7 @@
 // week of prices. Every visitor asks for the same thing, so it is built from
 // the shared engine and database reads and served from memory.
 
+import { isNullish } from '@dfinity/utils';
 import type { ClearingDid, RegistryDid } from '../declarations';
 import { cachedWhileRefreshing, PUBLIC_READ_TTL_MS } from '../engine/cache';
 import * as clearing from '../engine/clearing';
@@ -154,12 +155,14 @@ const historyOf = (seriesIds: string[]): Promise<LandingHistory> =>
 		load: () => loadHistory(seriesIds)
 	});
 
-/** The visitor's languages, as far as the registry knows them: unknown ids
- * are dropped, so they cannot multiply the cached variants. */
+/** The visitor's languages, as far as the registry knows them, as a sorted
+ * set: unknown ids are dropped and the order is not kept (the payload does not
+ * depend on it), so neither can multiply the cached variants. */
 export const landingLocales = (raw: string | undefined): string[] =>
 	[...new Set((raw ?? '').split(',').map((locale) => locale.trim()))]
 		.filter(isRegisteredLocale)
-		.slice(0, MAX_LANDING_LOCALES);
+		.slice(0, MAX_LANDING_LOCALES)
+		.sort();
 
 const buildLandingPayload = async (locales: string[]): Promise<unknown> => {
 	const series = await listOpenBinarySeries();
@@ -174,7 +177,13 @@ const buildLandingPayload = async (locales: string[]): Promise<unknown> => {
 		historyOf(seriesIds)
 	]);
 
-	return toJson({ series, books, volumes, tags, translations, history });
+	// The history may be up to a minute older than the open set: keep only the
+	// series still open. One opened since has no line until the next rebuild.
+	const candles = Object.fromEntries(
+		Object.entries(history.candles).filter(([seriesId]) => idSet.has(seriesId))
+	);
+
+	return toJson({ series, books, volumes, tags, translations, history: { ...history, candles } });
 };
 
 export interface LandingBody {
@@ -196,7 +205,11 @@ export const getLandingBody = (locales: string[]): Promise<LandingBody> =>
 		}
 	});
 
+/** Whether the caller takes gzip: listed, and not refused with `q=0`. */
 export const acceptsGzip = (request: Request): boolean =>
-	(request.headers.get('accept-encoding') ?? '')
-		.split(',')
-		.some((encoding) => encoding.trim().split(';')[0] === 'gzip');
+	(request.headers.get('accept-encoding') ?? '').split(',').some((entry) => {
+		const [coding, ...params] = entry.split(';').map((part) => part.trim().toLowerCase());
+		const quality = params.find((param) => param.startsWith('q='));
+
+		return coding === 'gzip' && (isNullish(quality) || Number(quality.slice(2)) > 0);
+	});

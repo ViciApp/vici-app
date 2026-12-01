@@ -10,7 +10,9 @@ import { MINUTE_IN_MS } from '../lib/time';
 import { acceptsGzip, getLandingBody, landingLocales } from '../markets/landing';
 
 /** A visitor reads the landing about three times a minute (the deck's and the
- * Markets refreshes); the bound leaves room for a shared network. */
+ * Markets refreshes); the bound leaves room for a shared network. Counted per
+ * machine like every limit on the caller: a fleet-wide window costs a database
+ * write per read, which is what this cached route exists to avoid. */
 const LANDING_READ_LIMIT_PER_MINUTE = 120;
 
 export const landingRoutes = new Elysia({ prefix: '/api/v1/landing' }).get(
