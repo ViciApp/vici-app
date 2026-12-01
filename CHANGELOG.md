@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.8.82](https://github.com/ViciApp/vici-app/compare/v1.8.81...v1.8.82) (2026-12-01)
+
+
+### Performance Improvements
+
+* **api:** build the landing read at boot, not on the first visit ([#1926](https://github.com/ViciApp/vici-app/issues/1926)) ([6d986ef](https://github.com/ViciApp/vici-app/commit/6d986ef8690ed40c99634bed302ae84059772dc7))
+
+
+### Miscellaneous Chores
+
+* **npm-deps-dev:** bump @sveltejs/vite-plugin-svelte from 7.3.1 to 7.3.2 ([#1929](https://github.com/ViciApp/vici-app/issues/1929)) ([ef1e2ce](https://github.com/ViciApp/vici-app/commit/ef1e2ced7fbed7bfce81a42cd8347500dbb00760))
+* **npm-deps-dev:** bump graceful-fs from 4.2.11 to 4.2.12 ([#1932](https://github.com/ViciApp/vici-app/issues/1932)) ([2a3cbc8](https://github.com/ViciApp/vici-app/commit/2a3cbc8d15e73326687594af3f71e426a42d38d7))
+* **npm-deps-dev:** bump svelte-check from 4.7.7 to 4.7.8 ([#1933](https://github.com/ViciApp/vici-app/issues/1933)) ([ae44215](https://github.com/ViciApp/vici-app/commit/ae442150997de4d20cb2a68e0645444775f6c5d3))
+* **npm-deps-dev:** bump typescript-eslint from 8.73.0 to 8.74.0 in the lint-kit group ([#1927](https://github.com/ViciApp/vici-app/issues/1927)) ([49fde1e](https://github.com/ViciApp/vici-app/commit/49fde1eee1732eb15c1728a2d8be9105dd5e151b))
+* **npm-deps:** bump @lucide/svelte from 1.77.0 to 1.79.0 ([#1934](https://github.com/ViciApp/vici-app/issues/1934)) ([175b94a](https://github.com/ViciApp/vici-app/commit/175b94ab0c7384b45558bb5d9a025f8d674ce85b))
+
 ## [1.8.81](https://github.com/ViciApp/vici-app/compare/v1.8.80...v1.8.81) (2026-12-01)
 
 
