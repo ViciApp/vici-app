@@ -1,6 +1,6 @@
 {
 	"name": "vici-app",
-	"version": "1.8.81",
+	"version": "1.8.82",
 	"private": true,
 	"packageManager": "npm@11.21.1",
 	"scripts": {
