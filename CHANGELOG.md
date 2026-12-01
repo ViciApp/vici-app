@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.8.81](https://github.com/ViciApp/vici-app/compare/v1.8.80...v1.8.81) (2026-12-01)
+
+
+### Features
+
+* **api:** one cached read for the whole landing ([#1922](https://github.com/ViciApp/vici-app/issues/1922)) ([a09f655](https://github.com/ViciApp/vici-app/commit/a09f655553ce1bcc38a689c43ac158f03d275ee4))
+* **landing:** the title cover passes into the first card only once the deck is up ([#1924](https://github.com/ViciApp/vici-app/issues/1924)) ([6c76562](https://github.com/ViciApp/vici-app/commit/6c76562da20316beb6d2d12ed845c7d5a8c58a0d))
+
+
+### Bug Fixes
+
+* **landing:** the cover's deck wait caps at 7 s ([#1925](https://github.com/ViciApp/vici-app/issues/1925)) ([9126942](https://github.com/ViciApp/vici-app/commit/9126942e644790b02952aa435ae60ed5a685815e))
+
+
+### Performance Improvements
+
+* **landing:** deck price refreshes land only when no finger is down ([#1921](https://github.com/ViciApp/vici-app/issues/1921)) ([d295b30](https://github.com/ViciApp/vici-app/commit/d295b30d667bf9d53753dcec0a33e816e058b1f8))
+* **landing:** Markets paints after the open markets' volumes ([#1918](https://github.com/ViciApp/vici-app/issues/1918)) ([c3ee17d](https://github.com/ViciApp/vici-app/commit/c3ee17de4ffe62a4ee1cc0e6c11a87c391453231))
+* **landing:** Markets reads only the open markets and refreshes only while on screen ([#1920](https://github.com/ViciApp/vici-app/issues/1920)) ([bdd8b02](https://github.com/ViciApp/vici-app/commit/bdd8b02569c56f50f56923a6e6f5309c37c4972f))
+* **landing:** the deck and Markets read the landing's one endpoint ([#1923](https://github.com/ViciApp/vici-app/issues/1923)) ([a3518db](https://github.com/ViciApp/vici-app/commit/a3518db50560586f1773c8369bac5354ce233dbc))
+
+
+### Miscellaneous Chores
+
+* **icdc-core:** bump version to v0.1.9 ([#1912](https://github.com/ViciApp/vici-app/issues/1912)) ([15848ae](https://github.com/ViciApp/vici-app/commit/15848ae7d03fe773db32b0419df08803b7ed7f6a))
+
 ## [1.8.80](https://github.com/ViciApp/vici-app/compare/v1.8.79...v1.8.80) (2026-11-30)
 
 
