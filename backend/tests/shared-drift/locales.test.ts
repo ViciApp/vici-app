@@ -21,6 +21,6 @@ describe('shared drift: locales', () => {
 			'src/lib/constants/locale.constants.ts'
 		);
 
-		expect(DEFAULT_LOCALE).toBe(app.DEFAULT_LOCALE);
+		expect<string>(DEFAULT_LOCALE).toBe(app.DEFAULT_LOCALE);
 	});
 });
