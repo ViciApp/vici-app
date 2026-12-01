@@ -23,7 +23,6 @@
 		type MacroId
 	} from '#lib/constants/market-taxonomy.constants.ts';
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
-	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { LandingMarketsHold } from '#lib/stores/landing-markets-hold.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -32,6 +31,7 @@
 		hydrate as hydrateMarketTranslations,
 		marketTranslations
 	} from '#lib/stores/market-translations.store.ts';
+	import { minuteWhile } from '#lib/stores/minute-while.svelte.ts';
 	import type { LandingCall, LandingCallSide } from '#lib/types/landing-call.ts';
 	import type {
 		LandingMarketsCalled,
@@ -87,6 +87,8 @@
 		focusDetail?: boolean;
 		/** A card is flying in (`holding`), then has landed (`revealing`). */
 		arrival?: 'holding' | 'revealing';
+		/** Markets is on screen: its list refreshes each minute only then. */
+		onScreen?: boolean;
 		calls?: LandingCall[];
 		/** A market's link was shared or copied (the table's detail header). */
 		onshare?: (seriesId: string) => void;
@@ -101,6 +103,7 @@
 		focusSeriesId,
 		focusDetail = false,
 		arrival,
+		onScreen = true,
 		calls = [],
 		onshare,
 		footer
@@ -137,7 +140,7 @@
 
 	const layout = $derived<LandingMarketsLayout>(phone.current ? 'front' : chosenLayout);
 
-	const nowMs = $derived($minuteTick_ms);
+	const nowMs = $derived.by(minuteWhile(() => onScreen));
 	const open = $derived(
 		isNullish(allMarkets) ? [] : callableMarkets({ markets: allMarkets, nowMs })
 	);
@@ -405,6 +408,7 @@
 
 <LandingMarketsLoader
 	histories={historyRequests}
+	live={onScreen}
 	onhistory={({ seriesId, period, history }) => {
 		if (period === '30d') {
 			months[seriesId] = history;

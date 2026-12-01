@@ -475,6 +475,7 @@
 					calls={$landingCallsStore}
 					{focusDetail}
 					{focusSeriesId}
+					onScreen={view === 'markets'}
 					oncall={onMarketsCall}
 					onchallenge={onChallenge}
 					onclose={onMarketsClose}

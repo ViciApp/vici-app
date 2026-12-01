@@ -4,10 +4,10 @@
 	import { get } from 'svelte/store';
 	import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 	import { balanceDomain } from '#lib/derived/balance-domain.derived.ts';
-	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { listMarketTagsBySeries } from '#lib/services/market-tags.services.ts';
 	import { loadMarketsProgressive } from '#lib/services/market.services.ts';
 	import { loadMarketPriceCandles } from '#lib/services/trade.services.ts';
+	import { minuteWhile } from '#lib/stores/minute-while.svelte.ts';
 	import type {
 		LandingMarketsHistory,
 		LandingMarketsHistoryRequest
@@ -22,24 +22,31 @@
 	 */
 	interface Props {
 		histories: LandingMarketsHistoryRequest[];
+		/** Markets is on screen: the list refreshes each minute only then. */
+		live?: boolean;
 		onmarkets: (markets: Market[]) => void;
 		ontags: (tags: Record<string, string[]>) => void;
 		onhistory: (loaded: LandingMarketsHistoryRequest & { history: LandingMarketsHistory }) => void;
 	}
 
-	const { histories, onmarkets, ontags, onhistory }: Props = $props();
+	const { histories, live = true, onmarkets, ontags, onhistory }: Props = $props();
 
 	let latest: Market[] | undefined;
 
 	// Each run carries the last set forward so rows keep their price while the
 	// books are re-read, and a newer run retires the one before it.
+	// Off screen the list keeps what it read: no refresh reads, and no
+	// re-render landing under a card being swiped. Back on screen it catches up.
+	const minute = minuteWhile(() => live);
+
 	$effect(() => {
-		void $minuteTick_ms;
+		void minute();
 
 		let stale = false;
 
 		void loadMarketsProgressive({
 			domain: get(balanceDomain),
+			openOnly: true,
 			previous: latest,
 			onUpdate: (markets) => {
 				latest = markets;

@@ -55,7 +55,8 @@ export const listSeriesCatalog = (): Promise<RegistryDid.Series[]> => listEngine
  */
 const fetchMarkets = async ({
 	domain,
-	includeOrderBook = true
+	includeOrderBook = true,
+	withOutcomes
 }: {
 	domain: RegistryDid.BalanceDomain;
 	// When `false`, skip the per-market `getOrderBook` round-trip and leave
@@ -64,11 +65,17 @@ const fetchMarkets = async ({
 	// history, the calibration deck) pass `false` to avoid an N-wide
 	// order-book fan-out they'd immediately discard (see {@link getMarketsLite}).
 	includeOrderBook?: boolean;
+	/**
+	 * `false` skips the settlement activity read, which only labels resolved
+	 * markets' outcomes: for a caller that keeps the open markets alone.
+	 * Whether a market is resolved still comes from the settled set.
+	 */
+	withOutcomes?: boolean;
 }): Promise<Market[]> => {
 	const [allSeries, settledIds, settlementActivities] = await Promise.all([
 		listSeriesCatalog(),
 		getSettledSeriesIds(),
-		getSettlementActivities()
+		withOutcomes === false ? Promise.resolve([]) : getSettlementActivities()
 	]);
 
 	// TODO(temporary): until multiple-choice (categorical) markets are fully
@@ -541,19 +548,37 @@ const backfillResolutionOutcomes = async ({
 	});
 };
 
+const onlyOpenIf = ({ markets, openOnly }: { markets: Market[]; openOnly: boolean }): Market[] =>
+	openOnly ? markets.filter(({ status }) => status === 'Open') : markets;
+
 export const loadMarketsProgressive = async ({
 	domain,
 	onUpdate,
 	previous,
-	isStale
+	isStale,
+	openOnly
 }: {
 	domain: RegistryDid.BalanceDomain;
 	onUpdate: (markets: Market[]) => void;
 	previous?: Market[];
 	isStale?: () => boolean;
+	/**
+	 * Only the markets still open, for a surface that shows nothing else (the
+	 * landing): no volume, outcome repair or book read for the rest of the
+	 * catalog, which is most of it (the repair has nothing to do without
+	 * resolved markets).
+	 */
+	openOnly?: boolean;
 }): Promise<void> => {
 	// Phase 1: instant render from the order-book-free set (open + resolved).
-	const lite = await fetchMarkets({ domain, includeOrderBook: false });
+	const lite = onlyOpenIf({
+		markets: await fetchMarkets({
+			domain,
+			includeOrderBook: false,
+			withOutcomes: openOnly !== true
+		}),
+		openOnly: openOnly === true
+	});
 
 	if (isStale?.()) {
 		return;
