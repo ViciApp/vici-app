@@ -87,7 +87,7 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 
 	const covering = (): boolean => phase !== 'idle' && phase !== 'end' && phase !== 'gone';
 
-	const paint = (): void => {
+	const paintCover = (): void => {
 		if (!nodes) {
 			return;
 		}
@@ -101,6 +101,19 @@ export const landingCoverRuntime = (config: LandingCoverShellConfig): void => {
 		nodes.wash.classList.toggle('is-out', out);
 		nodes.wash.classList.toggle('is-fade', phase === 'fade');
 		nodes.sign.classList.toggle('is-on', phase === 'call');
+	};
+
+	const paint = (): void => {
+		if (!nodes) {
+			return;
+		}
+
+		// `end` keeps the cover as the pass or the skip left it, gone or faded,
+		// until it is removed: dropping those classes would bring the black and
+		// the words back at full size for the settle.
+		if (phase !== 'end') {
+			paintCover();
+		}
 
 		if (phase === 'gone') {
 			delete root.dataset.landingCover;
