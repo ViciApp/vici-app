@@ -1,6 +1,7 @@
 import {
 	LANDING_DECK_APPLY_TIMEOUT_MS,
-	LANDING_DECK_REFRESH_INTERVAL_MS
+	LANDING_DECK_REFRESH_INTERVAL_MS,
+	LANDING_DECK_RETRY_MS
 } from '#lib/constants/landing.constants.ts';
 import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 import { loadLanding, type LandingSnapshot } from '#lib/services/landing.services.ts';
@@ -57,7 +58,7 @@ export class LandingDeckFeed {
 
 	/** Read now, then keep the prices fresh. Returns the stop function. */
 	start(): () => void {
-		return startPolling({
+		const stopPolling = startPolling({
 			onLoad: async () => {
 				// A hidden tab shows nothing: skip the read, keep the schedule.
 				if (!document.hidden) {
@@ -69,12 +70,27 @@ export class LandingDeckFeed {
 			slowIntervalMs: LANDING_DECK_REFRESH_INTERVAL_MS,
 			runImmediately: true
 		});
+
+		return () => {
+			clearTimeout(this.#retry);
+			stopPolling();
+		};
 	}
 
+	#retry: ReturnType<typeof setTimeout> | undefined;
+
 	async #load(): Promise<void> {
-		// An unreadable landing keeps what the deck shows; the deck still learns
-		// the read is over, so it can tell which card comes first.
 		const snapshot = await loadLanding().catch(() => undefined);
+
+		// A read that failed or timed out is no answer: an empty deck would hand
+		// the page over to Markets. Until the first read lands the deck keeps its
+		// film and tries again soon; after it, the cards keep what they show.
+		if (isNullish(snapshot) && !this.ready) {
+			clearTimeout(this.#retry);
+			this.#retry = setTimeout(() => void this.#load(), LANDING_DECK_RETRY_MS);
+
+			return;
+		}
 
 		// Read everything first, then apply it in one go once no finger is
 		// down: a price refresh never re-renders a card mid-swipe.
