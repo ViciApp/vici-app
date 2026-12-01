@@ -67,6 +67,13 @@
 		let readyFrame = 0;
 
 		const whenCardUp = (): void => {
+			// The cover has lifted (on its cap, or skipped): nothing left to wait for.
+			const state = document.documentElement.dataset.landingCover;
+
+			if (done || isNullish(state) || state === 'end') {
+				return;
+			}
+
 			const still = document.querySelector<HTMLImageElement>(
 				'[data-landing-deck-card] [data-landing-deck-still]'
 			);
@@ -77,14 +84,16 @@
 				return;
 			}
 
+			// Only a decoded still makes the card ready; one that fails leaves the
+			// pass to the cover's cap.
 			still
 				.decode()
-				.catch(() => undefined)
 				.then(() => {
 					if (!done) {
 						cover.ready();
 					}
-				});
+				})
+				.catch(() => {});
 		};
 
 		whenCardUp();

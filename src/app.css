@@ -5050,10 +5050,13 @@ a.title-action::after {
  * a beat late never flashes it. */
 .lcv-sign::after {
 	content: '';
+	position: absolute;
+	top: calc(100% + 8px);
+	left: 50%;
 	width: 56px;
 	height: 2px;
-	margin-top: 6px;
 	border-radius: 2px;
+	transform: translateX(-50%);
 	background:
 		linear-gradient(
 				90deg,
