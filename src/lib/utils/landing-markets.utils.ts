@@ -1,5 +1,12 @@
+import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
+import type { LandingMarketsHistory } from '#lib/types/landing-markets.ts';
+import type { LandingRead } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
 import { probabilityToPercent } from '#lib/utils/format.utils.ts';
+import {
+	deriveMarketPriceSeries,
+	priceHistoryPeriodNs
+} from '#lib/utils/market-price-history.utils.ts';
 import { filterRevealedMarkets } from '#lib/utils/market-reveal.utils.ts';
 import { priceChartYFraction, type PriceChartScale } from '#lib/utils/price-chart.utils.ts';
 import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
@@ -7,7 +14,7 @@ import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
 /**
  * Selection, ordering and search for the landing Markets view
  * (`landing/LandingMarkets`). Pure: the component feeds it the market set
- * from `loadMarketsProgressive`.
+ * from the landing's one read (`loadLanding`).
  */
 
 /**
@@ -233,3 +240,35 @@ export const SIDE_LABEL_KEYS = {
 	yes: 'outcome.yes',
 	no: 'outcome.no'
 } as const;
+
+/**
+ * A series' price over `period` out of the read's week, shaped like a history
+ * read of that period: a series with no trade in it has an empty line, as the
+ * engine answers. A period longer than the week is not in the read.
+ */
+export const landingPriceHistory = ({
+	history: { startNs, endNs, candles },
+	seriesId,
+	period
+}: {
+	history: LandingRead['history'];
+	seriesId: string;
+	period: '1d' | '7d';
+}): LandingMarketsHistory => {
+	const fromNs = endNs - priceHistoryPeriodNs(period);
+	const windowStartNs = fromNs > startNs ? fromNs : startNs;
+	const { yes, xs } = deriveMarketPriceSeries({
+		candles: (candles[seriesId] ?? []).filter(
+			({ bucket_start_ns }) => bucket_start_ns >= windowStartNs
+		),
+		windowStartNs,
+		windowEndNs: endNs
+	});
+
+	return {
+		yes,
+		xs,
+		windowStartMs: Number(windowStartNs / MILLISECOND_IN_NANOSECONDS),
+		windowEndMs: Number(endNs / MILLISECOND_IN_NANOSECONDS)
+	};
+};

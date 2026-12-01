@@ -60,6 +60,69 @@ const reResolve = (locale: AppLocale): void => {
 	});
 };
 
+const markFetched = ({
+	seriesIds,
+	locales
+}: {
+	seriesIds: string[];
+	locales: readonly string[];
+}): void => {
+	for (const seriesId of seriesIds) {
+		const seen = fetchedLocalesBySeriesId.get(seriesId) ?? new Set<string>();
+
+		for (const candidate of locales) {
+			seen.add(candidate);
+		}
+
+		fetchedLocalesBySeriesId.set(seriesId, seen);
+	}
+};
+
+const storeDocs = ({
+	seriesIds,
+	docs
+}: {
+	seriesIds: string[];
+	docs: MarketTranslation[];
+}): void => {
+	for (const doc of docs) {
+		const existing = rawBySeriesId.get(doc.seriesId) ?? [];
+		const next = existing.filter((entry) => entry.locale !== doc.locale);
+		next.push(doc);
+		rawBySeriesId.set(doc.seriesId, next);
+	}
+
+	// Series with no returned doc still need an entry so the overlay reads
+	// `undefined` (rather than re-fetching forever): seed an empty list.
+	for (const seriesId of seriesIds) {
+		if (!rawBySeriesId.has(seriesId)) {
+			rawBySeriesId.set(seriesId, []);
+		}
+	}
+};
+
+/**
+ * Takes translations another read already brought (the landing's one read)
+ * for `seriesIds` in `locales`, so a later {@link hydrate} of those ids in
+ * that language asks for nothing.
+ */
+export const seed = ({
+	seriesIds,
+	locales,
+	docs
+}: {
+	seriesIds: string[];
+	locales: readonly string[];
+	docs: MarketTranslation[];
+}): void => {
+	markFetched({ seriesIds, locales });
+	storeDocs({ seriesIds, docs });
+	reResolve(get(localeStore));
+};
+
+/** The locales a translation read asks for: the active one and its fallbacks. */
+export const translationLocales = (): AppLocale[] => candidateLocales(get(localeStore));
+
 /**
  * Fetch + resolve translations for the visible series ids. Idempotent per
  * `(seriesId, locale-chain)`: ids whose current candidate locales were already
@@ -84,15 +147,7 @@ export const hydrate = async (seriesIds: string[]): Promise<void> => {
 		return;
 	}
 
-	for (const seriesId of pending) {
-		const seen = fetchedLocalesBySeriesId.get(seriesId) ?? new Set<string>();
-
-		for (const candidate of locales) {
-			seen.add(candidate);
-		}
-
-		fetchedLocalesBySeriesId.set(seriesId, seen);
-	}
+	markFetched({ seriesIds: pending, locales });
 
 	try {
 		// The API caps `seriesIds` per call (`MAX_BULK_SERIES_IDS`) and drops the
@@ -111,21 +166,7 @@ export const hydrate = async (seriesIds: string[]): Promise<void> => {
 			)
 		).flat();
 
-		for (const doc of docs) {
-			const existing = rawBySeriesId.get(doc.seriesId) ?? [];
-			const next = existing.filter((entry) => entry.locale !== doc.locale);
-			next.push(doc);
-			rawBySeriesId.set(doc.seriesId, next);
-		}
-
-		// Series with no returned doc still need an entry so the overlay reads
-		// `undefined` (rather than re-fetching forever): seed an empty list.
-		for (const seriesId of pending) {
-			if (!rawBySeriesId.has(seriesId)) {
-				rawBySeriesId.set(seriesId, []);
-			}
-		}
-
+		storeDocs({ seriesIds: pending, docs });
 		reResolve(get(localeStore));
 	} catch {
 		// Fail open: drop the optimistic "fetched" marks for the pending ids so

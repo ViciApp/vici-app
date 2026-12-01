@@ -1,4 +1,5 @@
 import type { ClearingDid, RegistryDid } from '#declarations';
+import type { BookOrder } from '#lib/types/order.ts';
 import { Principal } from '@icp-sdk/core/principal';
 
 /**
@@ -279,6 +280,15 @@ export interface ApiLimitOrderWire {
 	price: ApiPriceWire;
 	balance_domain: ClearingDid.BalanceDomain;
 }
+
+export type ApiBookOrderWire = Pick<ApiLimitOrderWire, 'qty' | 'outcome_id' | 'side' | 'price'>;
+
+export const mapBookOrder = (wire: ApiBookOrderWire): BookOrder => ({
+	qty: BigInt(wire.qty),
+	outcome_id: wire.outcome_id,
+	side: wire.side,
+	price: mapPrice(wire.price)
+});
 
 export const mapLimitOrder = (wire: ApiLimitOrderWire): ClearingDid.LimitOrder => ({
 	qty: BigInt(wire.qty),

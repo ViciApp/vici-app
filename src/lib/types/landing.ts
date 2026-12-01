@@ -1,6 +1,9 @@
+import type { ClearingDid, RegistryDid } from '#declarations';
 import type { MacroId, MicroId } from '#lib/constants/market-taxonomy.constants.ts';
 import type { ChallengeView } from '#lib/types/challenge.ts';
+import type { MarketTranslation } from '#lib/types/market-translation.ts';
 import type { Market } from '#lib/types/market.ts';
+import type { BookOrder } from '#lib/types/order.ts';
 import type { MessageKey } from '#lib/utils/i18n.utils.ts';
 import type { MarketPriceSeries } from '#lib/utils/market-price-history.utils.ts';
 import type { PathnameWithSearchOrHash } from '$app/types';
@@ -104,4 +107,22 @@ export interface LandingDeckCall {
 	/** Price of the called side when the visitor called it, whole percent. */
 	pricePercent: number;
 	atMs: number;
+}
+
+/**
+ * The landing's one read (`GET /api/v1/landing`): the open Yes/No series with
+ * what prices, sizes, tags and translates them, and a week of hourly candles
+ * for each series that traded in it.
+ */
+export interface LandingRead {
+	series: RegistryDid.Series[];
+	books: Record<string, BookOrder[]>;
+	volumes: ClearingDid.SeriesTradedVolume[];
+	tags: Record<string, string[]>;
+	translations: MarketTranslation[];
+	history: {
+		startNs: bigint;
+		endNs: bigint;
+		candles: Record<string, ClearingDid.SeriesPriceCandle[]>;
+	};
 }

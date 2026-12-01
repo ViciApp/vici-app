@@ -25,6 +25,7 @@ import {
 } from '#lib/services/resolution.services.ts';
 import type { MarketMetadata } from '#lib/types/market-metadata.ts';
 import type { Market, MarketActivity, MarketId, MarketStatus, Outcome } from '#lib/types/market.ts';
+import type { BookOrder } from '#lib/types/order.ts';
 import type { Activity } from '#lib/types/social.ts';
 import { filterByPlaygroundExpandedDomain } from '#lib/utils/balance-domain.utils.ts';
 import { participantMarketIds } from '#lib/utils/featured-event.utils.ts';
@@ -55,8 +56,7 @@ export const listSeriesCatalog = (): Promise<RegistryDid.Series[]> => listEngine
  */
 const fetchMarkets = async ({
 	domain,
-	includeOrderBook = true,
-	withOutcomes
+	includeOrderBook = true
 }: {
 	domain: RegistryDid.BalanceDomain;
 	// When `false`, skip the per-market `getOrderBook` round-trip and leave
@@ -65,17 +65,11 @@ const fetchMarkets = async ({
 	// history, the calibration deck) pass `false` to avoid an N-wide
 	// order-book fan-out they'd immediately discard (see {@link getMarketsLite}).
 	includeOrderBook?: boolean;
-	/**
-	 * `false` skips the settlement activity read, which only labels resolved
-	 * markets' outcomes: for a caller that keeps the open markets alone.
-	 * Whether a market is resolved still comes from the settled set.
-	 */
-	withOutcomes?: boolean;
 }): Promise<Market[]> => {
 	const [allSeries, settledIds, settlementActivities] = await Promise.all([
 		listSeriesCatalog(),
 		getSettledSeriesIds(),
-		withOutcomes === false ? Promise.resolve([]) : getSettlementActivities()
+		getSettlementActivities()
 	]);
 
 	// TODO(temporary): until multiple-choice (categorical) markets are fully
@@ -138,23 +132,12 @@ const fetchMarkets = async ({
 				marketId: mid,
 				domain: s.balance_domain
 			});
-			const { midPrice, bids, asks } = calculateMarketStats({
-				orders,
-				outcome: 'YES'
-			});
 
-			// `midPrice` is undefined for an empty book; keep it unknown (no 0.5
-			// placeholder); `priceLoaded: true` marks the book as read so the UI
-			// shows a no-liquidity dash rather than a perpetual skeleton.
+			// An empty book keeps the price unknown (no 0.5 placeholder), marked
+			// read so the UI shows a no-liquidity dash rather than a skeleton.
 			return mapMarketData({
 				series: s,
-				yesProbability: midPrice,
-				noProbability: nonNullish(midPrice) ? 1 - midPrice : undefined,
-				priceLoaded: true,
-				bestBid: bids[0]?.price,
-				bestAsk: asks[0]?.price,
-				bestBidQty: bids[0]?.totalQty,
-				bestAskQty: asks[0]?.totalQty,
+				...bookFields(orders),
 				status,
 				outcome,
 				resolvedAt
@@ -262,6 +245,36 @@ const fetchOpenBinaryMarketsLite = async ({
 };
 
 /**
+ * The book-derived fields of a binary market: the YES mid as its probability
+ * (unknown for an empty book, never a 0.5 placeholder), the best bid and ask
+ * with their sizes, and `priceLoaded`, since the book has been read.
+ */
+export const bookFields = (
+	orders: BookOrder[]
+): Pick<
+	Market,
+	| 'yesProbability'
+	| 'noProbability'
+	| 'priceLoaded'
+	| 'bestBid'
+	| 'bestAsk'
+	| 'bestBidQty'
+	| 'bestAskQty'
+> => {
+	const { midPrice, bids, asks } = calculateMarketStats({ orders, outcome: 'YES' });
+
+	return {
+		yesProbability: midPrice,
+		noProbability: nonNullish(midPrice) ? 1 - midPrice : undefined,
+		priceLoaded: true,
+		bestBid: bids[0]?.price,
+		bestAsk: asks[0]?.price,
+		bestBidQty: bids[0]?.totalQty,
+		bestAskQty: asks[0]?.totalQty
+	};
+};
+
+/**
  * Adds book-derived fields (`yesProbability`, `noProbability`,
  * `bestBid`/`bestAsk`) to lite `Market` objects (from
  * {@link fetchOpenBinaryMarketsLite} or {@link fetchMarketsLite}). Callers
@@ -291,28 +304,16 @@ const enrichMarketsWithOrderBook = async ({
 				return [] as Awaited<ReturnType<typeof getOrderBook>>;
 			});
 
-			const { midPrice, bids, asks } = calculateMarketStats({
-				orders,
-				outcome: 'YES'
-			});
+			const book = bookFields(orders);
 
-			// `midPrice` is undefined for an empty/failed book; keep it unknown.
+			// `yesProbability` is undefined for an empty/failed book; keep it unknown.
 			// Only a liquidity-backed mid goes to the persisted seed cache, so a
 			// placeholder never clobbers a real last-known price.
-			if (nonNullish(midPrice)) {
-				priced.push({ id: market.id, yesProbability: midPrice });
+			if (nonNullish(book.yesProbability)) {
+				priced.push({ id: market.id, yesProbability: book.yesProbability });
 			}
 
-			return {
-				...market,
-				yesProbability: midPrice,
-				noProbability: nonNullish(midPrice) ? 1 - midPrice : undefined,
-				priceLoaded: true,
-				bestBid: bids[0]?.price,
-				bestAsk: asks[0]?.price,
-				bestBidQty: bids[0]?.totalQty,
-				bestAskQty: asks[0]?.totalQty
-			};
+			return { ...market, ...book };
 		})
 	);
 
@@ -382,7 +383,7 @@ export const fetchMarketsLite = ({
  * volume). Identity for the common 4-decimal token; only ICP-style 8-decimal
  * markets actually shift.
  */
-const scaleVolumeToTokenBase = ({
+export const scaleVolumeToTokenBase = ({
 	usdBaseVolume,
 	tokenDecimals
 }: {
@@ -548,37 +549,19 @@ const backfillResolutionOutcomes = async ({
 	});
 };
 
-const onlyOpenIf = ({ markets, openOnly }: { markets: Market[]; openOnly: boolean }): Market[] =>
-	openOnly ? markets.filter(({ status }) => status === 'Open') : markets;
-
 export const loadMarketsProgressive = async ({
 	domain,
 	onUpdate,
 	previous,
-	isStale,
-	openOnly
+	isStale
 }: {
 	domain: RegistryDid.BalanceDomain;
 	onUpdate: (markets: Market[]) => void;
 	previous?: Market[];
 	isStale?: () => boolean;
-	/**
-	 * Only the markets still open, for a surface that shows nothing else (the
-	 * landing): no volume, outcome repair or book read for the rest of the
-	 * catalog, which is most of it (the repair has nothing to do without
-	 * resolved markets).
-	 */
-	openOnly?: boolean;
 }): Promise<void> => {
 	// Phase 1: instant render from the order-book-free set (open + resolved).
-	const lite = onlyOpenIf({
-		markets: await fetchMarkets({
-			domain,
-			includeOrderBook: false,
-			withOutcomes: openOnly !== true
-		}),
-		openOnly: openOnly === true
-	});
+	const lite = await fetchMarkets({ domain, includeOrderBook: false });
 
 	if (isStale?.()) {
 		return;
