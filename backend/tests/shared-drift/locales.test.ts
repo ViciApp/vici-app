@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { REGISTERED_LOCALE_IDS } from '../../src/markets/locales';
+import { DEFAULT_LOCALE, REGISTERED_LOCALE_IDS } from '../../src/markets/locales';
 import { importRepoModule } from '../helpers/repo-source';
 
 // locale.constants.ts has no value imports, so the real module is loaded and
@@ -14,5 +14,13 @@ describe('shared drift: locales', () => {
 		const backend: string[] = [...REGISTERED_LOCALE_IDS];
 
 		expect(backend).toEqual([...app.REGISTERED_LOCALE_IDS]);
+	});
+
+	test('backend DEFAULT_LOCALE matches the app default', async () => {
+		const app = await importRepoModule<{ DEFAULT_LOCALE: string }>(
+			'src/lib/constants/locale.constants.ts'
+		);
+
+		expect(DEFAULT_LOCALE).toBe(app.DEFAULT_LOCALE);
 	});
 });
