@@ -246,6 +246,48 @@ describe.if(dbAvailable)('GET /api/v1/landing', () => {
 		expect(calls.history.length).toBe(2);
 	});
 
+	test('rebuilds its body once a minute and its candles every five', async () => {
+		const calls = installEngine();
+		const start = Date.now();
+
+		const settle = async (): Promise<void> => {
+			for (let i = 0; i < 20; i++) {
+				await Bun.sleep(5);
+			}
+		};
+
+		try {
+			await read('/api/v1/landing?locales=it');
+
+			expect(calls.listOrders).toBe(1);
+			expect(calls.history.length).toBe(2);
+
+			// Inside the minute: served from memory, nothing rebuilt.
+			setSystemTime(new Date(start + 30_000));
+			await read('/api/v1/landing?locales=it');
+			await settle();
+
+			expect(calls.listOrders).toBe(1);
+
+			// Past the minute: one rebuild behind the held body, candles still held.
+			setSystemTime(new Date(start + 61_000));
+			await read('/api/v1/landing?locales=it');
+			await settle();
+
+			expect(calls.listOrders).toBe(2);
+			expect(calls.history.length).toBe(2);
+
+			// Past five minutes: the candles are read again.
+			setSystemTime(new Date(start + 5 * 60_000 + 2_000));
+			await read('/api/v1/landing?locales=it');
+			await settle();
+
+			expect(calls.history.length).toBe(4);
+		} finally {
+			setSystemTime();
+		}
+	});
+
 	test('is compressed for a caller that takes gzip', async () => {
 		installEngine();
 

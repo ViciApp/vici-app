@@ -165,7 +165,7 @@ const loadHistory = async (seriesIds: string[]): Promise<LandingHistory> => {
 	return { startNs, endNs, candles };
 };
 
-/** The open set's week of prices, rebuilt once a minute for every visitor. A
+/** The open set's week of prices, rebuilt every five minutes for every visitor. A
  * market that opened since the last rebuild has no trades worth a line yet. */
 const historyOf = (seriesIds: string[]): Promise<LandingHistory> =>
 	cachedWhileRefreshing({
