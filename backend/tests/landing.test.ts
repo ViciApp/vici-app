@@ -92,7 +92,8 @@ const series = (seriesId: string, payoff: Record<string, null> = { Binary: null 
 	series_id: seriesId,
 	payoff_type: payoff,
 	title: `Title of ${seriesId}`,
-	expiry_ns: 4_102_444_800_000_000_000n
+	expiry_ns: 4_102_444_800_000_000_000n,
+	balance_domain: { ViciXp: null }
 });
 
 const order = (seriesId: string) => ({
@@ -130,7 +131,11 @@ const installEngine = (): EngineCalls => {
 		list_orders: () => {
 			calls.listOrders++;
 
-			return Promise.resolve([OPEN, SETTLED, CATEGORICAL].map(order));
+			// The Settlement-domain order on the open series is not part of its book.
+			return Promise.resolve([
+				...[OPEN, SETTLED, CATEGORICAL].map(order),
+				{ ...order(OPEN), order_id: 'order-other-domain', balance_domain: { Settlement: null } }
+			]);
 		},
 		list_series_traded_volumes: ({ series_ids }: { series_ids: string[] }) =>
 			Promise.resolve(

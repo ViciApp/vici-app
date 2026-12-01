@@ -70,12 +70,25 @@ const listOpenBinarySeries = async (): Promise<RegistryDid.Series[]> => {
 	);
 };
 
-const booksOf = async (seriesIds: Set<string>): Promise<Record<string, LandingBookOrder[]>> => {
+const domainKey = (domain: ClearingDid.BalanceDomain): string | undefined => Object.keys(domain)[0];
+
+/** Each open series' book, holding only the orders in the series' own balance
+ * domain, as the app prices a market: an order resting in another domain
+ * never moves its price or sizes. */
+const booksOf = async (
+	series: RegistryDid.Series[]
+): Promise<Record<string, LandingBookOrder[]>> => {
+	const domainById = new Map(
+		series.map(({ series_id, balance_domain }) => [series_id, domainKey(balance_domain)])
+	);
 	// One read of every book, shared with the per-series book route's cache.
 	const orders = await clearing.listSeriesOrders({});
 
 	return orders
-		.filter(({ series_id }) => seriesIds.has(series_id))
+		.filter(
+			({ series_id, balance_domain }) =>
+				domainById.has(series_id) && domainById.get(series_id) === domainKey(balance_domain)
+		)
 		.reduce<Record<string, LandingBookOrder[]>>(
 			(acc, { series_id, side, outcome_id, price, qty }) => {
 				(acc[series_id] ??= []).push({ side, outcome_id, price, qty });
@@ -170,7 +183,7 @@ const buildLandingPayload = async (locales: string[]): Promise<unknown> => {
 	const idSet = new Set(seriesIds);
 
 	const [books, volumes, tags, translations, history] = await Promise.all([
-		booksOf(idSet),
+		booksOf(series),
 		volumesOf(seriesIds),
 		tagsOf(idSet),
 		translationsOf({ seriesIds, locales }),
