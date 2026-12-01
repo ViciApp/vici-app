@@ -52,7 +52,7 @@ The patterns the API really uses, each with one example to copy. All paths are u
 ## Engine and chains
 
 - Canister actors come from `src/engine/actors.ts` (`reader*`, `user*`, `admin*` factories) behind `setEngineActorProvider` (same file), the seam tests and the E2E server swap. Never build an actor inline.
-- Typed wrappers unwrap `Ok`/`Err` with `expectOk` (`src/engine/result.ts`); public reads are cached with `cached({ key, ttlMs, load })` (`src/engine/cache.ts`) for `PUBLIC_READ_TTL_MS`. A write that changes a cached read drops it with `forgetPrefix`: every order call drops the books, so a trader reads their own order back at once (other machines catch up within the TTL).
+- Typed wrappers unwrap `Ok`/`Err` with `expectOk` (`src/engine/result.ts`); public reads are cached with `cached({ key, ttlMs, load })` (`src/engine/cache.ts`) for `PUBLIC_READ_TTL_MS`. A read every anonymous visitor makes on one page is one route that answers the whole page from memory with `cachedWhileRefreshing`, serialized and gzipped once per window, never a fan-out of per-market reads from the browser: `src/markets/landing.ts` behind `GET /landing`. A write that changes a cached read drops it with `forgetPrefix`: every order call drops the books, so a trader reads their own order back at once (other machines catch up within the TTL).
 - Chain code follows the `ChainAdapter` interface in `src/chains/types.ts`; the money rules are in [`custody.md`](./custody.md).
 
 ## Background jobs

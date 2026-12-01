@@ -19,6 +19,7 @@ import { engineRoutes } from './routes/engine';
 import { eventsRoutes } from './routes/events';
 import { leaderboardRoutes } from './routes/leaderboard';
 import { leaguesRoutes } from './routes/leagues';
+import { landingRoutes } from './routes/landing';
 import { marketsRoutes } from './routes/markets';
 import { profilesRoutes } from './routes/profiles';
 import { referralsRoutes } from './routes/referrals';
@@ -195,6 +196,7 @@ export const app = new Elysia({ serve: { maxRequestBodySize: MAX_REQUEST_BODY_BY
 	.use(leaderboardRoutes)
 	.use(socialRoutes)
 	.use(marketsRoutes)
+	.use(landingRoutes)
 	.use(eventsRoutes)
 	.use(vxpRoutes)
 	.use(leaguesRoutes)
