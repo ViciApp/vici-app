@@ -1,9 +1,12 @@
-import { LANDING_DECK_REFRESH_INTERVAL_MS } from '#lib/constants/landing.constants.ts';
+import {
+	LANDING_DECK_APPLY_TIMEOUT_MS,
+	LANDING_DECK_REFRESH_INTERVAL_MS
+} from '#lib/constants/landing.constants.ts';
 import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 import { loadLandingDeckSeries } from '#lib/services/landing-deck.services.ts';
 import type { LandingDeckCard, LandingDeckSeries } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
-import { startPolling } from '#lib/utils/async.utils.ts';
+import { onIdleOutsideGesture, startPolling } from '#lib/utils/async.utils.ts';
 import { toLandingDeckCard } from '#lib/utils/landing-deck.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -68,24 +71,38 @@ export class LandingDeckFeed {
 	}
 
 	async #load(): Promise<void> {
-		await Promise.all(
-			this.#series.map(async (entry) => {
-				await loadLandingDeckSeries({
-					entry,
-					onMarket: (market) => {
-						if (isNullish(market)) {
-							this.#markets.delete(entry.seriesId);
-							this.#histories.delete(entry.seriesId);
-						} else {
-							this.#markets.set(entry.seriesId, market);
-						}
+		await Promise.all(this.#series.map((entry) => this.#loadOne(entry)));
+	}
 
-						this.#answered.add(entry.seriesId);
-					},
-					onHistory: (history) => this.#histories.set(entry.seriesId, history)
-				});
-				this.#answered.add(entry.seriesId);
-			})
-		);
+	// Each series is read first, then applied in one go once no finger is down:
+	// a price refresh never re-renders a card mid-swipe. Series apply one by
+	// one as their reads land, so a slow one holds back only itself.
+	async #loadOne(entry: LandingDeckSeries): Promise<void> {
+		const updates: (() => void)[] = [];
+
+		await loadLandingDeckSeries({
+			entry,
+			onMarket: (market) =>
+				updates.push(() => {
+					if (isNullish(market)) {
+						this.#markets.delete(entry.seriesId);
+						this.#histories.delete(entry.seriesId);
+					} else {
+						this.#markets.set(entry.seriesId, market);
+					}
+				}),
+			onHistory: (history) => updates.push(() => this.#histories.set(entry.seriesId, history))
+		});
+
+		await new Promise<void>((resolve) => {
+			onIdleOutsideGesture({
+				run: () => {
+					updates.forEach((update) => update());
+					this.#answered.add(entry.seriesId);
+					resolve();
+				},
+				timeout_ms: LANDING_DECK_APPLY_TIMEOUT_MS
+			});
+		});
 	}
 }

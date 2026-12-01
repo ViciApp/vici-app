@@ -131,25 +131,10 @@ const optionalBigInt = (value: string | undefined): bigint | undefined =>
 export const engineRoutes = new Elysia({ prefix: '/api/v1/engine' })
 	// Public market catalog + market-wide reads
 	.get('/series', async ({ query: qs }) => {
-		const tradeableNow = qs.tradeable_now === 'true';
-		const series = await registry.listSeries(
-			tradeableNow
-				? {
-						strike: toNullable(),
-						creator: toNullable(),
-						payoff_type: toNullable(),
-						payout_unit: toNullable(),
-						tradeable_now: toNullable(true),
-						pagination: toNullable(),
-						underlying: toNullable(),
-						only_unexpired: toNullable(),
-						search_term: toNullable(),
-						balance_domain: toNullable(),
-						oracle_source: toNullable(),
-						due: toNullable()
-					}
-				: undefined
-		);
+		const series =
+			qs.tradeable_now === 'true'
+				? await registry.listTradeableSeries()
+				: await registry.listSeries();
 
 		return { series: toJson(series) };
 	})

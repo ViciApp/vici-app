@@ -89,6 +89,8 @@ export const LANDING_DECK_CARDS_TO_DONE = 3;
 
 /** How often the deck re-reads its series while the tab is visible. */
 export const LANDING_DECK_REFRESH_INTERVAL_MS = 30_000;
+/** A price read applies once no finger is down and the page is idle, at the latest this long after it lands. */
+export const LANDING_DECK_APPLY_TIMEOUT_MS = 1000;
 
 /** At or below this width a tap turns the card over in 3D; wider screens reveal the back in place. */
 export const LANDING_DECK_FLIP_3D_MAX_WIDTH = 760;

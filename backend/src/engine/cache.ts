@@ -3,6 +3,7 @@
 // keeps the canister query volume flat without a cache dependency.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
+import { logger } from '../lib/logger';
 import { MINUTE_IN_MS } from '../lib/time';
 
 interface Entry {
@@ -37,7 +38,9 @@ export const PUBLIC_READ_TTL_MS = 15_000;
  * whole roster, and a view that trails the chain by a few minutes is fine. */
 export const SETTLED_STANDINGS_TTL_MS = 5 * MINUTE_IN_MS;
 
-export const cached = async <T>({
+/** Starts `load` for `key` and stores its value when it settles, unless
+ * `forgetPrefix` dropped the key meanwhile. Concurrent callers share it. */
+const startLoad = <T>({
 	key,
 	ttlMs,
 	load
@@ -46,22 +49,16 @@ export const cached = async <T>({
 	ttlMs: number;
 	load: () => Promise<T>;
 }): Promise<T> => {
-	const now = Date.now();
-	const hit = store.get(key);
-
-	if (nonNullish(hit) && hit.expiresAt > now) {
-		return hit.value as T;
-	}
-
 	const pending = inFlight.get(key);
 
 	if (nonNullish(pending)) {
-		return (await pending) as T;
+		return pending as Promise<T>;
 	}
 
 	// A load `forgetPrefix` dropped while it was in flight read the state
 	// before the write: its waiters get it, but it is not stored.
 	const current = (): boolean => inFlight.get(key) === loading;
+	const now = Date.now();
 
 	const loading: Promise<T> = (async (): Promise<T> => {
 		const value = await load();
@@ -100,7 +97,54 @@ export const cached = async <T>({
 
 	inFlight.set(key, loading);
 
-	return await loading;
+	return loading;
+};
+
+export const cached = async <T>({
+	key,
+	ttlMs,
+	load
+}: {
+	key: string;
+	ttlMs: number;
+	load: () => Promise<T>;
+}): Promise<T> => {
+	const hit = store.get(key);
+
+	if (nonNullish(hit) && hit.expiresAt > Date.now()) {
+		return hit.value as T;
+	}
+
+	return await startLoad({ key, ttlMs, load });
+};
+
+/** Like {@link cached}, but once a value is held it answers at once: an
+ * expired value is served while one reload runs behind it, so no caller waits
+ * on the engine after the first. For a read every visitor makes, where a few
+ * seconds past the window costs less than everyone waiting on the rebuild. A
+ * failed reload keeps the held value and is retried by the next caller. */
+export const cachedWhileRefreshing = async <T>({
+	key,
+	ttlMs,
+	load
+}: {
+	key: string;
+	ttlMs: number;
+	load: () => Promise<T>;
+}): Promise<T> => {
+	const hit = store.get(key);
+
+	if (isNullish(hit)) {
+		return await startLoad({ key, ttlMs, load });
+	}
+
+	if (hit.expiresAt <= Date.now()) {
+		startLoad({ key, ttlMs, load }).catch((err: unknown) =>
+			logger.warn(`refresh of ${key} failed, serving the held value:`, err)
+		);
+	}
+
+	return hit.value as T;
 };
 
 /** Drops every entry whose key starts with `prefix`, so the next read loads
