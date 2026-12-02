@@ -35,6 +35,14 @@ export class LandingPage {
 	readonly capsule: Locator;
 	readonly marketsSearch: Locator;
 	readonly footer: Locator;
+	/** The card deck, while it is dealt (no deck when the page opens on Markets). */
+	readonly deck: Locator;
+	/** The card in hand: the top card only, never the one under it or one flying off. */
+	readonly deckCard: Locator;
+	/** The hand that shows a first-time visitor the gesture. */
+	readonly deckHand: Locator;
+	/** The line a challenge link opens the landing with. */
+	readonly challengeLine: Locator;
 	// The claim capsule's waitlist steps: a handle, then an email.
 	readonly handleField: Locator;
 	readonly emailField: Locator;
@@ -44,9 +52,9 @@ export class LandingPage {
 	readonly capsuleClaim: Locator;
 	readonly capsuleClose: Locator;
 	// What opens the capsule besides the top bar and the footer.
-	/** The top deck card's "Show the rule" (the cards under it are hidden). */
+	/** "Show the rule" on the card in hand. */
 	readonly deckShowRule: Locator;
-	/** "Challenge a friend" on the flipped top card. */
+	/** "Challenge a friend" on the card in hand, once flipped. */
 	readonly deckChallenge: Locator;
 
 	constructor(page: Page) {
@@ -63,6 +71,10 @@ export class LandingPage {
 			name: enMessages['landing.markets.search.label']
 		});
 		this.footer = page.locator('footer');
+		this.deck = page.getByRole('region', { name: enMessages['landing.deck.region_aria'] });
+		this.deckCard = this.deck.getByTestId(TestId.LandingDeckCard);
+		this.deckHand = this.deck.getByTestId(TestId.LandingDeckHand);
+		this.challengeLine = page.getByTestId(TestId.LandingChallengeLine);
 		this.handleField = this.capsule.getByRole('textbox', {
 			name: enMessages['landing.claim.handle_label']
 		});
@@ -79,8 +91,10 @@ export class LandingPage {
 			name: enMessages['a11y.close'],
 			exact: true
 		});
-		this.deckShowRule = page.getByRole('button', { name: enMessages['landing.deck.show_rule'] });
-		this.deckChallenge = page.getByRole('button', {
+		this.deckShowRule = this.deckCard.getByRole('button', {
+			name: enMessages['landing.deck.show_rule']
+		});
+		this.deckChallenge = this.deckCard.getByRole('button', {
 			name: enMessages['challenge.action.label'],
 			exact: true
 		});
