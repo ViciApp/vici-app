@@ -150,7 +150,7 @@
 
 	.llf-head {
 		margin: 0;
-		font: 700 15px/1.2 var(--font-display);
+		font: 600 15px/1.2 var(--font-display);
 	}
 
 	.llf-last {
@@ -182,9 +182,9 @@
 		gap: 10px;
 		align-items: start;
 		padding: 8px 0;
-		border-radius: 8px;
+		border-radius: 6px;
 		color: var(--lm-quiet);
-		font: 500 14px/1.4 var(--font-display);
+		font: 400 15px/1.4 var(--font-display);
 	}
 
 	.llf-list li > span:first-child {
@@ -253,7 +253,7 @@
 		border-radius: 6px;
 		background: color-mix(in srgb, var(--parchment) 12%, transparent);
 		color: var(--parchment);
-		font: 700 12px/1 var(--font-display);
+		font: 600 12px/1 var(--font-display);
 		font-style: normal;
 		vertical-align: 1px;
 	}
@@ -300,10 +300,10 @@
 			gap: 12px;
 			align-items: baseline;
 			padding: 14px 16px;
-			border-radius: 16px;
+			border-radius: 12px;
 			background: var(--lm-pane-a);
 			color: var(--parchment);
-			font: 700 18px/1.25 var(--font-display);
+			font: 600 17px/1.25 var(--font-display);
 		}
 
 		:global(.llr-room.is-expanded) .llf-last > span:first-child {

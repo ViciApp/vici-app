@@ -76,12 +76,12 @@
 		align-items: baseline;
 		justify-content: space-between;
 		color: var(--lm-quiet);
-		font: 500 13px/1.2 var(--font-display);
+		font: 400 13px/1.2 var(--font-display);
 	}
 
 	.llsq-head b {
 		color: var(--parchment);
-		font: 700 15px/1.2 var(--font-display);
+		font: 600 15px/1.2 var(--font-display);
 	}
 
 	.llsq-table {
@@ -104,8 +104,8 @@
 		height: 44px;
 		padding: 0 12px;
 		border-radius: 12px;
-		font: 500 15px/1 var(--font-display);
-		transition: transform 420ms var(--ease-vici);
+		font: 400 15px/1 var(--font-display);
+		transition: transform 480ms var(--ease-vici);
 	}
 
 	.llsq-table li.is-me {
@@ -120,14 +120,14 @@
 	}
 
 	.llsq-table b {
-		font: 700 15px/1 var(--font-display);
+		font: 600 15px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 	}
 
 	.llsq-note {
 		margin: 0;
 		color: var(--lm-quiet);
-		font: 500 13px/1.4 var(--font-display);
+		font: 400 13px/1.4 var(--font-display);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -187,6 +187,7 @@
 					>
 						{#each RANGES as entry (entry.range)}
 							<button
+								class="tap-area"
 								class:is-on={entry.range === range}
 								aria-label={t({ locale: $localeStore, key: entry.labelKey })}
 								aria-pressed={entry.range === range}

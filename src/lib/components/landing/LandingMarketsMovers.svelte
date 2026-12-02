@@ -60,7 +60,7 @@
 <style lang="postcss">
 	.lmv-heading {
 		margin: 6px 0 -6px;
-		font: 700 18px/1 var(--font-headline, var(--font-display));
+		font: 700 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.02em;
 	}
 
@@ -77,7 +77,7 @@
 		gap: 10px;
 		padding: 12px;
 		border: 0;
-		border-radius: 22px;
+		border-radius: 20px;
 		background: color-mix(in srgb, var(--parchment) 6%, transparent);
 		box-shadow: var(--lm-ring);
 		color: inherit;
@@ -85,8 +85,8 @@
 		font: inherit;
 		cursor: pointer;
 		transition:
-			transform 140ms var(--ease-vici),
-			background 160ms ease;
+			transform 120ms var(--ease-vici),
+			background 120ms ease;
 	}
 
 	.lmv-tile:active {
@@ -110,7 +110,7 @@
 		width: 56px;
 		height: 56px;
 		overflow: hidden;
-		border-radius: 13px;
+		border-radius: 12px;
 		background: linear-gradient(140deg, var(--landing-art), var(--ink-raised));
 		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent);
 	}
@@ -123,7 +123,7 @@
 	.lmv-tile > b {
 		display: -webkit-box;
 		overflow: hidden;
-		font: 600 14px/1.3 var(--font-display);
+		font: 600 13px/1.3 var(--font-display);
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 4;
 		line-clamp: 4;
@@ -137,7 +137,7 @@
 	}
 
 	.lmv-px b {
-		font: 800 18px/1 var(--font-headline, var(--font-display));
+		font: 800 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.03em;
 	}
 

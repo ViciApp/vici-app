@@ -70,7 +70,7 @@
 
 	.llr-heading {
 		margin: 0;
-		font: 700 18px/1 var(--font-headline, var(--font-display));
+		font: 700 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.02em;
 	}
 
@@ -87,7 +87,7 @@
 		align-items: flex-start;
 		padding: 14px;
 		border: 0;
-		border-radius: 22px;
+		border-radius: 20px;
 		background: color-mix(in srgb, var(--parchment) 6%, transparent);
 		box-shadow: var(--lm-ring);
 		color: inherit;
@@ -103,7 +103,7 @@
 
 	.llr-next small {
 		color: var(--lm-quiet);
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 	}
 
 	.llr-next b {
@@ -119,7 +119,7 @@
 		border-radius: 999px;
 		background: var(--lm-pane-a);
 		box-shadow: inset 0 0 0 1px var(--lm-line);
-		font: 600 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 	}
 
 	/* Phones: one row that scrolls sideways, a tile at a time. */

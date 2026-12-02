@@ -77,7 +77,7 @@
 		padding: 32px 0 calc(28px + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid color-mix(in srgb, var(--parchment) 14%, transparent);
 		color: var(--lf-quiet);
-		font: 500 14px/1.5 var(--font-display);
+		font: 400 15px/1.5 var(--font-display);
 	}
 
 	.lf-top {
@@ -106,9 +106,9 @@
 		border-radius: 999px;
 		background: var(--parchment);
 		color: var(--ink);
-		font: 700 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		cursor: pointer;
-		transition: transform 140ms var(--lf-out);
+		transition: transform 120ms var(--lf-out);
 	}
 
 	.lf-cta:active {
@@ -145,12 +145,12 @@
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
-		transition: color 140ms var(--lf-out);
+		transition: color 120ms var(--lf-out);
 	}
 
 	.lf-links button:focus-visible,
 	.lf-cta:focus-visible {
-		border-radius: 4px;
+		border-radius: 6px;
 		outline: 2px solid var(--parchment);
 		outline-offset: 3px;
 	}

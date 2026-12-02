@@ -357,7 +357,7 @@
 	.shade {
 		background: var(--film-bg);
 		opacity: 0;
-		transition: opacity 260ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	.is-under .shade {
@@ -378,7 +378,7 @@
 		/* Nothing is thrown: a called card fades where it stands. */
 		.is-out {
 			opacity: 0;
-			transition: opacity 200ms ease;
+			transition: opacity 240ms ease;
 		}
 	}
 </style>

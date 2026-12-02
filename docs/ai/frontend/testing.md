@@ -199,7 +199,10 @@ on a throwaway Postgres. Specs live under
   purpose declares the paths with
   `test.use({ expectedApiFailures: [/^\/api\/v1\/landing\/?$/] })`: a failure
   on a matching path passes, and so does one app `API error` log of that
-  status per declared failure; anything else still fails the test.
+  status per declared failure; anything else still fails the test. An entry
+  `{ path, status }` lets only that status through (the sign-out test excuses
+  the session guard's 401 on an engine read that races the revoke, nothing
+  else).
 
 The test-only hooks and why they cannot run in production are in
 [`backend/README.md`](../../../backend/README.md#end-to-end-stack-test-only).
@@ -221,15 +224,15 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 
 ```text
 e2e/
-├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
+├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators, page headings
 ├── pages/landing.page.ts   # cover, call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), live rooms (LandingLiveRoom), footer and sheets, deck card in hand, challenge line; skipCover(), openMarkets()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/messages.ts     # enMessage(): a catalog line in English, filled by the app's own t()
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── app-routing.spec.ts     # signed in, markets addresses and share links stay in the app
+├── app-smoke.spec.ts       # signed-in app in one pass: markets, detail, settled, Dash, transactions, profile, notifications, settings
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
-├── dash.spec.ts            # empty engine account renders, no failing reads
 ├── landing-cover.spec.ts   # title cover: plays once per tab, skips, lifts, not for links
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
@@ -238,9 +241,7 @@ e2e/
 ├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, @friend search, / opens Create, layout switch, ?view= and ?m= links with back/forward
 ├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
 ├── landing-waitlist.spec.ts # handle waitlist: each capsule source reserves, refusals, bot check, referral, remove link
-├── markets.spec.ts         # list + detail from the fake engine, settled outcome
-├── sign-out.spec.ts        # session revoked server-side, app gated again
-├── signup.spec.ts          # new user: onboarding handle + email code
+├── session.spec.ts         # team sign-up (code + handle step), handle cleaning, sign-out revokes
 ├── team-gate.spec.ts       # API: an outsider is refused and never mailed, a team address signs in
 ├── team-signin.spec.ts     # the landing links no sign-in, /team is the only sign-in
 └── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset

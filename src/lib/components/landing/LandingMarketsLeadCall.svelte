@@ -46,7 +46,7 @@
 	<div class="lmlk-cta">
 		{#each ['yes', 'no'] as const as side (side)}
 			<button
-				class="is-{side}"
+				class="is-{side} tap-area"
 				class:is-dim={nonNullish(held) && held !== side}
 				class:is-held={held === side}
 				class:landing-call-hit={held === side}
@@ -75,13 +75,13 @@
 		padding: 0 14px;
 		border: 0;
 		border-radius: var(--r-pill);
-		font: 700 15px/1 var(--font-display);
+		font: 600 15px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
 		transition:
-			transform 140ms var(--ease-vici),
-			background 160ms ease,
-			filter 140ms ease;
+			transform 120ms var(--ease-vici),
+			background 120ms ease,
+			filter 120ms ease;
 	}
 
 	.lmlk-cta button:active:not(:disabled) {
@@ -133,7 +133,7 @@
 	.lmlk-pay {
 		margin: -6px 0 0;
 		min-height: 18px;
-		font: 500 13px/1.4 var(--font-display);
+		font: 400 13px/1.4 var(--font-display);
 		color: var(--lm-quiet);
 	}
 

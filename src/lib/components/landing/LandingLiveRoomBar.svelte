@@ -191,7 +191,7 @@
 		background: var(--lm-pane-a);
 		box-shadow: inset 0 0 0 1px var(--lm-line);
 		color: var(--parchment);
-		font: 600 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		white-space: nowrap;
 		cursor: pointer;
 	}

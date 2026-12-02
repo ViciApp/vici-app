@@ -115,8 +115,8 @@
 		gap: 24px;
 		align-items: end;
 		transition:
-			opacity 300ms var(--deck-ease),
-			transform 460ms var(--deck-ease);
+			opacity 240ms var(--deck-ease),
+			transform 480ms var(--deck-ease);
 	}
 
 	/* The text of a card underneath waits out of sight and rises in when the
@@ -129,12 +129,12 @@
 
 	:global(.landing-deck-card.is-out) .body {
 		opacity: 0;
-		transition: opacity 180ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	:global(.landing-deck-card.is-back) .body {
 		opacity: 0;
-		transition: opacity 160ms var(--deck-ease);
+		transition: opacity 120ms var(--deck-ease);
 	}
 
 	:global(.landing-deck-card.is-flip3d) .body {
@@ -224,7 +224,7 @@
 		height: auto;
 		margin-top: 12px;
 		overflow: visible;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		outline: 2px solid var(--film-fg);
 		outline-offset: 4px;
 		clip-path: none;
@@ -249,7 +249,7 @@
 	}
 
 	.prices span {
-		font: 600 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		opacity: 0.85;
 	}
 

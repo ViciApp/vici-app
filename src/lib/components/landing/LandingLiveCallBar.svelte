@@ -84,7 +84,7 @@
 		grid-column: 1 / -1;
 		margin: 0;
 		color: var(--lm-quiet);
-		font: 500 15px/1.45 var(--font-display);
+		font: 400 15px/1.45 var(--font-display);
 		text-wrap: pretty;
 	}
 
@@ -95,7 +95,7 @@
 
 	.llcb-paused {
 		padding: 18px 16px;
-		border-radius: 16px;
+		border-radius: 12px;
 		background: var(--lm-pane-a);
 		text-align: center;
 	}
@@ -105,7 +105,7 @@
 		height: 52px;
 		border: 0;
 		border-radius: 999px;
-		font: 700 15px/1 var(--font-display);
+		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
 	}
 

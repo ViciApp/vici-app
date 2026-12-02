@@ -38,6 +38,7 @@
 			alt=""
 			decoding="async"
 			draggable="false"
+			loading="lazy"
 			src={still.cut.stillJpg}
 		/>
 	</picture>
