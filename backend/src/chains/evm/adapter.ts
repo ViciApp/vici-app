@@ -366,7 +366,7 @@ export const watchEvmDeposits = async ({
 
 // Gas is priced at send time and paid in the native coin, so no fee fixed at
 // request time can describe it. Holding it is out of scope while evm
-// withdrawals stay disabled in production.
+// withdrawals stay off (`EVM_WITHDRAWALS_ENABLED`).
 const withdrawalFee = (): Promise<bigint> => Promise.resolve(ZERO);
 
 const disabled = (): never => {
@@ -378,6 +378,7 @@ export const evmAdapter: ChainAdapter = env.evm.enabled
 			chain: 'evm',
 			replaySafe: false,
 			enabled: true,
+			withdrawalsEnabled: env.evm.withdrawalsEnabled,
 			watchScope: 'chain',
 			deriveAddress,
 			isValidAddress: isEvmAddress,
@@ -391,6 +392,7 @@ export const evmAdapter: ChainAdapter = env.evm.enabled
 			chain: 'evm',
 			replaySafe: false,
 			enabled: false,
+			withdrawalsEnabled: false,
 			watchScope: 'chain',
 			deriveAddress,
 			isValidAddress: isEvmAddress,

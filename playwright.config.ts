@@ -24,6 +24,23 @@ const APP_PORT = new URL(E2E_APP_URL).port;
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
+const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
+
+const PHONE_VIEWPORT = { width: 390, height: 844 };
+
+/** The signed-out public product, run on a phone and on a desktop. */
+const LANDING_SPECS = [
+	'**/landing-cover.spec.ts',
+	'**/landing-footer.spec.ts',
+	'**/landing-funnel.spec.ts',
+	'**/landing-routing.spec.ts',
+	'**/challenge-landing.spec.ts'
+];
+
+/** Specs that change a server-wide setting (the beta gate): they run alone,
+ * after every other project, so no parallel test meets the setting. */
+const GLOBAL_STATE_SPECS = ['**/beta-gate.spec.ts'];
+
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: ['**/*.spec.ts'],
@@ -32,13 +49,16 @@ export default defineConfig({
 	expect: {
 		timeout: 20_000
 	},
-	fullyParallel: false,
+	// Every test signs in as a fresh address and the landing keeps its state
+	// in the browser, so tests run side by side; the one server-wide setting
+	// has its own serial project below.
+	fullyParallel: true,
 	forbidOnly: isCI,
 	// One retry at most: the stack is local and deterministic, so a failure
 	// that survives a retry is a real regression, and a second retry would
 	// only hide flakes that should be fixed at the source.
 	retries: isCI ? 1 : 0,
-	workers: 1,
+	workers: isCI ? 3 : 2,
 	reporter: isCI ? [['html', { outputFolder: 'playwright-report' }], ['list']] : 'list',
 	use: {
 		baseURL: E2E_APP_URL,
@@ -50,8 +70,30 @@ export default defineConfig({
 	},
 	projects: [
 		{
-			name: 'chromium',
-			use: devices['Desktop Chrome']
+			name: 'landing-desktop',
+			testMatch: LANDING_SPECS,
+			use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
+		},
+		{
+			name: 'landing-phone',
+			testMatch: LANDING_SPECS,
+			// Chromium with a phone's touch, user agent and viewport.
+			use: { ...devices['Pixel 7'], viewport: PHONE_VIEWPORT }
+		},
+		{
+			name: 'app',
+			testIgnore: [...LANDING_SPECS, ...GLOBAL_STATE_SPECS],
+			use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
+		},
+		{
+			name: 'global-state',
+			testMatch: GLOBAL_STATE_SPECS,
+			dependencies: ['landing-desktop', 'landing-phone', 'app'],
+			// One at a time: its specs share the seeded admin, whose sign-in codes
+			// two parallel tests would burn for each other.
+			workers: 1,
+			fullyParallel: false,
+			use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
 		}
 	],
 	webServer: [
