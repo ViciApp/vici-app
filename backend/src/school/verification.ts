@@ -214,24 +214,67 @@ const registryAdmits = async ({
 	);
 };
 
-const recentSendCounts = async ({
-	userId,
-	email
-}: {
+interface SubmissionInsert {
 	userId: string;
 	email: string;
-}): Promise<{ byUser: number; byEmail: number }> => {
-	const rows = await query<{ by_user: string; by_email: string }>(
-		`select
-		   count(*) filter (where user_id = $1)::text as by_user,
-		   count(*) filter (where email = $2)::text as by_email
-		 from school_submissions
-		 where created_at > now() - interval '24 hours'`,
-		[userId, email]
-	);
+	resolved: ResolvedSchool;
+	codeHash: string;
+	salt: string;
+	nowMs: number;
+}
 
-	return { byUser: Number(rows[0]?.by_user ?? 0), byEmail: Number(rows[0]?.by_email ?? 0) };
-};
+/**
+ * Insert the submission only while neither the user nor the address has
+ * spent `SCHOOL_VERIFY_DAILY_CAP` sends over the rolling 24h; `null` when the
+ * cap is spent. Concurrent submits for the same user or address queue on
+ * their advisory locks, so each one counts the rows the earlier ones
+ * inserted and the cap holds however many race. The user lock is always
+ * taken before the address lock, so two holders cannot deadlock.
+ */
+const insertWithinDailyCap = async ({
+	userId,
+	email,
+	resolved,
+	codeHash,
+	salt,
+	nowMs
+}: SubmissionInsert): Promise<string | null> =>
+	await tx(async (q) => {
+		await q(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+			`school-send-user:${userId}`
+		]);
+		await q(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+			`school-send-email:${email}`
+		]);
+
+		const rows = await q<{ id: string }>(
+			`insert into school_submissions
+			   (user_id, email, school_id, school_name, country, domains, is_new,
+			    code_hash, salt, expires_at_ms, created_at_ms)
+			 select $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+			 where (select count(*) from school_submissions
+			        where user_id = $1 and created_at > now() - interval '24 hours') < $12
+			   and (select count(*) from school_submissions
+			        where email = $2 and created_at > now() - interval '24 hours') < $12
+			 returning id`,
+			[
+				userId,
+				email,
+				resolved.schoolId,
+				resolved.name,
+				resolved.country,
+				resolved.domains,
+				resolved.isNew,
+				codeHash,
+				salt,
+				nowMs + SCHOOL_CODE_TTL_MS,
+				nowMs,
+				SCHOOL_VERIFY_DAILY_CAP
+			]
+		);
+
+		return rows[0]?.id ?? null;
+	});
 
 const sendCodeEmail = async ({
 	email,
@@ -287,40 +330,20 @@ export const submitSchool = async ({
 		throw new SchoolVerificationError(SCHOOL_TAKEN_MESSAGE);
 	}
 
-	const { byUser, byEmail } = await recentSendCounts({ userId, email: lowerEmail });
-
-	if (byUser >= SCHOOL_VERIFY_DAILY_CAP || byEmail >= SCHOOL_VERIFY_DAILY_CAP) {
-		throw new SchoolVerificationError('Too many codes requested today. Try again tomorrow.');
-	}
-
 	const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
 	const salt = randomBytes(16).toString('hex');
-	const nowMs = Date.now();
 
-	const rows = await query<{ id: string }>(
-		`insert into school_submissions
-		   (user_id, email, school_id, school_name, country, domains, is_new,
-		    code_hash, salt, expires_at_ms, created_at_ms)
-		 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-		 returning id`,
-		[
-			userId,
-			lowerEmail,
-			resolved.schoolId,
-			resolved.name,
-			resolved.country,
-			resolved.domains,
-			resolved.isNew,
-			hashSchoolCode({ code, salt }),
-			salt,
-			nowMs + SCHOOL_CODE_TTL_MS,
-			nowMs
-		]
-	);
-	const submissionId = rows[0]?.id;
+	const submissionId = await insertWithinDailyCap({
+		userId,
+		email: lowerEmail,
+		resolved,
+		codeHash: hashSchoolCode({ code, salt }),
+		salt,
+		nowMs: Date.now()
+	});
 
 	if (isNullish(submissionId)) {
-		throw new Error('school submission insert returned no row');
+		throw new SchoolVerificationError('Too many codes requested today. Try again tomorrow.');
 	}
 
 	await sendCodeEmail({ email: lowerEmail, code, schoolName: resolved.name });

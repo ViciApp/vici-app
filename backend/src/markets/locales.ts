@@ -36,5 +36,8 @@ const REGISTERED_LOCALE_ID_SET: ReadonlySet<string> = new Set(REGISTERED_LOCALE_
 /** The app's default language (mirrored, pinned by tests/shared-drift/locales.test.ts): the one a first visit reads the landing in. */
 export const DEFAULT_LOCALE: AppLocale = 'en';
 
+/** The longest registered locale id: a longer one can never be registered. */
+export const LOCALE_ID_MAX_LENGTH = Math.max(...REGISTERED_LOCALE_IDS.map(({ length }) => length));
+
 export const isRegisteredLocale = (locale: string): locale is AppLocale =>
 	REGISTERED_LOCALE_ID_SET.has(locale);

@@ -19,6 +19,7 @@ import {
 	type Mock
 } from 'bun:test';
 import { randomBytes } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { fakeEngineActorProvider } from '../e2e/fake-engine';
 import { watchBtcDeposits } from '../src/chains/btc/adapter';
 import { MAX_LOG_RECIPIENTS, watchEvmDeposits } from '../src/chains/evm/adapter';
@@ -34,7 +35,7 @@ import {
 } from '../src/chains/watchers';
 import { getAssetBySymbol, listEnabledAssets, type Asset } from '../src/custody/assets';
 import { requestWithdrawal, transitionWithdrawal } from '../src/custody/withdrawals';
-import { query } from '../src/db/client';
+import { pool, query } from '../src/db/client';
 import { readerLedger, setEngineActorProvider } from '../src/engine/actors';
 import type { Chain } from '../src/lib/keys';
 import { logger } from '../src/lib/logger';
@@ -193,6 +194,7 @@ const scriptedAdapter = ({
 }): ChainAdapter => ({
 	chain,
 	enabled: true,
+	withdrawalsEnabled: false,
 	replaySafe: false,
 	watchScope,
 	deriveAddress: () => '',
@@ -840,6 +842,87 @@ describe.if(dbAvailable)('deposit watcher tick', () => {
 			expect(await bookedBalance({ account, asset: icp })).toBe(BigInt(590));
 			expect(await depositCount({ account, asset: icp })).toBe(1);
 		});
+
+		test('a refund committed while the credit reads the books is not credited as a deposit', async () => {
+			const account = await seedAccount('ic');
+
+			useLedger(({ ledgerId, owner }) =>
+				ledgerId === icp.ledger_ref && owner === account.address ? BigInt(1000) : BigInt(0)
+			);
+
+			await tickDepositWatchers({ adapters: [icAdapter], limits: SWEEP_ALL });
+
+			const withdrawal = await requestWithdrawal({
+				userId: account.userId,
+				asset: icp,
+				amount: BigInt(400),
+				fee: BigInt(10),
+				destination: principalText(),
+				selfCustody: true,
+				userAddress: account.address
+			});
+
+			await transitionWithdrawal({ id: withdrawal.id, from: 'requested', to: 'processing' });
+
+			// The send is rejected, so the funds never leave the chain, and the API
+			// process refunds the hold on its own connection right after the
+			// credit's balance read returns.
+			let refunded = false;
+			const patched: { client: PoolClient; query: PoolClient['query'] }[] = [];
+
+			const onAcquire = (client: PoolClient): void => {
+				if (patched.some((entry) => entry.client === client)) {
+					return;
+				}
+
+				const original = client.query;
+
+				patched.push({ client, query: original });
+				client.query = ((...args: Parameters<PoolClient['query']>) => {
+					const [text] = args;
+
+					if (refunded || typeof text !== 'string' || !text.includes('as credits')) {
+						return original.apply(client, args);
+					}
+
+					refunded = true;
+
+					return (async () => {
+						const result = await original.apply(client, args);
+
+						await transitionWithdrawal({
+							id: withdrawal.id,
+							from: 'processing',
+							to: 'failed',
+							failureReason: 'rejected'
+						});
+
+						return result;
+					})();
+				}) as PoolClient['query'];
+			};
+
+			pool.on('acquire', onAcquire);
+
+			try {
+				await tickDepositWatchers({ adapters: [icAdapter], limits: SWEEP_ALL });
+			} finally {
+				pool.off('acquire', onAcquire);
+
+				for (const { client, query: original } of patched) {
+					client.query = original;
+				}
+			}
+
+			expect(refunded).toBe(true);
+			expect(await bookedBalance({ account, asset: icp })).toBe(BigInt(1000));
+			expect(await depositCount({ account, asset: icp })).toBe(1);
+
+			await tickDepositWatchers({ adapters: [icAdapter], limits: SWEEP_ALL });
+
+			expect(await bookedBalance({ account, asset: icp })).toBe(BigInt(1000));
+			expect(await depositCount({ account, asset: icp })).toBe(1);
+		});
 	});
 
 	describe('a chain scope adapter', () => {
@@ -1097,6 +1180,7 @@ describe.if(dbAvailable)('deposit watcher tick', () => {
 						history.slice(start, start + 25).map((txid) => ({
 							txid,
 							status: { confirmed: true, block_height: 100 },
+							vin: [{ prevout: { scriptpubkey_address: 'bc1qsender' } }],
 							vout: [{ scriptpubkey_address: btcAddress, value: 7 }]
 						}))
 					)
@@ -1107,6 +1191,53 @@ describe.if(dbAvailable)('deposit watcher tick', () => {
 				const { events } = await watchBtcDeposits({ addresses: [btcAddress], assets: [btc] });
 
 				expect(events.map(({ txRef }) => txRef)).toEqual(history);
+			} finally {
+				rpc.mockRestore();
+			}
+		});
+
+		test('btc: the change of a withdrawal sent from the address is not a deposit', async () => {
+			const btc = await requireAsset({ chain: 'btc', symbol: 'BTC' });
+			const btcAddress = `bc1${randomBytes(8).toString('hex')}`;
+			const confirmed = { confirmed: true, block_height: 100 };
+			const history = [
+				{
+					txid: 'withdrawal',
+					status: confirmed,
+					vin: [{ prevout: { scriptpubkey_address: btcAddress } }],
+					vout: [
+						{ scriptpubkey_address: 'bc1qdestination', value: 1_000_000 },
+						{ scriptpubkey_address: btcAddress, value: 99_000_000 }
+					]
+				},
+				{
+					txid: 'deposit',
+					status: confirmed,
+					vin: [{ prevout: { scriptpubkey_address: 'bc1qsender' } }],
+					vout: [{ scriptpubkey_address: btcAddress, value: 100_000_000 }]
+				},
+				{
+					txid: 'coinbase',
+					status: confirmed,
+					vin: [{ prevout: null }],
+					vout: [{ scriptpubkey_address: btcAddress, value: 5_000 }]
+				}
+			];
+			const rpc = stubFetch((url) =>
+				Promise.resolve(
+					String(url).endsWith('/blocks/tip/height') ? new Response('1000') : Response.json(history)
+				)
+			);
+
+			try {
+				const first = await watchBtcDeposits({ addresses: [btcAddress], assets: [btc] });
+				const again = await watchBtcDeposits({ addresses: [btcAddress], assets: [btc] });
+
+				expect(first.events.map(({ txRef, amount }) => [txRef, amount])).toEqual([
+					['deposit', BigInt(100_000_000)],
+					['coinbase', BigInt(5_000)]
+				]);
+				expect(again.events).toEqual(first.events);
 			} finally {
 				rpc.mockRestore();
 			}

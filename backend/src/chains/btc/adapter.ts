@@ -179,8 +179,15 @@ export const btcTransferStatus = async ({ txRef }: { txRef: string }): Promise<T
 interface AddressTx {
 	txid: string;
 	status: { confirmed: boolean; block_height?: number };
+	vin: { prevout: { scriptpubkey_address?: string } | null }[];
 	vout: { scriptpubkey_address?: string; value: number }[];
 }
+
+/** Only custody holds the key of a deposit address, so a transaction that
+ * spends from it is one custody signed: its output back to the address is the
+ * change of a withdrawal, already in the books, not value arriving. */
+const spendsFrom = ({ transaction, address }: { transaction: AddressTx; address: string }) =>
+	transaction.vin.some(({ prevout }) => prevout?.scriptpubkey_address === address);
 
 const CHAIN_TX_PAGE = 25;
 
@@ -226,7 +233,11 @@ export const watchBtcDeposits = async ({
 		for (const transaction of await confirmedTxs(address)) {
 			const blockHeight = transaction.status.block_height;
 
-			if (transaction.status.confirmed && nonNullish(blockHeight)) {
+			if (
+				transaction.status.confirmed &&
+				nonNullish(blockHeight) &&
+				!spendsFrom({ transaction, address })
+			) {
 				const confirmations = tipHeight - blockHeight + 1;
 				const received = transaction.vout
 					.filter((out) => out.scriptpubkey_address === address)
@@ -251,7 +262,7 @@ export const watchBtcDeposits = async ({
 
 // The miner fee depends on the fee-rate estimate and the inputs selected at
 // send time, so no fee fixed at request time can describe it. Holding it is
-// out of scope while btc withdrawals stay disabled in production.
+// out of scope while btc withdrawals stay off (`BTC_WITHDRAWALS_ENABLED`).
 const withdrawalFee = (): Promise<bigint> => Promise.resolve(ZERO);
 
 export const btcAdapter: ChainAdapter = env.btc.enabled
@@ -259,6 +270,7 @@ export const btcAdapter: ChainAdapter = env.btc.enabled
 			chain: 'btc',
 			replaySafe: false,
 			enabled: true,
+			withdrawalsEnabled: env.btc.withdrawalsEnabled,
 			watchScope: 'address',
 			deriveAddress,
 			isValidAddress,
@@ -272,6 +284,7 @@ export const btcAdapter: ChainAdapter = env.btc.enabled
 			chain: 'btc',
 			replaySafe: false,
 			enabled: false,
+			withdrawalsEnabled: false,
 			watchScope: 'address',
 			deriveAddress,
 			isValidAddress,

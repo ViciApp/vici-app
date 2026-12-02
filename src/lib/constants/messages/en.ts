@@ -2103,6 +2103,7 @@ export const enMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': '{symbol} can’t be sent right now',
 	'wallet.send.send_tokens': 'Send tokens',
+	'wallet.send.session_changed': 'You’re signed in to another account now, so nothing was sent.',
 	'wallet.send.sending': 'Sending…',
 	'wallet.send.success_message': 'The transfer went through.',
 	'wallet.send.success_title': 'Sent',

@@ -4,16 +4,28 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import type { AuthedUser } from '../src/auth/guard';
+import { app } from '../src/index';
+import { MARKET_SERIES_ID_MAX_LENGTH } from '../src/lib/constants';
+import {
+	MARKET_LABEL_MAX_LENGTH,
+	MARKET_LIST_MAX_ITEMS,
+	MARKET_TEXT_MAX_LENGTH,
+	MarketValidationError
+} from '../src/markets/curator';
+import { LOCALE_ID_MAX_LENGTH, REGISTERED_LOCALE_IDS } from '../src/markets/locales';
 import {
 	getMarketTranslation,
 	listMarketTranslations,
 	listMarketTranslationsForLocales,
+	MAX_BULK_SERIES_IDS,
 	upsertMarketTranslation
 } from '../src/markets/translations';
 import { createTestUser, ensureMigrated } from './helpers/auth';
 import { dbAvailable } from './helpers/setup';
 
 const uniqueSeriesId = (): string => `srs_${randomBytes(6).toString('hex')}`;
+
+const text = (length: number): string => 'a'.repeat(length);
 
 describe.if(dbAvailable)('market translations', () => {
 	let admin: AuthedUser;
@@ -161,5 +173,76 @@ describe.if(dbAvailable)('market translations', () => {
 		});
 
 		expect(items).toEqual([]);
+	});
+
+	test('caps every curator string and the outcome list', async () => {
+		const seriesId = uniqueSeriesId();
+		const write = (body: Record<string, unknown>) =>
+			upsertMarketTranslation({ user: admin, seriesId, locale: 'it', body });
+		const base = { title: 't', description: 'd', resolution: 'r' };
+		const outcome = { id: 'yes', title: 'Si' };
+
+		await write({
+			title: text(MARKET_LABEL_MAX_LENGTH),
+			description: text(MARKET_TEXT_MAX_LENGTH),
+			resolution: text(MARKET_TEXT_MAX_LENGTH),
+			outcomes: Array.from({ length: MARKET_LIST_MAX_ITEMS }, () => outcome)
+		});
+
+		const refused: Record<string, unknown>[] = [
+			{ ...base, title: text(MARKET_LABEL_MAX_LENGTH + 1) },
+			{ ...base, description: text(MARKET_TEXT_MAX_LENGTH + 1) },
+			{ ...base, resolution: text(MARKET_TEXT_MAX_LENGTH + 1) },
+			{ ...base, outcomes: Array.from({ length: MARKET_LIST_MAX_ITEMS + 1 }, () => outcome) },
+			{ ...base, outcomes: [{ id: text(MARKET_LABEL_MAX_LENGTH + 1), title: 'Si' }] },
+			{ ...base, outcomes: [{ id: 'yes', title: text(MARKET_LABEL_MAX_LENGTH + 1) }] }
+		];
+
+		for (const body of refused) {
+			await expect(write(body)).rejects.toThrow(MarketValidationError);
+		}
+
+		expect((await getMarketTranslation({ seriesId, locale: 'it' }))?.title).toBe(
+			text(MARKET_LABEL_MAX_LENGTH)
+		);
+	});
+});
+
+describe.if(dbAvailable)('bulk translation route bounds', () => {
+	beforeAll(async () => {
+		await ensureMigrated();
+	});
+
+	const bulkRead = async (body: { seriesIds: string[]; locales: string[] }): Promise<Response> =>
+		await app.handle(
+			new Request('http://localhost/api/v1/markets/translations/query', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(body)
+			})
+		);
+
+	const ids = (count: number): string[] => Array.from({ length: count }, () => uniqueSeriesId());
+
+	test('takes the chunk the app sends, with every registered locale', async () => {
+		const response = await bulkRead({
+			seriesIds: [...ids(MAX_BULK_SERIES_IDS - 1), text(MARKET_SERIES_ID_MAX_LENGTH)],
+			locales: [...REGISTERED_LOCALE_IDS]
+		});
+
+		expect(response.status).toBe(200);
+	});
+
+	test('refuses more ids, a longer id, more locales or a longer locale', async () => {
+		const refused = [
+			{ seriesIds: ids(MAX_BULK_SERIES_IDS + 1), locales: ['it'] },
+			{ seriesIds: [text(MARKET_SERIES_ID_MAX_LENGTH + 1)], locales: ['it'] },
+			{ seriesIds: ids(1), locales: [...REGISTERED_LOCALE_IDS, 'it'] },
+			{ seriesIds: ids(1), locales: [text(LOCALE_ID_MAX_LENGTH + 1)] }
+		];
+
+		for (const body of refused) {
+			expect((await bulkRead(body)).status).toBe(400);
+		}
 	});
 });

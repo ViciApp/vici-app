@@ -2104,6 +2104,7 @@ export const ptMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': 'Neste momento não é possível enviar {symbol}',
 	'wallet.send.send_tokens': 'Enviar tokens',
+	'wallet.send.session_changed': 'Iniciaste sessão noutra conta, por isso nada foi enviado.',
 	'wallet.send.sending': 'A enviar…',
 	'wallet.send.success_message': 'A transferência foi concluída.',
 	'wallet.send.success_title': 'Enviado',
