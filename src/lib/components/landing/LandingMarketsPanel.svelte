@@ -193,6 +193,11 @@
 		cursor: pointer;
 	}
 
+	/* Over a market's picture the close button gets a dark disc. */
+	.lmp:has(:global(.lmd-wall)) .lmp-close {
+		background: color-mix(in srgb, var(--ink-deep) 62%, transparent);
+	}
+
 	.lmp-close:focus-visible {
 		outline: 2px solid var(--parchment);
 		outline-offset: -2px;
@@ -297,6 +302,24 @@
 
 		.lmp > :global(.lmd-scroll) {
 			padding-top: 8px;
+		}
+
+		/* Over a picture the handle floats, so the picture runs to the sheet's
+		   top edge under it; the body starts lower by the same amount. */
+		.lmp:has(:global(.lmd-wall)) .lmp-grip {
+			position: absolute;
+			top: 0;
+			right: 0;
+			left: 0;
+			margin: 0;
+		}
+
+		.lmp:has(:global(.lmd-wall)) .lmp-grip::before {
+			background: color-mix(in srgb, var(--parchment) 60%, transparent);
+		}
+
+		.lmp:has(:global(.lmd-wall)) > :global(.lmd-scroll) {
+			padding-top: 32px;
 		}
 
 		.lmp-close {

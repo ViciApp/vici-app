@@ -222,7 +222,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule, Markets search and lead, deck (card in hand, bar, flip, dragCard); skipDeckIntro(), footer and sheets; skipCover()
+├── pages/landing.page.ts   # cover, call to action, capsule, Markets search and lead, deck (card in hand, bar, flip, dragCard), footer and sheets; skipCover(), skipDeckIntro()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
