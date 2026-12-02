@@ -13,7 +13,6 @@ import {
 	priceHistoryPeriodNs
 } from '#lib/utils/market-price-history.utils.ts';
 import { filterRevealedMarkets } from '#lib/utils/market-reveal.utils.ts';
-import { priceChartYFraction, type PriceChartScale } from '#lib/utils/price-chart.utils.ts';
 import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
 
 /**
@@ -188,57 +187,6 @@ export const pickMovers = <T extends { move?: number }>({
 		.filter(({ move }) => nonNullish(move) && move !== 0)
 		.sort((a, b) => Math.abs(b.move ?? 0) - Math.abs(a.move ?? 0))
 		.slice(0, limit);
-
-// A label sits above its point unless that would leave the plot (within
-// this much of the top) or cross the line climbing away from it; within this
-// much of the bottom it goes above whatever the line does.
-const LEAD_LABEL_EDGE_PERCENT = 18;
-// The 50% label is left out when it would touch the start label.
-const LEAD_LABEL_GAP_PERCENT = 16;
-const EVEN_ODDS_PERCENT = 50;
-
-/** A reference label of the lead chart: its height from the top of the plot, in percent, and its side. */
-export interface LeadChartLabel {
-	topPercent: number;
-	above: boolean;
-}
-
-/**
- * The lead chart's references: the first value on its dashed opening line,
- * the last one at the dot, and the even-odds line when 50% is in range and
- * clear of the first label. `values` has at least two points.
- */
-export const leadChartLabels = ({
-	values,
-	scale
-}: {
-	values: number[];
-	scale: PriceChartScale;
-}): { start: LeadChartLabel; end: LeadChartLabel; evenPercent?: number } => {
-	const topOf = (value: number): number => priceChartYFraction({ value, scale }) * 100;
-
-	const label = ({ value, next }: { value: number; next: number }): LeadChartLabel => {
-		const topPercent = topOf(value);
-
-		return {
-			topPercent,
-			above:
-				topPercent > LEAD_LABEL_EDGE_PERCENT &&
-				(next <= value || topPercent > 100 - LEAD_LABEL_EDGE_PERCENT)
-		};
-	};
-
-	const start = label({ value: values[0], next: values[1] });
-	const end = label({ value: values[values.length - 1], next: values[values.length - 2] });
-	const evenPercent =
-		scale.lo < EVEN_ODDS_PERCENT &&
-		scale.hi > EVEN_ODDS_PERCENT &&
-		Math.abs(topOf(EVEN_ODDS_PERCENT) - start.topPercent) > LEAD_LABEL_GAP_PERCENT
-			? topOf(EVEN_ODDS_PERCENT)
-			: undefined;
-
-	return { start, end, evenPercent };
-};
 
 /** Catalog key of a side's name ("Yes" / "No"). */
 export const SIDE_LABEL_KEYS = {
