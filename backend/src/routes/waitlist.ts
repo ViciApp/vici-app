@@ -19,6 +19,11 @@ import {
 import { REGISTERED_LOCALE_IDS } from '../markets/locales';
 import { MAX_HANDLE_LENGTH } from '../profiles/nickname';
 import { normalizeChallengeId } from '../social/challenges';
+import {
+	WAITLIST_REMOVE_LIMIT_PER_TEN_MINUTES,
+	WAITLIST_RESERVE_LIMIT_PER_TEN_MINUTES,
+	WAITLIST_STATUS_LIMIT_PER_TEN_MINUTES
+} from '../waitlist/limits';
 import { DisposableListMissingError, isDisposableEmail } from '../waitlist/mailbox';
 import {
 	MAX_INVITE_FIELD_LENGTH,
@@ -38,10 +43,6 @@ import {
 	type WaitlistErrorCode,
 	type WaitlistRefusalLabel
 } from '../waitlist/reservations';
-
-export const WAITLIST_RESERVE_LIMIT_PER_TEN_MINUTES = 5;
-export const WAITLIST_STATUS_LIMIT_PER_TEN_MINUTES = 30;
-export const WAITLIST_REMOVE_LIMIT_PER_TEN_MINUTES = 10;
 
 const WAITLIST_ERROR_STATUS: Record<WaitlistErrorCode, number> = {
 	email_invalid: 400,
