@@ -28,7 +28,7 @@ export const constantTimeEqual = (a: string, b: string): boolean => {
 /** A zero-padded numeric one-time code. `randomInt` rejection-samples, so
  * every code in the range is equally likely (a plain modulo would bias the
  * low codes). */
-export const generateOtp = (digits = 6): string => {
+export const generateOtp = (digits: number): string => {
 	const ceiling = 10 ** digits;
 
 	return randomInt(ceiling).toString().padStart(digits, '0');
