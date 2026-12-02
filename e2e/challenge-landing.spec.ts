@@ -2,7 +2,14 @@ import type { Browser, Page } from '@playwright/test';
 import { E2E_LIVE_SERIES } from '../backend/e2e/fixtures';
 import { LANDING_DECK_SERIES } from '../src/lib/constants/landing.constants';
 import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
-import { apiUrl, expect, test, type E2eBackend, type MeBody } from './support/fixtures';
+import {
+	apiUrl,
+	expect,
+	test,
+	type E2eBackend,
+	type E2eTurnstile,
+	type MeBody
+} from './support/fixtures';
 
 /**
  * The receiving end of a challenge link, `/c/<id>`, for a signed-out
@@ -25,12 +32,18 @@ interface Challenger {
 /** A signed-up account in its own browser, holding Yes at 38% on the market. */
 const newChallenger = async ({
 	browser,
-	backend
+	backend,
+	turnstile
 }: {
 	browser: Browser;
 	backend: E2eBackend;
+	turnstile: E2eTurnstile;
 }): Promise<Challenger> => {
-	const page = await (await browser.newContext()).newPage();
+	const context = await browser.newContext();
+
+	await turnstile.install(context);
+
+	const page = await context.newPage();
 	const handle = uniqueHandle();
 
 	await new AppPage(page).signUp({ email: uniqueEmail('maya'), handle, backend });
@@ -79,9 +92,10 @@ test.describe('challenge link landing', () => {
 	test('signed out, the line comes from the server whatever the URL adds', async ({
 		page,
 		browser,
-		backend
+		backend,
+		turnstile
 	}) => {
-		const maya = await newChallenger({ browser, backend });
+		const maya = await newChallenger({ browser, backend, turnstile });
 		const id = await maya.link();
 
 		await page.goto(`/c/${id}?handle=impostor&side=NO&price=99&m=other`);
@@ -94,8 +108,13 @@ test.describe('challenge link landing', () => {
 		await expect(page.locator('.landing-deck .hand')).toHaveCount(0);
 	});
 
-	test('without consent the line says "A friend"', async ({ page, browser, backend }) => {
-		const maya = await newChallenger({ browser, backend });
+	test('without consent the line says "A friend"', async ({
+		page,
+		browser,
+		backend,
+		turnstile
+	}) => {
+		const maya = await newChallenger({ browser, backend, turnstile });
 		const id = await maya.link({ showIdentity: false });
 
 		await page.goto(`/c/${id}`);
@@ -109,9 +128,10 @@ test.describe('challenge link landing', () => {
 	test('a revoked or unknown link opens the standard landing', async ({
 		page,
 		browser,
-		backend
+		backend,
+		turnstile
 	}) => {
-		const maya = await newChallenger({ browser, backend });
+		const maya = await newChallenger({ browser, backend, turnstile });
 		const id = await maya.link();
 
 		expect((await maya.page.request.delete(apiUrl(`/api/v1/challenges/${id}`))).ok()).toBe(true);

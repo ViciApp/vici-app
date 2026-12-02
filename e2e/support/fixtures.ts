@@ -1,32 +1,40 @@
-import { test as base, expect, type APIRequestContext } from '@playwright/test';
+import { nonNullish } from '@dfinity/utils';
+import {
+	test as base,
+	expect,
+	type APIRequestContext,
+	type BrowserContext
+} from '@playwright/test';
 import { E2E_ADMIN_EMAIL } from '../../backend/e2e/fixtures';
+import { e2eTurnstileToken, type E2eTurnstileMode } from '../../backend/e2e/turnstile';
+import {
+	TURNSTILE_ACTION_EMAIL_CODE,
+	TURNSTILE_SCRIPT_URL
+} from '../../src/lib/constants/turnstile.constants';
 import { E2E_API_URL, E2E_APP_URL } from './urls';
 
 /**
  * Shared fixtures for the E2E suite.
  *
  * Every test runs sealed off from the network: only the SPA's own assets and
- * the local API are reachable. Everything else is aborted, which covers the
- * reads the app still makes on-chain (the order books; see
- * docs/ai/frontend/api-client.md) and anything third-party. The app must degrade on those, and the specs assert it does.
+ * the local API are reachable, and anything third-party is aborted. The one
+ * exception is Cloudflare's Turnstile loader, answered by a local stub (see
+ * the `turnstile` fixture).
  *
  * Every test is also watched for the failure classes this suite exists to
  * catch, and fails at teardown if any occurred, whatever the spec asserted:
  * an uncaught page error, a 5xx from the API, a failed engine read, or a
- * 5xx surfacing through the app's HTTP client.
+ * 5xx surfacing through the app's HTTP client. A spec that provokes an API
+ * failure on purpose declares it with `expectedApiFailures`.
  */
 
 const APP_ORIGIN = new URL(E2E_APP_URL).origin;
 const API_ORIGIN = new URL(E2E_API_URL).origin;
 
-/** The IC HTTP interface paths; on the app origin they only exist behind the
- * preview server's dev proxy, which has no replica behind it. */
-const IC_HTTP_INTERFACE_PREFIX = '/api/';
-
 const ENGINE_PATH_PREFIX = '/api/v1/engine/';
 
-/** The message `ApiError` carries for a server-side failure. */
-const API_SERVER_ERROR = /API error \(5\d\d\)/;
+/** The message `ApiError` carries for a server-side failure, with its status. */
+const API_SERVER_ERROR = /API error \((5\d\d)\)/;
 
 /** Absolute URL of an API path, for `page.request` reads: they share the
  * browser context's cookie jar, so they run as the signed-in user. */
@@ -41,9 +49,38 @@ export interface MeBody {
 	};
 }
 
+/** The page global the Turnstile stub asks for a token through. */
+const TURNSTILE_TOKEN_BINDING = '__viciE2eTurnstileToken';
+
+const isTurnstileScript = (url: URL): boolean => url.href.startsWith(TURNSTILE_SCRIPT_URL);
+
+/**
+ * Stands in for Cloudflare's loader: the `window.turnstile` API the app's
+ * Turnstile service renders through, solving every widget invisibly with a
+ * token the test mints (see the `turnstile` fixture), then the `onload`
+ * callback the loader URL names, as Cloudflare's script does.
+ */
+const TURNSTILE_STUB_SCRIPT = `(() => {
+	const onload = new URL(document.currentScript.src).searchParams.get('onload');
+	let widgets = 0;
+
+	window.turnstile = {
+		render: (container, options) => {
+			widgets += 1;
+			window.${TURNSTILE_TOKEN_BINDING}(options.action).then(options.callback);
+
+			return \`e2e-widget-\${widgets}\`;
+		},
+		remove: () => {}
+	};
+
+	if (onload !== null) {
+		window[onload]();
+	}
+})();`;
+
 const isAllowedUrl = (url: URL): boolean =>
-	url.origin === API_ORIGIN ||
-	(url.origin === APP_ORIGIN && !url.pathname.startsWith(IC_HTTP_INTERFACE_PREFIX));
+	url.origin === API_ORIGIN || url.origin === APP_ORIGIN || isTurnstileScript(url);
 
 /** The test-only surface of the E2E API server (backend/e2e/server.ts) plus
  * helpers that drive the real API directly. */
@@ -85,13 +122,20 @@ export class E2eBackend {
 		expect((await this.request.post('/__e2e/reset-rate-limits')).ok()).toBe(true);
 	}
 
+	/** Drops the API's in-memory read cache, the landing body included, so the
+	 * next read rebuilds from the fake engine and the database. */
+	async resetCaches(): Promise<void> {
+		expect((await this.request.post('/__e2e/reset-caches')).ok()).toBe(true);
+	}
+
 	/** Signs this request context in through the real OTP routes, so it holds
 	 * the session cookie for the address. */
 	async signIn(email: string): Promise<void> {
-		// The stack runs without a Turnstile secret, so the API skips the check,
-		// but the field is still required, as from a build without a site key.
 		const requested = await this.request.post('/api/v1/auth/otp/request', {
-			data: { email, turnstileToken: '' }
+			data: {
+				email,
+				turnstileToken: e2eTurnstileToken({ mode: 'pass', action: TURNSTILE_ACTION_EMAIL_CODE })
+			}
 		});
 
 		expect(requested.status(), await requested.text()).toBe(200);
@@ -127,9 +171,36 @@ export class E2eAdmin {
 	}
 }
 
+/** The outcome of every Turnstile token this test's pages solve, `pass`
+ * until a spec sets another. */
+export class E2eTurnstile {
+	mode: E2eTurnstileMode = 'pass';
+
+	set(mode: E2eTurnstileMode): void {
+		this.mode = mode;
+	}
+
+	/** Answers Cloudflare's loader in `context` with the stub, minting tokens
+	 * for this test's mode. The test's own context has it already; a context a
+	 * spec opens itself (a second visitor) needs it too. */
+	async install(context: BrowserContext): Promise<void> {
+		await context.exposeFunction(TURNSTILE_TOKEN_BINDING, (action: string) =>
+			e2eTurnstileToken({ mode: this.mode, action })
+		);
+		await context.route(isTurnstileScript, (route) =>
+			route.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB_SCRIPT })
+		);
+	}
+}
+
 interface Fixtures {
 	backend: E2eBackend;
 	admin: E2eAdmin;
+	turnstile: E2eTurnstile;
+	/** API paths this test answers with a failure on purpose (a `page.route`
+	 * 503, a Turnstile `unavailable`): stack health lets a 5xx or engine 4xx on
+	 * a matching path through, and the app's `API error` log of that status. */
+	expectedApiFailures: RegExp[];
 	stackHealth: void;
 }
 
@@ -165,9 +236,24 @@ export const test = base.extend<Fixtures>({
 		await request.dispose();
 	},
 
-	stackHealth: [
+	turnstile: [
 		async ({ context }, use) => {
+			const turnstile = new E2eTurnstile();
+
+			await turnstile.install(context);
+
+			await use(turnstile);
+		},
+		{ auto: true }
+	],
+
+	expectedApiFailures: [[], { option: true }],
+
+	stackHealth: [
+		async ({ context, expectedApiFailures }, use) => {
 			const problems: string[] = [];
+			const excusedStatuses = new Set<number>();
+			const loggedFailures: { status: number; line: string }[] = [];
 
 			await context.route(
 				(url) => !isAllowedUrl(url),
@@ -185,20 +271,39 @@ export const test = base.extend<Fixtures>({
 					return;
 				}
 
-				if (response.status() >= 500) {
-					problems.push(`API ${response.status()}: ${url.pathname}`);
-				} else if (url.pathname.startsWith(ENGINE_PATH_PREFIX) && response.status() >= 400) {
-					problems.push(`engine read ${response.status()}: ${url.pathname}`);
+				const status = response.status();
+				const isEngineRead = url.pathname.startsWith(ENGINE_PATH_PREFIX);
+
+				if (status < 400 || (status < 500 && !isEngineRead)) {
+					return;
 				}
+
+				if (expectedApiFailures.some((pattern) => pattern.test(url.pathname))) {
+					excusedStatuses.add(status);
+
+					return;
+				}
+
+				problems.push(`${status >= 500 ? 'API' : 'engine read'} ${status}: ${url.pathname}`);
 			});
 
 			context.on('console', (message) => {
-				if (message.type() === 'error' && API_SERVER_ERROR.test(message.text())) {
-					problems.push(`console: ${message.text().split('\n')[0]}`);
+				const status = API_SERVER_ERROR.exec(message.text())?.[1];
+
+				if (message.type() === 'error' && nonNullish(status)) {
+					loggedFailures.push({ status: Number(status), line: message.text().split('\n')[0] });
 				}
 			});
 
 			await use();
+
+			// Judged at teardown: the app logs a failure around the time the
+			// response event lands, in either order.
+			for (const { status, line } of loggedFailures) {
+				if (!excusedStatuses.has(status)) {
+					problems.push(`console: ${line}`);
+				}
+			}
 
 			expect(problems, 'the stack reported failures during this test').toEqual([]);
 		},

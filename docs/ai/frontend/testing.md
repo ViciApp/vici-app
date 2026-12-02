@@ -144,8 +144,10 @@ on a throwaway Postgres. Specs live under
 ### Stack
 
 - **Frontend:** `vite build` + `vite preview` on `:4173` (the shipped bundle,
-  not the dev server), built with `VITE_API_URL=http://localhost:8787`.
-  Both servers use `localhost` because the session cookie is host-only.
+  not the dev server), built with `VITE_API_URL=http://localhost:8787` and a
+  dummy `VITE_TURNSTILE_SITE_KEY`, so the Turnstile widget path runs as in
+  production. Both servers use `localhost` because the session cookie is
+  host-only.
 - **API:** `backend/e2e/server.ts` on `:8787`, the production app
   (`src/index.ts`) with its external dependencies swapped through the
   existing test seams: the engine actors and the VXP ledger are the
@@ -171,13 +173,24 @@ on a throwaway Postgres. Specs live under
   the real admin settings API after an OTP sign-in.
 - **Network:** each test's browser context aborts everything except the app
   assets and the API, which covers anything third-party (the app
-  reads no canister itself). No
-  request ever reaches mainnet, and the app is asserted to degrade on those
-  reads.
+  reads no canister itself). No request ever reaches mainnet.
+- **Turnstile:** the API verifies every token (the E2E server configures a
+  secret) through a fake siteverify that reads the outcome out of the token
+  (`backend/e2e/turnstile.ts`). An auto fixture answers Cloudflare's loader
+  with a stub that solves every widget invisibly with a token for the
+  `turnstile` fixture's mode: `pass` by default, `turnstile.set('fail')` or
+  `'unavailable'` per test. The outcome lives in the token, so parallel
+  workers never share it and nothing needs resetting. A context a spec opens
+  itself (a second visitor) gets the stub with `turnstile.install(context)`;
+  API-level calls mint a token with `e2eTurnstileToken({ mode, action })`.
 - **Stack health:** an auto fixture (`e2e/support/fixtures.ts`) fails
   any test that saw an uncaught page error, an API 5xx, an engine read
   answering 4xx/5xx, or an `API error (5xx)` logged by the app,
-  whatever the spec itself asserted.
+  whatever the spec itself asserted. A spec that provokes a failure on
+  purpose declares the paths with
+  `test.use({ expectedApiFailures: [/^\/api\/v1\/landing\/?$/] })`: a failure
+  on a matching path, and the app's log of that status, pass; anything else
+  still fails the test.
 
 The test-only hooks and why they cannot run in production are in
 [`backend/README.md`](../../../backend/README.md#end-to-end-stack-test-only).
@@ -197,7 +210,8 @@ e2e/
 ├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
-└── signup.spec.ts          # new user: onboarding handle + email code
+├── signup.spec.ts          # new user: onboarding handle + email code
+└── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset
 ```
 
 ### Conventions
@@ -213,6 +227,12 @@ e2e/
   teardown clears it even when the spec fails.
 - **The backend rate limiter** keys every local request on one IP; the
   `backend` fixture resets it per test.
+- **Provoke a failure, declare it.** Fail a read with `page.route` (`times: 1`
+  for a single failure) and list its path in `expectedApiFailures`, in the
+  `describe` of the tests that provoke it, never for a whole file.
+- **Fixture state changed mid-test?** The API caches public reads (the
+  landing body for a minute); `backend.resetCaches()` drops them.
+  `backend.fill` already does.
 
 ### Local commands
 
