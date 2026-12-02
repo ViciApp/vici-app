@@ -25,7 +25,7 @@ import {
 import { joinLeagueByInvite, removeLeagueMember, upsertLeagueMember } from '../leagues/members';
 import { badRequest } from '../lib/http';
 import { enforceLimit } from '../lib/rate-limit';
-import { HOUR_IN_MS } from '../lib/time';
+import { HOUR_IN_MS, MINUTE_IN_MS } from '../lib/time';
 import { settleFounderAwards } from '../vxp/founder';
 
 const PRIVACY_SCHEMA = t.Union([t.Literal('open'), t.Literal('private')]);
@@ -35,6 +35,14 @@ const PRIVACY_SCHEMA = t.Union([t.Literal('open'), t.Literal('private')]);
 // network share an address, and the guessing being bounded is per account.
 const LEAGUE_INVITE_LIMIT_PER_HOUR = 30;
 const LEAGUE_INVITE_LIMIT_NAME = 'league_invite';
+
+// A cover upload decodes and re-encodes an image on every call, so it carries
+// a per-account budget far above what an owner editing covers needs.
+const LEAGUE_IMAGE_UPLOAD_LIMIT_PER_HOUR = 20;
+
+// The founder self-heal runs one capped award transaction per owned league on
+// every call. The app fires it once per Leagues page mount.
+const FOUNDER_SETTLE_LIMIT_PER_MINUTE = 20;
 
 export const leaguesRoutes = new Elysia({ prefix: '/api/v1/leagues' })
 	.get('/mine', async ({ request, set }) => {
@@ -308,6 +316,18 @@ export const leaguesRoutes = new Elysia({ prefix: '/api/v1/leagues' })
 			return unauthenticated(set);
 		}
 
+		const limited = enforceLimit({
+			set,
+			name: 'founder_settle',
+			ip: user.id,
+			limit: FOUNDER_SETTLE_LIMIT_PER_MINUTE,
+			windowMs: MINUTE_IN_MS
+		});
+
+		if (limited) {
+			return limited;
+		}
+
 		return await settleFounderAwards({
 			userId: user.id,
 			ownedLeagueIds: await listOwnedLeagueIds(user.id)
@@ -321,6 +341,18 @@ export const leaguesRoutes = new Elysia({ prefix: '/api/v1/leagues' })
 
 			if (isNullish(user)) {
 				return unauthenticated(set);
+			}
+
+			const limited = enforceLimit({
+				set,
+				name: 'league_image_upload',
+				ip: user.id,
+				limit: LEAGUE_IMAGE_UPLOAD_LIMIT_PER_HOUR,
+				windowMs: HOUR_IN_MS
+			});
+
+			if (limited) {
+				return limited;
 			}
 
 			try {

@@ -1,6 +1,5 @@
 import type { Browser, Page } from '@playwright/test';
 import { E2E_LIVE_SERIES } from '../backend/e2e/fixtures';
-import { LANDING_DECK_SERIES } from '../src/lib/constants/landing.constants';
 import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { apiUrl, expect, test, type E2eBackend, type MeBody } from './support/fixtures';
 
@@ -8,9 +7,8 @@ import { apiUrl, expect, test, type E2eBackend, type MeBody } from './support/fi
  * The receiving end of a challenge link, `/c/<id>`, for a signed-out
  * visitor: the landing opens on the challenged market with the challenger's
  * current call as the server reads it. Positions come from fills recorded in the
- * fake engine; links are issued through the real API. The stack has no order
- * book, so no deck card is priced and the deck hands over to Markets: the
- * specs read the line and the stash, not the card.
+ * fake engine; links are issued through the real API. The specs read the
+ * line and the stash, not the card.
  */
 
 const [MARKET] = E2E_LIVE_SERIES;
@@ -66,16 +64,7 @@ const newChallenger = async ({
 
 const challengeLine = (page: Page) => page.locator('.challenge-line');
 
-/** The curated deck names mainnet series the fake engine does not serve. */
-const CURATED_SERIES_READ = new RegExp(
-	`/api/v1/engine/.*(${LANDING_DECK_SERIES.map(({ seriesId }) => seriesId).join('|')})`
-);
-
 test.describe('challenge link landing', () => {
-	test.beforeEach(async ({ context }) => {
-		await context.route(CURATED_SERIES_READ, (route) => route.abort('blockedbyclient'));
-	});
-
 	test('signed out, the line comes from the server whatever the URL adds', async ({
 		page,
 		browser,

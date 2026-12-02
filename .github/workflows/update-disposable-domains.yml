@@ -20,6 +20,10 @@ permissions:
 jobs:
   update-disposable-domains:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,21 +39,30 @@ jobs:
         working-directory: backend
         run: bun run scripts/update-disposable-domains.ts
 
-      - name: Mint app token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - name: Collect the list changes
+        id: collect
+        uses: ./.github/actions/collect-changes
         with:
-          client-id: ${{ vars.PR_AUTOMATION_BOT_APP_ID }}
-          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
-
-      - name: Create Pull Request
-        uses: ./.github/actions/create-pr
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          branch: bot-update-disposable-domains
           paths: backend/src/waitlist/disposable-domains.txt
-          title: 'chore(waitlist): update the disposable-mail domains'
-          body: |
-            Automated refresh of `backend/src/waitlist/disposable-domains.txt` from the community list published as [`disposable-email-domains`](https://github.com/disposable-email-domains/disposable-email-domains).
 
-            Skim the added domains before merging: a listed domain refuses every waitlist sign-up from it. A real provider listed by mistake can be exempted at once through the `waitlist_email_domains` setting (`allow`).
+  # The bot key stays out of `update-disposable-domains`, which runs a
+  # repository script; `paths` is repeated here because it must not come from
+  # that job.
+  update-disposable-domains-apply:
+    needs: ['update-disposable-domains']
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apply-changes.yml
+    with:
+      changed: ${{ needs.update-disposable-domains.outputs.changed }}
+      paths: backend/src/waitlist/disposable-domains.txt
+      commit-message: 'chore(waitlist): update the disposable-mail domains'
+      pr-branch: bot-update-disposable-domains
+      pr-title: 'chore(waitlist): update the disposable-mail domains'
+      pr-body: |-
+        Automated refresh of `backend/src/waitlist/disposable-domains.txt` from the community list published as [`disposable-email-domains`](https://github.com/disposable-email-domains/disposable-email-domains).
+
+        Skim the added domains before merging: a listed domain refuses every waitlist sign-up from it. A real provider listed by mistake can be exempted at once through the `waitlist_email_domains` setting (`allow`).
+      fix-hint: "Run 'bun run scripts/update-disposable-domains.ts' in backend/ and commit the result."
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}

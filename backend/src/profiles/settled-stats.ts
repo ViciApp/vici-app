@@ -7,7 +7,7 @@
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { query } from '../db/client';
 import type { ClearingDid } from '../declarations';
-import { cached, PUBLIC_READ_TTL_MS } from '../engine/cache';
+import { cachedByInput, PUBLIC_READ_TTL_MS } from '../engine/cache';
 import { getTradeHistory, getUsdDecimals } from '../engine/clearing';
 import { getMyBattleStats } from '../leagues/battles';
 import { listMyLeagues } from '../leagues/leagues';
@@ -303,13 +303,14 @@ const primaryMacrosOf = async (seriesIds: readonly string[]): Promise<Map<string
 };
 
 /** One user's history figures, shared by every read inside the public read
- * window: the owner's Dash and profile, and anyone opening their profile. */
+ * window: the owner's Dash and profile, and anyone opening their profile. The
+ * user is the one a public profile read names, so the key is request input. */
 export const getSettledHistoryStats = ({
 	userId
 }: {
 	userId: string;
 }): Promise<SettledHistoryStats> =>
-	cached({
+	cachedByInput({
 		key: `settled-stats:${userId}`,
 		ttlMs: PUBLIC_READ_TTL_MS,
 		load: async () => {

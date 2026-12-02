@@ -2020,6 +2020,7 @@ export const zhHansMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': '当前无法发送 {symbol}',
 	'wallet.send.send_tokens': '发送代币',
+	'wallet.send.session_changed': '你现在已登录另一个账户，因此没有发送任何内容。',
 	'wallet.send.sending': '发送中…',
 	'wallet.send.success_message': '转账已完成。',
 	'wallet.send.success_title': '已发送',

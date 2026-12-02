@@ -1,13 +1,12 @@
-import { E2E_LIVE_SERIES, E2E_SETTLED_SERIES } from '../backend/e2e/fixtures';
+import { E2E_LIVE_SERIES, E2E_NO_BOOK_SERIES, E2E_SETTLED_SERIES } from '../backend/e2e/fixtures';
 import { enMessages } from '../src/lib/constants/messages/en';
 import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { expect, test } from './support/fixtures';
 
 /**
  * The market catalog and detail pages, served from the fake engine through
- * the API's public engine bridge. The order book is the one read these pages
- * still make on-chain; it is unreachable here, so the specs also pin that a
- * missing book prices a market as unknown instead of blanking the page.
+ * the API's public engine bridge. The specs also pin that a market with no
+ * book prices as unknown instead of blanking the page.
  */
 test.describe('markets', () => {
 	test.beforeEach(async ({ page, backend }) => {
@@ -29,18 +28,18 @@ test.describe('markets', () => {
 			await expect(app.marketCard.filter({ hasText: title }).first()).toBeVisible();
 		}
 
-		const [first] = E2E_LIVE_SERIES;
+		const quiet = E2E_NO_BOOK_SERIES;
 
-		await app.marketCard.filter({ hasText: first.title }).first().click();
+		await app.marketCard.filter({ hasText: quiet.title }).first().click();
 
-		await expect(page).toHaveURL(new RegExp(`/markets/${first.seriesId}$`));
-		await expect(app.appMain.getByText(first.title).first()).toBeVisible();
-		await expect(app.appMain.getByText(first.description).first()).toBeVisible();
+		await expect(page).toHaveURL(new RegExp(`/markets/${quiet.seriesId}$`));
+		await expect(app.appMain.getByText(quiet.title).first()).toBeVisible();
+		await expect(app.appMain.getByText(quiet.description).first()).toBeVisible();
 
 		await app.waitForLoaded();
 
-		// The unreachable book reads as empty: both sides show the no-liquidity
-		// dash, and with no live price and no trade the chart says so.
+		// An empty book: both sides show the no-liquidity dash, and with no live
+		// price and no trade the chart says so.
 		await expect(app.appMain.getByLabel(enMessages['market.probability.no_liquidity'])).toHaveCount(
 			2
 		);
