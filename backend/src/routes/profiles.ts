@@ -27,6 +27,7 @@ import {
 	getProfileByHandle,
 	getProfileRow,
 	getProfileView,
+	PROFILE_SEARCH_MAX_QUERY_LENGTH,
 	ProfileValidationError,
 	searchProfiles,
 	shapeOwnProfile
@@ -239,7 +240,7 @@ export const profilesRoutes = new Elysia({ prefix: '/api/v1/profiles' })
 
 			return { items: await searchProfiles(params.q) };
 		},
-		{ query: t.Object({ q: t.String() }) }
+		{ query: t.Object({ q: t.String({ maxLength: PROFILE_SEARCH_MAX_QUERY_LENGTH }) }) }
 	)
 	.post(
 		'/flow-swipe',
