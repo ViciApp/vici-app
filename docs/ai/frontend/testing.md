@@ -182,37 +182,62 @@ on a throwaway Postgres. Specs live under
 The test-only hooks and why they cannot run in production are in
 [`backend/README.md`](../../../backend/README.md#end-to-end-stack-test-only).
 
+### Projects
+
+`playwright.config.ts` runs the specs in four projects, Chromium in all of them:
+
+| Project           | Viewport                    | Specs                                                                                            |
+| ----------------- | --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `landing-desktop` | 1440x900                    | the signed-out landing (`LANDING_SPECS` in the config)                                           |
+| `landing-phone`   | 390x844, touch, phone agent | the same landing specs                                                                           |
+| `app`             | 1440x900                    | everything else: team sign-in, the signed-in app, API-level specs                                |
+| `global-state`    | 1440x900                    | specs that change a server-wide setting (`GLOBAL_STATE_SPECS`), run alone, after the other three |
+
+Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goes in `LANDING_SPECS`; a spec that changes a setting every other test would meet (the beta gate) goes in `GLOBAL_STATE_SPECS`. Run one project with `npx playwright test --project=landing-phone`.
+
 ### Layout
 
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── support/fixtures.ts     # network seal, stack health, backend + admin helpers
-├── support/urls.ts         # the two local origins
-├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email
+├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
+├── support/fixtures.ts     # network seal, stack health, fresh rate limits, backend + admin helpers
+├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
+├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
+├── challenge-landing.spec.ts # /c/<id> signed out: the line the server reads, consent, revoked links
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
+├── landing-cover.spec.ts   # title cover: plays once per tab, skips, lifts, not for links
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
+├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
 ├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
-└── signup.spec.ts          # new user: onboarding handle + email code
+├── signup.spec.ts          # new user: onboarding handle + email code
+├── team-gate.spec.ts       # API: an outsider is refused and never mailed, a team address signs in
+└── team-signin.spec.ts     # signed-out app paths reach the landing, /team is the only sign-in
 ```
 
 ### Conventions
 
 - **Assertions, no screenshots.** The suite pins behaviour, not pixels.
 - **Fresh identities per test** (`uniqueEmail`, `uniqueHandle`): runs share
-  one database, locally re-runs included. The seeded admin account is
+  one database, locally re-runs included, and tests run in parallel. The seeded admin account is
   written so a re-run converges.
 - **Wait on the onboarding handoff** (`AppPage.signUp` does) before a
   full page load after sign-up: the claimed handle is written by an async
   drain, and reloading mid-write re-hydrates a profile-less account.
 - **Leave the beta gate open.** Use the `admin` fixture to set it; its
   teardown clears it even when the spec fails.
-- **The backend rate limiter** keys every local request on one IP; the
-  `backend` fixture resets it per test.
+- **The backend rate limiters** key every local request on one IP; the
+  auto `freshRateLimits` fixture resets them before each test, so parallel
+  workers never trip a per-IP limit (sign-in, the landing read). A spec that
+  asserts a limit runs in `global-state`, where no other test resets it
+  mid-way.
+- **Skip the cover** with `LandingPage.skipCover()` before the first
+  navigation in any spec that drives `/` and is not about the cover: under
+  the cover a click only skips it.
 
 ### Local commands
 
@@ -227,7 +252,14 @@ API server is started through `bun run e2e:stack` (in `backend/`), which runs
 the boot guard as a preflight before `migrate`, so a shared or production
 database is refused before anything connects to it. Outside CI, Playwright reuses
 servers already listening on `:4173` / `:8787`, so stop stale ones after
-changing backend code or rebuild-relevant frontend code.
+changing backend code or rebuild-relevant frontend code. Another worktree's
+stack on those ports would be tested in place of yours: move both with
+`E2E_APP_PORT` / `E2E_API_PORT` and run with `CI=true`, so a taken port fails
+instead of being reused:
+
+```bash
+CI=true E2E_APP_PORT=4373 E2E_API_PORT=8987 E2E_DATABASE_URL=postgres://you@127.0.0.1:5432/your_db npx playwright test
+```
 
 ### CI
 

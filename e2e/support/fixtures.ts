@@ -130,6 +130,7 @@ export class E2eAdmin {
 interface Fixtures {
 	backend: E2eBackend;
 	admin: E2eAdmin;
+	freshRateLimits: void;
 	stackHealth: void;
 }
 
@@ -139,9 +140,6 @@ export const test = base.extend<Fixtures>({
 	backend: async ({ playwright }, use) => {
 		const request = await playwright.request.newContext({ baseURL: E2E_API_URL });
 		const backend = new E2eBackend(request);
-
-		// Every sign-in in the suite shares the limiter's "unknown IP" key.
-		await backend.resetRateLimits();
 
 		await use(backend);
 
@@ -164,6 +162,21 @@ export const test = base.extend<Fixtures>({
 		await backend.resetRateLimits();
 		await request.dispose();
 	},
+
+	// Every request of the suite, from every worker, shares the limiters'
+	// "unknown IP" key: each test starts with fresh windows, or a parallel run
+	// trips the per-IP limits (sign-in, the landing read) that no visitor would.
+	freshRateLimits: [
+		async ({ playwright }, use) => {
+			const request = await playwright.request.newContext({ baseURL: E2E_API_URL });
+
+			await new E2eBackend(request).resetRateLimits();
+			await request.dispose();
+
+			await use();
+		},
+		{ auto: true }
+	],
 
 	stackHealth: [
 		async ({ context }, use) => {

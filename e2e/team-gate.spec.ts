@@ -17,8 +17,6 @@ test.describe('team-only sign-in', () => {
 		const email = `outsider.${runTag()}@${E2E_OUTSIDER_EMAIL_DOMAIN}`;
 
 		try {
-			await new E2eBackend(api).resetRateLimits();
-
 			const requested = await api.post('/api/v1/auth/otp/request', {
 				data: { email, turnstileToken: '' }
 			});
@@ -35,10 +33,7 @@ test.describe('team-only sign-in', () => {
 		const api = await playwright.request.newContext({ baseURL: E2E_API_URL });
 
 		try {
-			const backend = new E2eBackend(api);
-
-			await backend.resetRateLimits();
-			await backend.signIn(`team.${runTag()}@${E2E_EMAIL_DOMAIN}`);
+			await new E2eBackend(api).signIn(`team.${runTag()}@${E2E_EMAIL_DOMAIN}`);
 
 			expect((await api.get('/api/v1/me')).status()).toBe(200);
 		} finally {
