@@ -69,9 +69,7 @@ const openMarkets = async (page: Page): Promise<LandingPage> => {
 	const landing = new LandingPage(page);
 
 	await page.clock.install();
-	await landing.skipCover();
-	await page.goto('/?view=markets');
-	await landing.waitForLanding();
+	await landing.openMarkets();
 
 	return landing;
 };
@@ -142,7 +140,10 @@ test.describe('landing live rooms', () => {
 	test('the Live chip and the rail list the live rooms and the next event', async ({ page }) => {
 		const landing = await openMarkets(page);
 
-		await expect(landing.liveChip).toHaveAttribute('aria-pressed', 'false');
+		await expect(landing.marketsLiveChip).toHaveAccessibleName(
+			enMessage({ key: 'landing.live.chip', params: { count: LANDING_LIVE_EVENTS.length } })
+		);
+		await expect(landing.marketsLiveChip).toHaveAttribute('aria-pressed', 'false');
 
 		for (const config of LANDING_LIVE_EVENTS) {
 			await expect(landing.liveEvent({ scope: landing.liveRail, config })).toBeVisible();
@@ -154,13 +155,13 @@ test.describe('landing live rooms', () => {
 			landing.liveRail.getByRole('button', { name: new RegExp(escapeRegExp(next.name)) })
 		).toBeVisible();
 
-		await landing.liveChip.click();
+		await landing.marketsLiveChip.click();
 
-		await expect(landing.liveChip).toHaveAttribute('aria-pressed', 'true');
+		await expect(landing.marketsLiveChip).toHaveAttribute('aria-pressed', 'true');
 		await expect(landing.liveRail).toBeHidden();
 
 		for (const config of LANDING_LIVE_EVENTS) {
-			await expect(landing.liveEvent({ scope: landing.liveList, config })).toContainText(
+			await expect(landing.liveEvent({ scope: landing.marketsLiveEvents, config })).toContainText(
 				enMessage({ key: 'landing.live.enter' })
 			);
 		}
@@ -169,14 +170,14 @@ test.describe('landing live rooms', () => {
 			const { name } = landingLiveUpcomingWords({ event, locale: 'en' });
 
 			await expect(
-				landing.liveList.getByRole('button', { name: new RegExp(escapeRegExp(name)) })
+				landing.marketsLiveEvents.getByRole('button', { name: new RegExp(escapeRegExp(name)) })
 			).toContainText(enMessage({ key: 'landing.live.remind' }));
 		}
 
 		// A row opens its room, as a tile does.
 		const [first] = LANDING_LIVE_EVENTS;
 
-		await landing.liveEvent({ scope: landing.liveList, config: first }).click();
+		await landing.liveEvent({ scope: landing.marketsLiveEvents, config: first }).click();
 
 		await expect(landing.liveRoom(first).root).toBeVisible();
 	});

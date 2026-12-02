@@ -222,7 +222,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule (handle and email steps, status line), Markets search, live rooms (LandingLiveRoom), footer and sheets, deck card in hand, challenge line; skipCover()
+├── pages/landing.page.ts   # cover, call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), live rooms (LandingLiveRoom), footer and sheets, deck card in hand, challenge line; skipCover(), openMarkets()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/messages.ts     # enMessage(): a catalog line in English, filled by the app's own t()
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
@@ -235,6 +235,8 @@ e2e/
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
 ├── landing-links.spec.ts   # signed out: /m/ and /c/ lead the deck with their card, invites open the capsule + stash, app addresses reach the landing
 ├── landing-live.spec.ts    # live rooms: Live chip and rail, footage markup, Moments to recap on the page clock, hide/expand/close, claim with source markets
+├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, @friend search, / opens Create, layout switch, ?view= and ?m= links with back/forward
+├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
 ├── landing-waitlist.spec.ts # handle waitlist: each capsule source reserves, refusals, bot check, referral, remove link
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
@@ -288,6 +290,10 @@ e2e/
 - **Fixture state changed mid-test?** The API caches public reads (the
   landing body for a minute); `backend.resetCaches()` drops them.
   `backend.fill` already does.
+- **Sheets that slide stay mounted.** A closed bottom sheet (the Markets
+  detail on a phone) keeps its market and moves off the bottom of the
+  screen, so it is still "visible" to Playwright: assert it open with
+  `toBeInViewport({ ratio: 1 })` and closed with `not.toBeInViewport()`.
 
 ### Local commands
 
