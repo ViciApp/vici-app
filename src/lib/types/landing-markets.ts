@@ -26,6 +26,12 @@ export interface LandingMarketsHistoryRequest {
 	period: Extract<PriceHistoryPeriod, '7d'>;
 }
 
+/** A sample friend a Markets search names, and the side they called on a market. */
+export interface LandingFriendCall {
+	handle: string;
+	side: LandingCallSide;
+}
+
 /**
  * What every piece of the Markets view reads about a market and does with a
  * call, provided once by `LandingMarkets`. Reads go through the root's state,
@@ -39,6 +45,8 @@ export interface LandingMarketsView {
 	moveOf: (market: Market) => number | undefined;
 	historyOf: (market: Market) => LandingMarketsHistory | undefined;
 	calledOf: (market: Market) => LandingMarketsCalled | undefined;
+	/** While the search names a sample friend ("@gio"): their call on this market. */
+	friendCallOf: (market: Market) => LandingFriendCall | undefined;
 	/** The side the visitor just tapped, held while the claim it opened is up. */
 	heldOf: (market: Market) => LandingCallSide | undefined;
 	/** Yes / No anywhere in Markets: calls open with the waitlist, so this opens the claim. */

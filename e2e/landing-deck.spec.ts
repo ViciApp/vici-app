@@ -2,7 +2,7 @@ import { E2E_CATALOG_SERIES, E2E_LANDING_DECK_SERIES } from '../backend/e2e/fixt
 import { LANDING_DECK_RETRY_MS } from '../src/lib/constants/landing.constants';
 import { enMessages } from '../src/lib/constants/messages/en';
 import { marketShareParam } from '../src/lib/utils/market-slug.utils';
-import { fillCopy, LandingPage } from './pages/landing.page';
+import { english, LandingPage } from './pages/landing.page';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -40,13 +40,13 @@ const yesPercentOf = ({ yesPercent }: { yesPercent?: number }): number => {
 };
 
 const progress = (current: number): string =>
-	fillCopy({
-		template: enMessages['landing.deck.progress'],
+	english({
+		key: 'landing.deck.progress',
 		params: { current, total: E2E_LANDING_DECK_SERIES.length }
 	});
 
 const calledAt = ({ side, pct }: { side: 'Yes' | 'No'; pct: number }): string =>
-	fillCopy({ template: enMessages['landing.markets.called.at'], params: { side, pct } });
+	english({ key: 'landing.markets.called.at', params: { side, pct } });
 
 const expectCardInHand = async ({
 	landing,
@@ -67,9 +67,7 @@ const expectCardInHand = async ({
 
 	for (const amount of [EARNS[series.seriesId].yes, EARNS[series.seriesId].no]) {
 		await expect(
-			landing.deckCard.getByText(
-				fillCopy({ template: enMessages['landing.deck.earns'], params: { amount } })
-			)
+			landing.deckCard.getByText(english({ key: 'landing.deck.earns', params: { amount } }))
 		).toHaveCount(1);
 	}
 };
@@ -109,8 +107,8 @@ test.describe('landing deck', () => {
 		await expect(landing.marketsLead(THIRD.title)).toBeVisible();
 		await expect(
 			page.getByText(
-				fillCopy({
-					template: enMessages['landing.markets.called.with'],
+				english({
+					key: 'landing.markets.called.with',
 					params: { side: 'Yes', amount: 50 }
 				}),
 				{ exact: true }
@@ -158,8 +156,8 @@ test.describe('landing deck', () => {
 
 		await expect(landing.capsule).toBeVisible();
 		await expect(landing.capsule).toContainText(
-			fillCopy({
-				template: enMessages['landing.page.ack_no'],
+			english({
+				key: 'landing.page.ack_no',
 				params: { pct: 100 - yesPercentOf(SECOND) }
 			})
 		);
@@ -192,9 +190,7 @@ test.describe('landing deck', () => {
 		await expectCardInHand({ landing, series: FIRST, position: 1 });
 
 		await (isMobile ? landing.deckCard.tap() : landing.deckCard.click());
-		await landing.deckCard
-			.getByRole('button', { name: enMessages['challenge.action.label'] })
-			.click();
+		await landing.deckChallenge.click();
 
 		await expect(landing.capsule).toBeVisible();
 		await expect(landing.capsule).toContainText(enMessages['landing.page.challenge_ack']);
@@ -261,8 +257,8 @@ test.describe('landing deck', () => {
 		).toBeVisible();
 		await expect(
 			page.getByText(
-				fillCopy({
-					template: enMessages['landing.markets.called.with'],
+				english({
+					key: 'landing.markets.called.with',
 					params: { side: 'Yes', amount: 50 }
 				}),
 				{ exact: true }
