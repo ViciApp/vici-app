@@ -4,6 +4,11 @@ import {
 	requestWalletWithdrawal,
 	type ApiWalletAsset
 } from '#lib/api-client/client.ts';
+import {
+	assertSessionOwner,
+	getSessionUser,
+	SessionChangedError
+} from '#lib/api-client/session.ts';
 import type { Token } from '#lib/types/token.ts';
 import { findSendableAsset, type PendingSend } from '#lib/utils/send.utils.ts';
 import { isNullish } from '@dfinity/utils';
@@ -53,6 +58,13 @@ export const sendCustodialToken = async ({
 	amount: bigint;
 	idempotencyKey: string;
 }): Promise<void> => {
+	// The API withdraws from the cookie's account, which a sign-in in another
+	// tab may have moved off the account this tab shows: confirm it first, and
+	// name that account in the request so the API refuses a move in between.
+	const owner = getSessionUser()?.id;
+
+	await assertSessionOwner(owner);
+
 	// The wallet routes key assets by the custody catalog's own id. A
 	// non-withdrawable asset is refused here, before the API would reject
 	// the withdrawal.
@@ -70,7 +82,8 @@ export const sendCustodialToken = async ({
 		amount,
 		destination: to,
 		selfCustody: true,
-		idempotencyKey
+		idempotencyKey,
+		expectedUserId: owner
 	});
 
 	// The API executes best-effort inline and reports the outcome on the
@@ -103,7 +116,7 @@ const REQUEST_TIMEOUT_STATUS = 408;
  * withdrawal with its hold refunded, or a 4xx the API answers without filing
  * anything. A network failure, a timeout or a 5xx leaves the outcome unknown. */
 const isDefiniteSendError = (err: unknown): boolean => {
-	if (err instanceof SendTokenError) {
+	if (err instanceof SendTokenError || err instanceof SessionChangedError) {
 		return true;
 	}
 

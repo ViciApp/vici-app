@@ -1,7 +1,8 @@
 // `POST /wallet/withdrawals` retried with its idempotency key: the retry gets
 // the first response back, a concurrent pair files and sends one withdrawal,
-// a key reused for another withdrawal is refused, and a request without a key
-// still files a new one. The ic adapter runs for real over a stubbed ICRC
+// a key reused for another withdrawal is refused, a request without a key
+// still files a new one, and a request built for another account than the
+// session's is refused. The ic adapter runs for real over a stubbed ICRC
 // ledger, so "sends once" counts the transfers that reach the ledger.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
@@ -198,5 +199,23 @@ describe.if(dbAvailable)('withdrawal request idempotency', () => {
 		expect(first.body.withdrawal?.id).not.toBe(second.body.withdrawal?.id ?? '');
 		expect(sendsTo(to)).toBe(2);
 		expect(await balanceOf(userId)).toBe(BigInt(580));
+	});
+
+	test("refuses a request built for another account and files one for the session's own", async () => {
+		const { userId, cookie, to } = await funded(BigInt(1000));
+		const body = { amount: '200', destination: to, idempotencyKey: randomUUID() };
+
+		const refused = await post({ cookie, body: { ...body, expectedUserId: randomUUID() } });
+
+		expect(refused).toEqual({ status: 409, body: { error: 'session_changed' } });
+		expect(await withdrawalCount(userId)).toBe(0);
+		expect(sendsTo(to)).toBe(0);
+		expect(await balanceOf(userId)).toBe(BigInt(1000));
+
+		const filed = await post({ cookie, body: { ...body, expectedUserId: userId } });
+
+		expect(filed.status).toBe(201);
+		expect(await withdrawalCount(userId)).toBe(1);
+		expect(sendsTo(to)).toBe(1);
 	});
 });
