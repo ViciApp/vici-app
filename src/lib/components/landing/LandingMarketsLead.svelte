@@ -5,6 +5,7 @@
 	import LandingMarketsLeadCall from '#lib/components/landing/LandingMarketsLeadCall.svelte';
 	import LandingMarketsLeadChart from '#lib/components/landing/LandingMarketsLeadChart.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
+	import { LANDING_SPONSORED_SERIES } from '#lib/constants/landing-sponsored.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -43,6 +44,7 @@
 	const category = $derived(view.categoryOf(market));
 	const percents = $derived(sidePercents(market.yesProbability));
 	const month = $derived(view.monthOf(market));
+	const sponsored = $derived(nonNullish(LANDING_SPONSORED_SERIES[market.id]));
 	const settlesIn = $derived(
 		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
@@ -65,6 +67,11 @@
 
 	<div class="lml-body">
 		<span class="lml-meta">
+			{#if sponsored}
+				<span class="lml-spon">
+					{t({ locale: $localeStore, key: 'landing.markets.sponsored' })}
+				</span>
+			{/if}
 			{nonNullish(category)
 				? t({
 						locale: $localeStore,
@@ -186,6 +193,10 @@
 	.lml-meta {
 		font: 500 14px/1.3 var(--font-display);
 		color: var(--lm-quiet);
+	}
+
+	.lml-spon::after {
+		content: ' · ';
 	}
 
 	h3 {
