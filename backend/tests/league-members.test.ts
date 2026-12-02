@@ -11,6 +11,7 @@ import {
 	createLeague,
 	deleteLeague,
 	getLeague,
+	LEAGUE_ACCENT_COLORS,
 	LEAGUE_INVITE_CODE_LENGTH,
 	LEAGUE_INVITE_CODE_REGEX,
 	LEAGUE_LEGACY_INVITE_CODE_LENGTH,
@@ -85,6 +86,43 @@ describe.if(dbAvailable)('league creation', () => {
 		expect(
 			createLeague({ id: uniqueLeagueId(), name: 'Valid Name', ownerUserId: ownerId, emblem: 'x' })
 		).rejects.toThrow('emblem');
+	});
+
+	test('takes an accent from the palette only', async () => {
+		const ownerId = await createTestUser();
+		const [accentColor] = LEAGUE_ACCENT_COLORS;
+
+		const league = await createLeague({
+			id: uniqueLeagueId(),
+			name: 'Valid Name',
+			ownerUserId: ownerId,
+			accentColor
+		});
+
+		expect(league.accentColor).toBe(accentColor);
+
+		for (const refused of ['#123456', 'red', `${accentColor};x`]) {
+			await expect(
+				createLeague({
+					id: uniqueLeagueId(),
+					name: 'Valid Name',
+					ownerUserId: ownerId,
+					accentColor: refused
+				})
+			).rejects.toThrow('accentColor');
+		}
+	});
+
+	test('reads a stored accent that is not a hex colour as no accent', async () => {
+		const { leagueId } = await seedLeague();
+
+		await query(`update leagues set accent_color = $2 where id = $1`, [leagueId, 'red;x']);
+
+		expect((await getLeague(leagueId))?.accentColor).toBeUndefined();
+
+		await query(`update leagues set accent_color = $2 where id = $1`, [leagueId, '#7E9B6A']);
+
+		expect((await getLeague(leagueId))?.accentColor).toBe('#7E9B6A');
 	});
 
 	test('resolves the league by invite code', async () => {

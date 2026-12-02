@@ -6,6 +6,7 @@
 	import { createLeague, validateLeagueDraft } from '#lib/services/leagues.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import {
+		LEAGUE_ACCENT_COLORS,
 		LEAGUE_DESCRIPTION_MAX_LENGTH,
 		LEAGUE_EMBLEM_DEFAULT,
 		LEAGUE_EMBLEMS,
@@ -30,14 +31,7 @@
 	// doc: the emblem as `emblem`, the colour as `accentColor`, and the
 	// privacy choice as the league's `privacy` field, and drive the live
 	// preview tile in this sheet.
-	const COLORS = [
-		{ id: 'laurel', value: '#e2b842' },
-		{ id: 'mint', value: '#4fd3a1' },
-		{ id: 'coral', value: '#ff6b6b' },
-		{ id: 'hold', value: '#6b9fff' },
-		{ id: 'violet', value: '#b49cff' },
-		{ id: 'parch', value: '#f2ecdc' }
-	] as const;
+	//
 	// Two-way privacy selector: Open / Private, defaulting to Open (new
 	// leagues are discoverable and battle-eligible from creation; owners
 	// tighten to hidden in two taps). The chosen value persists onto the
@@ -45,7 +39,7 @@
 	// privacy chip.
 	const PRIVACIES = [LeaguePrivacy.OPEN, LeaguePrivacy.PRIVATE] as const;
 
-	const [DEFAULT_COLOR] = COLORS;
+	const [DEFAULT_COLOR] = LEAGUE_ACCENT_COLORS;
 
 	let name = $state('');
 	let description = $state('');
@@ -272,7 +266,7 @@
 				{t({ locale: $localeStore, key: 'leagues.create.label_color' })}
 			</legend>
 			<div class="league-color-row">
-				{#each COLORS as option (option.id)}
+				{#each LEAGUE_ACCENT_COLORS as option (option.id)}
 					<button
 						style:background={option.value}
 						class="league-color-btn"

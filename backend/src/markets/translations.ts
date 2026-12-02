@@ -5,17 +5,24 @@
 import { isNullish } from '@dfinity/utils';
 import type { AuthedUser } from '../auth/guard';
 import { query } from '../db/client';
-import { assertCreatorOrAdmin, MarketValidationError } from './curator';
+import {
+	assertBoundedList,
+	assertBoundedText,
+	assertCreatorOrAdmin,
+	MARKET_LABEL_MAX_LENGTH,
+	MARKET_TEXT_MAX_LENGTH,
+	MarketValidationError
+} from './curator';
 import { isRegisteredLocale, type AppLocale } from './locales';
 
 /**
  * Upper bound on the number of series ids accepted by the bulk read, so a
  * large deck (or a malformed caller) cannot fan one query into an unbounded
  * sweep. The markets surfaces that drive this (the list board and the Flow
- * deck) sit comfortably below this ceiling; anything larger is truncated
- * rather than refused, so the visible head still renders translated.
+ * deck) chunk their reads to this ceiling, and the route refuses a longer
+ * list; the read itself truncates, so an in-process caller stays bounded.
  */
-const MAX_BULK_SERIES_IDS = 200;
+export const MAX_BULK_SERIES_IDS = 200;
 
 export interface OutcomeTranslation {
 	id: string;
@@ -135,12 +142,17 @@ const parseOutcomes = (value: unknown): OutcomeTranslation[] => {
 		throw new MarketValidationError('outcomes must be an array.');
 	}
 
+	assertBoundedList({ value, field: 'outcomes' });
+
 	return value.map((entry) => {
 		const { id, title } = entry as { id?: unknown; title?: unknown };
 
 		if (typeof id !== 'string' || typeof title !== 'string') {
 			throw new MarketValidationError('outcomes entries must carry id and title.');
 		}
+
+		assertBoundedText({ value: id, field: 'outcomes id', max: MARKET_LABEL_MAX_LENGTH });
+		assertBoundedText({ value: title, field: 'outcomes title', max: MARKET_LABEL_MAX_LENGTH });
 
 		return { id, title };
 	});
@@ -169,6 +181,10 @@ export const upsertMarketTranslation = async ({
 	) {
 		throw new MarketValidationError('title, description and resolution must be strings.');
 	}
+
+	assertBoundedText({ value: title, field: 'title', max: MARKET_LABEL_MAX_LENGTH });
+	assertBoundedText({ value: description, field: 'description', max: MARKET_TEXT_MAX_LENGTH });
+	assertBoundedText({ value: resolution, field: 'resolution', max: MARKET_TEXT_MAX_LENGTH });
 
 	const outcomes = parseOutcomes(body.outcomes);
 
