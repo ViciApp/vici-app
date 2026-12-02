@@ -149,23 +149,32 @@ on a throwaway Postgres. Specs live under
 - **API:** `backend/e2e/server.ts` on `:8787`, the production app
   (`src/index.ts`) with its external dependencies swapped through the
   existing test seams: the engine actors and the VXP ledger are the
-  deterministic fakes in `backend/e2e/fake-engine.ts` (fixture catalog, one
-  settled market, the VXP collateral asset, ledgers and collateral deposits
+  deterministic fakes in `backend/e2e/fake-engine.ts` (the fixture catalog
+  with its books, a week of hourly candles drawn relative to the read's clock
+  and traded volumes; one settled market, the VXP collateral asset, ledgers and collateral deposits
   that enforce the real allowance and domain rules, every account the
   never-deposited empty one until a deposit lands, no trades until a spec
   seeds a fill through `POST /__e2e/fill` (`backend.fill`); every other
   method, other writes included, rejects), and email lands in an in-memory outbox. Both
   servers boot from Playwright's
   `webServer` (migrate, seed, serve; then build, preview).
-- **Seed:** `backend/e2e/seed.ts` writes an admin account. Fixture values live in
-  `backend/e2e/fixtures.ts`, import-free so the specs read the same data.
-  The catalog also serves the landing deck's curated markets
-  (`E2E_LANDING_DECK_SERIES`, mirroring `LANDING_DECK_SERIES`): a page that
-  opens the landing reads them, and a missing one is an engine 404 that fails
-  stack health. When the deck rotates, update the fixture too;
-  `e2e/landing-deck-fixtures.spec.ts` fails until you do. They are the only
-  hex-id series, so they are the ones a `/m/{slug~id8}` share link resolves
-  to.
+- **Catalog:** fixture values live in `backend/e2e/fixtures.ts`, import-free
+  so the specs read the same data. About sixteen series across every macro,
+  each with its `market_metadata` tags; a priced one carries `yesPercent`
+  (a two-sided book centred on it, so it prices at exactly that), optionally
+  `history` (the week path; the 24h move is `yesPercent - dayAgoPercent`),
+  `volume` and `translations` (Italian, on a few). Named groups: the live
+  `E2E_LIVE_SERIES`, the deck's `E2E_LANDING_DECK_SERIES` (45, 55, 66),
+  `E2E_CATALOG_SERIES`, `E2E_NO_BOOK_SERIES` (the no-liquidity dash),
+  `E2E_UNRELEASED_SERIES` (future `start_ns`, never tradeable) and
+  `E2E_SETTLED_SERIES`; `E2E_OPEN_SERIES` is what the landing lists. Every
+  series but the three `e2e-series-*` ones has a hex id, so a
+  `/m/{slug~id8}` share link resolves to it. With the deck priced, `/` passes
+  from the cover into the first card. When the deck rotates or a landing
+  constant names a series, update the fixture too;
+  `e2e/landing-deck-fixtures.spec.ts` fails until you do.
+- **Seed:** `backend/e2e/seed.ts` writes an admin account and, through the
+  curator upserts, every fixture series' tags and translations. Idempotent.
 - **Sign-in:** the email one-time code, as a user does it. The specs read the
   code from `GET /__e2e/otp/:email`; the admin drives the beta gate through
   the real admin settings API after an OTP sign-in.
