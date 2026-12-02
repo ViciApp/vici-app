@@ -78,7 +78,12 @@
 		</video>
 		{#if nonNullish(onexpand)}
 			<!-- The expand button in the control bar is the keyboard path. -->
-			<button class="llv-zoom" aria-hidden="true" onclick={onexpand} tabindex="-1" type="button"
+			<button
+				class="llv-zoom"
+				aria-label={t({ locale: $localeStore, key: 'landing.live.expand' })}
+				onclick={onexpand}
+				tabindex="-1"
+				type="button"
 			></button>
 		{/if}
 	{/if}
