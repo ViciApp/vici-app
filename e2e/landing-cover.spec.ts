@@ -138,7 +138,7 @@ test.describe('landing title cover', () => {
 
 		await expect(landing.cover).toBeVisible();
 
-		await stepUntilDealt({ page, card: landing.deckCard(FIRST.seriesId) });
+		await stepUntilDealt({ page, card: landing.deckCard });
 
 		// The deck's Yes shortcut, with the deck dealt under the cover.
 		await page.keyboard.press('ArrowRight');
@@ -148,9 +148,9 @@ test.describe('landing title cover', () => {
 
 		await page.clock.resume();
 
-		await expect(landing.deckCard(FIRST.seriesId)).toBeVisible();
-		await expect(landing.deckCard(FIRST.seriesId)).not.toHaveAttribute('inert', /.*/);
-		await expect(landing.deckCard(SECOND.seriesId)).toHaveAttribute('inert', '');
+		// Still the first card in hand: the key moved no card.
+		await expect(landing.deckCard).toBeVisible();
+		await expect(landing.deckCard).toHaveAttribute('data-landing-deck-card', FIRST.seriesId);
 		expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
 
 		// A key that would move focus, on the cover played again.
@@ -215,14 +215,14 @@ test.describe('landing title cover', () => {
 
 		await expect(landing.cover).toBeVisible();
 
-		await stepUntilDealt({ page, card: landing.deckCard(FIRST.seriesId) });
+		await stepUntilDealt({ page, card: landing.deckCard });
 
 		await page.clock.runFor(LANDING_COVER_END_AT_MS);
 		await page.clock.resume();
 
 		await expect(landing.cover).toHaveCount(0);
-		await expect(landing.deckCard(FIRST.seriesId)).toBeVisible();
-		await expect(landing.deckCard(FIRST.seriesId)).not.toHaveAttribute('inert', /.*/);
+		await expect(landing.deckCard).toBeVisible();
+		await expect(landing.deckCard).toHaveAttribute('data-landing-deck-card', FIRST.seriesId);
 		expect(await landing.coverPhases()).toEqual(PASS_PHASES);
 	});
 
@@ -246,14 +246,14 @@ test.describe('landing title cover', () => {
 		await expect(landing.cover).toContainText(COVER_ASK);
 		await expect(page.locator('html')).toHaveAttribute('data-landing-cover', 'cover');
 		await expect(landing.topBar).toHaveAttribute('inert', '');
-		await expect(landing.deckCard(FIRST.seriesId)).toHaveCount(0);
+		await expect(landing.deckCard).toHaveCount(0);
 
 		release();
 		await page.clock.resume();
 
 		await expect(landing.cover).toHaveCount(0);
-		await expect(landing.deckCard(FIRST.seriesId)).toBeVisible();
-		await expect(landing.deckCard(FIRST.seriesId)).not.toHaveAttribute('inert', /.*/);
+		await expect(landing.deckCard).toBeVisible();
+		await expect(landing.deckCard).toHaveAttribute('data-landing-deck-card', FIRST.seriesId);
 		await expect(landing.topBar).not.toHaveAttribute('inert', /.*/);
 		expect(await landing.coverPhases()).toEqual(PASS_PHASES);
 	});
@@ -287,7 +287,7 @@ test.describe('landing title cover', () => {
 
 		await expect(landing.cover).toHaveCount(0);
 		await expect(landing.marketsSearch).toBeVisible();
-		await expect(landing.deckCard(FIRST.seriesId)).toHaveCount(0);
+		await expect(landing.deckCard).toHaveCount(0);
 	});
 
 	test.describe('with reduced motion', () => {
@@ -303,13 +303,14 @@ test.describe('landing title cover', () => {
 
 			await expect(landing.cover).toBeVisible();
 
-			await stepUntilDealt({ page, card: landing.deckCard(FIRST.seriesId) });
+			await stepUntilDealt({ page, card: landing.deckCard });
 
 			await page.clock.runFor(LANDING_COVER_REDUCED_FADE_AT_MS);
 			await page.clock.resume();
 
 			await expect(landing.cover).toHaveCount(0);
-			await expect(landing.deckCard(FIRST.seriesId)).toBeVisible();
+			await expect(landing.deckCard).toBeVisible();
+			await expect(landing.deckCard).toHaveAttribute('data-landing-deck-card', FIRST.seriesId);
 			expect(await landing.coverPhases()).toEqual(FADE_PHASES);
 		});
 	});
