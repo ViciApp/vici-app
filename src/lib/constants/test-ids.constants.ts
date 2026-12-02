@@ -28,6 +28,9 @@ export enum TestId {
 	FlowMode = 'flow-mode',
 	// The landing's title cover, up only while it plays.
 	LandingCover = 'landing-cover',
+	// The landing deck's card in hand: only the top card carries it, never the
+	// one under it or one still flying off.
+	LandingDeckCard = 'landing-deck-card',
 	// Onboarding (`/signup`): the outer wrapper, the handle input, the skip
 	// escape, and the primary CTA (claim / finish).
 	Onboarding = 'onboarding',

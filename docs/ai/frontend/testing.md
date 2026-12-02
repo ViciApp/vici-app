@@ -222,7 +222,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
+├── pages/landing.page.ts   # cover, call to action, capsule, Markets search and lead, deck (card in hand, bar, flip, dragCard); skipDeckIntro(), footer and sheets; skipCover()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
@@ -230,6 +230,7 @@ e2e/
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
 ├── landing-cover.spec.ts   # title cover: plays once per tab, skips, lifts, not for links
+├── landing-deck.spec.ts    # deck: priced cards in order, calls by button/key/swipe, flip, kept calls, float into Markets, links, failed first read
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
@@ -264,6 +265,14 @@ e2e/
 - **Skip the cover** with `LandingPage.skipCover()` before the first
   navigation in any spec that drives `/` and is not about the cover: under
   the cover a click only skips it.
+- **Swipe with the page object.** `LandingPage.dragCard` drags the card in
+  hand with a real finger on the phone project (Chromium touch events, so
+  the app sees `pointerType: 'touch'`) and the mouse on the desktop one. A
+  release that must carry no speed (`still`) fast-forwards the page clock,
+  so install it (`page.clock.install()`) before the first navigation.
+  A spec that grabs the card calls `LandingPage.skipDeckIntro()` first:
+  on a first visit a hand rocks the card out to each stamp, and a card
+  caught mid-swing is wherever the hand left it.
 - **Provoke a failure, declare it.** Fail a read with `page.route` (`times: 1`
   for a single failure) and list its path in `expectedApiFailures`, in the
   `describe` of the tests that provoke it, never for a whole file.

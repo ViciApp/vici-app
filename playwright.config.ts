@@ -31,6 +31,7 @@ const PHONE_VIEWPORT = { width: 390, height: 844 };
 /** The signed-out public product, run on a phone and on a desktop. */
 const LANDING_SPECS = [
 	'**/landing-cover.spec.ts',
+	'**/landing-deck.spec.ts',
 	'**/landing-footer.spec.ts',
 	'**/landing-funnel.spec.ts',
 	'**/landing-routing.spec.ts',
