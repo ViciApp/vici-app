@@ -4,7 +4,9 @@ import { enMessages } from '../src/lib/constants/messages/en';
 import { PENDING_ONBOARDING_STORAGE_KEY } from '../src/lib/constants/profile.constants';
 import { TestId } from '../src/lib/constants/test-ids.constants';
 import { marketShareParam } from '../src/lib/utils/market-slug.utils';
+import { LandingPage } from './pages/landing.page';
 import { expect, test } from './support/fixtures';
+import { escapeRegExp } from './support/regexp';
 
 /**
  * One funnel for a signed-out visitor: a call from a market page and every
@@ -16,11 +18,6 @@ import { expect, test } from './support/fixtures';
 const REFERRAL_CODE = 'ABCD2345';
 const LEAGUE_CODE = 'ABC123';
 const [MARKET] = E2E_LANDING_DECK_SERIES;
-
-const escape = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const capsule = (page: Page) =>
-	page.getByRole('dialog', { name: enMessages['landing.claim.dialog'] });
 
 const stash = async (page: Page): Promise<unknown> =>
 	JSON.parse(
@@ -34,7 +31,7 @@ test.describe('signed-out funnel', () => {
 			await page.goto(`${route}/${REFERRAL_CODE}`);
 
 			await expect(page).toHaveURL(/\/\?claim=1$/);
-			await expect(capsule(page)).toBeVisible();
+			await expect(new LandingPage(page).capsule).toBeVisible();
 			expect(await stash(page)).toMatchObject({ referralCode: REFERRAL_CODE });
 		});
 	}
@@ -45,7 +42,7 @@ test.describe('signed-out funnel', () => {
 		await page.goto(`/league/${LEAGUE_CODE}?ref=${REFERRAL_CODE}`);
 
 		await expect(page).toHaveURL(/\/\?claim=1$/);
-		await expect(capsule(page)).toBeVisible();
+		await expect(new LandingPage(page).capsule).toBeVisible();
 		expect(await stash(page)).toMatchObject({
 			leagueInvite: LEAGUE_CODE,
 			referralCode: REFERRAL_CODE
@@ -62,8 +59,8 @@ test.describe('signed-out funnel', () => {
 
 		const param = marketShareParam({ title: MARKET.title, seriesId: MARKET.seriesId });
 
-		await expect(page).toHaveURL(new RegExp(`/\\?m=${escape(param)}&claim=1$`));
-		await expect(capsule(page)).toBeVisible();
+		await expect(page).toHaveURL(new RegExp(`/\\?m=${escapeRegExp(param)}&claim=1$`));
+		await expect(new LandingPage(page).capsule).toBeVisible();
 	});
 
 	// Where the visitor is sent is the auth gate's business; this pins only

@@ -2346,6 +2346,7 @@ export const esMessages = {
 	'landing.markets.earns': 'ganas {amount} VXP',
 	'landing.markets.earns_unknown': 'aún sin precio',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Patrocinado',
 	'landing.settles.now': 'resolviéndose ahora',
 	'landing.settles.today': 'se resuelve hoy',
 	'landing.settles.tomorrow': 'se resuelve mañana',
