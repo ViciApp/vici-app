@@ -13,15 +13,23 @@ import { MACRO_IDS, type MacroId } from '#lib/constants/market-taxonomy.constant
 import { settleDateLocale } from '#lib/utils/market-settle.utils.ts';
 import { isNullish } from '@dfinity/utils';
 
-/** Lower case, no accents, letters and digits only, single spaces. */
+const WORDS = new Intl.Segmenter(undefined, { granularity: 'word' });
+
+/**
+ * The words of a text in any script, lower case, without accents. A
+ * segmenter, not spaces, finds them, so a Chinese title splits too.
+ */
 const createWords = (text: string): string[] =>
-	text
-		.toLowerCase()
-		.normalize('NFD')
-		.replace(/[̀-ͯ]/g, '')
-		.replace(/[^a-z0-9 ]+/g, ' ')
-		.split(' ')
-		.filter((word) => word.length > 0);
+	[
+		...WORDS.segment(
+			text
+				.toLowerCase()
+				.normalize('NFD')
+				.replace(/\p{Diacritic}/gu, '')
+		)
+	]
+		.filter(({ isWordLike }) => isWordLike === true)
+		.map(({ segment }) => segment);
 
 const MENTION = /@([a-z]+)/gi;
 
@@ -103,6 +111,7 @@ export const guessCreateCategory = (question: string): MacroId | undefined => {
 };
 
 const ENGLISH_QUESTION_START = /^(will|who|which|is|are|does|do|can|did|has|have)\b/i;
+// "may" is left out: as a verb it is far more common in a question than the month.
 const ENGLISH_CALENDAR_WORDS =
 	/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december)\b/gi;
 
@@ -139,8 +148,12 @@ export const tidyCreateQuestion = ({
 export const isoDay = (date: Date): string =>
 	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-export const addDays = ({ today, days }: { today: Date; days: number }): string =>
-	isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days));
+/** A day so many days from today, never past the calendar's last day. */
+export const addDays = ({ today, days }: { today: Date; days: number }): string => {
+	const day = isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days));
+
+	return day > LANDING_CREATE_LAST_DAY ? LANDING_CREATE_LAST_DAY : day;
+};
 
 /** The coming Saturday (today when it is Saturday; Sunday counts as this weekend). */
 export const thisWeekend = (today: Date): string => {

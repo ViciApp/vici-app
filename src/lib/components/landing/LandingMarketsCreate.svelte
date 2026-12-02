@@ -112,7 +112,13 @@
 	use:pinToVisualViewport
 	use:portal
 >
-	<button class="lmk-bg" aria-hidden="true" onclick={onclose} tabindex="-1" type="button"></button>
+	<button
+		class="lmk-bg"
+		aria-label={t({ locale: $localeStore, key: 'a11y.close' })}
+		onclick={onclose}
+		tabindex="-1"
+		type="button"
+	></button>
 	<div class="lmk-box">
 		<button
 			style:left={nonNullish(anchor) ? `${anchor.left}px` : undefined}

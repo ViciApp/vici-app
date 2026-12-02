@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nonNullish } from '@dfinity/utils';
 	import { untrack } from 'svelte';
 	import LandingMarketsCreate from '#lib/components/landing/LandingMarketsCreate.svelte';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
@@ -23,11 +24,11 @@
 		markets: readonly Market[];
 		view: LandingMarketsView;
 		onjoin: (market: Market) => void;
-		/** Something modal covers Markets (the phone detail sheet): "/" waits. */
-		blocked: boolean;
+		/** Markets is on screen: "/" opens the sheet only then. */
+		active: boolean;
 	}
 
-	const { query, onquery, markets, view, onjoin, blocked }: Props = $props();
+	const { query, onquery, markets, view, onjoin, active }: Props = $props();
 
 	const uid = $props.id();
 	// A search sets the live events aside while it is there.
@@ -39,12 +40,16 @@
 		target instanceof HTMLElement &&
 		(target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
+	// A modal over Markets (the phone detail sheet, the landing's sheets) keeps "/" for itself.
+	const modalOpen = (): boolean => nonNullish(document.querySelector('[aria-modal="true"]'));
+
 	const onkeydown = (event: KeyboardEvent): void => {
 		if (
 			event.key === '/' &&
+			active &&
 			!event.defaultPrevented &&
 			!creating &&
-			!blocked &&
+			!modalOpen() &&
 			!isTypingTarget(event.target)
 		) {
 			event.preventDefault();

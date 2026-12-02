@@ -37,6 +37,16 @@ describe('findSimilarMarket', () => {
 		assert.equal(findSimilarMarket({ question: 'bitc close above', markets: MARKETS })?.id, 'a');
 	});
 
+	it('finds words in a script without spaces', () => {
+		assert.equal(
+			findSimilarMarket({
+				question: '沙丘3首周末票房',
+				markets: [{ id: 'z', title: '《沙丘3》首周末票房会超过1亿美元吗？' }]
+			})?.id,
+			'z'
+		);
+	});
+
 	it('offers nothing for a question of fewer than two topic words', () => {
 		assert.equal(findSimilarMarket({ question: 'will the Dune', markets: MARKETS }), undefined);
 	});
@@ -105,6 +115,13 @@ describe('tidyCreateQuestion', () => {
 		);
 	});
 
+	it('leaves "may" alone, a verb more often than a month', () => {
+		assert.equal(
+			tidyCreateQuestion({ question: 'who may win the cup', locale: 'en' }),
+			'Who may win the cup?'
+		);
+	});
+
 	it('only tidies the ends in other languages', () => {
 		assert.equal(
 			tidyCreateQuestion({ question: 'nevicherà a marzo', locale: 'it' }),
@@ -135,6 +152,14 @@ describe('closing days', () => {
 	it('counts Sunday as this weekend', () => {
 		assert.equal(thisWeekend(SUNDAY), '2026-12-06');
 		assert.equal(thisWeekend(MONDAY), '2026-12-05');
+	});
+
+	it('never goes past the calendar’s last day', () => {
+		const late = new Date(2027, 11, 20, 12);
+
+		assert.equal(defaultPublicDay({ question: 'Will it?', today: late }), '2027-12-31');
+		assert.equal(defaultCircleDay({ question: 'Will it?', today: late }), '2027-12-27');
+		assert.equal(addDays({ today: late, days: 30 }), '2027-12-31');
 	});
 
 	it('adds days across a month end', () => {

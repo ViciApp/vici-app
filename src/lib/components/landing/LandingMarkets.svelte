@@ -418,9 +418,8 @@
 		<LandingMarketsGround market={groundMarket} {view} />
 	{/if}
 
-	<!-- The open phone sheet is modal: "/" waits until it closes. -->
 	<LandingMarketsSearch
-		blocked={phone.current && detailOpen}
+		active={onScreen}
 		markets={open}
 		onjoin={select}
 		onquery={(value) => (query = value)}
