@@ -33,6 +33,22 @@ export const LEAGUE_INVITE_CODE_REGEX = /^(?:[A-Z0-9]{10}|[A-Z0-9]{6})$/;
 /** Emblem glyphs the owner picks from; frozen after creation. */
 export const LEAGUE_EMBLEMS = ['⚔', '☼', '✦', '✧', '◎', '⌬', '⊿', '☆'] as const;
 
+/** Accent colours the owner picks from at creation. */
+export const LEAGUE_ACCENT_COLORS = [
+	'#e2b842',
+	'#4fd3a1',
+	'#ff6b6b',
+	'#6b9fff',
+	'#b49cff',
+	'#f2ecdc'
+] as const;
+
+// The shape every surface renders an accent as (the tiles append an alpha
+// suffix to it). A row stored before creation took only the palette keeps a
+// hex accent of its own; a value of another shape reads as no accent, so the
+// app paints its fallback.
+const LEAGUE_ACCENT_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
 const LEAGUE_PRIVACIES: readonly LeaguePrivacy[] = ['open', 'private'];
 
 /**
@@ -104,7 +120,10 @@ const shapePublicLeague = (row: PublicLeagueRow): PublicLeague => ({
 	description: row.description ?? undefined,
 	ownerUserId: row.owner_user_id,
 	createdAtMs: Number(row.created_at_ms),
-	accentColor: row.accent_color ?? undefined,
+	accentColor:
+		nonNullish(row.accent_color) && LEAGUE_ACCENT_HEX_RE.test(row.accent_color)
+			? row.accent_color
+			: undefined,
 	emblem: row.emblem ?? undefined,
 	privacy: row.privacy,
 	imageUrl: row.image_url ?? undefined
@@ -215,6 +234,13 @@ export const createLeague = async ({
 		throw new LeagueError(
 			`leagues emblem must be one of ${LEAGUE_EMBLEMS.join(' ')} (got "${emblem}").`
 		);
+	}
+
+	if (
+		nonNullish(accentColor) &&
+		!(LEAGUE_ACCENT_COLORS as readonly string[]).includes(accentColor)
+	) {
+		throw new LeagueError(`leagues accentColor must be one of ${LEAGUE_ACCENT_COLORS.join(' ')}.`);
 	}
 
 	return await tx(async (q) => {
