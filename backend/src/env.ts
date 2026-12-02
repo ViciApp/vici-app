@@ -1,7 +1,8 @@
 // Validated environment. In production DATABASE_URL, SESSION_SECRET,
-// RESEND_API_KEY and ROOT_SECRET are required and the process refuses to boot
-// without them; everything else is optional. In dev every var carries a local
-// default so `bun dev` works with just the docker-compose Postgres.
+// PUBLIC_APP_URL (an https URL), RESEND_API_KEY and ROOT_SECRET are required
+// and the process refuses to boot without them; everything else is optional.
+// In dev every var carries a local default so `bun dev` works with just the
+// docker-compose Postgres.
 //
 // Optional integrations (email, object storage, chain adapters) follow a
 // two-mode degrade: when unconfigured they log or stub
@@ -188,15 +189,26 @@ export const loadEnv = (source: EnvSource): Env => {
 		return value;
 	};
 
+	/** The SPA origin is the credentialed CORS origin and the target of every
+	 * sign-in redirect, so production takes only an explicit https one; dev
+	 * falls back to the Vite dev server. */
+	const publicAppUrl = (): string => {
+		const value = requiredInProd('PUBLIC_APP_URL', 'http://localhost:5173');
+
+		if (isProd && !(URL.canParse(value) && new URL(value).protocol === 'https:')) {
+			throw new Error('Invalid env var PUBLIC_APP_URL: expected an https URL');
+		}
+
+		return value;
+	};
+
 	const port = positiveInt('PORT', '8787');
 
 	return {
 		isProd,
 		port,
 		databaseUrl: requiredInProd('DATABASE_URL', 'postgres://vici:vici@localhost:5432/vici'),
-		// The public origin of the SPA: drives the credentialed CORS allowlist
-		// and the post-sign-in redirects. Defaults to the Vite dev server.
-		publicAppUrl: optional('PUBLIC_APP_URL', 'http://localhost:5173'),
+		publicAppUrl: publicAppUrl(),
 		// Where THIS server is reachable, for building absolute callback URLs.
 		apiBaseUrl: optional('API_BASE_URL', `http://localhost:${port}`),
 		sessionSecret: requiredInProd('SESSION_SECRET', 'dev-secret-do-not-use-in-prod'),

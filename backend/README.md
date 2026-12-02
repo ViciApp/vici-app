@@ -33,7 +33,7 @@ Validated fail-fast in `src/env.ts`. In production the required vars abort boot 
 | `DATABASE_URL`            | yes             | `postgres://vici:vici@localhost:5432/vici`   | Postgres connection string                                                                                                           |
 | `SESSION_SECRET`          | yes             | dev placeholder                              | HMAC pepper for session token hashes                                                                                                 |
 | `PORT`                    | no              | `8787`                                       | API listen port                                                                                                                      |
-| `PUBLIC_APP_URL`          | no              | `http://localhost:5173`                      | SPA origin: credentialed CORS allowlist (+ www/apex twin)                                                                            |
+| `PUBLIC_APP_URL`          | yes (https)     | `http://localhost:5173`                      | SPA origin: credentialed CORS allowlist (+ www/apex twin) and post-sign-in redirect target                                           |
 | `API_BASE_URL`            | no              | `http://localhost:<port>`                    | This server's public origin (absolute callback URLs)                                                                                 |
 | `LOG_LEVEL`               | no              | `info`                                       | `debug` / `info` / `warn` / `error`                                                                                                  |
 | `WORKER_POLL_INTERVAL_MS` | no              | `60000`                                      | Worker loop poll interval                                                                                                            |
@@ -255,7 +255,7 @@ All three apps exist. Recreating one from scratch:
 
 ```bash
 cd backend && fly launch --no-deploy            # creates vici-app-backend
-fly secrets set DATABASE_URL=... SESSION_SECRET=... ROOT_SECRET=... RESEND_API_KEY=... TURNSTILE_SECRET_KEY=... TEAM_SIGNIN_EMAILS=...
+fly secrets set DATABASE_URL=... SESSION_SECRET=... PUBLIC_APP_URL=https://... ROOT_SECRET=... RESEND_API_KEY=... TURNSTILE_SECRET_KEY=... TEAM_SIGNIN_EMAILS=...
 cd .. && fly launch --no-deploy --config fly.web.toml   # creates vici-app-web
 fly apps create vici-app-web-staging --org vici && fly certs add staging.vici.app -a vici-app-web-staging
 ```
