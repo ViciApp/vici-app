@@ -102,7 +102,6 @@
 				locale: $localeStore,
 				key: replay.done ? 'landing.live.ended' : 'landing.live.live'
 			})}
-			pulse
 		/>
 		<span class="llr-tag">{t({ locale: $localeStore, key: 'landing.live.sample_replay' })}</span>
 		<span class="llr-invite">
