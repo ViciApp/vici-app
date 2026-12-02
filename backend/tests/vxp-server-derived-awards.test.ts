@@ -59,6 +59,7 @@ interface EventSpec {
 	atMs: number;
 	price?: number;
 	seriesId?: string;
+	eventId?: bigint;
 }
 
 const engineEvent = ({
@@ -67,14 +68,15 @@ const engineEvent = ({
 	qty,
 	atMs,
 	price = 0.5,
-	seriesId = 'series-server-derived-awards'
+	seriesId = 'series-server-derived-awards',
+	eventId = BigInt(nextEventId++)
 }: EventSpec & { userId: string }): void => {
 	const owner = userIcPrincipalText(userId);
 
 	history.set(owner, [
 		...(history.get(owner) ?? []),
 		{
-			event_id: BigInt(nextEventId++),
+			event_id: eventId,
 			series_id: seriesId,
 			user: Principal.fromText(owner),
 			clearing_id: Principal.anonymous(),
@@ -92,6 +94,15 @@ const engineEvent = ({
 
 const fill = ({ userId, atMs }: { userId: string; atMs: number }): void =>
 	engineEvent({ userId, eventType: { Executed: null }, qty: BigInt(10), atMs });
+
+/** A trade the user matched against their own order: both rows of one event
+ * id land in their history. */
+const selfMatchedFill = ({ userId, atMs }: { userId: string; atMs: number }): void => {
+	const eventId = BigInt(nextEventId++);
+
+	engineEvent({ userId, eventType: { Executed: null }, qty: BigInt(10), atMs, eventId });
+	engineEvent({ userId, eventType: { Executed: null }, qty: BigInt(-10), atMs, eventId });
+};
 
 /** A call on a binary series as the engine fills it: YES is a buy at the
  * side's price, NO a sell at one minus it. */
@@ -341,6 +352,27 @@ describe.if(dbAvailable)('server-derived awards', () => {
 				setSystemTime(new Date(start - day * DAY_IN_MS));
 				await swipe({ token });
 				await swipe({ token });
+			}
+
+			expect(await listActivityDays({ userId })).toEqual([]);
+			expect(await awardKeys(userId)).toEqual(['onboarding/m1']);
+		});
+
+		test('self-matched trades on 30 consecutive days record no day and pay no streak, call-count or first-call', async () => {
+			stub = stubVxpLedger();
+			const { userId, token, nickname } = await newAccount();
+			const start = Date.now();
+
+			await putProfile({ token, body: { nickname } });
+
+			for (let day = 29; day >= 0; day--) {
+				setSystemTime(new Date(start - day * DAY_IN_MS));
+
+				for (let i = 0; i < 4; i++) {
+					selfMatchedFill({ userId, atMs: Date.now() });
+				}
+
+				await postTradeActivity({ token });
 			}
 
 			expect(await listActivityDays({ userId })).toEqual([]);

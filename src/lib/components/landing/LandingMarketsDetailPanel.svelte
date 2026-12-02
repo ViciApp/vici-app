@@ -50,6 +50,7 @@
 	const phone = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
 	const room = $derived(nonNullish(live?.selectedId) ? live.config(live.selectedId) : undefined);
 	const replay = $derived(nonNullish(room) ? live?.state(room.id) : undefined);
+	const roomClosable = $derived(closable && !(live?.expanded === true && !phone.current));
 
 	const onkeydown = (event: KeyboardEvent): void => {
 		if (event.key !== 'Escape' || isNullish(room) || event.defaultPrevented) {
@@ -71,7 +72,8 @@
 {#if nonNullish(room) && nonNullish(replay) && nonNullish(live)}
 	<LandingMarketsPanel
 		{id}
-		closable={closable && !(live.expanded && !phone.current)}
+		closable={roomClosable}
+		cornerClose={false}
 		onclose={() => live.close()}
 		open
 		{titleId}
@@ -80,6 +82,7 @@
 			<LandingLiveRoom
 				config={room}
 				expanded={live.expanded}
+				onclose={roomClosable ? () => live.close() : undefined}
 				onexpand={() => live.setExpanded(!live.expanded)}
 				{replay}
 				rooms={live}
@@ -109,8 +112,19 @@
 		}
 	}
 
-	/* On phones an expanded room fills the height under the top bar. */
+	/* On phones an expanded room fills the height under the top bar; footage
+	   pinned at the top of the sheet runs under its drag handle. */
 	@media (max-width: 900px) {
+		:global(section.lmp:has(> .llr-room > .llv) > .lmp-grip) {
+			position: absolute;
+			inset: 0 0 auto;
+			margin: 0;
+		}
+
+		:global(section.lmp:has(> .llr-room > .llv) > .lmp-grip::before) {
+			background: color-mix(in srgb, var(--parchment) 60%, transparent);
+		}
+
 		:global(section.lmp:has(.llr-room.is-expanded)) {
 			flex: 1 1 auto;
 			max-height: none;

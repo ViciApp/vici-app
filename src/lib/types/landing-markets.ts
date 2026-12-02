@@ -12,7 +12,7 @@ export interface LandingMarketsCalled {
 	earnsVxp: number;
 }
 
-/** A series' real price history over one window: the week for the 24h move, the month for the lead's chart. */
+/** A series' real price history over the past week, for its 24-hour move. */
 export interface LandingMarketsHistory {
 	yes: number[];
 	xs: number[];
