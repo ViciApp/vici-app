@@ -40,21 +40,19 @@ describe('landingSampleFriendsOf', () => {
 });
 
 describe('landingAvatarFace', () => {
-	it('draws a sample friend by portrait with their own ring', () => {
+	it('draws a sample friend by portrait', () => {
 		assert.deepEqual(landingAvatarFace('gio'), {
 			kind: 'portrait',
-			src: '/landing/friends/gio.jpg',
-			ring: 1
+			src: '/landing/friends/gio.jpg'
 		});
 		assert.deepEqual(landingAvatarFace('@Anto'), {
 			kind: 'portrait',
-			src: '/landing/friends/anto.jpg',
-			ring: 7
+			src: '/landing/friends/anto.jpg'
 		});
 	});
 
-	it('draws anyone else as a letter disc toned by the first letter', () => {
-		assert.deepEqual(landingAvatarFace('marco'), { kind: 'letter', letter: 'M', tone: 'violet' });
-		assert.deepEqual(landingAvatarFace('@zoe'), { kind: 'letter', letter: 'Z', tone: 'stone' });
+	it('draws anyone else as a letter disc of the first letter', () => {
+		assert.deepEqual(landingAvatarFace('marco'), { kind: 'letter', letter: 'M' });
+		assert.deepEqual(landingAvatarFace('@zoe'), { kind: 'letter', letter: 'Z' });
 	});
 });

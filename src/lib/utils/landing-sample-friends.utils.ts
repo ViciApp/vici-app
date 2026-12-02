@@ -1,10 +1,8 @@
 import {
-	LANDING_AVATAR_LETTER_TONES,
 	LANDING_SAMPLE_FRIEND_PORTRAIT_DIR,
 	LANDING_SAMPLE_FRIENDS,
 	LANDING_SAMPLE_OTHERS_MIN,
 	LANDING_SAMPLE_OTHERS_SPAN,
-	type LandingAvatarTone,
 	type LandingSampleFriend
 } from '#lib/constants/landing-sample-friends.constants.ts';
 import { fnv1a32 } from '#lib/utils/hash.utils.ts';
@@ -36,13 +34,11 @@ const isLandingSampleFriend = (handle: string): handle is LandingSampleFriend =>
 	(LANDING_SAMPLE_FRIENDS as readonly string[]).includes(handle);
 
 export type LandingAvatarFace =
-	| { kind: 'portrait'; src: string; ring: number }
-	| { kind: 'letter'; letter: string; tone: LandingAvatarTone };
+	{ kind: 'portrait'; src: string } | { kind: 'letter'; letter: string };
 
 /**
- * How a person is drawn: a sample friend by their portrait and ring (1 to
- * 7, the `--friend-ring-*` token), anyone else by the first letter of the
- * handle on a disc of that letter's tone.
+ * How a person is drawn: a sample friend by their portrait, anyone else by
+ * the first letter of the handle on a disc.
  */
 export const landingAvatarFace = (handle: string): LandingAvatarFace => {
 	const name = handle.replace(/^@/, '').toLowerCase();
@@ -50,16 +46,9 @@ export const landingAvatarFace = (handle: string): LandingAvatarFace => {
 	if (isLandingSampleFriend(name)) {
 		return {
 			kind: 'portrait',
-			src: `${LANDING_SAMPLE_FRIEND_PORTRAIT_DIR}/${name}.jpg`,
-			ring: LANDING_SAMPLE_FRIENDS.indexOf(name) + 1
+			src: `${LANDING_SAMPLE_FRIEND_PORTRAIT_DIR}/${name}.jpg`
 		};
 	}
 
-	const letter = name.charAt(0);
-
-	return {
-		kind: 'letter',
-		letter: letter.toUpperCase(),
-		tone: LANDING_AVATAR_LETTER_TONES[letter] ?? 'stone'
-	};
+	return { kind: 'letter', letter: name.charAt(0).toUpperCase() };
 };

@@ -21,13 +21,18 @@
 		id: string;
 		titleId: string;
 		open: boolean;
-		/** Shows the ×: everywhere but the table's panel on wide screens. */
+		/** Closes on the ×, the scrim and the drag: everywhere but the table's panel on wide screens. */
 		closable: boolean;
+		/**
+		 * The × sits in the panel's top corner. Off when the content draws its
+		 * own: a live room keeps it in its control bar, under its footage.
+		 */
+		cornerClose?: boolean;
 		onclose: () => void;
 		children: Snippet;
 	}
 
-	const { id, titleId, open, closable, onclose, children }: Props = $props();
+	const { id, titleId, open, closable, cornerClose = true, onclose, children }: Props = $props();
 
 	const sheet = new MediaQuery(LANDING_MARKETS_PHONE_QUERY);
 	const modal = $derived(sheet.current && open);
@@ -100,7 +105,7 @@
 		{id}
 		style:translate={dragPx > 0 ? `0 ${dragPx}px` : undefined}
 		class="lmp"
-		class:is-closable={closable}
+		class:is-closable={closable && cornerClose}
 		class:is-dragging={dragPx > 0}
 		class:is-open={open}
 		aria-labelledby={titleId}
@@ -117,7 +122,7 @@
 			onpointermove={ondragmove}
 			onpointerup={ondragend}
 		></div>
-		{#if closable}
+		{#if closable && cornerClose}
 			<button
 				class="lmp-close"
 				aria-label={t({ locale: $localeStore, key: 'a11y.close' })}

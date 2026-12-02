@@ -144,7 +144,7 @@
 	.cat {
 		display: block;
 		margin-bottom: 14px;
-		color: var(--film-accent);
+		color: var(--film-fg);
 		font: 600 15px/1 var(--font-display);
 	}
 

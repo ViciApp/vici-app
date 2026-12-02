@@ -9,6 +9,7 @@ import { query, tx, type TxQuery } from '../db/client';
 import { settledTotalsByPrincipal, type SettledTotals } from '../engine/clearing';
 import { userIcPrincipalText } from '../lib/keys';
 import { logger } from '../lib/logger';
+import { deleteOtpAddressBudgets } from './otp-address-budget';
 
 export type Provider = 'google' | 'apple' | 'email';
 
@@ -90,11 +91,11 @@ export const resolveIdentity = (identity: VerifiedIdentity): Promise<string> => 
 	});
 };
 
-/** Remove every way to sign in to `userId`: its provider identities and any
- * one-time code still pending for their addresses. Runs inside the caller's
- * transaction and takes the per-email login locks first, so a concurrent
- * first login for one of these addresses runs after the purge and provisions
- * a new account. Idempotent. */
+/** Remove every way to sign in to `userId`: its provider identities, any
+ * one-time code still pending for their addresses and those addresses'
+ * one-time-code budgets. Runs inside the caller's transaction and takes the
+ * per-email login locks first, so a concurrent first login for one of these
+ * addresses runs after the purge and provisions a new account. Idempotent. */
 export const deleteSignInIdentities = async ({
 	q,
 	userId
@@ -113,6 +114,7 @@ export const deleteSignInIdentities = async ({
 	await lockLoginEmails({ q, emails });
 
 	await q(`delete from otp_codes where lower(email) = any($1::text[])`, [emails]);
+	await deleteOtpAddressBudgets({ q, normalizedEmails: emails });
 	await q(`delete from auth_identities where user_id = $1`, [userId]);
 };
 

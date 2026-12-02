@@ -422,7 +422,7 @@
 	};
 </script>
 
-<div bind:this={root} style:--lp-out={LANDING_EASE_OUT} class="lp">
+<div bind:this={root} style:--lp-out={LANDING_EASE_OUT} class="lp landing-palette">
 	<h1 class="sr-only">{t({ locale: $localeStore, key: 'landing.page.heading' })}</h1>
 
 	<!-- Under the title cover the bar can be neither focused nor pressed. -->
@@ -512,13 +512,8 @@
 		overflow: hidden;
 		background: var(--ink);
 		color: var(--parchment);
+		/* The landing stays dark whatever the app theme. */
 		color-scheme: dark;
-		/* The landing stays dark whatever the app theme: the shared pieces
-		   it hosts (the price chart) read these theme tokens. */
-		--text-base: var(--parchment);
-		--bg-base: var(--ink);
-		--color-success: var(--yes);
-		--color-destructive: var(--no);
 	}
 
 	.lp-top {
