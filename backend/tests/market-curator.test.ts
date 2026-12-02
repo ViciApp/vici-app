@@ -15,6 +15,8 @@ import { userIcPrincipalText } from '../src/lib/keys';
 import {
 	CuratorForbiddenError,
 	isCreatorOrAdmin,
+	MARKET_LABEL_MAX_LENGTH,
+	MARKET_LIST_MAX_ITEMS,
 	MarketValidationError
 } from '../src/markets/curator';
 import { upsertMarketMetadata } from '../src/markets/metadata';
@@ -207,5 +209,40 @@ describe.if(dbAvailable)('metadata upsert semantics', () => {
 				body: { events: [{ day: 'one', label: 'x', dir: 'up' }] }
 			})
 		).rejects.toThrow(MarketValidationError);
+	});
+
+	test('caps every curator string and the tag list', async () => {
+		const adminId = await createTestUser('admin');
+		const user = { id: adminId, role: 'admin' as const };
+		const seriesId = uniqueSeriesId();
+		const label = (length: number): string => 'a'.repeat(length);
+		const tags = (count: number): string[] => Array.from({ length: count }, (_, i) => `tag-${i}`);
+
+		const accepted = await upsertMarketMetadata({
+			user,
+			seriesId,
+			body: {
+				whyNow: { kind: 'new', text: label(MARKET_LABEL_MAX_LENGTH) },
+				events: [{ day: 1, label: label(MARKET_LABEL_MAX_LENGTH), dir: 'up' }],
+				tags: [...tags(MARKET_LIST_MAX_ITEMS - 1), label(MARKET_LABEL_MAX_LENGTH)],
+				subtitle: label(MARKET_LABEL_MAX_LENGTH)
+			}
+		});
+
+		expect(accepted.tags).toHaveLength(MARKET_LIST_MAX_ITEMS);
+
+		const refused: Record<string, unknown>[] = [
+			{ whyNow: { kind: 'new', text: label(MARKET_LABEL_MAX_LENGTH + 1) } },
+			{ events: [{ day: 1, label: label(MARKET_LABEL_MAX_LENGTH + 1), dir: 'up' }] },
+			{ tags: tags(MARKET_LIST_MAX_ITEMS + 1) },
+			{ tags: [label(MARKET_LABEL_MAX_LENGTH + 1)] },
+			{ subtitle: label(MARKET_LABEL_MAX_LENGTH + 1) }
+		];
+
+		for (const body of refused) {
+			await expect(upsertMarketMetadata({ user, seriesId, body })).rejects.toThrow(
+				MarketValidationError
+			);
+		}
 	});
 });

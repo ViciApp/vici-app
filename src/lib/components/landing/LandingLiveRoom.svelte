@@ -3,29 +3,34 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import LandingLiveCallBar from '#lib/components/landing/LandingLiveCallBar.svelte';
 	import LandingLiveChart from '#lib/components/landing/LandingLiveChart.svelte';
-	import LandingLiveDot from '#lib/components/landing/LandingLiveDot.svelte';
 	import LandingLiveFeed from '#lib/components/landing/LandingLiveFeed.svelte';
 	import LandingLiveFootage from '#lib/components/landing/LandingLiveFootage.svelte';
 	import LandingLiveMoment from '#lib/components/landing/LandingLiveMoment.svelte';
 	import LandingLiveRecap from '#lib/components/landing/LandingLiveRecap.svelte';
 	import LandingLiveReceipts from '#lib/components/landing/LandingLiveReceipts.svelte';
-	import LandingLiveShare from '#lib/components/landing/LandingLiveShare.svelte';
+	import LandingLiveRoomBar from '#lib/components/landing/LandingLiveRoomBar.svelte';
 	import LandingLiveSquad from '#lib/components/landing/LandingLiveSquad.svelte';
 	import type { LandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
-	import type { LandingLiveEventConfig, LandingLiveState } from '#lib/types/landing-live.ts';
+	import type {
+		LandingLiveEventConfig,
+		LandingLiveFootage as LandingLiveFootageConfig,
+		LandingLiveState
+	} from '#lib/types/landing-live.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { landingLiveClock } from '#lib/utils/landing-live-words.utils.ts';
 	import { currentLandingLiveMoment } from '#lib/utils/landing-live.utils.ts';
 
 	/**
 	 * A live room, in the same place as any market's detail (the right panel
-	 * on desktop, the sheet on phones): a header with the live marker, the
-	 * "Sample replay" label, Invite and expand (the container draws the ×); the replay bar (score,
-	 * clock); the anchor question with its chance line; the feed; and the
-	 * call bar at the bottom edge. `expanded` (remembered by the host) lays
-	 * it out in two columns on wide screens: the match on the left, kept in
-	 * view, the people and the feed on the right.
+	 * on desktop, the sheet on phones): the footage pinned at the top, if the
+	 * event has any; the control bar under it (the live marker, Invite, hide
+	 * video, expand, the ×); the replay bar (the kind and "Sample replay",
+	 * score, clock); the anchor question with its chance line; the feed; and
+	 * the call bar at the bottom edge. `expanded` (remembered by the host)
+	 * lays it out in two columns on wide screens: the match on the left, its
+	 * footage inset at the top, kept in view; the people and the feed on the
+	 * right.
 	 */
 	interface Props {
 		rooms: LandingLiveRooms;
@@ -33,13 +38,18 @@
 		replay: LandingLiveState;
 		expanded: boolean;
 		onexpand: () => void;
+		/** Draws the × in the control bar. */
+		onclose?: () => void;
 		/** The id the container's `aria-labelledby` names: the room's title. */
 		titleId: string;
 	}
 
-	const { rooms, config, replay, expanded, onexpand, titleId }: Props = $props();
+	const { rooms, config, replay, expanded, onexpand, onclose, titleId }: Props = $props();
 
 	const wide = new MediaQuery('(min-width: 901px)');
+	// Pinned at the top of the room everywhere but the expanded room on a
+	// wide screen, where it moves into the match's column.
+	const pinned = $derived(!(expanded && wide.current));
 
 	const event = $derived(
 		t({
@@ -91,67 +101,48 @@
 	);
 </script>
 
+{#snippet footage(clip: LandingLiveFootageConfig)}
+	<LandingLiveFootage
+		footage={clip}
+		hidden={rooms.videoHidden}
+		onexpand={pinned && wide.current ? onexpand : undefined}
+		onshow={() => rooms.setVideoHidden(false)}
+		{pinned}
+		running={!replay.done}
+	/>
+{/snippet}
+
 <div class="llr-room" class:is-done={replay.done} class:is-expanded={expanded} tabindex="-1">
 	<h3 id={titleId} class="sr-only">
 		{t({ locale: $localeStore, key: 'landing.live.room_label', params: { event } })}
 	</h3>
-	<header class="llr-head">
-		<LandingLiveDot
-			done={replay.done}
-			label={t({
-				locale: $localeStore,
-				key: replay.done ? 'landing.live.ended' : 'landing.live.live'
-			})}
-		/>
-		<span class="llr-tag">{t({ locale: $localeStore, key: 'landing.live.sample_replay' })}</span>
-		<span class="llr-invite">
-			<LandingLiveShare
-				label={t({ locale: $localeStore, key: 'landing.live.invite' })}
-				text={invite}
-			/>
-		</span>
-		<button
-			class="llr-expand"
-			aria-label={t({
-				locale: $localeStore,
-				key: expanded ? 'landing.live.back_to_markets' : 'landing.live.expand'
-			})}
-			aria-pressed={expanded}
-			onclick={onexpand}
-			title={t({
-				locale: $localeStore,
-				key: expanded ? 'landing.live.back_to_markets' : 'landing.live.expand'
-			})}
-			type="button"
-		>
-			<svg
-				aria-hidden="true"
-				fill="none"
-				height="16"
-				stroke="currentColor"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				stroke-width="1.6"
-				viewBox="0 0 16 16"
-				width="16"
-			>
-				{#if expanded}
-					<path d="M13 7H9V3M9 7l4.5-4.5M3 9h4v4M7 9l-4.5 4.5" />
-				{:else}
-					<path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9" />
-				{/if}
-			</svg>
-			<span>{t({ locale: $localeStore, key: 'landing.live.back_to_markets' })}</span>
-		</button>
-	</header>
+	{#if nonNullish(config.footage) && pinned}
+		{@render footage(config.footage)}
+	{/if}
+	<LandingLiveRoomBar
+		done={replay.done}
+		{expanded}
+		{invite}
+		{onclose}
+		{onexpand}
+		onvideo={nonNullish(config.footage)
+			? () => rooms.setVideoHidden(!rooms.videoHidden)
+			: undefined}
+		videoHidden={rooms.videoHidden}
+	/>
 
 	<div class="llr-scroll">
 		<div class="llr-c1">
-			{#if nonNullish(config.footage)}
-				<LandingLiveFootage footage={config.footage} running={!replay.done} />
+			{#if nonNullish(config.footage) && !pinned}
+				{@render footage(config.footage)}
 			{/if}
 			<div class="llr-sb">
-				<span class="llr-kind">{t({ locale: $localeStore, key: config.kind })}</span>
+				<span class="llr-kind">
+					<span>{t({ locale: $localeStore, key: config.kind })}</span>
+					<span class="llr-sample">
+						{t({ locale: $localeStore, key: 'landing.live.sample_replay' })}
+					</span>
+				</span>
 				<span class="llr-team">{config.home}</span>
 				<b class="llr-score">{replay.score.join('–')}</b>
 				<span class="llr-team is-away">{config.away}</span>
@@ -226,53 +217,6 @@
 		outline: none;
 	}
 
-	.llr-head {
-		display: flex;
-		flex: none;
-		gap: 10px;
-		align-items: center;
-		padding: 10px calc(10px + var(--lmp-close-room, 0px)) 6px 22px;
-		white-space: nowrap;
-	}
-
-	.llr-tag {
-		min-width: 0;
-		overflow: hidden;
-		color: var(--lm-quiet);
-		font: 400 13px/1 var(--font-display);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.llr-invite {
-		margin-left: auto;
-	}
-
-	.llr-expand {
-		display: inline-flex;
-		gap: 7px;
-		align-items: center;
-		height: 36px;
-		padding: 0 10px;
-		border: 0;
-		border-radius: 999px;
-		background: var(--lm-pane-a);
-		box-shadow: inset 0 0 0 1px var(--lm-line);
-		color: var(--parchment);
-		font: 600 13px/1 var(--font-display);
-		white-space: nowrap;
-		cursor: pointer;
-	}
-
-	.llr-expand span {
-		display: none;
-	}
-
-	.llr-head button:focus-visible {
-		outline: 2px solid var(--parchment);
-		outline-offset: 2px;
-	}
-
 	.llr-scroll {
 		display: grid;
 		flex: 1 1 auto;
@@ -315,8 +259,21 @@
 		font: 400 13px/1 var(--font-display);
 	}
 
+	/* The kind and "Sample replay" each hold together, so a narrow panel
+	   breaks the line only between them. */
 	.llr-kind {
 		color: var(--lm-quiet);
+		line-height: 1.3;
+		text-align: center;
+		text-wrap: balance;
+	}
+
+	.llr-kind > span {
+		white-space: nowrap;
+	}
+
+	.llr-sample::before {
+		content: '· ';
 	}
 
 	.llr-clock {
@@ -425,18 +382,6 @@
 	   the height (the chart takes what is left), the people and the feed
 	   scrolling on the right. */
 	@media (min-width: 901px) {
-		.is-expanded .llr-head {
-			padding: 12px 16px 6px 28px;
-		}
-
-		.is-expanded .llr-expand {
-			padding: 0 14px 0 11px;
-		}
-
-		.is-expanded .llr-expand span {
-			display: inline;
-		}
-
 		.is-expanded .llr-scroll {
 			grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
 			grid-template-rows: minmax(0, 1fr);
