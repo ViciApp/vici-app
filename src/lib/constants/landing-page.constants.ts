@@ -37,8 +37,11 @@ export const LANDING_COVER_CALL_AT_MS = 2400;
 export const LANDING_COVER_THROUGH_AT_MS = 5000;
 export const LANDING_COVER_REVEAL_AT_MS = 6100;
 export const LANDING_COVER_END_AT_MS = 6600;
-/** The cover passes into the first card once the deck is ready, and at the latest at this mark. */
-export const LANDING_COVER_GATE_CAP_AT_MS = 7000;
+/** The cover passes into the first card once the deck has answered (its first
+ * card up, or no card to show). On a slow connection it holds on its call, with
+ * its loading line, as long as that takes: this mark is only the safety net
+ * for a connection that never answers. */
+export const LANDING_COVER_GATE_CAP_AT_MS = 30_000;
 export const LANDING_COVER_REDUCED_FADE_AT_MS = 5200;
 export const LANDING_COVER_SKIP_FADE_MS = 210;
 export const LANDING_COVER_SETTLE_MS = 560;

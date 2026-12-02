@@ -460,7 +460,7 @@
 		{/if}
 
 		{#if coverPlays}
-			<LandingCover onlift={() => (covered = false)} />
+			<LandingCover onlift={() => (covered = false)} settled={deckEmpty} />
 		{/if}
 
 		<div
