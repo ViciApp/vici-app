@@ -22,6 +22,11 @@ export const LEAGUE_IMAGE_JPEG_QUALITY = 82;
  * is not a legitimate cover. */
 export const LEAGUE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
+/** Decode cap in pixels. The client uploads a `LEAGUE_IMAGE_SIZE_PX` square,
+ * and the byte cap bounds the file, not the raster it declares: a tiny file
+ * can declare a huge one, and its decoded bitmap is what costs memory. */
+export const LEAGUE_IMAGE_MAX_INPUT_PIXELS = LEAGUE_IMAGE_SIZE_PX * LEAGUE_IMAGE_SIZE_PX;
+
 // Anchored to the backend package root through this module's own location
 // (src/leagues -> backend), never the process cwd, so the dev uploads land in
 // backend/uploads/league-images no matter which directory bun runs from.
@@ -41,6 +46,8 @@ const s3 = env.s3.enabled
 /** League ids are client-minted slugs; only path-safe ids may reach the disk
  * backend, blocking traversal by construction. */
 const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+const UNDECODABLE_COVER = 'leagues cover image must be a decodable raster image.';
 
 const storageKey = (leagueId: string): string => `league-images/${leagueId}.jpg`;
 
@@ -72,10 +79,30 @@ export const storeLeagueCoverBytes = async ({
 		throw new LeagueError('leagues cover image must be a non-empty file up to 5 MB.');
 	}
 
+	const input = bytes instanceof Uint8Array ? bytes : Buffer.from(bytes);
+
+	// The header is read without decoding the raster, so an oversized one is
+	// refused before any pixel memory is allocated.
+	const { width, height } = await sharp(input)
+		.metadata()
+		.catch(() => {
+			throw new LeagueError(UNDECODABLE_COVER);
+		});
+
+	if (isNullish(width) || isNullish(height)) {
+		throw new LeagueError(UNDECODABLE_COVER);
+	}
+
+	if (width * height > LEAGUE_IMAGE_MAX_INPUT_PIXELS) {
+		throw new LeagueError(
+			`leagues cover image must be at most ${LEAGUE_IMAGE_SIZE_PX}x${LEAGUE_IMAGE_SIZE_PX} pixels.`
+		);
+	}
+
 	let thumbnail: Buffer;
 
 	try {
-		thumbnail = await sharp(bytes instanceof Uint8Array ? bytes : Buffer.from(bytes))
+		thumbnail = await sharp(input, { limitInputPixels: LEAGUE_IMAGE_MAX_INPUT_PIXELS })
 			.rotate()
 			.resize(LEAGUE_IMAGE_SIZE_PX, LEAGUE_IMAGE_SIZE_PX, { fit: 'cover' })
 			.jpeg({ quality: LEAGUE_IMAGE_JPEG_QUALITY, mozjpeg: true })
@@ -83,7 +110,7 @@ export const storeLeagueCoverBytes = async ({
 	} catch {
 		// Sharp rejects anything that is not a decodable raster image, which
 		// also keeps SVG/HTML payloads out of storage entirely.
-		throw new LeagueError('leagues cover image must be a decodable raster image.');
+		throw new LeagueError(UNDECODABLE_COVER);
 	}
 
 	if (nonNullish(s3)) {

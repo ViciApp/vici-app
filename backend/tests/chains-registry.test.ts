@@ -37,6 +37,13 @@ describe('adapter registry (test env has no chain config)', () => {
 		expect(enabledAdapters().map((adapter) => adapter.chain)).toEqual(['ic']);
 	});
 
+	test('only ic takes withdrawals by default', () => {
+		expect(getAdapter('ic').withdrawalsEnabled).toBe(true);
+		expect(getAdapter('evm').withdrawalsEnabled).toBe(false);
+		expect(getAdapter('sol').withdrawalsEnabled).toBe(false);
+		expect(getAdapter('btc').withdrawalsEnabled).toBe(false);
+	});
+
 	test('disabled adapters reject I/O with ChainDisabledError', () => {
 		for (const chain of ['evm', 'sol', 'btc'] as const) {
 			const adapter = getAdapter(chain);
@@ -123,6 +130,41 @@ describe('chain env gating', () => {
 		expect(env.evm.enabled).toBe(true);
 		expect(env.sol.enabled).toBe(true);
 		expect(env.btc.enabled).toBe(true);
+	});
+
+	test('enabling a chain leaves its withdrawals off until their own switch', () => {
+		const chains = {
+			EVM_RPC_URL: 'https://rpc.example',
+			SOL_RPC_URL: 'https://sol.example',
+			BTC_ESPLORA_URL: 'https://esplora.example'
+		};
+		const depositsOnly = loadEnv(chains);
+		const both = loadEnv({
+			...chains,
+			EVM_WITHDRAWALS_ENABLED: '1',
+			SOL_WITHDRAWALS_ENABLED: '1',
+			BTC_WITHDRAWALS_ENABLED: '1'
+		});
+
+		expect(depositsOnly.evm.withdrawalsEnabled).toBe(false);
+		expect(depositsOnly.sol.withdrawalsEnabled).toBe(false);
+		expect(depositsOnly.btc.withdrawalsEnabled).toBe(false);
+		expect(both.evm.withdrawalsEnabled).toBe(true);
+		expect(both.sol.withdrawalsEnabled).toBe(true);
+		expect(both.btc.withdrawalsEnabled).toBe(true);
+	});
+
+	test('a withdrawal switch without its chain, or not exactly 1, stays off', () => {
+		const env = loadEnv({
+			EVM_WITHDRAWALS_ENABLED: '1',
+			SOL_WITHDRAWALS_ENABLED: '1',
+			BTC_ESPLORA_URL: 'https://esplora.example',
+			BTC_WITHDRAWALS_ENABLED: 'true'
+		});
+
+		expect(env.evm.withdrawalsEnabled).toBe(false);
+		expect(env.sol.withdrawalsEnabled).toBe(false);
+		expect(env.btc.withdrawalsEnabled).toBe(false);
 	});
 
 	test('defaults keep them off and pin ic to mainnet', () => {

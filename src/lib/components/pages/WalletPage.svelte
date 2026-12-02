@@ -3,6 +3,7 @@
 	import { History } from '@lucide/svelte/icons';
 	import { onMount, type Snippet } from 'svelte';
 	import type { ApiWalletAsset } from '#lib/api-client/client.ts';
+	import { SessionChangedError } from '#lib/api-client/session.ts';
 	import ScreenHeader from '#lib/components/layout/ScreenHeader.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
@@ -284,7 +285,9 @@
 				message:
 					e instanceof SendTokenError
 						? `${t({ locale: $localeStore, key: e.messageKey, params: e.params })}${nonNullish(e.detail) ? ` (${e.detail})` : ''}`
-						: (e as Error).message,
+						: e instanceof SessionChangedError
+							? t({ locale: $localeStore, key: 'wallet.send.session_changed' })
+							: (e as Error).message,
 				type: 'error'
 			});
 		} finally {

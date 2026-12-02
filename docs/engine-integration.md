@@ -107,6 +107,13 @@ If the oracle is not yet registered when the hook runs (e.g. a role is assigned 
 and the engine-role grant still proceeds. Once the oracle is bootstrapped, save the role
 doc again to replay the sync, or reconcile manually via `dfx`.
 
+The web2 API mirrors the same table from `backend/src/admin/` without a diff: every run grants
+the engine roles the stored role maps to, revokes every other one and sets settler membership,
+so a run after a half-applied change completes it. The role is stored with
+`users.role_mirror_pending` set, and the mark clears only once the mirror has gone through: a
+failed mirror is retried by repeating the same `PUT` or `DELETE /api/v1/admin/roles/:userId`, and
+by the worker's `role-mirror-reconciliation` job on every tick.
+
 ### Why oracle settlers piggyback on roles
 
 Vici runs a single oracle (`VICI_ORACLE_V1`) today. Anyone who has `EngineRole::OracleAdmin`

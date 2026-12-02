@@ -5,9 +5,11 @@
 
 	interface Props {
 		onclick: () => void;
+		/** Reads "Challenge" beside a share button; the full name stays its accessible name. */
+		short?: boolean;
 	}
 
-	const { onclick }: Props = $props();
+	const { onclick, short = false }: Props = $props();
 
 	/**
 	 * "Challenge a friend" on the landing: a quiet outlined chip on its own
@@ -16,9 +18,14 @@
 	 */
 </script>
 
-<button class="landing-challenge" {onclick} type="button">
+<button
+	class="landing-challenge"
+	aria-label={short ? t({ locale: $localeStore, key: 'challenge.action.label' }) : undefined}
+	{onclick}
+	type="button"
+>
 	<Send aria-hidden="true" size={14} strokeWidth={1.6} />
-	{t({ locale: $localeStore, key: 'challenge.action.label' })}
+	{t({ locale: $localeStore, key: short ? 'challenge.action.short' : 'challenge.action.label' })}
 </button>
 
 <style lang="postcss">

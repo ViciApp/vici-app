@@ -1,11 +1,16 @@
 // Role administration semantics: persisted role transitions with the engine
 // registry mocked at the actor boundary, verifying the exact grant/revoke
-// diff, the oracle settler mirror, the idempotent-error tolerance, and the
-// missing-oracle skip.
+// calls, the oracle settler mirror, the idempotent-error tolerance, the
+// missing-oracle skip, and the retry of a mirror that failed.
 
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { __testOnly } from '../src/admin/engine-sync';
-import { listRoleAssignments, revokeUserRole, setUserRole } from '../src/admin/roles';
+import {
+	listRoleAssignments,
+	reconcilePendingRoleMirrors,
+	revokeUserRole,
+	setUserRole
+} from '../src/admin/roles';
 import { query } from '../src/db/client';
 import type { ClearingService, RegistryDid, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
@@ -90,6 +95,23 @@ const storedRole = async (userId: string): Promise<string | undefined> => {
 	return rows[0]?.role;
 };
 
+const mirrorPending = async (userId: string): Promise<boolean | undefined> => {
+	const rows = await query<{ role_mirror_pending: boolean }>(
+		`select role_mirror_pending from users where id = $1`,
+		[userId]
+	);
+
+	return rows[0]?.role_mirror_pending;
+};
+
+const callsFor = (calls: RecordedCall[], principal: string): RecordedCall[] =>
+	calls.filter(
+		(call) =>
+			call.grantee === principal ||
+			(call.add ?? []).includes(principal) ||
+			(call.remove ?? []).includes(principal)
+	);
+
 describe('mapping table', () => {
 	test('admin maps to Creator + OracleAdmin, solver to OracleAdmin, creator to Creator', () => {
 		const keys = (role: 'admin' | 'solver' | 'creator'): string[] =>
@@ -127,9 +149,10 @@ describe.if(dbAvailable)('role sync', () => {
 			]);
 		});
 
-		test('an admin-to-solver change issues only the minimum diff and keeps settler membership', async () => {
+		test('an admin-to-solver change converges on the solver mapping and keeps settler membership', async () => {
 			mockRegistry();
 			const userId = await createTestUser();
+			const principal = userIcPrincipalText(userId);
 
 			await setUserRole({ userId, role: 'admin' });
 
@@ -140,15 +163,12 @@ describe.if(dbAvailable)('role sync', () => {
 			await setUserRole({ userId, role: 'solver' });
 
 			expect(await storedRole(userId)).toBe('solver');
-			// Creator goes, OracleAdmin stays, and the oracle set is untouched
-			// (the settler status did not change).
+			expect(await mirrorPending(userId)).toBeFalse();
+			// Creator goes, OracleAdmin and the settler membership are reasserted.
 			expect(calls).toEqual([
-				{
-					method: 'revoke',
-					role: 'Creator',
-					grantee: userIcPrincipalText(userId),
-					engineId: 'eng_0'
-				}
+				{ method: 'revoke', role: 'Creator', grantee: principal, engineId: 'eng_0' },
+				{ method: 'grant', role: 'OracleAdmin', grantee: principal, engineId: 'eng_0' },
+				{ method: 'oracle', oracleId: 'VICI_ORACLE_V1', add: [principal], remove: [] }
 			]);
 		});
 
@@ -214,6 +234,111 @@ describe.if(dbAvailable)('role sync', () => {
 
 			expect(await revokeUserRole({ userId })).toEqual({ userId, revoked: false });
 			expect(calls).toHaveLength(0);
+		});
+	});
+
+	describe('retry after a failed mirror', () => {
+		test('a revoke whose mirror failed is mirrored by the next revoke, and a third changes nothing', async () => {
+			mockRegistry();
+			const userId = await createTestUser();
+			const principal = userIcPrincipalText(userId);
+
+			await setUserRole({ userId, role: 'admin' });
+
+			restore?.();
+			mockRegistry({ revokeResult: { Err: { Unauthorized: null } } });
+
+			await expect(revokeUserRole({ userId })).rejects.toThrow(
+				'revoke_engine_role failed: Unauthorized'
+			);
+			expect(await storedRole(userId)).toBe('user');
+			expect(await mirrorPending(userId)).toBeTrue();
+
+			restore?.();
+
+			const retryCalls = mockRegistry();
+
+			expect(await revokeUserRole({ userId })).toEqual({ userId, revoked: true });
+			expect(retryCalls).toEqual([
+				{ method: 'revoke', role: 'Creator', grantee: principal, engineId: 'eng_0' },
+				{ method: 'revoke', role: 'OracleAdmin', grantee: principal, engineId: 'eng_0' },
+				{ method: 'oracle', oracleId: 'VICI_ORACLE_V1', add: [], remove: [principal] }
+			]);
+			expect(await mirrorPending(userId)).toBeFalse();
+
+			restore?.();
+
+			const thirdCalls = mockRegistry();
+
+			expect(await revokeUserRole({ userId })).toEqual({ userId, revoked: false });
+			expect(thirdCalls).toHaveLength(0);
+		});
+
+		test('a grant whose mirror failed half-way is completed by repeating it', async () => {
+			mockRegistry({ oracleResult: { Err: { UnauthorizedOracleManager: null } } });
+			const userId = await createTestUser();
+			const principal = userIcPrincipalText(userId);
+
+			await expect(setUserRole({ userId, role: 'solver' })).rejects.toThrow(
+				'manage_oracle_principals failed: UnauthorizedOracleManager'
+			);
+			expect(await mirrorPending(userId)).toBeTrue();
+
+			restore?.();
+
+			const calls = mockRegistry();
+
+			await setUserRole({ userId, role: 'solver' });
+
+			expect(calls).toEqual([
+				{ method: 'revoke', role: 'Creator', grantee: principal, engineId: 'eng_0' },
+				{ method: 'grant', role: 'OracleAdmin', grantee: principal, engineId: 'eng_0' },
+				{ method: 'oracle', oracleId: 'VICI_ORACLE_V1', add: [principal], remove: [] }
+			]);
+			expect(await mirrorPending(userId)).toBeFalse();
+		});
+
+		test('the reconciliation keeps a failing mirror pending, completes it once the engine answers, then finds nothing to do', async () => {
+			mockRegistry();
+			const userId = await createTestUser();
+			const principal = userIcPrincipalText(userId);
+
+			await setUserRole({ userId, role: 'admin' });
+
+			restore?.();
+			mockRegistry({ revokeResult: { Err: { Unauthorized: null } } });
+
+			await expect(revokeUserRole({ userId })).rejects.toThrow(
+				'revoke_engine_role failed: Unauthorized'
+			);
+
+			const failing = await reconcilePendingRoleMirrors();
+
+			expect(failing.failed).toBeGreaterThanOrEqual(1);
+			expect(await mirrorPending(userId)).toBeTrue();
+
+			restore?.();
+
+			const firstRun = mockRegistry();
+
+			await reconcilePendingRoleMirrors();
+
+			expect(callsFor(firstRun, principal)).toEqual([
+				{ method: 'revoke', role: 'Creator', grantee: principal, engineId: 'eng_0' },
+				{ method: 'revoke', role: 'OracleAdmin', grantee: principal, engineId: 'eng_0' },
+				{ method: 'oracle', oracleId: 'VICI_ORACLE_V1', add: [], remove: [principal] }
+			]);
+			expect(await storedRole(userId)).toBe('user');
+			expect(await mirrorPending(userId)).toBeFalse();
+
+			restore?.();
+
+			const secondRun = mockRegistry();
+
+			await reconcilePendingRoleMirrors();
+
+			expect(callsFor(secondRun, principal)).toHaveLength(0);
+			expect(await mirrorPending(userId)).toBeFalse();
 		});
 	});
 
