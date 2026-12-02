@@ -2,11 +2,22 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { LANDING_COVER_PLAYED_SESSION_KEY } from '../../src/lib/constants/landing-page.constants';
 import { enMessages } from '../../src/lib/constants/messages/en';
 import { TestId } from '../../src/lib/constants/test-ids.constants';
+import type { LandingCallSide } from '../../src/lib/types/landing-call';
+import { t, type MessageKey } from '../../src/lib/utils/i18n.utils';
 import { escapeRegExp } from '../support/regexp';
 
 /** Matches exactly one of `labels`, as an accessible name. */
 const exactly = (labels: string[]): RegExp =>
 	new RegExp(`^(${labels.map(escapeRegExp).join('|')})$`);
+
+/** Matches a catalog message whatever its `{params}` hold. */
+const messagePattern = (key: MessageKey): RegExp =>
+	new RegExp(
+		`^${enMessages[key]
+			.split(/\{\w+\}/)
+			.map(escapeRegExp)
+			.join('.+')}$`
+	);
 
 /**
  * Page object for the signed-out landing: the title cover, the top bar's call
@@ -26,6 +37,19 @@ export class LandingPage {
 	readonly marketsSearch: Locator;
 	readonly footer: Locator;
 
+	// Markets
+	readonly marketsCategories: Locator;
+	/** The front page / table switch, offered on wide screens only. */
+	readonly marketsLayout: Locator;
+	/** The lead market ("Trending"), with the movers under it. */
+	readonly marketsTrending: Locator;
+	readonly marketsMovers: Locator;
+	/** Every market row, whichever section it is listed in. */
+	readonly marketsRows: Locator;
+	readonly marketsNoMatch: Locator;
+	readonly marketsSheetHandle: Locator;
+	readonly marketsSheetScrim: Locator;
+
 	constructor(page: Page) {
 		this.page = page;
 		this.cover = page.getByTestId(TestId.LandingCover);
@@ -40,6 +64,28 @@ export class LandingPage {
 			name: enMessages['landing.markets.search.label']
 		});
 		this.footer = page.locator('footer');
+
+		this.marketsCategories = page.getByRole('group', {
+			name: enMessages['landing.markets.categories']
+		});
+		this.marketsLayout = page.getByRole('group', {
+			name: enMessages['landing.markets.layout.label']
+		});
+		this.marketsTrending = page.getByRole('region', {
+			name: enMessages['markets.section.trending']
+		});
+		this.marketsMovers = page.getByRole('group', {
+			name: enMessages['landing.markets.moving_now']
+		});
+		// A row is the list item carrying a market's own Yes button.
+		this.marketsRows = page.getByRole('listitem').filter({
+			has: page.getByRole('button', { name: messagePattern('landing.markets.call_yes') })
+		});
+		this.marketsNoMatch = page.getByRole('status').filter({
+			hasText: enMessages['landing.markets.no_match']
+		});
+		this.marketsSheetHandle = page.getByTestId(TestId.LandingMarketsSheetHandle);
+		this.marketsSheetScrim = page.getByTestId(TestId.LandingMarketsSheetScrim);
 	}
 
 	/**
@@ -55,6 +101,81 @@ export class LandingPage {
 
 	async waitForLanding(): Promise<void> {
 		await expect(this.claimButton).toBeVisible();
+	}
+
+	/** Opens the landing straight on Markets (`?view=markets`), past the cover. */
+	async openMarkets(): Promise<void> {
+		await this.skipCover();
+		await this.page.goto('/?view=markets');
+
+		await expect(this.marketsSearch).toBeVisible();
+	}
+
+	/** A category chip ("All", a category's name), by its label. */
+	marketsCategory(name: string): Locator {
+		return this.marketsCategories.getByRole('button', { name, exact: true });
+	}
+
+	/** "All" and the category chips, without the Live chip. */
+	get marketsCategoryChips(): Locator {
+		return this.marketsCategories
+			.getByRole('button')
+			.filter({ hasNotText: messagePattern('landing.live.chip') });
+	}
+
+	/** The Live chip, whatever the number of live events on it. */
+	get marketsLiveChip(): Locator {
+		return this.marketsCategories.getByRole('button', {
+			name: messagePattern('landing.live.chip')
+		});
+	}
+
+	/** A market's row in the list, by its title. */
+	marketsRow(title: string): Locator {
+		return this.marketsRows.filter({ hasText: title });
+	}
+
+	/** The button opening a row's market: its name starts with the title. */
+	marketsRowOpen(title: string): Locator {
+		return this.marketsRow(title).getByRole('button', {
+			name: new RegExp(`^${escapeRegExp(title)} `)
+		});
+	}
+
+	/** A row's own Yes or No button. */
+	marketsRowCall({ title, side }: { title: string; side: LandingCallSide }): Locator {
+		return this.page.getByRole('button', {
+			name: t({
+				locale: 'en',
+				key: side === 'yes' ? 'landing.markets.call_yes' : 'landing.markets.call_no',
+				params: { title }
+			}),
+			exact: true
+		});
+	}
+
+	/** A mover tile, by the title it starts with. */
+	marketsMover(title: string): Locator {
+		return this.marketsMovers.getByRole('button', {
+			name: new RegExp(`^${escapeRegExp(title)} `)
+		});
+	}
+
+	/**
+	 * A market's detail, named by its title: the panel beside the list on a
+	 * wide screen, the bottom sheet (a modal dialog) on a phone.
+	 */
+	marketsDetail(title: string): Locator {
+		return this.page
+			.getByRole('dialog', { name: title, exact: true })
+			.or(this.page.getByRole('region', { name: title, exact: true }));
+	}
+
+	/** A Yes or No in a detail's call bar: its name opens with the side, then what it earns. */
+	marketsDetailCall({ detail, side }: { detail: Locator; side: LandingCallSide }): Locator {
+		return detail.getByRole('button', {
+			name: new RegExp(`^${enMessages[side === 'yes' ? 'outcome.yes' : 'outcome.no']} `)
+		});
 	}
 
 	/** A footer button, by its accessible name. */

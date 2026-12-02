@@ -209,7 +209,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
+├── pages/landing.page.ts   # cover, call to action, capsule, Markets (search, chips, lead, rows, movers, detail), footer and sheets; skipCover(), openMarkets()
 ├── support/fixtures.ts     # network seal, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
@@ -220,6 +220,8 @@ e2e/
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
+├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, layout switch, ?view= and ?m= links with back/forward
+├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
 ├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
@@ -250,6 +252,10 @@ e2e/
 - **Skip the cover** with `LandingPage.skipCover()` before the first
   navigation in any spec that drives `/` and is not about the cover: under
   the cover a click only skips it.
+- **Sheets that slide stay mounted.** A closed bottom sheet (the Markets
+  detail on a phone) keeps its market and moves off the bottom of the
+  screen, so it is still "visible" to Playwright: assert it open with
+  `toBeInViewport({ ratio: 1 })` and closed with `not.toBeInViewport()`.
 
 ### Local commands
 
