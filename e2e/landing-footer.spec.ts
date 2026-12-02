@@ -128,6 +128,8 @@ test.describe('landing footer, signed out', () => {
 	});
 
 	// Markets also closes on Escape: the sheet's Escape must stop at the sheet.
+	// Markets still open shows as its footer's button, not the search: the
+	// phone's search bar hides while the list is scrolled down to the footer.
 	test('Escape closes only the sheet and gives focus back to its footer button', async ({
 		page
 	}) => {
@@ -142,7 +144,7 @@ test.describe('landing footer, signed out', () => {
 		await page.keyboard.press('Escape');
 
 		await expect(sheet).toBeHidden();
-		await expect(landing.marketsSearch).toBeVisible();
+		await expect(contact).toBeVisible();
 		await expect(contact).toBeFocused();
 	});
 
