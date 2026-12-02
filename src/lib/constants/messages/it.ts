@@ -2331,6 +2331,7 @@ export const itMessages = {
 	'landing.markets.earns': 'rende {amount} VXP',
 	'landing.markets.earns_unknown': 'ancora senza prezzo',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Sponsorizzato',
 	'landing.settles.now': 'si chiude ora',
 	'landing.settles.today': 'si chiude oggi',
 	'landing.settles.tomorrow': 'si chiude domani',
