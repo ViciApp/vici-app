@@ -76,7 +76,10 @@ const storedCalls = (landing: LandingPage): Promise<string | null> =>
 	landing.page.evaluate((key) => localStorage.getItem(key), LANDING_CALLS_STORAGE_KEY);
 
 test.describe('landing Markets', () => {
-	test('the lead is the most traded market, with its price and its calls', async ({ page }) => {
+	test('the lead is the most traded market, with its price and its calls', async ({
+		page,
+		isMobile
+	}) => {
 		const landing = new LandingPage(page);
 
 		await landing.openMarkets();
@@ -86,10 +89,22 @@ test.describe('landing Markets', () => {
 		await expect(marketsTrending.getByRole('heading', { level: 3 })).toHaveText(LEAD.title);
 		await expect(marketsTrending.getByRole('article')).toContainText(`${LEAD.yesPercent}%`);
 
-		for (const side of ['outcome.yes', 'outcome.no'] as const) {
-			await expect(
-				marketsTrending.getByRole('button', { name: enMessages[side], exact: true })
-			).toBeEnabled();
+		// A wide screen opens on the table, whose side panel already shows the
+		// lead with its calls: the banner leaves them to it.
+		const detail = landing.marketsDetail(LEAD.title);
+
+		for (const side of ['yes', 'no'] as const) {
+			const inBanner = marketsTrending.getByRole('button', {
+				name: enMessages[`outcome.${side}`],
+				exact: true
+			});
+
+			if (isMobile) {
+				await expect(inBanner).toBeEnabled();
+			} else {
+				await expect(inBanner).toBeHidden();
+				await expect(landing.marketsDetailCall({ detail, side })).toBeEnabled();
+			}
 		}
 
 		// The lead is not listed again among the rows.
