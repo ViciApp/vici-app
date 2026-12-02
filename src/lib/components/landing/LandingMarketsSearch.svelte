@@ -2,11 +2,14 @@
 	import { nonNullish } from '@dfinity/utils';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import LandingMarketsCreate from '#lib/components/landing/LandingMarketsCreate.svelte';
 	import LandingMarketsFriendPicks from '#lib/components/landing/LandingMarketsFriendPicks.svelte';
 	import LandingMarketsSearchHint from '#lib/components/landing/LandingMarketsSearchHint.svelte';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
+	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
+	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import {
 		isLandingSampleFriend,
@@ -15,16 +18,23 @@
 
 	/**
 	 * The Markets search field. It sits in the page's top-bar row on wide
-	 * screens and on its own row under the bar on phones; "/" focuses it
-	 * (handled by `LandingMarkets`). It steps aside while the claim capsule,
-	 * which opens over the same rows, is open. It finds markets or, after
-	 * "@", a sample friend's calls: while a handle is being typed the
-	 * matching friends show under it.
+	 * screens and on its own row under the bar on phones. It steps aside
+	 * while the claim capsule, which opens over the same rows, is open. It
+	 * finds markets or, after "@", a sample friend's calls: while a handle is
+	 * being typed the matching friends show under it. The + inside it, or "/"
+	 * anywhere outside a field, opens "Create a market" with what was typed; a
+	 * market it finds already open is picked through `onjoin`.
 	 */
 	interface Props {
 		query: string;
 		onquery: (query: string) => void;
-		/** Receives the input so the host can focus it on "/". */
+		/** The open markets, for the create sheet's "Already predicted" line. */
+		markets: readonly Market[];
+		view: LandingMarketsView;
+		onjoin: (market: Market) => void;
+		/** Markets is on screen: "/" opens the sheet only then. */
+		active: boolean;
+		/** Receives the input, so the host knows while it has focus. */
 		onready?: (input: HTMLInputElement) => void;
 		/** The field took focus (a phone brings the hidden bar back). */
 		onfocus?: () => void;
@@ -32,12 +42,23 @@
 		hidden?: boolean;
 	}
 
-	const { query, onquery, onready, onfocus, hidden = false }: Props = $props();
+	const {
+		query,
+		onquery,
+		markets,
+		view,
+		onjoin,
+		active,
+		onready,
+		onfocus,
+		hidden = false
+	}: Props = $props();
 
 	const uid = $props.id();
 	// A search sets the live events aside while it is there.
 	const live = getLandingLiveRooms();
 
+	let creating = $state(false);
 	let input = $state<HTMLInputElement | undefined>(undefined);
 	let focused = $state(false);
 
@@ -46,10 +67,31 @@
 	const friendPrefix = $derived(landingFriendQuery(query));
 
 	$effect(() => {
-		if (input) {
+		if (nonNullish(input)) {
 			onready?.(input);
 		}
 	});
+
+	const isTypingTarget = (target: EventTarget | null): boolean =>
+		target instanceof HTMLElement &&
+		(target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
+	// A modal over Markets (the phone detail sheet, the landing's sheets) keeps "/" for itself.
+	const modalOpen = (): boolean => nonNullish(document.querySelector('[aria-modal="true"]'));
+
+	const onkeydown = (event: KeyboardEvent): void => {
+		if (
+			event.key === '/' &&
+			active &&
+			!event.defaultPrevented &&
+			!creating &&
+			!modalOpen() &&
+			!isTypingTarget(event.target)
+		) {
+			event.preventDefault();
+			creating = true;
+		}
+	};
 
 	// From the query itself, so a search cleared by Escape brings them back too.
 	$effect(() => {
@@ -58,6 +100,8 @@
 		untrack(() => live?.search(typed));
 	});
 </script>
+
+<svelte:window {onkeydown} />
 
 <div
 	class="lmq"
@@ -88,7 +132,27 @@
 	{#if !still.current}
 		<LandingMarketsSearchHint paused={focused} />
 	{/if}
-	<kbd aria-hidden="true">/</kbd>
+	<button
+		class="lmq-create"
+		aria-label={t({ locale: $localeStore, key: 'landing.create.title' })}
+		data-landing-create-open
+		onclick={() => (creating = true)}
+		title={t({ locale: $localeStore, key: 'landing.create.open_hint' })}
+		type="button"
+	>
+		<svg
+			aria-hidden="true"
+			fill="none"
+			height="16"
+			stroke="currentColor"
+			stroke-linecap="round"
+			stroke-width="1.8"
+			viewBox="0 0 16 16"
+			width="16"
+		>
+			<path d="M8 3v10M3 8h10" />
+		</svg>
+	</button>
 	{#if nonNullish(friendPrefix) && !isLandingSampleFriend(friendPrefix)}
 		<LandingMarketsFriendPicks
 			onpick={(handle) => {
@@ -99,6 +163,16 @@
 		/>
 	{/if}
 </div>
+
+{#if creating}
+	<LandingMarketsCreate
+		draft={query}
+		{markets}
+		onclose={() => (creating = false)}
+		{onjoin}
+		{view}
+	/>
+{/if}
 
 <style lang="postcss">
 	.lmq {
@@ -131,7 +205,7 @@
 	input {
 		width: 100%;
 		height: 44px;
-		padding: 0 40px 0 16px;
+		padding: 0 50px 0 16px;
 		border: 0;
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--parchment) 10%, transparent);
@@ -158,17 +232,40 @@
 		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--parchment) 70%, transparent);
 	}
 
-	kbd {
+	.lmq-create {
 		position: absolute;
 		top: 50%;
-		right: 12px;
-		padding: 4px 7px;
+		right: 4px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--lm-pane-a);
-		color: var(--lm-quiet);
-		font: 600 12px/1 var(--font-display);
+		box-shadow: inset 0 0 0 1px var(--lm-line);
+		color: var(--parchment);
 		translate: 0 -50%;
-		pointer-events: none;
+		cursor: pointer;
+	}
+
+	.lmq-create::after {
+		content: '';
+		position: absolute;
+		inset: -4px;
+	}
+
+	.lmq-create:focus-visible {
+		outline: 2px solid var(--parchment);
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.lmq-create:hover {
+			background: color-mix(in srgb, var(--parchment) 14%, transparent);
+		}
 	}
 
 	@media (max-width: 900px) {
@@ -178,10 +275,6 @@
 			left: var(--lm-pad);
 			width: auto;
 			translate: none;
-		}
-
-		kbd {
-			display: none;
 		}
 
 		.lmq {

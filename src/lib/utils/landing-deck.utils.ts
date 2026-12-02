@@ -510,3 +510,26 @@ export const curatedDeckStill = ({
 
 	return { cut, focus };
 };
+
+/**
+ * Whether a market has a picture of its own to show large (a banner or a
+ * wallpaper): its cover, or the still of the film card the deck shows for
+ * it. Generated artwork does not count.
+ */
+export const hasLandingPicture = ({
+	seriesId,
+	coverUrl,
+	curated = LANDING_DECK_SERIES
+}: {
+	seriesId: string;
+	coverUrl?: string;
+	curated?: readonly LandingDeckSeries[];
+}): boolean => {
+	if (nonNullish(coverUrl)) {
+		return true;
+	}
+
+	const entry = curated.find((candidate) => candidate.seriesId === seriesId);
+
+	return nonNullish(entry) && hasDeckFilm(entry);
+};

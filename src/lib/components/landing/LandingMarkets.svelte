@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import LandingMarketsBoard from '#lib/components/landing/LandingMarketsBoard.svelte';
 	import LandingMarketsDetailPanel from '#lib/components/landing/LandingMarketsDetailPanel.svelte';
@@ -144,7 +144,7 @@
 	let selectedId = $state<string | undefined>(undefined);
 	let leadId = $state<string | undefined>(undefined);
 	let searchInput: HTMLInputElement | undefined;
-	let mainEl: HTMLElement | undefined;
+	let mainEl = $state<HTMLElement | undefined>(undefined);
 
 	const search = new LandingSearchScroll();
 
@@ -390,32 +390,18 @@
 		onchallenge: (market) => onchallenge(market.id)
 	};
 
-	const isTypingTarget = (target: EventTarget | null): boolean =>
-		target instanceof HTMLElement &&
-		(target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-
 	const onWindowKeydown = (event: KeyboardEvent): void => {
-		if (event.defaultPrevented) {
-			return;
-		}
-
-		// The open sheet is modal: the search behind it waits until it closes.
-		if (event.key === '/' && !isTypingTarget(event.target) && !(phone.current && detailOpen)) {
-			event.preventDefault();
-			// A hidden bar is inert: bring it back before focusing its field.
-			search.show();
-			void tick().then(() => searchInput?.focus());
-
-			return;
-		}
-
-		if (event.key !== 'Escape') {
+		if (event.defaultPrevented || event.key !== 'Escape') {
 			return;
 		}
 
 		if (layout === 'front' && nonNullish(selectedId)) {
 			closeDetail();
-		} else if (event.target === searchInput && notEmptyString(query)) {
+		} else if (
+			event.target instanceof HTMLInputElement &&
+			event.target.type === 'search' &&
+			notEmptyString(query)
+		) {
 			query = '';
 		} else {
 			onclose();
@@ -452,11 +438,15 @@
 	{/if}
 
 	<LandingMarketsSearch
+		active={onScreen}
 		hidden={search.hidden}
+		markets={open}
 		onfocus={() => search.show()}
+		onjoin={select}
 		onquery={(value) => (query = value)}
 		onready={(input) => (searchInput = input)}
 		{query}
+		{view}
 	/>
 
 	<LandingMarketsFilters
