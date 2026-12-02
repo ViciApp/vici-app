@@ -9,6 +9,7 @@
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { tx } from '../db/client';
+import { cachedByInput, PUBLIC_READ_TTL_MS } from '../engine/cache';
 import { settledTotals } from '../engine/clearing';
 import { seriesIdsForTag } from '../markets/tag-index';
 import {
@@ -217,9 +218,12 @@ export const readBattleLiveScore = async ({
 		return;
 	}
 
-	const { scoreA, scoreB, callsA, callsB, winner } = await computeScoreline({
-		battle,
-		toMs: nowMs
+	// Every member of either side reads the same standings, so one clearing
+	// read per battle serves them all for the public read window.
+	const { scoreA, scoreB, callsA, callsB, winner } = await cachedByInput({
+		key: `battle-live:${battle.id}`,
+		ttlMs: PUBLIC_READ_TTL_MS,
+		load: async () => await computeScoreline({ battle, toMs: nowMs })
 	});
 
 	return { scoreA, scoreB, callsA, callsB, leader: winner };

@@ -506,6 +506,13 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
   passes them through), so on that board this is a display opt-out, not
   a data-hiding guarantee (canister-level hiding is a tracked
   fast-follow).
+- **Other users' settings stay private on the API.** A public profile
+  read (leaderboard, search, handle lookup, another user's profile by
+  id) carries none of the owner's preferences but the leaderboard
+  opt-out above, the one the app reads off someone else's profile
+  (`shapeProfile` in
+  [`backend/src/profiles/profile.ts`](../../backend/src/profiles/profile.ts));
+  only the owner's own read carries the whole bag.
 - **Show in Worlds Universities** off → the user drops out of their
   school / country standings. Enforced at read time by the API's Worlds
   standings
@@ -542,9 +549,15 @@ account places no new order (the order routes answer `account_deleted`), and
 an order that lands while the delete runs is cancelled too. A recovery does
 not bring the orders back. An account that receives funds during the
 recovery window is not purged while it holds them, and signing back in
-after the window restores it so the funds can be withdrawn. Like the
+after the window restores it so the funds can be withdrawn. The deletion
+also removes the activities the account posted (trades, comments, follows)
+with the likes others gave them, so no text the user wrote outlives the
+account. Like the
 global leaderboard, the monthly awards board lists no soft-deleted,
-hibernated or deleted account. What stays, by design:
+hibernated or deleted account, and neither do the public activity and like
+lists: a post or a like shows only while its author's
+profile is publicly visible (a settlement is a market's outcome record
+and always shows). What stays, by design:
 
 - **One anonymous marker per one-time VXP award the account was paid**
   (onboarding grant, referee bonus, milestones, achievements, founder
@@ -561,8 +574,8 @@ hibernated or deleted account. What stays, by design:
   naming the deleted account as referrer (with the id of the challenge link a redemption came
   through, if any, as plain text), and a referrer's award for a deleted
   referee.
-- **Shared audit rows** the account took part in (activities, battles,
-  analytics), orphaned and immutable.
+- **Shared audit rows** the account took part in (battles, analytics, the
+  settlements a settling role posted), orphaned and immutable.
 - **The anonymous exit signal**: the reason and optional note picked at
   deletion, under a random key, dated only by the UTC day the account
   left, with no reference to the account. Only the API's database reads
@@ -597,7 +610,8 @@ drift between two people claiming the same month. The podium award goes
 to a member at month-end whatever their join date, but only for a slot
 joined before the month closed: joining or switching to a winner after the
 fact earns nothing. A month confers a cup only once it has been frozen
-(claimed). The snapshot is written out over the first few claims of the
+(claimed). A month in which nothing clears the ranking floor is frozen
+too, with no podium, and is never ranked again. The snapshot is written out over the first few claims of the
 month, a bounded batch per call, and nothing is paid or shown as frozen
 until it is complete; the app claims again until then. Decision record:
 [`specs/2026-06-28-impr-worlds-standings-current-members.md`](./spec-driven-development/specs/2026-06-28-impr-worlds-standings-current-members.md).

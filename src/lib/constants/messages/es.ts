@@ -2124,6 +2124,8 @@ export const esMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': 'Ahora no se puede enviar {symbol}',
 	'wallet.send.send_tokens': 'Enviar tokens',
+	'wallet.send.session_changed':
+		'Ahora has iniciado sesión con otra cuenta, así que no se envió nada.',
 	'wallet.send.sending': 'Enviando…',
 	'wallet.send.success_message': 'La transferencia se completó.',
 	'wallet.send.success_title': 'Enviado',
@@ -2497,6 +2499,9 @@ export const esMessages = {
 	'landing.live.esports.pause': 'Pausa técnica',
 	'landing.live.esports.pause_feed': 'Pausa técnica. Predicciones en pausa.',
 	'landing.live.footage_aria': 'Imágenes de ejemplo de una partida ficticia',
+	'landing.live.hide_video': 'Ocultar vídeo',
+	'landing.live.show_video': 'Mostrar vídeo',
+	'landing.live.video_hidden': 'Vídeo oculto',
 	'landing.markets.share.label': 'Compartir esta pregunta',
 	'landing.markets.share.text': '{question} La comunidad dice {pct}%. ¿Cuál es tu predicción?',
 	'challenge.action.label': 'Reta a un amigo',

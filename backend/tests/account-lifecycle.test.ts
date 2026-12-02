@@ -20,6 +20,7 @@ import {
 import { getOrAssignReferralCode, redeemReferralCode } from '../src/account/referrals';
 import { resolveIdentity } from '../src/auth/identity';
 import { createOtp, verifyOtp } from '../src/auth/otp';
+import { otpAddressBudgetKey } from '../src/auth/otp-address-budget';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
 import { setEngineActorProvider } from '../src/engine/actors';
@@ -416,7 +417,8 @@ describe.if(dbAvailable)('account lifecycle', () => {
 			expect(await countRows('resolved_results', 'user_id', userId)).toBe(0);
 			expect(await countRows('school_submissions', 'user_id', userId)).toBe(0);
 			expect(await countRows('activity_reactions', 'liker', userId)).toBe(0);
-			expect(await countRows('activity_reactions', 'liker', author)).toBe(1);
+			// The like on the account's own post goes with the post.
+			expect(await countRows('activity_reactions', 'liker', author)).toBe(0);
 		});
 
 		test('an owned league that gained members transfers to a deterministic survivor instead of dying', async () => {
@@ -499,12 +501,18 @@ describe.if(dbAvailable)('account lifecycle', () => {
 			expect(await meStatus(token)).toBe(200);
 
 			const pendingCode = await createOtp(email);
+			const budgetKey = otpAddressBudgetKey({ normalizedEmail: email, budget: 'verify_failure' });
+
+			await verifyOtp({ email, code: '000000' });
+
+			expect(await countRows('rate_limit_windows', 'key', budgetKey)).toBe(1);
 
 			await hardDeleteAccount(userId);
 
 			expect(await meStatus(token)).toBe(401);
 			expect(await countRows('sessions', 'user_id', userId)).toBe(0);
 			expect(await countRows('auth_identities', 'user_id', userId)).toBe(0);
+			expect(await countRows('rate_limit_windows', 'key', budgetKey)).toBe(0);
 			// A code requested before the purge cannot sign anyone in afterwards.
 			expect(await verifyOtp({ email, code: pendingCode })).toEqual({
 				ok: false,

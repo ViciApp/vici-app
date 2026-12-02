@@ -13,10 +13,17 @@ import { requireUser, unauthenticated } from '../auth/guard';
 import { resolveIdentity } from '../auth/identity';
 import { loadMe } from '../auth/me';
 import { decodeOauthState, encodeOauthState, sanitizeReturnTo } from '../auth/oauth-state';
-import { OTP_REQUEST_TURNSTILE_ACTION, otpMailboxKey, requestOtp, verifyOtp } from '../auth/otp';
+import {
+	OTP_CODE_DIGITS,
+	OTP_REQUEST_TURNSTILE_ACTION,
+	otpMailboxKey,
+	requestOtp,
+	verifyOtp
+} from '../auth/otp';
 import { revokeToken, rotateSession } from '../auth/sessions';
 import { TEAM_SIGNIN_PATH, isTeamEmail } from '../auth/team-gate';
 import { env } from '../env';
+import { EMAIL_MAX_LENGTH } from '../lib/constants';
 import {
 	APPLE_STATE_COOKIE,
 	OAUTH_STATE_COOKIE,
@@ -219,7 +226,7 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 		},
 		{
 			body: t.Object({
-				email: t.String(),
+				email: t.String({ maxLength: EMAIL_MAX_LENGTH }),
 				turnstileToken: t.String({ maxLength: MAX_TURNSTILE_TOKEN_LENGTH })
 			})
 		}
@@ -263,7 +270,12 @@ export const authRoutes = new Elysia({ prefix: '/api/v1' })
 
 			return { user: me };
 		},
-		{ body: t.Object({ email: t.String(), code: t.String() }) }
+		{
+			body: t.Object({
+				email: t.String({ maxLength: EMAIL_MAX_LENGTH }),
+				code: t.String({ maxLength: OTP_CODE_DIGITS })
+			})
+		}
 	)
 
 	.get('/auth/google', ({ query: qs, request, set }) => {

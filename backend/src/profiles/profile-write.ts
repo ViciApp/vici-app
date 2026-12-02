@@ -6,6 +6,7 @@
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { isUniqueViolation, tx, type TxQuery } from '../db/client';
+import { EMAIL_MAX_LENGTH } from '../lib/constants';
 import {
 	checkNicknameAvailability,
 	HANDLE_LAST_CHANGE_TOLERANCE_MS,
@@ -19,6 +20,9 @@ import {
 } from './nickname';
 import {
 	getProfileRow,
+	PROFILE_AVATAR_MAX_LENGTH,
+	PROFILE_LIST_MAX_ITEMS,
+	PROFILE_TEXT_MAX_LENGTH,
 	PROFILE_VISIBILITIES,
 	ProfileValidationError,
 	sanitizePreferences,
@@ -95,7 +99,17 @@ const optionalEpochMs = (value: unknown, field: string): number | undefined => {
 	return boundedInteger({ value, field, fallback: 0, max: Number.MAX_SAFE_INTEGER });
 };
 
-const stringField = (value: unknown, field: string, fallback: string): string => {
+const boundedString = ({
+	value,
+	field,
+	fallback,
+	max
+}: {
+	value: unknown;
+	field: string;
+	fallback: string;
+	max: number;
+}): string => {
 	if (isNullish(value)) {
 		return fallback;
 	}
@@ -104,8 +118,15 @@ const stringField = (value: unknown, field: string, fallback: string): string =>
 		throw new ProfileValidationError(`${field} must be a string.`);
 	}
 
+	if (value.length > max) {
+		throw new ProfileValidationError(`${field} must be at most ${max} characters.`);
+	}
+
 	return value;
 };
+
+const stringField = (value: unknown, field: string, fallback: string): string =>
+	boundedString({ value, field, fallback, max: PROFILE_TEXT_MAX_LENGTH });
 
 const optionalString = (value: unknown, field: string): string | undefined => {
 	if (isNullish(value)) {
@@ -124,6 +145,15 @@ const stringArray = (value: unknown, field: string): string[] => {
 		throw new ProfileValidationError(`${field} must be an array of strings.`);
 	}
 
+	if (
+		value.length > PROFILE_LIST_MAX_ITEMS ||
+		value.some((item: string) => item.length > PROFILE_TEXT_MAX_LENGTH)
+	) {
+		throw new ProfileValidationError(
+			`${field} must hold at most ${PROFILE_LIST_MAX_ITEMS} entries of at most ${PROFILE_TEXT_MAX_LENGTH} characters.`
+		);
+	}
+
 	return value as string[];
 };
 
@@ -138,9 +168,19 @@ export const parseProfileInput = (body: Record<string, unknown>): ProfileInput =
 
 	return {
 		nickname: stringField(body.nickname, 'nickname', ''),
-		avatar: stringField(body.avatar, 'avatar', ''),
+		avatar: boundedString({
+			value: body.avatar,
+			field: 'avatar',
+			fallback: '',
+			max: PROFILE_AVATAR_MAX_LENGTH
+		}),
 		avatarParts: stringField(body.avatarParts, 'avatarParts', ''),
-		email: stringField(body.email, 'email', ''),
+		email: boundedString({
+			value: body.email,
+			field: 'email',
+			fallback: '',
+			max: EMAIL_MAX_LENGTH
+		}),
 		visibility: visibility as ProfileVisibility,
 		dailyStreak: counter(body.dailyStreak, 'dailyStreak', 0),
 		longestStreak: counter(body.longestStreak, 'longestStreak', 0),

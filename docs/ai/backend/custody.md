@@ -19,15 +19,30 @@ The rules of the deposit watcher and the withdrawal path in `backend/src/chains/
 - **`balance` deposits are keyed by credit number, never by balance.** An
   account can return to an amount it held before, and a balance key then drops
   the deposit on the unique conflict. Replays are stopped by the delta, not the
-  key. Read the credit count in the same statement as the internal balance: a
-  count fresher than the balance gives a stale delta a key nobody else holds,
-  and it double-credits.
+  key. Read the credit count and the in-flight withdrawal sum in the same
+  statement as the internal balance: a count fresher than the balance gives a
+  stale delta a key nobody else holds, and it double-credits; an in-flight sum
+  read after the balance misses a refund committed in between, and books the
+  refunded hold as a deposit.
+- **One worker pass runs at a time.** `tick` in `backend/src/worker.ts` takes
+  a session advisory lock (`worker:run`) for the whole pass, and a second
+  worker process skips its pass while another holds it. The `balance` delta
+  compares an on-chain read with books read later: a withdrawal confirmed by
+  another process in between leaves the read counting funds already gone, and
+  the gap is credited. Within one process the jobs run one after another, so
+  the confirmation never lands inside the watcher's pass.
 - **A `tx` deposit's key names one transfer, not one transaction.** Deposits
   dedupe on `(account_id, asset_id, tx_ref)`, and one evm transaction can carry
   several ERC-20 Transfer logs to one address, so a token log is keyed
   `<txHash>:<logIndex>`. The first such log of a transaction to an address
   keeps the bare hash: rows booked before the log index was in the key carry
   it, and a rescan must collide with them, not credit them again.
+- **A deposit is value arriving from elsewhere, never a withdrawal's change.**
+  A btc withdrawal pays its change back to the user's own deposit address,
+  and the books already took the whole withdrawal off at the hold. Only
+  custody holds that address's key, so a transaction with an input spending
+  from it is one custody sent: `watchBtcDeposits` skips it. An adapter whose
+  sends pay change back to the sender must skip its own sends the same way.
 - **`transferStatus` answers `failed` only on a definite on-chain failure.**
   The `withdrawal-confirmations` job refunds a `failed` withdrawal, so a
   transfer the chain does not know yet, or a status read that errors or times
@@ -61,6 +76,22 @@ The rules of the deposit watcher and the withdrawal path in `backend/src/chains/
   `{ error: 'asset_not_withdrawable' }`. Do not lean on an empty internal VXP
   balance to keep it on the platform: a new credit path would quietly open the
   exit. `GET /api/v1/wallet/assets` reports the same rule as `withdrawable`.
+- **A chain's deposits and withdrawals have separate switches.** `enabled`
+  (the chain's URL env var) opens deposits; withdrawals also need the
+  adapter's `withdrawalsEnabled`, which is `true` on ic and comes from
+  `EVM_WITHDRAWALS_ENABLED`, `SOL_WITHDRAWALS_ENABLED` or
+  `BTC_WITHDRAWALS_ENABLED` (`1`, off by default) on the others.
+  `POST /api/v1/wallet/withdrawals` checks both before reading the amount or
+  the balance and answers 503 `{ error: 'chain_unavailable' }`, the code a
+  disabled chain answers, so a refused request leaves no row and no hold;
+  `/wallet/assets` then reports the asset with `withdrawable: false` and no
+  fee. Turn a chain's switch on only once its withdrawal path holds the
+  network fee at the request (evm, sol and btc report zero today), serialises
+  sends per account and chain (an evm nonce or a btc UTXO read by two sends
+  at once), funds the native coin a token transfer spends as gas, and reports
+  a `submitted` transfer that never resolves (a dropped evm or btc
+  transaction, an expired sol blockhash), which `transferStatus` keeps
+  `pending` forever.
 
 ## Withdrawal execution contract (`backend/src/chains/withdrawal-execution.ts`)
 
@@ -99,6 +130,12 @@ path. Each rule guards a withdrawal paid twice or stuck forever:
   serialise (another chain's account) still files one row and one hold. A
   request without a key keeps filing a new withdrawal each time, for older
   clients.
+- **A withdrawal is filed only for the account the client shows.** Tabs
+  share the session cookie, so a sign-in in another tab moves it to another
+  account under a screen built for the first one. The client sends that
+  account as `expectedUserId`, and the route answers 409 `session_changed`
+  before any read when the cookie belongs to someone else. The field is
+  optional, for older clients.
 - **The destination is checked before the hold.** The route refuses an
   address `adapter.isValidAddress` rejects with `invalid_destination`. An
   address the chain cannot parse fails inside the transfer as an unknown

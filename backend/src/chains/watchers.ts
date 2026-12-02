@@ -151,30 +151,28 @@ const creditBalanceDeposit = async ({
 	externalId: string;
 }): Promise<void> => {
 	await tx(async (q) => {
-		// One statement, so both come from one snapshot: a credit count fresher
-		// than the balance would give a stale delta a key nobody else holds.
-		const internalRows = await q<{ balance: string; credits: string }>(
+		// One statement, so all three come from one snapshot. A credit count
+		// fresher than the balance would give a stale delta a key nobody else
+		// holds. An in-flight sum read after the balance would miss a refund
+		// committed in between, and book the refunded hold as a deposit.
+		// In-flight withdrawals are already debited internally but still visible
+		// in the on-chain balance, held fee included, so they are not credited.
+		const internalRows = await q<{ balance: string; credits: string; pending: string }>(
 			`select
 				 (select coalesce(sum(delta), 0)::text from ledger_entries
 					where account_id = $1 and asset_id = $2) as balance,
 				 (select count(*)::text from deposits
-					where account_id = $1 and asset_id = $2) as credits`,
-			[account.id, event.asset.id]
-		);
-		// In-flight withdrawals already debited internally but still visible in
-		// the on-chain balance; excluding them prevents re-crediting held funds.
-		// The held fee leaves on-chain with the transfer too.
-		const pendingRows = await q<{ pending: string }>(
-			`select coalesce(sum(w.amount + w.fee), 0)::text as pending
-			 from withdrawals w
-			 join custody_accounts a on a.user_id = w.user_id
-			 where a.id = $1 and w.asset_id = $2
-				 and w.state = any($3::text[])`,
+					where account_id = $1 and asset_id = $2) as credits,
+				 (select coalesce(sum(w.amount + w.fee), 0)::text
+					from withdrawals w
+					join custody_accounts a on a.user_id = w.user_id
+					where a.id = $1 and w.asset_id = $2
+						and w.state = any($3::text[])) as pending`,
 			[account.id, event.asset.id, IN_FLIGHT_WITHDRAWAL_STATES]
 		);
 
 		const internal = BigInt(internalRows[0]?.balance ?? '0');
-		const pending = BigInt(pendingRows[0]?.pending ?? '0');
+		const pending = BigInt(internalRows[0]?.pending ?? '0');
 		const delta = event.amount - internal - pending;
 
 		if (delta <= ZERO) {
