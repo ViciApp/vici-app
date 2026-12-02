@@ -167,9 +167,10 @@ export const adoptSession = (user: ApiMe): void => setUser(user);
  * account's name. Tabs share the cookie, so a sign-in in another tab moves
  * every tab to the new account while this one still shows the old one: then
  * the store adopts the cookie's account (the app resets and rehydrates for it)
- * and the write is refused with {@link SessionChangedError}.
+ * and the write is refused with {@link SessionChangedError}. An `undefined`
+ * owner is a tab that shows no account, so any live cookie is refused too.
  */
-export const assertSessionOwner = async (owner: string): Promise<void> => {
+export const assertSessionOwner = async (owner: string | undefined): Promise<void> => {
 	// Checks the turn without taking one: this read only guards a write, so it
 	// never cancels a session probe already in flight.
 	const checkedTurn = turn;

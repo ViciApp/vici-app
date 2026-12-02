@@ -1277,13 +1277,17 @@ export const requestWalletWithdrawal = async ({
 	amount,
 	destination,
 	selfCustody,
-	idempotencyKey
+	idempotencyKey,
+	expectedUserId
 }: {
 	assetId: string;
 	amount: bigint;
 	destination: string;
 	selfCustody?: boolean;
 	idempotencyKey: string;
+	/** The account the screen shows: the API refuses the withdrawal with
+	 * `session_changed` when the session cookie belongs to another one. */
+	expectedUserId?: string;
 }): Promise<ApiWalletWithdrawal> => {
 	const { withdrawal } = await parsedRequest({
 		path: '/api/v1/wallet/withdrawals',
@@ -1293,7 +1297,8 @@ export const requestWalletWithdrawal = async ({
 			amount: amount.toString(),
 			destination,
 			...(isNullish(selfCustody) ? {} : { selfCustody }),
-			idempotencyKey
+			idempotencyKey,
+			...(isNullish(expectedUserId) ? {} : { expectedUserId })
 		},
 		schema: ApiWalletWithdrawalResponseSchema
 	});

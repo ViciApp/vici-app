@@ -61,7 +61,7 @@ export const rateLimit = (key: string, limit: number, windowMs: number): RateLim
 	return { ok: true, retryAfterSec: 0 };
 };
 
-interface LimitContext extends StatusContext {
+export interface LimitContext extends StatusContext {
 	headers: Record<string, string | number>;
 }
 
