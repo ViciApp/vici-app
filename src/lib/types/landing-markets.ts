@@ -23,7 +23,7 @@ export interface LandingMarketsHistory {
 /** One history the Markets view reads: a series over a window. */
 export interface LandingMarketsHistoryRequest {
 	seriesId: string;
-	period: Extract<PriceHistoryPeriod, '7d' | '30d'>;
+	period: Extract<PriceHistoryPeriod, '7d'>;
 }
 
 /**
@@ -38,8 +38,6 @@ export interface LandingMarketsView {
 	categoryOf: (market: Market) => string | undefined;
 	moveOf: (market: Market) => number | undefined;
 	historyOf: (market: Market) => LandingMarketsHistory | undefined;
-	/** The past month, for the lead's chart. */
-	monthOf: (market: Market) => LandingMarketsHistory | undefined;
 	calledOf: (market: Market) => LandingMarketsCalled | undefined;
 	/** The side the visitor just tapped, held while the claim it opened is up. */
 	heldOf: (market: Market) => LandingCallSide | undefined;
