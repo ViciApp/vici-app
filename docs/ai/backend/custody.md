@@ -28,6 +28,12 @@ The rules of the deposit watcher and the withdrawal path in `backend/src/chains/
   `<txHash>:<logIndex>`. The first such log of a transaction to an address
   keeps the bare hash: rows booked before the log index was in the key carry
   it, and a rescan must collide with them, not credit them again.
+- **A deposit is value arriving from elsewhere, never a withdrawal's change.**
+  A btc withdrawal pays its change back to the user's own deposit address,
+  and the books already took the whole withdrawal off at the hold. Only
+  custody holds that address's key, so a transaction with an input spending
+  from it is one custody sent: `watchBtcDeposits` skips it. An adapter whose
+  sends pay change back to the sender must skip its own sends the same way.
 - **`transferStatus` answers `failed` only on a definite on-chain failure.**
   The `withdrawal-confirmations` job refunds a `failed` withdrawal, so a
   transfer the chain does not know yet, or a status read that errors or times

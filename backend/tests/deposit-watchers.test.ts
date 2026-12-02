@@ -1097,6 +1097,7 @@ describe.if(dbAvailable)('deposit watcher tick', () => {
 						history.slice(start, start + 25).map((txid) => ({
 							txid,
 							status: { confirmed: true, block_height: 100 },
+							vin: [{ prevout: { scriptpubkey_address: 'bc1qsender' } }],
 							vout: [{ scriptpubkey_address: btcAddress, value: 7 }]
 						}))
 					)
@@ -1107,6 +1108,53 @@ describe.if(dbAvailable)('deposit watcher tick', () => {
 				const { events } = await watchBtcDeposits({ addresses: [btcAddress], assets: [btc] });
 
 				expect(events.map(({ txRef }) => txRef)).toEqual(history);
+			} finally {
+				rpc.mockRestore();
+			}
+		});
+
+		test('btc: the change of a withdrawal sent from the address is not a deposit', async () => {
+			const btc = await requireAsset({ chain: 'btc', symbol: 'BTC' });
+			const btcAddress = `bc1${randomBytes(8).toString('hex')}`;
+			const confirmed = { confirmed: true, block_height: 100 };
+			const history = [
+				{
+					txid: 'withdrawal',
+					status: confirmed,
+					vin: [{ prevout: { scriptpubkey_address: btcAddress } }],
+					vout: [
+						{ scriptpubkey_address: 'bc1qdestination', value: 1_000_000 },
+						{ scriptpubkey_address: btcAddress, value: 99_000_000 }
+					]
+				},
+				{
+					txid: 'deposit',
+					status: confirmed,
+					vin: [{ prevout: { scriptpubkey_address: 'bc1qsender' } }],
+					vout: [{ scriptpubkey_address: btcAddress, value: 100_000_000 }]
+				},
+				{
+					txid: 'coinbase',
+					status: confirmed,
+					vin: [{ prevout: null }],
+					vout: [{ scriptpubkey_address: btcAddress, value: 5_000 }]
+				}
+			];
+			const rpc = stubFetch((url) =>
+				Promise.resolve(
+					String(url).endsWith('/blocks/tip/height') ? new Response('1000') : Response.json(history)
+				)
+			);
+
+			try {
+				const first = await watchBtcDeposits({ addresses: [btcAddress], assets: [btc] });
+				const again = await watchBtcDeposits({ addresses: [btcAddress], assets: [btc] });
+
+				expect(first.events.map(({ txRef, amount }) => [txRef, amount])).toEqual([
+					['deposit', BigInt(100_000_000)],
+					['coinbase', BigInt(5_000)]
+				]);
+				expect(again.events).toEqual(first.events);
 			} finally {
 				rpc.mockRestore();
 			}
