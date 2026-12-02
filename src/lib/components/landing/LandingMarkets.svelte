@@ -138,7 +138,6 @@
 	let allMarkets = $state<Market[] | undefined>(undefined);
 	let tagsById = $state<Record<string, string[]>>({});
 	let histories = $state<Record<string, LandingMarketsHistory>>({});
-	let months = $state<Record<string, LandingMarketsHistory>>({});
 	let query = $state('');
 	let category = $state<MacroId | undefined>(undefined);
 	let size = $state<number>(VXP_DEFAULT_CALL_SIZE);
@@ -280,15 +279,11 @@
 				}).map(({ market }) => market)
 	);
 
-	const historyRequests = $derived<LandingMarketsHistoryRequest[]>([
-		...[lead?.id, selectedId, ...moverCandidates.map(({ id }) => id)]
+	const historyRequests = $derived<LandingMarketsHistoryRequest[]>(
+		[lead?.id, selectedId, ...moverCandidates.map(({ id }) => id)]
 			.filter(nonNullish)
-			.map((seriesId) => ({ seriesId, period: '7d' as const })),
-		// Only the front page draws the lead's month.
-		...(nonNullish(lead) && layout === 'front'
-			? [{ seriesId: lead.id, period: '30d' as const }]
-			: [])
-	]);
+			.map((seriesId) => ({ seriesId, period: '7d' as const }))
+	);
 
 	// The table always shows a detail, the lead's until a market is picked;
 	// the front page shows one while a market is picked. A closed sheet keeps
@@ -395,7 +390,6 @@
 		},
 		moveOf,
 		historyOf: (market) => histories[market.id],
-		monthOf: (market) => months[market.id],
 		calledOf: deckCall,
 		friendCallOf,
 		heldOf: (market) => hold.sideOf(market.id),
@@ -427,12 +421,8 @@
 <LandingMarketsLoader
 	histories={historyRequests}
 	live={onScreen}
-	onhistory={({ seriesId, period, history }) => {
-		if (period === '30d') {
-			months[seriesId] = history;
-		} else {
-			histories[seriesId] = history;
-		}
+	onhistory={({ seriesId, history }) => {
+		histories[seriesId] = history;
 	}}
 	onmarkets={(markets) => (allMarkets = markets)}
 	ontags={(tags) => (tagsById = tags)}
