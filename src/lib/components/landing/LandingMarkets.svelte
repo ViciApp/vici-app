@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
-	import { untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import LandingMarketsBoard from '#lib/components/landing/LandingMarketsBoard.svelte';
 	import LandingMarketsDetailPanel from '#lib/components/landing/LandingMarketsDetailPanel.svelte';
@@ -376,7 +376,9 @@
 		// The open sheet is modal: the search behind it waits until it closes.
 		if (event.key === '/' && !isTypingTarget(event.target) && !(phone.current && detailOpen)) {
 			event.preventDefault();
-			searchInput?.focus();
+			// A hidden bar is inert: bring it back before focusing its field.
+			search.show();
+			void tick().then(() => searchInput?.focus());
 
 			return;
 		}

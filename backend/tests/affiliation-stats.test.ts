@@ -62,6 +62,9 @@ const uniqueOpenMonth = (): { monthAnchor: string; nowMs: number } => {
  * already own the anchors this run draws. */
 const clearTestMonths = async (): Promise<void> => {
 	await query(`delete from affiliation_stats where month_anchor >= $1`, [FIRST_TEST_MONTH_ANCHOR]);
+	await query(`delete from affiliation_month_freezes where month_anchor >= $1`, [
+		FIRST_TEST_MONTH_ANCHOR
+	]);
 };
 
 let settled: SettledHistoryStub | undefined;
@@ -207,7 +210,63 @@ describe.if(dbAvailable)('monthly freeze', () => {
 
 		const result = await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs });
 
-		expect(result.frozen).toBe(0);
+		expect(result).toEqual({ frozen: 0, alreadyFrozen: false });
+	});
+
+	test('a month frozen with no podium stays frozen and is not read again', async () => {
+		const { monthAnchor, nowMs } = uniqueClosedMonth();
+		const slug = uniqueSlug();
+		const member = await seedMember({
+			slug,
+			monthAnchor,
+			monthCalls: MIN_CALLS_FOR_RANK - 1,
+			monthWins: 10
+		});
+
+		expect(await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs })).toEqual({
+			frozen: 0,
+			alreadyFrozen: false
+		});
+
+		const readsAtFreeze = settled?.reads();
+
+		settled?.settle({
+			userId: member,
+			atMs: monthStartMs(monthAnchor) + 2 * DAY_IN_MS,
+			calls: MIN_CALLS_FOR_RANK,
+			wins: MIN_CALLS_FOR_RANK
+		});
+
+		expect(await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs })).toEqual({
+			frozen: 0,
+			alreadyFrozen: true
+		});
+		expect(settled?.reads()).toBe(readsAtFreeze);
+		expect(await frozenMonthlyRanking({ kind: 'university', monthAnchor })).toEqual([]);
+	});
+
+	test('a month with snapshot rows and no marker counts as frozen', async () => {
+		const { monthAnchor, nowMs } = uniqueClosedMonth();
+		const slug = uniqueSlug();
+
+		await seedMember({ slug, monthAnchor, monthCalls: 400, monthWins: 400 });
+		await query(
+			`insert into affiliation_stats (kind, affiliation_identifier, month_anchor,
+			   total_calls, wins, month_total_calls, month_wins, updated_at_ms)
+			 values ('university', $1, $2, 60, 30, 60, 30, 0)`,
+			[uniqueSlug(), monthAnchor]
+		);
+
+		expect(await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs })).toEqual({
+			frozen: 0,
+			alreadyFrozen: true
+		});
+		expect(settled?.reads()).toBe(0);
+		expect(
+			(await frozenMonthlyRanking({ kind: 'university', monthAnchor })).some(
+				(r) => r.affiliationIdentifier === slug
+			)
+		).toBe(false);
 	});
 });
 

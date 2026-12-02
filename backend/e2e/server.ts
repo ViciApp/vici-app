@@ -9,7 +9,8 @@
 //     keys every local request on the same "unknown" IP and would otherwise
 //     throttle a suite that signs in more than five times in ten minutes, and
 //     the shared windows in Postgres, where the seeded admin's inbox would
-//     run out after six sign-ins an hour;
+//     run out after six sign-ins an hour and the fixture addresses would
+//     spend their one-time-code budgets across local reruns of the suite;
 //   - `POST /__e2e/fill` records an executed fill for an account in the fake
 //     engine's trade history, the one way a spec gets a position to issue or
 //     answer a challenge link from.
