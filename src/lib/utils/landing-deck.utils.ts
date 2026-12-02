@@ -517,17 +517,19 @@ export const curatedDeckStill = ({
  * it. Generated artwork does not count.
  */
 export const hasLandingPicture = ({
-	market,
+	seriesId,
+	coverUrl,
 	curated = LANDING_DECK_SERIES
 }: {
-	market: Pick<Market, 'id' | 'coverUrl'>;
+	seriesId: string;
+	coverUrl?: string;
 	curated?: readonly LandingDeckSeries[];
 }): boolean => {
-	if (nonNullish(market.coverUrl)) {
+	if (nonNullish(coverUrl)) {
 		return true;
 	}
 
-	const entry = curated.find((candidate) => candidate.seriesId === market.id);
+	const entry = curated.find((candidate) => candidate.seriesId === seriesId);
 
 	return nonNullish(entry) && hasDeckFilm(entry);
 };

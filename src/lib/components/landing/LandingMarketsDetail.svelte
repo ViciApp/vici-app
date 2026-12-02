@@ -39,7 +39,7 @@
 
 	const percents = $derived(sidePercents(market.yesProbability));
 	const move = $derived(view.moveOf(market));
-	const wall = $derived(hasLandingPicture({ market }));
+	const wall = $derived(hasLandingPicture({ seriesId: market.id, coverUrl: market.coverUrl }));
 	const settlesIn = $derived(
 		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
