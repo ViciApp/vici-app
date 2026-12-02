@@ -134,7 +134,6 @@
 	let chosenLayout = $state<LandingMarketsLayout>(readLayout());
 	let selectedId = $state<string | undefined>(undefined);
 	let leadId = $state<string | undefined>(undefined);
-	let searchInput: HTMLInputElement | undefined;
 	let mainEl = $state<HTMLElement | undefined>(undefined);
 
 	const layout = $derived<LandingMarketsLayout>(phone.current ? 'front' : chosenLayout);
@@ -348,30 +347,18 @@
 		onchallenge: (market) => onchallenge(market.id)
 	};
 
-	const isTypingTarget = (target: EventTarget | null): boolean =>
-		target instanceof HTMLElement &&
-		(target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-
 	const onWindowKeydown = (event: KeyboardEvent): void => {
-		if (event.defaultPrevented) {
-			return;
-		}
-
-		// The open sheet is modal: the search behind it waits until it closes.
-		if (event.key === '/' && !isTypingTarget(event.target) && !(phone.current && detailOpen)) {
-			event.preventDefault();
-			searchInput?.focus();
-
-			return;
-		}
-
-		if (event.key !== 'Escape') {
+		if (event.defaultPrevented || event.key !== 'Escape') {
 			return;
 		}
 
 		if (layout === 'front' && nonNullish(selectedId)) {
 			closeDetail();
-		} else if (event.target === searchInput && notEmptyString(query)) {
+		} else if (
+			event.target instanceof HTMLInputElement &&
+			event.target.type === 'search' &&
+			notEmptyString(query)
+		) {
 			query = '';
 		} else {
 			onclose();
@@ -422,9 +409,12 @@
 	{/if}
 
 	<LandingMarketsSearch
+		active={onScreen}
+		markets={open}
+		onjoin={select}
 		onquery={(value) => (query = value)}
-		onready={(input) => (searchInput = input)}
 		{query}
+		{view}
 	/>
 
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
