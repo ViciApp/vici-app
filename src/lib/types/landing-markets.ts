@@ -31,6 +31,12 @@ export interface LandingMarketsHistoryRequest {
  * call, provided once by `LandingMarkets`. Reads go through the root's state,
  * so a template that calls them stays reactive.
  */
+/** A sample friend a Markets search names, and the side they called on a market. */
+export interface LandingFriendCall {
+	handle: string;
+	side: LandingCallSide;
+}
+
 export interface LandingMarketsView {
 	titleOf: (market: Market) => string;
 	resolutionOf: (market: Market) => string;
@@ -41,6 +47,8 @@ export interface LandingMarketsView {
 	/** The past month, for the lead's chart. */
 	monthOf: (market: Market) => LandingMarketsHistory | undefined;
 	calledOf: (market: Market) => LandingMarketsCalled | undefined;
+	/** While the search names a sample friend ("@gio"): their call on this market. */
+	friendCallOf: (market: Market) => LandingFriendCall | undefined;
 	/** The side the visitor just tapped, held while the claim it opened is up. */
 	heldOf: (market: Market) => LandingCallSide | undefined;
 	/** Yes / No anywhere in Markets: calls open with the waitlist, so this opens the claim. */

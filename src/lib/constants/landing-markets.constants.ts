@@ -71,3 +71,6 @@ export const LANDING_SEARCH_HIDE_AFTER_PX = 24;
 
 /** How far the list must scroll up in one go before the search bar returns. */
 export const LANDING_SEARCH_SHOW_AFTER_PX = 8;
+
+/** The search hint alternates its word ("markets", "@friends") this often. */
+export const LANDING_SEARCH_HINT_EVERY_MS = 3000;

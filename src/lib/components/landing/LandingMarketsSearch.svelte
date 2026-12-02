@@ -1,15 +1,25 @@
 <script lang="ts">
+	import { nonNullish } from '@dfinity/utils';
 	import { untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import LandingMarketsFriendPicks from '#lib/components/landing/LandingMarketsFriendPicks.svelte';
+	import LandingMarketsSearchHint from '#lib/components/landing/LandingMarketsSearchHint.svelte';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import {
+		isLandingSampleFriend,
+		landingFriendQuery
+	} from '#lib/utils/landing-sample-friends.utils.ts';
 
 	/**
 	 * The Markets search field. It sits in the page's top-bar row on wide
 	 * screens and on its own row under the bar on phones; "/" focuses it
 	 * (handled by `LandingMarkets`). It steps aside while the claim capsule,
-	 * which opens over the same rows, is open.
+	 * which opens over the same rows, is open. It finds markets or, after
+	 * "@", a sample friend's calls: while a handle is being typed the
+	 * matching friends show under it.
 	 */
 	interface Props {
 		query: string;
@@ -29,6 +39,11 @@
 	const live = getLandingLiveRooms();
 
 	let input = $state<HTMLInputElement | undefined>(undefined);
+	let focused = $state(false);
+
+	// Reduced motion keeps the plain placeholder, which names both.
+	const still = new MediaQuery('(prefers-reduced-motion: reduce)');
+	const friendPrefix = $derived(landingFriendQuery(query));
 
 	$effect(() => {
 		if (input) {
@@ -57,14 +72,32 @@
 		bind:this={input}
 		id="{uid}-q"
 		autocomplete="off"
-		{onfocus}
+		onblur={() => (focused = false)}
+		onfocus={() => {
+			focused = true;
+			onfocus?.();
+		}}
 		oninput={(event) => onquery(event.currentTarget.value)}
-		placeholder={t({ locale: $localeStore, key: 'landing.markets.search.label' })}
+		placeholder={still.current
+			? t({ locale: $localeStore, key: 'landing.markets.search.placeholder' })
+			: ' '}
 		spellcheck="false"
 		type="search"
 		value={query}
 	/>
+	{#if !still.current}
+		<LandingMarketsSearchHint paused={focused} />
+	{/if}
 	<kbd aria-hidden="true">/</kbd>
+	{#if nonNullish(friendPrefix) && !isLandingSampleFriend(friendPrefix)}
+		<LandingMarketsFriendPicks
+			onpick={(handle) => {
+				onquery(`@${handle}`);
+				input?.focus();
+			}}
+			prefix={friendPrefix}
+		/>
+	{/if}
 </div>
 
 <style lang="postcss">
@@ -114,6 +147,11 @@
 
 	input::placeholder {
 		color: var(--lm-quiet);
+	}
+
+	/* The drawn hint gives way to whatever is typed. */
+	input:not(:placeholder-shown) ~ :global(.lmqh) {
+		display: none;
 	}
 
 	input:focus-visible {

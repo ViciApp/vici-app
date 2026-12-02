@@ -36,6 +36,7 @@
 	import { minuteWhile } from '#lib/stores/minute-while.svelte.ts';
 	import type { LandingCall, LandingCallSide } from '#lib/types/landing-call.ts';
 	import type {
+		LandingFriendCall,
 		LandingMarketsCalled,
 		LandingMarketsHistory,
 		LandingMarketsHistoryRequest,
@@ -52,6 +53,11 @@
 		pickTrendingMarket,
 		sidePercents
 	} from '#lib/utils/landing-markets.utils.ts';
+	import {
+		isLandingSampleFriend,
+		landingFriendCall,
+		landingFriendQuery
+	} from '#lib/utils/landing-sample-friends.utils.ts';
 	import { priceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
@@ -185,12 +191,31 @@
 
 	const filtering = $derived(nonNullish(category) || notEmptyString(query.trim()));
 
+	// "@handle" lists that sample friend's calls; "@" or a partial handle lists everything.
+	const searchFriend = $derived(landingFriendQuery(query));
+
+	const friendCallOf = (market: Market): LandingFriendCall | undefined => {
+		const handle = searchFriend;
+		const side =
+			nonNullish(handle) && isLandingSampleFriend(handle)
+				? landingFriendCall({
+						seriesId: market.id,
+						handle,
+						yesPercent: sidePercents(market.yesProbability)?.yes
+					})
+				: undefined;
+
+		return nonNullish(handle) && nonNullish(side) ? { handle, side } : undefined;
+	};
+
 	const matches = (market: Market): boolean =>
 		(isNullish(category) || macrosOf(market.id).includes(category)) &&
-		matchesSearchQuery({
-			texts: [display(market).title, market.title, ...macrosOf(market.id).map(labelOf)],
-			query
-		});
+		(nonNullish(searchFriend)
+			? !isLandingSampleFriend(searchFriend) || nonNullish(friendCallOf(market))
+			: matchesSearchQuery({
+					texts: [display(market).title, market.title, ...macrosOf(market.id).map(labelOf)],
+					query
+				}));
 
 	const lead = $derived(filtering ? undefined : (open.find(({ id }) => id === leadId) ?? trending));
 
@@ -359,6 +384,7 @@
 		historyOf: (market) => histories[market.id],
 		monthOf: (market) => months[market.id],
 		calledOf: deckCall,
+		friendCallOf,
 		heldOf: (market) => hold.sideOf(market.id),
 		oncall: callOn,
 		onchallenge: (market) => onchallenge(market.id)

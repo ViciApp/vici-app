@@ -5,7 +5,9 @@ import {
 	LANDING_SAMPLE_OTHERS_SPAN,
 	type LandingSampleFriend
 } from '#lib/constants/landing-sample-friends.constants.ts';
+import type { LandingCallSide } from '#lib/types/landing-call.ts';
 import { fnv1a32 } from '#lib/utils/hash.utils.ts';
+import { isNullish } from '@dfinity/utils';
 
 export interface LandingSampleFriendsOf {
 	/** Three distinct friends, the named one first. */
@@ -30,7 +32,7 @@ export const landingSampleFriendsOf = (seriesId: string): LandingSampleFriendsOf
 	};
 };
 
-const isLandingSampleFriend = (handle: string): handle is LandingSampleFriend =>
+export const isLandingSampleFriend = (handle: string): handle is LandingSampleFriend =>
 	(LANDING_SAMPLE_FRIENDS as readonly string[]).includes(handle);
 
 export type LandingAvatarFace =
@@ -52,3 +54,46 @@ export const landingAvatarFace = (handle: string): LandingAvatarFace => {
 
 	return { kind: 'letter', letter: name.charAt(0).toUpperCase() };
 };
+
+/**
+ * The handle a Markets search asks for when it starts with "@" ("@gi" is
+ * "gi", "@" alone is ""), lower-cased and up to the first space; `undefined`
+ * for any other search.
+ */
+export const landingFriendQuery = (query: string): string | undefined => {
+	const typed = query.trim().toLowerCase();
+
+	return typed.startsWith('@') ? typed.slice(1).split(/\s/)[0] : undefined;
+};
+
+/** The sample friends whose handle starts with `prefix`, in their order. */
+export const landingFriendsMatching = (prefix: string): LandingSampleFriend[] =>
+	LANDING_SAMPLE_FRIENDS.filter((handle) => handle.startsWith(prefix));
+
+/**
+ * The side a sample friend called on a market: the friends a market names
+ * all took the side the crowd leans to, as its detail says. `undefined` when
+ * the friend is not one of the market's or its price is not known.
+ */
+export const landingFriendCall = ({
+	seriesId,
+	handle,
+	yesPercent
+}: {
+	seriesId: string;
+	handle: string;
+	yesPercent?: number;
+}): LandingCallSide | undefined => {
+	if (
+		isNullish(yesPercent) ||
+		!landingSampleFriendsOf(seriesId).handles.some((friend) => friend === handle)
+	) {
+		return;
+	}
+
+	return landingCrowdSide(yesPercent);
+};
+
+/** The side a market's crowd leans to, the side its sample friends took. */
+export const landingCrowdSide = (yesPercent: number): LandingCallSide =>
+	yesPercent >= 50 ? 'yes' : 'no';

@@ -1,5 +1,9 @@
 import {
 	landingAvatarFace,
+	landingCrowdSide,
+	landingFriendCall,
+	landingFriendQuery,
+	landingFriendsMatching,
 	landingSampleFriendsOf
 } from '#lib/utils/landing-sample-friends.utils.ts';
 import assert from 'node:assert/strict';
@@ -54,5 +58,46 @@ describe('landingAvatarFace', () => {
 	it('draws anyone else as a letter disc of the first letter', () => {
 		assert.deepEqual(landingAvatarFace('marco'), { kind: 'letter', letter: 'M' });
 		assert.deepEqual(landingAvatarFace('@zoe'), { kind: 'letter', letter: 'Z' });
+	});
+});
+
+describe('landingFriendQuery', () => {
+	it('reads the handle after "@", lower-cased, up to a space', () => {
+		assert.equal(landingFriendQuery(' @Gio called'), 'gio');
+		assert.equal(landingFriendQuery('@'), '');
+	});
+
+	it('is undefined for a plain search', () => {
+		assert.equal(landingFriendQuery('bitcoin'), undefined);
+	});
+});
+
+describe('landingFriendsMatching', () => {
+	it('lists the sample friends a prefix starts', () => {
+		assert.deepEqual(landingFriendsMatching('gi'), ['gio', 'giulia']);
+		assert.deepEqual(landingFriendsMatching('zz'), []);
+		assert.equal(landingFriendsMatching('').length, SAMPLE.length);
+	});
+});
+
+describe('landingFriendCall', () => {
+	const seriesId = 'series-7';
+	const [named] = landingSampleFriendsOf(seriesId).handles;
+	const outsider = SAMPLE.find(
+		(handle) => !landingSampleFriendsOf(seriesId).handles.some((friend) => friend === handle)
+	);
+
+	it('gives a friend of the market the side the crowd leans to', () => {
+		assert.equal(landingFriendCall({ seriesId, handle: named, yesPercent: 64 }), 'yes');
+		assert.equal(landingFriendCall({ seriesId, handle: named, yesPercent: 31 }), 'no');
+		assert.equal(landingCrowdSide(50), 'yes');
+	});
+
+	it('gives nothing for another friend or an unknown price', () => {
+		assert.equal(
+			landingFriendCall({ seriesId, handle: outsider ?? 'nobody', yesPercent: 64 }),
+			undefined
+		);
+		assert.equal(landingFriendCall({ seriesId, handle: named }), undefined);
 	});
 });

@@ -2,15 +2,21 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import LandingAvatar from '#lib/components/landing/LandingAvatar.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
+	import type { LandingFriendCall } from '#lib/types/landing-markets.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { landingSampleFriendsOf } from '#lib/utils/landing-sample-friends.utils.ts';
+	import { SIDE_LABEL_KEYS } from '#lib/utils/landing-markets.utils.ts';
+	import {
+		landingCrowdSide,
+		landingSampleFriendsOf
+	} from '#lib/utils/landing-sample-friends.utils.ts';
 
 	/**
 	 * Who called a market, from the sample friends: "@gio and 120 others".
 	 * The same people for the same series on every surface. `front` (deck
 	 * card front) stacks two faces, `panel` (market detail) three with the
 	 * side they took, `back`, `lead` and `row` one; `row` is the short form
-	 * with what follows it on the row's line (`after`).
+	 * with what follows it on the row's line (`after`). A search for a friend
+	 * (`friendCall`) names that friend and the side they called instead.
 	 */
 	interface Props {
 		seriesId: string;
@@ -19,33 +25,47 @@
 		yesPercent?: number;
 		/** `row` only: the rest of the row's small line, after a separator. */
 		after?: string;
+		/** `row` only: the friend a search names, and the side they called. */
+		friendCall?: LandingFriendCall;
 	}
 
-	const { seriesId, variant, yesPercent, after }: Props = $props();
+	const { seriesId, variant, yesPercent, after, friendCall }: Props = $props();
 
 	const friends = $derived(landingSampleFriendsOf(seriesId));
 	const faces = $derived(
-		variant === 'panel'
-			? friends.handles
-			: variant === 'front'
-				? [friends.handles[0], friends.handles[2]]
-				: [friends.handles[0]]
+		nonNullish(friendCall)
+			? [friendCall.handle]
+			: variant === 'panel'
+				? friends.handles
+				: variant === 'front'
+					? [friends.handles[0], friends.handles[2]]
+					: [friends.handles[0]]
 	);
 	const params = $derived({ handle: friends.handles[0], count: friends.others });
 	const text = $derived(
-		variant !== 'row'
-			? t({ locale: $localeStore, key: 'landing.friends.line', params })
-			: isNullish(after)
-				? t({ locale: $localeStore, key: 'landing.friends.short', params })
-				: t({
-						locale: $localeStore,
-						key: 'landing.friends.short_then',
-						params: { ...params, after }
-					})
+		nonNullish(friendCall)
+			? t({
+					locale: $localeStore,
+					key: 'landing.friends.friend_called_then',
+					params: {
+						handle: friendCall.handle,
+						side: t({ locale: $localeStore, key: SIDE_LABEL_KEYS[friendCall.side] }),
+						after: after ?? ''
+					}
+				})
+			: variant !== 'row'
+				? t({ locale: $localeStore, key: 'landing.friends.line', params })
+				: isNullish(after)
+					? t({ locale: $localeStore, key: 'landing.friends.short', params })
+					: t({
+							locale: $localeStore,
+							key: 'landing.friends.short_then',
+							params: { ...params, after }
+						})
 	);
 	const calledSide = $derived(
 		variant === 'panel' && nonNullish(yesPercent)
-			? t({ locale: $localeStore, key: yesPercent >= 50 ? 'outcome.yes' : 'outcome.no' })
+			? t({ locale: $localeStore, key: SIDE_LABEL_KEYS[landingCrowdSide(yesPercent)] })
 			: undefined
 	);
 </script>
