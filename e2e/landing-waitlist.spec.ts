@@ -30,6 +30,8 @@ import { expect, test, type E2eBackend } from './support/fixtures';
 
 const RESERVE_PATH = /^\/api\/v1\/waitlist\/reserve$/;
 
+const STATUS_PATH = /^\/api\/v1\/waitlist\/status$/;
+
 const isReserve = (request: Request): boolean =>
 	request.method() === 'POST' && RESERVE_PATH.test(new URL(request.url()).pathname);
 
@@ -160,8 +162,17 @@ test.describe('reserving a handle from each entry point', () => {
 			landing.claimLine({ key: 'landing.claim.done', params: { handle } })
 		).toBeVisible();
 
+		// The bar shows the browser's cached handle at once; the server's answer is what confirms it.
+		const restored = page.waitForResponse((response) =>
+			STATUS_PATH.test(new URL(response.url()).pathname)
+		);
+
 		await page.reload();
 
+		const status = await restored;
+
+		expect(status.status()).toBe(200);
+		expect(await status.json()).toMatchObject({ handle });
 		await expect(landing.heldHandle(handle)).toBeVisible();
 	});
 });
