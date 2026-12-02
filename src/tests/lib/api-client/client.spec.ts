@@ -3,12 +3,14 @@ import {
 	cancelEngineOrder,
 	getEngineAccountState,
 	getMe,
+	getProfileById,
 	getUserRankAndCount,
 	getWalletBalances,
 	listEngineSeriesOrders,
 	listEngineSettlementStatuses,
 	requestWalletWithdrawal
 } from '#lib/api-client/client.ts';
+import { defaultPreferences } from '#lib/constants/settings.constants.ts';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
@@ -463,5 +465,38 @@ describe('getUserRankAndCount', () => {
 		stubRank({ body: { rank: null, count: 40 }, urls: [] });
 
 		assert.deepEqual(await getUserRankAndCount({ userId: 'user-2' }), { count: 40 });
+	});
+});
+
+describe('getProfileById', () => {
+	const originalFetch = globalThis.fetch;
+
+	afterEach(() => {
+		globalThis.fetch = originalFetch;
+	});
+
+	it("fills the preferences another user's public profile leaves out with the defaults", async () => {
+		globalThis.fetch = (): Promise<Response> =>
+			Promise.resolve(
+				new Response(
+					JSON.stringify({
+						profile: {
+							userId: 'user-3',
+							nickname: 'someone',
+							visibility: 'public',
+							preferences: { sharing: { leaderboardOptIn: false } }
+						}
+					}),
+					{ status: 200 }
+				)
+			);
+
+		const profile = await getProfileById('user-3');
+
+		assert.equal(profile?.owner, 'user-3');
+		assert.deepEqual(profile?.preferences, {
+			...defaultPreferences(),
+			sharing: { ...defaultPreferences().sharing, leaderboardOptIn: false }
+		});
 	});
 });

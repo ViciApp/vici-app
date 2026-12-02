@@ -2156,6 +2156,8 @@ export const deMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': '{symbol} kann gerade nicht gesendet werden',
 	'wallet.send.send_tokens': 'Tokens senden',
+	'wallet.send.session_changed':
+		'Du bist jetzt mit einem anderen Konto angemeldet, daher wurde nichts gesendet.',
 	'wallet.send.sending': 'Wird gesendet…',
 	'wallet.send.success_message': 'Der Transfer hat geklappt.',
 	'wallet.send.success_title': 'Gesendet',
@@ -2378,6 +2380,7 @@ export const deMessages = {
 	'landing.markets.earns': 'bringt {amount} VXP',
 	'landing.markets.earns_unknown': 'noch kein Preis',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Gesponsert',
 	'landing.settles.now': 'Abrechnung läuft',
 	'landing.settles.today': 'Abrechnung heute',
 	'landing.settles.tomorrow': 'Abrechnung morgen',

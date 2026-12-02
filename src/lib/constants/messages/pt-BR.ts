@@ -2087,6 +2087,8 @@ export const ptBRMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': 'No momento, não é possível enviar {symbol}',
 	'wallet.send.send_tokens': 'Enviar tokens',
+	'wallet.send.session_changed':
+		'Agora você está conectado em outra conta, então nada foi enviado.',
 	'wallet.send.sending': 'Enviando…',
 	'wallet.send.success_message': 'A transferência foi concluída.',
 	'wallet.send.success_title': 'Enviado',
@@ -2327,6 +2329,7 @@ export const ptBRMessages = {
 	'landing.markets.earns': 'ganha {amount} VXP',
 	'landing.markets.earns_unknown': 'ainda sem preço',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Patrocinado',
 	'landing.settles.now': 'se resolvendo agora',
 	'landing.settles.today': 'se resolve hoje',
 	'landing.settles.tomorrow': 'se resolve amanhã',

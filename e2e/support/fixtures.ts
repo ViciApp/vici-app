@@ -1,4 +1,5 @@
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
+import { randomInt } from 'node:crypto';
 import { E2E_ADMIN_EMAIL } from '../../backend/e2e/fixtures';
 import { E2E_API_URL, E2E_APP_URL } from './urls';
 
@@ -127,7 +128,19 @@ export class E2eAdmin {
 	}
 }
 
+/** The forwarding header the API reads the client IP from (`clientIp` in
+ * backend/src/lib/http.ts); its per-IP rate limits key on it. */
+const CLIENT_IP_HEADER = 'x-forwarded-for';
+
+/** A random private address: one per test, so no two tests share a limiter
+ * window, whichever worker runs them. */
+const randomClientIp = (): string => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+
 interface Fixtures {
+	/** The address this test's requests come from, browser and API contexts alike. */
+	clientIp: string;
+	/** A fresh API request context with its own cookie jar, from this test's address. */
+	newApi: () => Promise<APIRequestContext>;
 	backend: E2eBackend;
 	admin: E2eAdmin;
 	stackHealth: void;
@@ -136,20 +149,38 @@ interface Fixtures {
 // Playwright fixes the fixture signature to `(dependencies, use)`.
 /* eslint-disable local-rules/prefer-object-params */
 export const test = base.extend<Fixtures>({
-	backend: async ({ playwright }, use) => {
-		const request = await playwright.request.newContext({ baseURL: E2E_API_URL });
-		const backend = new E2eBackend(request);
+	// Every local request reaches the API from the same address, so without
+	// this the per-IP limits (sign-in, the landing read) would count the whole
+	// parallel suite as one visitor. Browser contexts a spec opens itself get
+	// it too: Playwright applies these options to `browser.newContext()`.
+	extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
+		await use({ ...extraHTTPHeaders, [CLIENT_IP_HEADER]: randomClientIp() });
+	},
 
-		// Every sign-in in the suite shares the limiter's "unknown IP" key.
-		await backend.resetRateLimits();
+	clientIp: async ({ extraHTTPHeaders }, use) => {
+		await use(extraHTTPHeaders?.[CLIENT_IP_HEADER] ?? randomClientIp());
+	},
+
+	newApi: async ({ playwright, clientIp }, use) => {
+		await use(() =>
+			playwright.request.newContext({
+				baseURL: E2E_API_URL,
+				extraHTTPHeaders: { [CLIENT_IP_HEADER]: clientIp }
+			})
+		);
+	},
+
+	backend: async ({ newApi }, use) => {
+		const request = await newApi();
+		const backend = new E2eBackend(request);
 
 		await use(backend);
 
 		await request.dispose();
 	},
 
-	admin: async ({ playwright, backend }, use) => {
-		const request = await playwright.request.newContext({ baseURL: E2E_API_URL });
+	admin: async ({ newApi, backend }, use) => {
+		const request = await newApi();
 
 		await new E2eBackend(request).signIn(E2E_ADMIN_EMAIL);
 
@@ -159,7 +190,10 @@ export const test = base.extend<Fixtures>({
 
 		await use(admin);
 
-		// Leave the gate open for the next spec even when this one failed midway.
+		// Leave the gate open for the next spec even when this one failed midway,
+		// and the seeded admin's mailbox budget (shared, by address) unspent: the
+		// admin signs in once per test. Safe as a global reset only because these
+		// specs run alone, in the `global-state` project.
 		await admin.clearBetaGate();
 		await backend.resetRateLimits();
 		await request.dispose();
