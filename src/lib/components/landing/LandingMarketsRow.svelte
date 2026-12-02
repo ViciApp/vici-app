@@ -336,6 +336,12 @@
 		.lmr > :global(.lmra) {
 			grid-area: act;
 		}
+
+		/* The question at body size, still cut at two lines. */
+		.lmr-text b {
+			font-size: 17px;
+			line-height: 1.2;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

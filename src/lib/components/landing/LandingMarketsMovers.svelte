@@ -72,7 +72,7 @@
 
 	.lmv-tile {
 		display: grid;
-		grid-template-columns: 40px minmax(0, 1fr) auto;
+		grid-template-columns: 56px minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 10px;
 		padding: 12px;
@@ -107,8 +107,8 @@
 	.lmv-art {
 		position: relative;
 		display: block;
-		width: 40px;
-		height: 40px;
+		width: 56px;
+		height: 56px;
 		overflow: hidden;
 		border-radius: 13px;
 		background: linear-gradient(140deg, var(--landing-art), var(--ink-raised));
