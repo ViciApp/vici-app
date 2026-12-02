@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { app } from '../src/index';
 import { resetRateLimits } from '../src/lib/rate-limit';
+import { PROFILE_SEARCH_MAX_QUERY_LENGTH } from '../src/profiles/profile';
 import { ensureMigrated } from './helpers/auth';
 import { createTestProfile } from './helpers/profiles';
 import { dbAvailable } from './helpers/setup';
@@ -61,6 +62,15 @@ describe.if(dbAvailable)('profile search', () => {
 		expect(await searchItems({ q: '', ip })).toEqual([]);
 		expect(await searchItems({ q: '   ', ip })).toEqual([]);
 		expect(await searchItems({ q: 'n', ip })).toEqual([]);
+	});
+
+	test('a query past the longest identifier a search matches is a 400', async () => {
+		const { userId } = await createTestProfile();
+		const ip = uniqueIp();
+		const padded = userId.padEnd(PROFILE_SEARCH_MAX_QUERY_LENGTH, ' ');
+
+		expect((await searchItems({ q: padded, ip })).map(({ userId: id }) => id)).toEqual([userId]);
+		expect((await search({ q: `${padded} `, ip })).status).toBe(400);
 	});
 
 	test('results are capped, exact handle first, then handles that start with the query', async () => {

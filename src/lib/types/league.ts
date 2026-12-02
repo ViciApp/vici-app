@@ -97,6 +97,20 @@ export const [LEAGUE_EMBLEM_DEFAULT] = LEAGUE_EMBLEMS;
 export const LEAGUE_ACCENT_FALLBACK = '#7e9b6a';
 
 /**
+ * Accent colours the owner picks from in the create sheet, stored verbatim
+ * on the league doc's `accentColor`. Hex literals for the same reason as
+ * {@link LEAGUE_ACCENT_FALLBACK}. The first entry is the default selection.
+ */
+export const LEAGUE_ACCENT_COLORS = [
+	{ id: 'laurel', value: '#e2b842' },
+	{ id: 'mint', value: '#4fd3a1' },
+	{ id: 'coral', value: '#ff6b6b' },
+	{ id: 'hold', value: '#6b9fff' },
+	{ id: 'violet', value: '#b49cff' },
+	{ id: 'parch', value: '#f2ecdc' }
+] as const;
+
+/**
  * Resolve the glyph to render for a league. Prefers the stored
  * `emblem`; for legacy rows written before the picker shipped, derives
  * a single-glyph mark from the first code-point of the name when it is

@@ -6,6 +6,7 @@
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { query, type TxQuery } from '../db/client';
+import { EMAIL_MAX_LENGTH } from '../lib/constants';
 import { optionalMs } from '../lib/time';
 import {
 	HANDLE_PATTERN,
@@ -150,11 +151,47 @@ export const asRecord = (value: unknown): Record<string, unknown> =>
 const asBoolean = (value: unknown, fallback: boolean): boolean =>
 	typeof value === 'boolean' ? value : fallback;
 
-const asString = (value: unknown, fallback: string): string =>
-	typeof value === 'string' ? value : fallback;
+/** Longest avatar the API keeps: an image URL. */
+export const PROFILE_AVATAR_MAX_LENGTH = 2048;
 
-const asStringArray = (value: unknown): string[] =>
-	Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+/** Longest of every other free string on the profile (the serialized avatar
+ * picks, catalog ids, day keys, the preference values): far above
+ * anything the app writes, and small enough that the public reads listing
+ * profiles stay small. */
+export const PROFILE_TEXT_MAX_LENGTH = 256;
+
+/** Most entries of a catalog id list on the profile (interests, achievements,
+ * menagerie keys, Flow tags): each catalog is far smaller. */
+export const PROFILE_LIST_MAX_ITEMS = 256;
+
+/** Most saved markets one profile keeps. Saves append, so a longer list keeps
+ * its latest entries. */
+export const PROFILE_SAVED_MARKETS_MAX_ITEMS = 1000;
+
+const asString = (value: unknown, fallback: string): string =>
+	typeof value === 'string' && value.length <= PROFILE_TEXT_MAX_LENGTH ? value : fallback;
+
+/** The string entries of a list within the caps, keeping the latest
+ * `maxItems`, so a row stored before the caps reads at the bounded size. */
+const asStringArray = ({ value, maxItems }: { value: unknown; maxItems: number }): string[] =>
+	Array.isArray(value)
+		? value
+				.filter(
+					(item): item is string =>
+						typeof item === 'string' && item.length <= PROFILE_TEXT_MAX_LENGTH
+				)
+				.slice(-maxItems)
+		: [];
+
+/** A stored string within its cap; a longer one, stored before the caps,
+ * reads as unset. */
+const storedText = ({
+	value,
+	max = PROFILE_TEXT_MAX_LENGTH
+}: {
+	value: string | null | undefined;
+	max?: number;
+}): string | undefined => (nonNullish(value) && value.length <= max ? value : undefined);
 
 /**
  * Hydrates AND sanitizes the preferences bag so every field is present with
@@ -203,9 +240,12 @@ export const sanitizePreferences = ({
 			leaderboardOptIn: asBoolean(sharing.leaderboardOptIn, true),
 			worldsOptIn: asBoolean(sharing.worldsOptIn, true)
 		},
-		flowTags: asStringArray(incoming.flowTags),
+		flowTags: asStringArray({ value: incoming.flowTags, maxItems: PROFILE_LIST_MAX_ITEMS }),
 		worldCupMode: asBoolean(incoming.worldCupMode, false),
-		savedMarketIds: asStringArray(incoming.savedMarketIds),
+		savedMarketIds: asStringArray({
+			value: incoming.savedMarketIds,
+			maxItems: PROFILE_SAVED_MARKETS_MAX_ITEMS
+		}),
 		favoriteParticipantId: asString(incoming.favoriteParticipantId, ''),
 		favoriteSide:
 			incoming.favoriteSide === 'YES' || incoming.favoriteSide === 'NO'
@@ -219,12 +259,14 @@ export const sanitizePreferences = ({
  * from the users table ('user' is the canonical "no role" state). The
  * settled-history figures read as no record here: a single-profile read fills
  * them in with `withSettledFigures`, a list read that shows them (the
- * leaderboard) with the record it ranked. */
+ * leaderboard) with the record it ranked. Free strings and lists read within
+ * the write caps, so a row stored before them reads at the bounded size and
+ * the owner's next write stores it so. */
 export const shapeProfile = (row: ProfileRow): Profile => ({
 	userId: row.user_id,
 	nickname: row.nickname ?? '',
-	avatar: row.avatar ?? '',
-	avatarParts: row.avatar_parts ?? '',
+	avatar: storedText({ value: row.avatar, max: PROFILE_AVATAR_MAX_LENGTH }) ?? '',
+	avatarParts: storedText({ value: row.avatar_parts }) ?? '',
 	visibility: row.visibility,
 	...NO_HISTORY_FIGURES,
 	...(nonNullish(row.role) && row.role !== 'user' ? { role: row.role } : {}),
@@ -234,20 +276,25 @@ export const shapeProfile = (row: ProfileRow): Profile => ({
 	dailyGoalDate: row.daily_goal_date ?? undefined,
 	points: row.points ?? 0,
 	level: levelOf(row.points ?? 0),
-	archetype: row.archetype ?? '',
-	interests: row.interests ?? [],
-	lastActiveDay: row.last_active_day ?? undefined,
+	archetype: storedText({ value: row.archetype }) ?? '',
+	interests: asStringArray({ value: row.interests, maxItems: PROFILE_LIST_MAX_ITEMS }),
+	lastActiveDay: storedText({ value: row.last_active_day }),
 	deletedAtMs: optionalMs(row.deleted_at_ms),
 	hibernatedAtMs: optionalMs(row.hibernated_at_ms),
-	unlockedAchievements: row.unlocked_achievements ?? [],
+	unlockedAchievements: asStringArray({
+		value: row.unlocked_achievements,
+		maxItems: PROFILE_LIST_MAX_ITEMS
+	}),
 	leaguesJoined: row.leagues_joined ?? 0,
 	boutsWon: row.bouts_won ?? 0,
 	leaguesFounded: row.leagues_founded ?? 0,
 	topDecileStreak: row.top_decile_streak ?? 0,
-	lastTopDecileDay: row.last_top_decile_day ?? undefined,
-	sharpestEyeBestTier: row.sharpest_eye_best_tier ?? undefined,
+	lastTopDecileDay: storedText({ value: row.last_top_decile_day }),
+	sharpestEyeBestTier: storedText({ value: row.sharpest_eye_best_tier }),
 	schoolStatus: row.school_status ?? undefined,
-	earnedMenagerie: row.earned_menagerie ?? undefined,
+	earnedMenagerie: isNullish(row.earned_menagerie)
+		? undefined
+		: asStringArray({ value: row.earned_menagerie, maxItems: PROFILE_LIST_MAX_ITEMS }),
 	handleLastChangeMs: optionalMs(row.handle_last_change_ms),
 	preferences: sanitizePreferences({ preferences: row.preferences, visibility: row.visibility })
 });
@@ -290,7 +337,7 @@ export interface OwnProfile extends Profile {
 
 export const shapeOwnProfile = (row: ProfileRow): OwnProfile => ({
 	...shapeProfile(row),
-	email: row.email ?? ''
+	email: storedText({ value: row.email, max: EMAIL_MAX_LENGTH }) ?? ''
 });
 
 export const PROFILE_COLUMNS = `p.user_id, p.nickname, p.avatar, p.avatar_parts, p.email,
@@ -348,6 +395,11 @@ const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (ch) => `
 /** The shortest search query that runs: the shortest handle, so any handle
  * stays findable while a blank or one-letter query cannot list everyone. */
 export const PROFILE_SEARCH_MIN_QUERY_LENGTH = MIN_NICKNAME_LENGTH;
+
+/** The longest search query taken: room above the longest identifier a
+ * search matches (a principal's text form, 63 characters), for pasted
+ * whitespace that the search trims. */
+export const PROFILE_SEARCH_MAX_QUERY_LENGTH = 128;
 
 /** Rows one search answers at most. */
 export const PROFILE_SEARCH_MAX_RESULTS = 20;
