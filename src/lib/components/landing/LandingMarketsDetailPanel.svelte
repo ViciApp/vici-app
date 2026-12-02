@@ -111,7 +111,8 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 
-		:global(div.lm:has(.llr-room.is-expanded) .lm-main) {
+		:global(div.lm:has(.llr-room.is-expanded) .lm-main),
+		:global(div.lm:has(.llr-room.is-expanded) .lmf-bar) {
 			display: none;
 		}
 

@@ -1,3 +1,8 @@
+import {
+	LANDING_SEARCH_HIDE_AFTER_PX,
+	LANDING_SEARCH_SHOW_AFTER_PX,
+	LANDING_SEARCH_SHOWN_NEAR_TOP_PX
+} from '#lib/constants/landing-markets.constants.ts';
 import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 import type { LandingMarketsHistory } from '#lib/types/landing-markets.ts';
 import type { LandingRead } from '#lib/types/landing.ts';
@@ -219,4 +224,49 @@ export const landingPriceHistory = ({
 		windowStartMs: Number(windowStartNs / MILLISECOND_IN_NANOSECONDS),
 		windowEndMs: Number(endNs / MILLISECOND_IN_NANOSECONDS)
 	};
+};
+
+/** Where the phone's search bar stands as the list scrolls. */
+export interface LandingSearchScroll {
+	hidden: boolean;
+	/** The list's last scroll position. */
+	lastY: number;
+	/** How far the list has moved in the current direction (down positive). */
+	run: number;
+}
+
+export const LANDING_SEARCH_SCROLL_START: LandingSearchScroll = { hidden: false, lastY: 0, run: 0 };
+
+/**
+ * The phone's search bar after the list scrolled to `y`: it hides once the
+ * list has gone down far enough in one go and returns on a short scroll up.
+ * It stays when `pinned` (wide screens, a focused field, a field holding
+ * text) and near the top of the list.
+ */
+export const nextLandingSearchScroll = ({
+	state,
+	y,
+	pinned
+}: {
+	state: LandingSearchScroll;
+	y: number;
+	pinned: boolean;
+}): LandingSearchScroll => {
+	const dy = y - state.lastY;
+
+	if (pinned || y < LANDING_SEARCH_SHOWN_NEAR_TOP_PX) {
+		return { hidden: false, lastY: y, run: 0 };
+	}
+
+	const run = dy > 0 !== state.run > 0 ? dy : state.run + dy;
+
+	if (run > LANDING_SEARCH_HIDE_AFTER_PX) {
+		return { hidden: true, lastY: y, run };
+	}
+
+	if (run < -LANDING_SEARCH_SHOW_AFTER_PX) {
+		return { hidden: false, lastY: y, run };
+	}
+
+	return { ...state, lastY: y, run };
 };
