@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.8.84](https://github.com/ViciApp/vici-app/compare/v1.8.83...v1.8.84) (2026-12-02)
+
+
+### Features
+
+* **landing:** dim the page under the bar while the handle capsule is open ([#1958](https://github.com/ViciApp/vici-app/issues/1958)) ([1003fbf](https://github.com/ViciApp/vici-app/commit/1003fbfdf9714cbea56ba9351153031cb6b7fb29))
+* **landing:** footage pinned at the top of the live room, with a hide video button ([#1946](https://github.com/ViciApp/vici-app/issues/1946)) ([2ddfeeb](https://github.com/ViciApp/vici-app/commit/2ddfeeb4ad2a09e513a59e0547debf96b1260211))
+* **landing:** one palette, one accent and a pink-red Live ([#1947](https://github.com/ViciApp/vici-app/issues/1947)) ([ab488ee](https://github.com/ViciApp/vici-app/commit/ab488eed698cad2796bf6639fb032537f1d6876e))
+* **landing:** the card back's friends, challenge and share in one band ([#1959](https://github.com/ViciApp/vici-app/issues/1959)) ([b835477](https://github.com/ViciApp/vici-app/commit/b83547745a1a39fb85b270977e9c15db0f4d4773))
+* **landing:** the cover holds on its call while the deck loads ([#1943](https://github.com/ViciApp/vici-app/issues/1943)) ([282e10f](https://github.com/ViciApp/vici-app/commit/282e10ffe16419e866f468984e1071896d44d88c))
+* **landing:** the Dune market is labelled Sponsored as an example ([#1953](https://github.com/ViciApp/vici-app/issues/1953)) ([c1b6742](https://github.com/ViciApp/vici-app/commit/c1b674223ad15a61de6776442d9d9773991c5000))
+
+
+### Bug Fixes
+
+* **e2e:** the fake engine serves the sponsored example market ([#1961](https://github.com/ViciApp/vici-app/issues/1961)) ([1ce235b](https://github.com/ViciApp/vici-app/commit/1ce235bb3139b1a6821b0cb193b324469930e54d))
+* **landing:** a failed first read keeps the deck on its film and retries ([#1942](https://github.com/ViciApp/vici-app/issues/1942)) ([1bf7723](https://github.com/ViciApp/vici-app/commit/1bf77236a1f6a05776d4f1b326c240bbbe582616))
+
+
+### Performance Improvements
+
+* **api:** rebuild the landing body each minute and its candles every five ([#1941](https://github.com/ViciApp/vici-app/issues/1941)) ([e93b3b3](https://github.com/ViciApp/vici-app/commit/e93b3b3b0953e9d6bc9a1f787f894aa00fc4345f))
+
+
+### Miscellaneous Chores
+
+* **npm-deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 ([#1960](https://github.com/ViciApp/vici-app/issues/1960)) ([547b8bb](https://github.com/ViciApp/vici-app/commit/547b8bbcfbf6ba33a84546f3799ba56b19ac0381))
+* **waitlist:** update the disposable-mail domains ([#1944](https://github.com/ViciApp/vici-app/issues/1944)) ([6c05fb0](https://github.com/ViciApp/vici-app/commit/6c05fb046c387823847430d933cd5a0e1c433ab3))
+
+
+### Tests
+
+* **e2e:** a priced catalog in the fake engine ([#1955](https://github.com/ViciApp/vici-app/issues/1955)) ([d3f5c6f](https://github.com/ViciApp/vici-app/commit/d3f5c6f25be47692bdb0851697d65bc17ed2e39e))
+* **e2e:** phone and desktop landing projects, run in parallel ([#1956](https://github.com/ViciApp/vici-app/issues/1956)) ([c626190](https://github.com/ViciApp/vici-app/commit/c626190a44adb7c588429e4999f553e30b5a8742))
+
 ## [1.8.83](https://github.com/ViciApp/vici-app/compare/v1.8.82...v1.8.83) (2026-12-01)
 
 
