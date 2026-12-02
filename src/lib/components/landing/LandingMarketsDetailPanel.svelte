@@ -57,6 +57,14 @@
 			return;
 		}
 
+		// Escape in another dialog over the room (the create sheet) is that dialog's.
+		const dialog =
+			event.target instanceof Element ? event.target.closest('[aria-modal="true"]') : undefined;
+
+		if (nonNullish(dialog) && dialog.id !== id) {
+			return;
+		}
+
 		event.stopImmediatePropagation();
 
 		if (live?.expanded === true) {
@@ -103,7 +111,8 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 
-		:global(div.lm:has(.llr-room.is-expanded) .lm-main) {
+		:global(div.lm:has(.llr-room.is-expanded) .lm-main),
+		:global(div.lm:has(.llr-room.is-expanded) .lmf-bar) {
 			display: none;
 		}
 
