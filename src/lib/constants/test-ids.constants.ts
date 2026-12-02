@@ -26,8 +26,15 @@ export enum TestId {
 	PrincipalDisplay = 'principal-display',
 	// The Flow deck's shell (`FlowMode`), mounted only for a session.
 	FlowMode = 'flow-mode',
+	// The line a challenge link opens the landing with.
+	LandingChallengeLine = 'landing-challenge-line',
 	// The landing's title cover, up only while it plays.
 	LandingCover = 'landing-cover',
+	// The landing deck's card in hand: only the top card carries it, never the
+	// one under it or one still flying off.
+	LandingDeckCard = 'landing-deck-card',
+	// The hand that introduces the deck's gesture on a first visit.
+	LandingDeckHand = 'landing-deck-hand',
 	// The Markets detail's bottom sheet on phones: its drag handle and the
 	// scrim over the board. Both are hidden from assistive tech, so no role
 	// reaches them.

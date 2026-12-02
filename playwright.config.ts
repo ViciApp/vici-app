@@ -32,11 +32,9 @@ const PHONE_VIEWPORT = { width: 390, height: 844 };
 const LANDING_SPECS = [
 	'**/landing-cover.spec.ts',
 	'**/landing-footer.spec.ts',
-	'**/landing-funnel.spec.ts',
-	'**/landing-routing.spec.ts',
+	'**/landing-links.spec.ts',
 	'**/landing-markets.spec.ts',
-	'**/landing-markets-detail.spec.ts',
-	'**/challenge-landing.spec.ts'
+	'**/landing-markets-detail.spec.ts'
 ];
 
 /** Specs that change a server-wide setting (the beta gate): they run alone,

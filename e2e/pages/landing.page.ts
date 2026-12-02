@@ -36,6 +36,14 @@ export class LandingPage {
 	readonly capsule: Locator;
 	readonly marketsSearch: Locator;
 	readonly footer: Locator;
+	/** The card deck, while it is dealt (no deck when the page opens on Markets). */
+	readonly deck: Locator;
+	/** The card in hand: the top card only, never the one under it or one flying off. */
+	readonly deckCard: Locator;
+	/** The hand that shows a first-time visitor the gesture. */
+	readonly deckHand: Locator;
+	/** The line a challenge link opens the landing with. */
+	readonly challengeLine: Locator;
 
 	// Markets
 	readonly marketsCategories: Locator;
@@ -68,6 +76,10 @@ export class LandingPage {
 			name: enMessages['landing.markets.search.label']
 		});
 		this.footer = page.locator('footer');
+		this.deck = page.getByRole('region', { name: enMessages['landing.deck.region_aria'] });
+		this.deckCard = this.deck.getByTestId(TestId.LandingDeckCard);
+		this.deckHand = this.deck.getByTestId(TestId.LandingDeckHand);
+		this.challengeLine = page.getByTestId(TestId.LandingChallengeLine);
 
 		this.marketsCategories = page.getByRole('group', {
 			name: enMessages['landing.markets.categories']
