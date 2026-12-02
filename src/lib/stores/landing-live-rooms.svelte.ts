@@ -1,7 +1,8 @@
 import {
 	LANDING_LIVE_EVENTS,
 	LANDING_LIVE_EXPANDED_KEY,
-	LANDING_LIVE_STEP_MS
+	LANDING_LIVE_STEP_MS,
+	LANDING_LIVE_VIDEO_HIDDEN_KEY
 } from '#lib/constants/landing-live.constants.ts';
 import type { MacroId } from '#lib/constants/market-taxonomy.constants.ts';
 import type {
@@ -48,6 +49,11 @@ export class LandingLiveRooms {
 	 * remembered and applies to the next room opened.
 	 */
 	expanded = $state(getStored<boolean>({ key: LANDING_LIVE_EXPANDED_KEY }) === true);
+	/**
+	 * A room's footage is folded to a slim bar, for someone following the
+	 * match on another screen. Remembered for every room.
+	 */
+	videoHidden = $state(getStored<boolean>({ key: LANDING_LIVE_VIDEO_HIDDEN_KEY }) === true);
 
 	/** `onclaim` opens the claim with a line of the live rooms' own. */
 	constructor({ onclaim }: { onclaim: (ack: string) => void }) {
@@ -103,6 +109,11 @@ export class LandingLiveRooms {
 	setExpanded(expanded: boolean): void {
 		this.expanded = expanded;
 		setStored({ key: LANDING_LIVE_EXPANDED_KEY, value: expanded });
+	}
+
+	setVideoHidden(hidden: boolean): void {
+		this.videoHidden = hidden;
+		setStored({ key: LANDING_LIVE_VIDEO_HIDDEN_KEY, value: hidden });
 	}
 
 	config(id: string): LandingLiveEventConfig | undefined {

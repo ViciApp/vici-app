@@ -7,7 +7,7 @@ import { Elysia, t } from 'elysia';
 import { isSettlingRole } from '../admin/engine-sync';
 import { forbidden, requireAdmin, requireUser, unauthenticated } from '../auth/guard';
 import { UUID_RE } from '../lib/constants';
-import { badRequest } from '../lib/http';
+import { badRequest, clientIp } from '../lib/http';
 import { enforceLimit } from '../lib/rate-limit';
 import { MINUTE_IN_MS } from '../lib/time';
 import {
@@ -50,6 +50,11 @@ export const MAX_REACTIONS_LIMIT = 1000;
 // the award triggers, so the posts are limited per account. A person placing
 // predictions by hand stays far below the budget.
 const TRADE_ACTIVITY_LIMIT_PER_MINUTE = 30;
+
+// The activity and reaction lists are public and page hundreds of rows, so
+// they are limited per client IP. The app reads the activity list once per
+// market catalog load, so the budget leaves room for a shared school network.
+const PUBLIC_FEED_LIMIT_PER_MINUTE = 120;
 
 /** Each list surface carries its own ceiling, so a surface whose default
  * exceeds another surface's cap (reactions vs activities) stays reachable. */
@@ -230,7 +235,19 @@ export const socialRoutes = new Elysia({ prefix: '/api/v1/social' })
 		{ body: t.Object({ target: t.String({ format: 'uuid' }) }) }
 	)
 	// Activities
-	.get('/activities', async ({ query: params, set }) => {
+	.get('/activities', async ({ request, query: params, set }) => {
+		const limited = enforceLimit({
+			set,
+			name: 'activity_list',
+			ip: clientIp(request),
+			limit: PUBLIC_FEED_LIMIT_PER_MINUTE,
+			windowMs: MINUTE_IN_MS
+		});
+
+		if (limited) {
+			return limited;
+		}
+
 		const { type } = params;
 
 		if (nonNullish(type) && !isActivityType(type)) {
@@ -324,15 +341,29 @@ export const socialRoutes = new Elysia({ prefix: '/api/v1/social' })
 			})
 		}
 	)
-	.get('/activity-reactions', async ({ query: params }) => ({
-		items: await listReactions({
-			limit: boundedLimit({
-				raw: params.limit,
-				fallback: DEFAULT_REACTIONS_LIMIT,
-				max: MAX_REACTIONS_LIMIT
+	.get('/activity-reactions', async ({ request, query: params, set }) => {
+		const limited = enforceLimit({
+			set,
+			name: 'reaction_list',
+			ip: clientIp(request),
+			limit: PUBLIC_FEED_LIMIT_PER_MINUTE,
+			windowMs: MINUTE_IN_MS
+		});
+
+		if (limited) {
+			return limited;
+		}
+
+		return {
+			items: await listReactions({
+				limit: boundedLimit({
+					raw: params.limit,
+					fallback: DEFAULT_REACTIONS_LIMIT,
+					max: MAX_REACTIONS_LIMIT
+				})
 			})
-		})
-	}))
+		};
+	})
 	.get('/activity-reactions/received', async ({ request, set, query: params }) => {
 		const user = await requireUser(request);
 

@@ -9,6 +9,7 @@ import { isNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import { requireUser, unauthenticated } from '../auth/guard';
 import { env } from '../env';
+import { MARKET_SERIES_ID_MAX_LENGTH } from '../lib/constants';
 import { badRequest, clientIp, type StatusContext } from '../lib/http';
 import { enforceLimit, enforceSharedLimit } from '../lib/rate-limit';
 import { HOUR_IN_MS } from '../lib/time';
@@ -52,9 +53,6 @@ const CHALLENGE_CREATE_LIMIT_PER_HOUR = 60;
 const CHALLENGE_CONSENT_LIMIT_PER_HOUR = 60;
 const CHALLENGE_REDEEM_LIMIT_PER_HOUR = 20;
 const CHALLENGE_ANSWER_LIMIT_PER_HOUR = 60;
-
-/** Registry series ids are short hashes; anything longer names no series. */
-const SERIES_ID_MAX_LENGTH = 128;
 
 const refused = ({ set, err }: { set: StatusContext; err: unknown }): { error: string } => {
 	if (err instanceof ChallengeNotFoundError) {
@@ -106,7 +104,7 @@ export const challengesRoutes = new Elysia({ prefix: '/api/v1/challenges' })
 		},
 		{
 			body: t.Object({
-				seriesId: t.String({ minLength: 1, maxLength: SERIES_ID_MAX_LENGTH }),
+				seriesId: t.String({ minLength: 1, maxLength: MARKET_SERIES_ID_MAX_LENGTH }),
 				showIdentity: t.Boolean()
 			})
 		}
@@ -124,7 +122,7 @@ export const challengesRoutes = new Elysia({ prefix: '/api/v1/challenges' })
 		},
 		{
 			query: t.Object({
-				seriesId: t.Optional(t.String({ minLength: 1, maxLength: SERIES_ID_MAX_LENGTH }))
+				seriesId: t.Optional(t.String({ minLength: 1, maxLength: MARKET_SERIES_ID_MAX_LENGTH }))
 			})
 		}
 	)
