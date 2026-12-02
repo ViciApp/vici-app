@@ -2378,6 +2378,7 @@ export const enMessages = {
 	'landing.markets.search.target_friends': '@friends',
 	'landing.markets.search.friends_note': 'Sample friends',
 	'landing.markets.search.friends_none': 'Nobody by that handle in the preview.',
+	'landing.markets.search.friends_guess': 'Nobody is @{typed} · here’s @{handle}',
 	'landing.markets.size.label': 'Call size',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'You called {side} at {pct}%',

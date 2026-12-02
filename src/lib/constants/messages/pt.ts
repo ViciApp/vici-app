@@ -2407,6 +2407,7 @@ export const ptMessages = {
 	'landing.markets.search.target_friends': '@amigos',
 	'landing.markets.search.friends_note': 'Amigos de exemplo',
 	'landing.markets.search.friends_none': 'Ninguém com esse nome na pré-visualização.',
+	'landing.markets.search.friends_guess': 'Ninguém se chama @{typed} · aqui está @{handle}',
 	'landing.markets.size.label': 'Tamanho da previsão',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Previste {side} a {pct}%',

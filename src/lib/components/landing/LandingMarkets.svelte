@@ -24,6 +24,7 @@
 		type MacroId
 	} from '#lib/constants/market-taxonomy.constants.ts';
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
+	import { LandingFriendSearchState } from '#lib/stores/landing-friend-search.svelte.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { LandingMarketsHold } from '#lib/stores/landing-markets-hold.svelte.ts';
 	import { LandingSearchScroll } from '#lib/stores/landing-search-scroll.svelte.ts';
@@ -54,9 +55,10 @@
 		sidePercents
 	} from '#lib/utils/landing-markets.utils.ts';
 	import {
-		isLandingSampleFriend,
 		landingFriendCall,
-		landingFriendQuery
+		landingFriendQuery,
+		landingFriendSearchHandle,
+		landingFriendSearchKeeps
 	} from '#lib/utils/landing-sample-friends.utils.ts';
 	import { priceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
@@ -191,19 +193,27 @@
 
 	const filtering = $derived(nonNullish(category) || notEmptyString(query.trim()));
 
-	// "@handle" lists that sample friend's calls; "@" or a partial handle lists everything.
+	// "@handle" lists that sample friend's calls, a mistyped one the closest
+	// friend's, a handle nobody is close to none; "@" or a partial handle
+	// lists everything.
 	const searchFriend = $derived(landingFriendQuery(query));
+	const friendSearch = new LandingFriendSearchState();
+
+	$effect(() => {
+		friendSearch.typed(searchFriend);
+
+		return () => friendSearch.stop();
+	});
 
 	const friendCallOf = (market: Market): LandingFriendCall | undefined => {
-		const handle = searchFriend;
-		const side =
-			nonNullish(handle) && isLandingSampleFriend(handle)
-				? landingFriendCall({
-						seriesId: market.id,
-						handle,
-						yesPercent: sidePercents(market.yesProbability)?.yes
-					})
-				: undefined;
+		const handle = landingFriendSearchHandle(friendSearch.current);
+		const side = nonNullish(handle)
+			? landingFriendCall({
+					seriesId: market.id,
+					handle,
+					yesPercent: sidePercents(market.yesProbability)?.yes
+				})
+			: undefined;
 
 		return nonNullish(handle) && nonNullish(side) ? { handle, side } : undefined;
 	};
@@ -211,7 +221,10 @@
 	const matches = (market: Market): boolean =>
 		(isNullish(category) || macrosOf(market.id).includes(category)) &&
 		(nonNullish(searchFriend)
-			? !isLandingSampleFriend(searchFriend) || nonNullish(friendCallOf(market))
+			? landingFriendSearchKeeps({
+					search: friendSearch.current,
+					called: nonNullish(friendCallOf(market))
+				})
 			: matchesSearchQuery({
 					texts: [display(market).title, market.title, ...macrosOf(market.id).map(labelOf)],
 					query
@@ -439,6 +452,7 @@
 
 	<LandingMarketsSearch
 		active={onScreen}
+		friendSearch={friendSearch.current}
 		hidden={search.hidden}
 		markets={open}
 		onfocus={() => search.show()}

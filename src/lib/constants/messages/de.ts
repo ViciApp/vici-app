@@ -2466,6 +2466,7 @@ export const deMessages = {
 	'landing.markets.search.target_friends': '@Freunde',
 	'landing.markets.search.friends_note': 'Beispiel-Freunde',
 	'landing.markets.search.friends_none': 'Niemand mit diesem Handle in der Vorschau.',
+	'landing.markets.search.friends_guess': 'Niemand heißt @{typed} · hier ist @{handle}',
 	'landing.markets.size.label': 'Vorhersagegröße',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Du hast {side} bei {pct}% vorhergesagt',

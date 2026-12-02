@@ -2303,6 +2303,7 @@ export const zhHansMessages = {
 	'landing.markets.search.target_friends': '@好友',
 	'landing.markets.search.friends_note': '示例好友',
 	'landing.markets.search.friends_none': '预览中没有这个用户名。',
+	'landing.markets.search.friends_guess': '没有人叫 @{typed} · 这是 @{handle}',
 	'landing.markets.size.label': '预测金额',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': '你预测了“{side}” {pct}%',

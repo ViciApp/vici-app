@@ -2431,6 +2431,7 @@ export const esMessages = {
 	'landing.markets.search.target_friends': '@amigos',
 	'landing.markets.search.friends_note': 'Amigos de ejemplo',
 	'landing.markets.search.friends_none': 'Nadie con ese usuario en la vista previa.',
+	'landing.markets.search.friends_guess': 'Nadie se llama @{typed} · aquí está @{handle}',
 	'landing.markets.size.label': 'Tamaño de la predicción',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Predijiste {side} al {pct}%',

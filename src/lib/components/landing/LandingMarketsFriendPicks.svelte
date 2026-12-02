@@ -2,26 +2,38 @@
 	import LandingAvatar from '#lib/components/landing/LandingAvatar.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { landingFriendsMatching } from '#lib/utils/landing-sample-friends.utils.ts';
+	import {
+		landingFriendSearchPicks,
+		type LandingFriendSearch
+	} from '#lib/utils/landing-sample-friends.utils.ts';
 
 	/**
-	 * Under the search field while it holds "@" and part of a handle: the
-	 * sample friends it matches, one tap to search for that friend's calls,
-	 * labelled as sample friends; a line when nobody matches.
+	 * Under the search field while it holds "@" and a handle no sample friend
+	 * has yet: the friends it starts, or the closest one to a mistyped handle,
+	 * one tap to search for that friend's calls, labelled as sample friends; a
+	 * line when nobody is close.
 	 */
 	interface Props {
-		/** The handle typed so far, without "@". */
-		prefix: string;
+		search: LandingFriendSearch;
 		onpick: (handle: string) => void;
 	}
 
-	const { prefix, onpick }: Props = $props();
+	const { search, onpick }: Props = $props();
 
-	const friends = $derived(landingFriendsMatching(prefix));
+	const friends = $derived(landingFriendSearchPicks(search));
 </script>
 
 <div class="lmfp">
 	{#if friends.length > 0}
+		{#if search.kind === 'guess'}
+			<small>
+				{t({
+					locale: $localeStore,
+					key: 'landing.markets.search.friends_guess',
+					params: { typed: search.typed, handle: search.handle }
+				})}
+			</small>
+		{/if}
 		{#each friends as handle (handle)}
 			<button onclick={() => onpick(handle)} type="button">
 				<LandingAvatar {handle} />@{handle}

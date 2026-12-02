@@ -11,17 +11,15 @@
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import {
-		isLandingSampleFriend,
-		landingFriendQuery
-	} from '#lib/utils/landing-sample-friends.utils.ts';
+	import type { LandingFriendSearch } from '#lib/utils/landing-sample-friends.utils.ts';
 
 	/**
 	 * The Markets search field. It sits in the page's top-bar row on wide
 	 * screens and on its own row under the bar on phones. It steps aside
 	 * while the claim capsule, which opens over the same rows, is open. It
 	 * finds markets or, after "@", a sample friend's calls: while a handle is
-	 * being typed the matching friends show under it. The + inside it, or "/"
+	 * being typed the matching friends show under it, and for a mistyped one
+	 * the closest friend (`friendSearch`). The + inside it, or "/"
 	 * anywhere outside a field, opens "Create a market" with what was typed; a
 	 * market it finds already open is picked through `onjoin`.
 	 */
@@ -40,6 +38,8 @@
 		onfocus?: () => void;
 		/** Phones: hidden while the list scrolls down. */
 		hidden?: boolean;
+		/** What an "@handle" search found, once settled; `undefined` otherwise. */
+		friendSearch?: LandingFriendSearch;
 	}
 
 	const {
@@ -51,7 +51,8 @@
 		active,
 		onready,
 		onfocus,
-		hidden = false
+		hidden = false,
+		friendSearch
 	}: Props = $props();
 
 	const uid = $props.id();
@@ -64,7 +65,6 @@
 
 	// Reduced motion keeps the plain placeholder, which names both.
 	const still = new MediaQuery('(prefers-reduced-motion: reduce)');
-	const friendPrefix = $derived(landingFriendQuery(query));
 
 	$effect(() => {
 		if (nonNullish(input)) {
@@ -153,13 +153,13 @@
 			<path d="M8 3v10M3 8h10" />
 		</svg>
 	</button>
-	{#if nonNullish(friendPrefix) && !isLandingSampleFriend(friendPrefix)}
+	{#if nonNullish(friendSearch) && friendSearch.kind !== 'friend'}
 		<LandingMarketsFriendPicks
 			onpick={(handle) => {
 				onquery(`@${handle}`);
 				input?.focus();
 			}}
-			prefix={friendPrefix}
+			search={friendSearch}
 		/>
 	{/if}
 </div>

@@ -2414,6 +2414,7 @@ export const itMessages = {
 	'landing.markets.search.target_friends': '@amici',
 	'landing.markets.search.friends_note': 'Amici di esempio',
 	'landing.markets.search.friends_none': 'Nessuno con questo handle nell’anteprima.',
+	'landing.markets.search.friends_guess': 'Nessuno si chiama @{typed} · ecco @{handle}',
 	'landing.markets.size.label': 'Importo della previsione',
 	'landing.markets.size.value': '{amount} VXP',
 	'landing.markets.called.at': 'Hai previsto {side} al {pct}%',
