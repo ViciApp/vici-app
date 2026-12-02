@@ -13,7 +13,11 @@
 //     spend their one-time-code budgets across local reruns of the suite;
 //   - `POST /__e2e/fill` records an executed fill for an account in the fake
 //     engine's trade history, the one way a spec gets a position to issue or
-//     answer a challenge link from.
+//     answer a challenge link from;
+//   - Turnstile is "configured", and siteverify answers from the token itself
+//     (turnstile.ts), so a spec picks pass, fail or unavailable per token;
+//   - `POST /__e2e/reset-caches` drops the in-memory read cache (the landing
+//     body included), so a spec that changed fixture state reads it at once.
 //
 // These routes exist only on this entrypoint: src/index.ts never registers
 // them, and guard.ts refuses to start this server outside a disposable local
@@ -30,9 +34,11 @@ import { setEmailTransport } from '../src/lib/email';
 import { userIcPrincipalText } from '../src/lib/keys';
 import { logger } from '../src/lib/logger';
 import { resetRateLimits, resetSharedRateLimits } from '../src/lib/rate-limit';
+import { setTurnstileSeam } from '../src/lib/turnstile';
 import { setVxpLedgerProvider } from '../src/vxp/payout';
 import { fakeEngineActorProvider, fakeVxpLedgerProvider, recordE2eFill } from './fake-engine';
 import { assertE2eEnvironment } from './guard';
+import { E2E_TURNSTILE_CONFIG, e2eSiteverify } from './turnstile';
 
 /** Mirrors the OTP email copy in src/lib/email.ts. */
 const OTP_CODE_PATTERN = /sign-in code is (\d+)/;
@@ -53,6 +59,7 @@ if (import.meta.main) {
 
 		return Promise.resolve();
 	});
+	setTurnstileSeam({ config: E2E_TURNSTILE_CONFIG, call: e2eSiteverify });
 
 	// Same boot step as src/index.ts, but awaited before listening: the suite
 	// starts as soon as the server answers, so the asset flags must already
@@ -96,6 +103,11 @@ if (import.meta.main) {
 		.post('/__e2e/reset-rate-limits', async () => {
 			resetRateLimits();
 			await resetSharedRateLimits();
+
+			return { ok: true };
+		})
+		.post('/__e2e/reset-caches', () => {
+			clearCache();
 
 			return { ok: true };
 		})
