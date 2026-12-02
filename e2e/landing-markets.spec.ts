@@ -10,8 +10,15 @@ import {
 	LANDING_MOVERS_CANDIDATES
 } from '../src/lib/constants/landing-markets.constants';
 import { LANDING_CALLS_STORAGE_KEY } from '../src/lib/constants/landing-page.constants';
+import { LANDING_SAMPLE_FRIENDS } from '../src/lib/constants/landing-sample-friends.constants';
 import { classificationMacros, MACRO_IDS } from '../src/lib/constants/market-taxonomy.constants';
 import { enMessages } from '../src/lib/constants/messages/en';
+import { t } from '../src/lib/utils/i18n.utils';
+import {
+	landingCrowdSide,
+	landingFriendCall,
+	landingFriendSearch
+} from '../src/lib/utils/landing-sample-friends.utils';
 import { formatPriceMove } from '../src/lib/utils/market-price-move.utils';
 import { marketShareParam } from '../src/lib/utils/market-slug.utils';
 import { categoryLabel } from '../src/lib/utils/market-tags.utils';
@@ -71,6 +78,40 @@ const NO_MATCH_QUERY = 'zzz no such market';
 // A market the deck has no card for: its link opens Markets on its detail.
 const LINKED = E2E_CATALOG_SERIES.find((series) => series !== LEAD) ?? SEARCHED;
 const LINKED_PARAM = marketShareParam({ title: LINKED.title, seriesId: LINKED.seriesId });
+
+// The open markets a sample friend called, as an "@handle" search lists them.
+const calledBy = (handle: string): E2eSeries[] =>
+	E2E_OPEN_SERIES.filter(({ seriesId, yesPercent }) =>
+		nonNullish(landingFriendCall({ seriesId, handle, yesPercent }))
+	);
+
+// The friend with the most calls that still narrows the list.
+const [FRIEND] = LANDING_SAMPLE_FRIENDS.filter(
+	(handle) => calledBy(handle).length < E2E_OPEN_SERIES.length
+).sort((a, b) => calledBy(b).length - calledBy(a).length);
+const FRIEND_CALLS = calledBy(FRIEND);
+
+// One letter too many: close enough to read as the friend.
+const FRIEND_TYPO = `${FRIEND}z`;
+
+// Far from every sample friend's handle.
+const NOBODY = 'zzzzzz';
+
+/** The start of a row's "@handle called Yes · …" line. */
+const friendCalled = ({ handle, yesPercent }: { handle: string; yesPercent: number }): string => {
+	const mark = '\u0000';
+	const [start] = t({
+		locale: 'en',
+		key: 'landing.friends.friend_called_then',
+		params: {
+			handle,
+			side: enMessages[`outcome.${landingCrowdSide(yesPercent)}`],
+			after: mark
+		}
+	}).split(mark);
+
+	return start;
+};
 
 const storedCalls = (landing: LandingPage): Promise<string | null> =>
 	landing.page.evaluate((key) => localStorage.getItem(key), LANDING_CALLS_STORAGE_KEY);
@@ -264,6 +305,57 @@ test.describe('landing Markets', () => {
 		await expect(landing.marketsRows).toHaveCount(1);
 		await expect(landing.marketsRow(SEARCHED.title)).toBeVisible();
 		await expect(landing.marketsTrending).toBeHidden();
+	});
+
+	test('@ offers the sample friends, and @handle lists the calls of that friend', async ({
+		page
+	}) => {
+		expect(landingFriendSearch(FRIEND_TYPO)).toMatchObject({ kind: 'guess', handle: FRIEND });
+		expect(landingFriendSearch(NOBODY)).toMatchObject({ kind: 'none' });
+		expect(FRIEND_CALLS.length).toBeGreaterThan(0);
+
+		const landing = new LandingPage(page);
+
+		await landing.openMarkets();
+		await landing.marketsSearch.fill('@');
+
+		await expect(page.getByText(enMessages['landing.markets.search.friends_note'])).toBeVisible();
+
+		for (const handle of LANDING_SAMPLE_FRIENDS) {
+			await expect(page.getByRole('button', { name: `@${handle}`, exact: true })).toBeVisible();
+		}
+
+		await page.getByRole('button', { name: `@${FRIEND}`, exact: true }).click();
+
+		await expect(landing.marketsSearch).toHaveValue(`@${FRIEND}`);
+		await expect(landing.marketsTrending).toBeHidden();
+		await expect(landing.marketsRows).toHaveCount(FRIEND_CALLS.length);
+
+		for (const series of FRIEND_CALLS) {
+			await expect(landing.marketsRow(series.title)).toContainText(
+				friendCalled({ handle: FRIEND, yesPercent: series.yesPercent ?? 0 })
+			);
+		}
+
+		// A mistyped handle reads as the closest friend, and says so.
+		await landing.marketsSearch.fill(`@${FRIEND_TYPO}`);
+
+		await expect(
+			page.getByText(
+				t({
+					locale: 'en',
+					key: 'landing.markets.search.friends_guess',
+					params: { typed: FRIEND_TYPO, handle: FRIEND }
+				})
+			)
+		).toBeVisible();
+		await expect(landing.marketsRows).toHaveCount(FRIEND_CALLS.length);
+
+		// Nobody close: no market, and a line that says so.
+		await landing.marketsSearch.fill(`@${NOBODY}`);
+
+		await expect(page.getByText(enMessages['landing.markets.search.friends_none'])).toBeVisible();
+		await expect(landing.marketsRows).toHaveCount(0);
 	});
 
 	test('a search with no match says so, and Escape clears it', async ({ page }) => {

@@ -233,7 +233,7 @@ e2e/
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
 ├── landing-links.spec.ts   # signed out: /m/ and /c/ lead the deck with their card, invites open the capsule + stash, app addresses reach the landing
-├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, / opens Create, layout switch, ?view= and ?m= links with back/forward
+├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, @friend search, / opens Create, layout switch, ?view= and ?m= links with back/forward
 ├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
 ├── landing-waitlist.spec.ts # handle waitlist: each capsule source reserves, refusals, bot check, referral, remove link
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
