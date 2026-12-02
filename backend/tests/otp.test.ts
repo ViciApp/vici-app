@@ -1,8 +1,9 @@
 import { isNullish } from '@dfinity/utils';
-import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import {
 	createOtp,
+	OTP_CODE_DIGITS,
 	OTP_MAX_ATTEMPTS,
 	OTP_MAX_LIVE_CODES,
 	OTP_TTL_MINUTES,
@@ -10,10 +11,18 @@ import {
 	requestOtp,
 	verifyOtp
 } from '../src/auth/otp';
+import {
+	OTP_MAX_CODES_PER_ADDRESS,
+	OTP_MAX_FAILURES_PER_ADDRESS,
+	otpAddressBudgetKey,
+	otpAddressDigest
+} from '../src/auth/otp-address-budget';
 import { query } from '../src/db/client';
 import type { TurnstileEnv } from '../src/env';
 import { app } from '../src/index';
+import { EMAIL_MAX_LENGTH } from '../src/lib/constants';
 import { setEmailTransport, type EmailMessage } from '../src/lib/email';
+import { logger } from '../src/lib/logger';
 import { resetRateLimits } from '../src/lib/rate-limit';
 import { setTurnstileSeam, type SiteverifyCall } from '../src/lib/turnstile';
 import { ensureMigrated, uniqueEmail } from './helpers/auth';
@@ -474,5 +483,172 @@ describe.if(dbAvailable)('email OTP', () => {
 		useTurnstile({ config: ENABLED, call: answering({ success: true, action: TURNSTILE_ACTION }) });
 
 		expect((await requestCode({ email, ip: uniqueIp() })).status).toBe(200);
+	});
+
+	describe('per-address budgets', () => {
+		const WRONG_CODE = '000000';
+
+		/** Spend `count` failures on the address, a fresh code for every
+		 * OTP_MAX_ATTEMPTS of them, as a caller rotating codes would. */
+		const spendFailures = async ({ email, count }: { email: string; count: number }) => {
+			for (let spent = 0; spent < count; spent++) {
+				if (spent % OTP_MAX_ATTEMPTS === 0) {
+					await createOtp(email);
+				}
+
+				expect(await verifyOtp({ email, code: WRONG_CODE })).toEqual({
+					ok: false,
+					reason: 'invalid'
+				});
+			}
+		};
+
+		const expireLiveCodes = (email: string) =>
+			query(`update otp_codes set expires_at = now() - interval '1 minute' where email = $1`, [
+				email
+			]);
+
+		const ageBudgetWindow = (email: string) =>
+			query(`update rate_limit_windows set reset_at = now() - interval '1 second' where key = $1`, [
+				otpAddressBudgetKey({ normalizedEmail: email, budget: 'verify_failure' })
+			]);
+
+		const captureSends = (): { sent: EmailMessage[]; restore: () => void } => {
+			const sent: EmailMessage[] = [];
+			const restore = setEmailTransport((message) => {
+				sent.push(message);
+
+				return Promise.resolve();
+			});
+
+			return { sent, restore };
+		};
+
+		test('once the failure budget is spent, a fresh code with the right value is refused', async () => {
+			const email = uniqueEmail();
+
+			await spendFailures({ email, count: OTP_MAX_FAILURES_PER_ADDRESS });
+
+			const code = await createOtp(email);
+
+			expect(await verifyOtp({ email, code })).toEqual({ ok: false, reason: 'locked' });
+		});
+
+		test('the failure budget is per address, whatever the case it is typed in', async () => {
+			const email = uniqueEmail();
+
+			await spendFailures({ email, count: OTP_MAX_FAILURES_PER_ADDRESS });
+
+			const code = await createOtp(email);
+
+			expect(await verifyOtp({ email: email.toUpperCase(), code })).toEqual({
+				ok: false,
+				reason: 'locked'
+			});
+		});
+
+		test('within the budget a right code still signs in, and does not spend it', async () => {
+			const email = uniqueEmail();
+
+			await spendFailures({ email, count: OTP_MAX_FAILURES_PER_ADDRESS - 1 });
+
+			for (let i = 0; i < OTP_MAX_FAILURES_PER_ADDRESS + 1; i++) {
+				expect((await verifyOtp({ email, code: await createOtp(email) })).ok).toBe(true);
+			}
+
+			await createOtp(email);
+
+			expect(await verifyOtp({ email, code: WRONG_CODE })).toEqual({
+				ok: false,
+				reason: 'invalid'
+			});
+		});
+
+		test('concurrent wrong guesses across codes cannot exceed the failure budget', async () => {
+			const email = uniqueEmail();
+			const codesNeeded = Math.ceil(OTP_MAX_FAILURES_PER_ADDRESS / OTP_MAX_ATTEMPTS) + 1;
+			const results = [];
+
+			for (let i = 0; i < codesNeeded; i++) {
+				await createOtp(email);
+				results.push(
+					...(await Promise.all(
+						Array.from({ length: OTP_MAX_ATTEMPTS }, () => verifyOtp({ email, code: WRONG_CODE }))
+					))
+				);
+			}
+
+			expect(results.filter((result) => !result.ok && result.reason === 'invalid').length).toBe(
+				OTP_MAX_FAILURES_PER_ADDRESS
+			);
+		});
+
+		test('the budget opens again once its window has passed', async () => {
+			const email = uniqueEmail();
+
+			await spendFailures({ email, count: OTP_MAX_FAILURES_PER_ADDRESS });
+			await ageBudgetWindow(email);
+
+			expect((await verifyOtp({ email, code: await createOtp(email) })).ok).toBe(true);
+		});
+
+		test(`an address is sent at most ${OTP_MAX_CODES_PER_ADDRESS} codes per window`, async () => {
+			const email = uniqueEmail();
+			const { sent, restore } = captureSends();
+			const warnings = spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+			try {
+				for (let i = 0; i < OTP_MAX_CODES_PER_ADDRESS + 2; i++) {
+					await requestOtp(email);
+					// Each code expires before the next request, so the live-code cap
+					// never refuses and only the per-window budget can.
+					await expireLiveCodes(email);
+				}
+			} finally {
+				restore();
+				warnings.mockRestore();
+			}
+
+			expect(sent).toHaveLength(OTP_MAX_CODES_PER_ADDRESS);
+		});
+
+		test('a refused request logs the address digest, never the address', async () => {
+			const email = uniqueEmail();
+			const { restore } = captureSends();
+			const warnings = spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+			try {
+				for (let i = 0; i < OTP_MAX_LIVE_CODES + 1; i++) {
+					await requestOtp(email);
+				}
+
+				const logged = warnings.mock.calls.flat().join(' ');
+
+				expect(logged).toContain(otpAddressDigest(email));
+				expect(logged).not.toContain(email);
+			} finally {
+				restore();
+				warnings.mockRestore();
+			}
+		});
+
+		test('the routes refuse an address or a code longer than any real one', async () => {
+			const tooLong = `${'a'.repeat(EMAIL_MAX_LENGTH)}@example.com`;
+			const verify = (body: Record<string, string>) =>
+				app.handle(
+					new Request('http://localhost/api/v1/auth/otp/verify', {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify(body)
+					})
+				);
+
+			expect((await requestCode({ email: tooLong, ip: uniqueIp() })).status).toBe(400);
+			expect(await liveCodesFor(tooLong)).toBe(0);
+			expect((await verify({ email: tooLong, code: WRONG_CODE })).status).toBe(400);
+			expect(
+				(await verify({ email: uniqueEmail(), code: '0'.repeat(OTP_CODE_DIGITS + 1) })).status
+			).toBe(400);
+		});
 	});
 });

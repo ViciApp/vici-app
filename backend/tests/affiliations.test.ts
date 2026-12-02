@@ -188,7 +188,7 @@ describe.if(dbAvailable)('affiliation kind constraints', () => {
 	// A migration cannot import the TS list, so each table's check constraint
 	// spells it again; pinning them makes a new kind that skips its constraint
 	// migration fail here instead of at its first write.
-	test.each(['affiliations', 'affiliation_stats'])(
+	test.each(['affiliations', 'affiliation_stats', 'affiliation_month_freezes'])(
 		'the %s kind check admits exactly AFFILIATION_KINDS',
 		async (table) => {
 			const rows = await query<{ def: string }>(

@@ -166,7 +166,7 @@
 	}
 
 	.lmsh.is-copied {
-		background: var(--film-cta);
+		background: var(--landing-accent);
 		color: var(--ink);
 	}
 
