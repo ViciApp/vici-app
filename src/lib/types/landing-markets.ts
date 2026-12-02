@@ -12,7 +12,7 @@ export interface LandingMarketsCalled {
 	earnsVxp: number;
 }
 
-/** A series' real price history over one window: the week for the 24h move, the month for the lead's chart. */
+/** A series' real price history over the past week, for its 24-hour move. */
 export interface LandingMarketsHistory {
 	yes: number[];
 	xs: number[];
@@ -23,7 +23,13 @@ export interface LandingMarketsHistory {
 /** One history the Markets view reads: a series over a window. */
 export interface LandingMarketsHistoryRequest {
 	seriesId: string;
-	period: Extract<PriceHistoryPeriod, '7d' | '30d'>;
+	period: Extract<PriceHistoryPeriod, '7d'>;
+}
+
+/** A sample friend a Markets search names, and the side they called on a market. */
+export interface LandingFriendCall {
+	handle: string;
+	side: LandingCallSide;
 }
 
 /**
@@ -38,9 +44,9 @@ export interface LandingMarketsView {
 	categoryOf: (market: Market) => string | undefined;
 	moveOf: (market: Market) => number | undefined;
 	historyOf: (market: Market) => LandingMarketsHistory | undefined;
-	/** The past month, for the lead's chart. */
-	monthOf: (market: Market) => LandingMarketsHistory | undefined;
 	calledOf: (market: Market) => LandingMarketsCalled | undefined;
+	/** While the search names a sample friend ("@gio"): their call on this market. */
+	friendCallOf: (market: Market) => LandingFriendCall | undefined;
 	/** The side the visitor just tapped, held while the claim it opened is up. */
 	heldOf: (market: Market) => LandingCallSide | undefined;
 	/** Yes / No anywhere in Markets: calls open with the waitlist, so this opens the claim. */
