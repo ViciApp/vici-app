@@ -506,6 +506,13 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
   passes them through), so on that board this is a display opt-out, not
   a data-hiding guarantee (canister-level hiding is a tracked
   fast-follow).
+- **Other users' settings stay private on the API.** A public profile
+  read (leaderboard, search, handle lookup, another user's profile by
+  id) carries none of the owner's preferences but the leaderboard
+  opt-out above, the one the app reads off someone else's profile
+  (`shapeProfile` in
+  [`backend/src/profiles/profile.ts`](../../backend/src/profiles/profile.ts));
+  only the owner's own read carries the whole bag.
 - **Show in Worlds Universities** off → the user drops out of their
   school / country standings. Enforced at read time by the API's Worlds
   standings

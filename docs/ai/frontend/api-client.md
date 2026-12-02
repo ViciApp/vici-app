@@ -148,6 +148,15 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   read-modify-write through the profile PUT; with no profile row yet the write
   is skipped, since writing a default shell would falsely flip a fresh account
   to "existed" for the onboarding drain.
+- A public profile read (leaderboard, search, handle lookup, someone else's
+  profile by id) carries only `preferences.sharing.leaderboardOptIn`, the one
+  setting the app reads off another user's profile
+  (`isShownOnGlobalLeaderboard`); the caller's own read carries the whole bag.
+  `mapProfile` fills the leaves a public read leaves out from
+  `defaultPreferences()`, the way the profile schema decodes a partial bag, so
+  `UserProfile.preferences` stays complete. A new reader of another user's
+  preferences needs that key added to the public shape (`shapeProfile` in
+  `backend/src/profiles/profile.ts`) first.
 - `waitlist.services.ts`: the landing's handle waitlist. `reserve` solves a
   fresh Turnstile token for the `waitlist_reserve` action and posts
   `/api/v1/waitlist/reserve` with the privacy policy version, the locale,

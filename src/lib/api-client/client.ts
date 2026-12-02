@@ -29,6 +29,7 @@ import {
 	type ApiSettlementStatusWire
 } from '#lib/api-client/engine-wire.ts';
 import type { AppLocale } from '#lib/constants/locale.constants.ts';
+import { defaultPreferences } from '#lib/constants/settings.constants.ts';
 import type { WaitlistSource, WaitlistState } from '#lib/constants/waitlist.constants.ts';
 import type { LeaguePrivacy } from '#lib/enums/league.ts';
 import type { ProfileVisibility } from '#lib/enums/profile.ts';
@@ -407,22 +408,35 @@ const encodeQuery = (params: Record<string, string>): string =>
 /** Wire profile: the app profile with `owner` carried as `userId`. The API's
  * own-profile routes (`/profiles/me`) also carry the account `email`; it is dropped in
  * {@link mapProfile} so the address never rides a profile object the app shares
- * with public surfaces (leaderboard / search). */
-type ApiProfileWire = Omit<UserProfile, 'owner' | 'visibility' | 'role'> & {
+ * with public surfaces (leaderboard / search). Only the caller's own profile
+ * carries the whole preferences bag; a public read of someone else's carries
+ * just `sharing.leaderboardOptIn`. */
+type ApiProfileWire = Omit<UserProfile, 'owner' | 'visibility' | 'role' | 'preferences'> & {
 	userId: string;
 	visibility: string;
 	role?: string;
 	email?: string;
+	preferences: Partial<Omit<UserProfile['preferences'], 'sharing'>> & {
+		sharing: Partial<UserProfile['preferences']['sharing']>;
+	};
 };
 
 const mapProfile = (wire: ApiProfileWire): UserProfile => {
-	const { userId, visibility, role, email: _email, ...rest } = wire;
+	const { userId, visibility, role, email: _email, preferences, ...rest } = wire;
+	const defaults = defaultPreferences();
 
 	return {
 		...rest,
 		owner: userId,
 		visibility: visibility as ProfileVisibility,
-		...(nonNullish(role) ? { role: role as UserRole } : {})
+		...(nonNullish(role) ? { role: role as UserRole } : {}),
+		// The leaves a public read leaves out read as the never-written
+		// defaults, as the profile schema decodes a partial bag.
+		preferences: {
+			...defaults,
+			...preferences,
+			sharing: { ...defaults.sharing, ...preferences.sharing }
+		}
 	};
 };
 

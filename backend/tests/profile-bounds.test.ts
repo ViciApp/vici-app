@@ -192,8 +192,11 @@ describe.if(dbAvailable)('a profile stored before the caps', () => {
 			expect(view?.avatar).toBe('');
 			expect(view?.archetype).toBe('');
 			expect(view?.interests).toHaveLength(PROFILE_LIST_MAX_ITEMS);
-			expect(view?.preferences.savedMarketIds).toHaveLength(PROFILE_SAVED_MARKETS_MAX_ITEMS);
 		}
+
+		const own = (await getProfileView({ userId, callerId: userId })) as OwnProfile | undefined;
+
+		expect(own?.preferences.savedMarketIds).toHaveLength(PROFILE_SAVED_MARKETS_MAX_ITEMS);
 	});
 
 	test("the owner's write of their own read goes through and stores the bounded row", async () => {
