@@ -18,7 +18,8 @@
 	 * friends line and Yes / No sit over a dark fade. The chart is left to the
 	 * detail. It opens its detail like a row (`onselect`); in the table, whose
 	 * side panel already shows this market with its buttons, it is compact and
-	 * has no Yes / No on wide screens.
+	 * has no Yes / No on wide screens, but keeps the line of a market the
+	 * visitor called: the side panel does not show the call.
 	 */
 	interface Props {
 		market: Market;
@@ -44,6 +45,7 @@
 	const title = $derived(view.titleOf(market));
 	const category = $derived(view.categoryOf(market));
 	const percents = $derived(sidePercents(market.yesProbability));
+	const called = $derived(nonNullish(view.calledOf(market)));
 	const sponsored = $derived(nonNullish(LANDING_SPONSORED_SERIES[market.id]));
 	const settlesIn = $derived(
 		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
@@ -92,7 +94,7 @@
 		<span class="lml-friends">
 			<LandingFriendsLine seriesId={market.id} variant="lead" />
 		</span>
-		<span class="lml-call">
+		<span class="lml-call" class:is-called={called}>
 			<LandingMarketsLeadCall {market} {view} />
 		</span>
 	</div>
@@ -257,9 +259,10 @@
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--film-white) 18%, transparent);
 	}
 
-	/* The table's side panel already shows this market with its buttons. */
+	/* The table's side panel already shows this market with its buttons, but
+	   not the visitor's call. */
 	@media (min-width: 901px) {
-		.is-compact .lml-call {
+		.is-compact .lml-call:not(.is-called) {
 			display: none;
 		}
 	}
