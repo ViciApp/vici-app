@@ -126,7 +126,7 @@
 
 	.lll-heading {
 		margin: 22px 12px 8px;
-		font: 700 18px/1 var(--font-headline, var(--font-display));
+		font: 700 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.02em;
 	}
 
@@ -153,7 +153,7 @@
 		width: 100%;
 		padding: 12px;
 		border: 0;
-		border-radius: 18px;
+		border-radius: 20px;
 		background: none;
 		color: inherit;
 		text-align: left;
@@ -185,7 +185,7 @@
 		border-radius: 12px;
 		background: var(--lm-pane-a);
 		color: var(--lm-quiet);
-		font: 700 18px/1 var(--font-headline, var(--font-display));
+		font: 700 17px/1 var(--font-headline, var(--font-display));
 	}
 
 	.lll-tx {
@@ -204,7 +204,7 @@
 		align-items: center;
 		min-width: 0;
 		color: var(--lm-quiet);
-		font: 500 13px/1.3 var(--font-display);
+		font: 400 13px/1.3 var(--font-display);
 	}
 
 	.lll-clock {
@@ -234,7 +234,7 @@
 		border-radius: 999px;
 		background: var(--lm-pane-a);
 		box-shadow: inset 0 0 0 1px var(--lm-line);
-		font: 600 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		white-space: nowrap;
 	}
 

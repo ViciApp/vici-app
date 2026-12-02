@@ -148,7 +148,7 @@
 		align-items: center;
 		gap: 14px;
 		padding: 10px 12px;
-		border-radius: 18px;
+		border-radius: 20px;
 	}
 
 	/* The first screen of rows comes in each time Markets opens, a step apart.
@@ -206,7 +206,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		border-radius: 18px;
+		border-radius: 20px;
 	}
 
 	.lmr-open:focus-visible {
@@ -224,7 +224,7 @@
 		width: 44px;
 		height: 44px;
 		overflow: hidden;
-		border-radius: 13px;
+		border-radius: 12px;
 		background: linear-gradient(140deg, var(--landing-art), var(--ink-raised));
 		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent);
 		pointer-events: none;
@@ -244,7 +244,7 @@
 	.lmr-text b {
 		display: -webkit-box;
 		overflow: hidden;
-		font: 600 16px/1.25 var(--font-display);
+		font: 600 15px/1.25 var(--font-display);
 		letter-spacing: -0.005em;
 		text-wrap: pretty;
 		-webkit-box-orient: vertical;
@@ -261,7 +261,7 @@
 
 	.lmr-text small {
 		overflow: hidden;
-		font: 500 13px/1.3 var(--font-display);
+		font: 400 13px/1.3 var(--font-display);
 		color: var(--lm-quiet);
 		white-space: nowrap;
 		text-overflow: ellipsis;
@@ -291,7 +291,7 @@
 		font: 800 20px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.03em;
 		font-variant-numeric: tabular-nums;
-		transition: color 600ms ease;
+		transition: color 480ms ease;
 	}
 
 	.lmr-price.is-up {
@@ -329,7 +329,7 @@
 			width: 76px;
 			height: auto;
 			min-height: 76px;
-			border-radius: 14px;
+			border-radius: 12px;
 		}
 
 		.lmr-open {

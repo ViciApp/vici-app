@@ -31,7 +31,7 @@
 	<span class="lmra">
 		{#each ['yes', 'no'] as const as side (side)}
 			<button
-				class="is-{side}"
+				class="is-{side} tap-area"
 				class:is-dim={nonNullish(held) && held !== side}
 				class:is-held={held === side}
 				class:landing-call-hit={held === side}
@@ -61,13 +61,13 @@
 		padding: 0 14px;
 		border: 0;
 		border-radius: var(--r-pill);
-		font: 700 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
 		transition:
-			transform 140ms var(--ease-vici),
-			background 160ms ease,
-			filter 140ms ease;
+			transform 120ms var(--ease-vici),
+			background 120ms ease,
+			filter 120ms ease;
 	}
 
 	button:active:not(:disabled) {

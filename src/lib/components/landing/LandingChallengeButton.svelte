@@ -19,7 +19,7 @@
 </script>
 
 <button
-	class="landing-challenge"
+	class="landing-challenge tap-area"
 	aria-label={short ? t({ locale: $localeStore, key: 'challenge.action.label' }) : undefined}
 	{onclick}
 	type="button"
@@ -41,7 +41,7 @@
 		margin: 0;
 		padding: 0 12px 0 10px;
 		border: 0;
-		border-radius: 16px;
+		border-radius: 999px;
 		background: none;
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 34%, transparent);
 		color: inherit;
@@ -49,9 +49,9 @@
 		white-space: nowrap;
 		cursor: pointer;
 		transition:
-			background 160ms var(--ease-vici),
-			box-shadow 160ms var(--ease-vici),
-			transform 140ms var(--ease-vici);
+			background 120ms var(--ease-vici),
+			box-shadow 120ms var(--ease-vici),
+			transform 120ms var(--ease-vici);
 	}
 
 	/* A touch leaves :hover stuck on the chip after the claim capsule closes. */

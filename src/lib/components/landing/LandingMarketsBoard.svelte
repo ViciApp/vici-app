@@ -185,7 +185,7 @@
 
 	.lmb-heading {
 		margin: 0 0 -6px;
-		font: 700 18px/1 var(--font-headline, var(--font-display));
+		font: 700 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.02em;
 	}
 
@@ -206,19 +206,19 @@
 	.lmb-none {
 		margin: 0;
 		padding: 28px 12px;
-		font: 500 15px/1.4 var(--font-display);
+		font: 400 15px/1.4 var(--font-display);
 		color: var(--lm-quiet);
 	}
 
 	.lmb-skeleton {
 		height: 64px;
-		border-radius: 18px;
+		border-radius: 20px;
 		background: var(--lm-pane-a);
 		opacity: 0.6;
 	}
 
 	.lmb-skeleton.is-lead {
 		height: 220px;
-		border-radius: 24px;
+		border-radius: 20px;
 	}
 </style>

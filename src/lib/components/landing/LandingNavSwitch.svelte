@@ -81,7 +81,7 @@
 		height: 44px;
 		padding: 0 8px;
 		border: 0;
-		border-radius: 8px;
+		border-radius: 6px;
 		background: none;
 		color: var(--film-white);
 		font: 600 15px/1 var(--font-display);
@@ -90,9 +90,9 @@
 		text-decoration: none;
 		cursor: pointer;
 		transition:
-			opacity 180ms var(--ln-out),
+			opacity 240ms var(--ln-out),
 			visibility 0s linear 0s,
-			color 160ms ease;
+			color 120ms ease;
 	}
 
 	/* A press snaps: the transform carries no transition. */
@@ -106,8 +106,8 @@
 		visibility: hidden;
 		pointer-events: none;
 		transition:
-			opacity 180ms var(--ln-out),
-			visibility 0s linear 180ms;
+			opacity 240ms var(--ln-out),
+			visibility 0s linear 240ms;
 	}
 
 	.lns-btn:focus-visible {
@@ -136,11 +136,9 @@
 			gap: 6px;
 			padding: 0 13px 0 11px;
 			border-radius: 999px;
-			background: color-mix(in srgb, var(--ink-deep) 50%, transparent);
+			background: color-mix(in srgb, var(--ink-deep) 92%, transparent);
 			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--film-white) 24%, transparent);
-			backdrop-filter: blur(16px) saturate(160%);
-			-webkit-backdrop-filter: blur(16px) saturate(160%);
-			font-size: 14px;
+			font-size: 13px;
 			text-shadow: none;
 		}
 
@@ -171,14 +169,6 @@
 			overflow: hidden;
 			clip-path: inset(50%);
 			white-space: nowrap;
-		}
-	}
-
-	@media (max-width: 560px) and (prefers-reduced-transparency: reduce) {
-		.lns-btn {
-			background: color-mix(in srgb, var(--ink-deep) 92%, transparent);
-			backdrop-filter: none;
-			-webkit-backdrop-filter: none;
 		}
 	}
 
