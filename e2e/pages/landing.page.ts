@@ -53,6 +53,48 @@ export class LandingPage {
 		}, LANDING_COVER_PLAYED_SESSION_KEY);
 	}
 
+	/**
+	 * Records every value `<html data-landing-cover>` takes from the first
+	 * paint (`cover`, `reveal`, `end`), read back with `coverPhases()`. The
+	 * pass into the card goes through `reveal`; a skip or the reduced-motion
+	 * fade goes straight to `end`. Call it before the first navigation.
+	 */
+	async recordCoverPhases(): Promise<void> {
+		await this.page.addInitScript(() => {
+			const phases: string[] = [];
+
+			Object.assign(window, { __e2eCoverPhases: phases });
+
+			// The document, not `<html>`: an init script runs before the root
+			// element exists.
+			new MutationObserver(() => {
+				const phase = document.documentElement.dataset.landingCover;
+
+				if (typeof phase === 'string' && phases.at(-1) !== phase) {
+					phases.push(phase);
+				}
+			}).observe(document, {
+				subtree: true,
+				attributes: true,
+				attributeFilter: ['data-landing-cover']
+			});
+		});
+	}
+
+	/** The cover phases seen since the navigation, in order (see `recordCoverPhases`). */
+	async coverPhases(): Promise<string[]> {
+		return await this.page.evaluate(() =>
+			'__e2eCoverPhases' in window && Array.isArray(window.__e2eCoverPhases)
+				? window.__e2eCoverPhases.map(String)
+				: []
+		);
+	}
+
+	/** A deck card, by its series. The card on top is the one not kept inert. */
+	deckCard(seriesId: string): Locator {
+		return this.page.locator(`[data-landing-deck-card="${seriesId}"]`);
+	}
+
 	async waitForLanding(): Promise<void> {
 		await expect(this.claimButton).toBeVisible();
 	}

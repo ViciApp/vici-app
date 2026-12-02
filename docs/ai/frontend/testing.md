@@ -209,14 +209,14 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
+├── pages/landing.page.ts   # cover (and its recorded phases), deck card, call to action, capsule, Markets search, footer and sheets; skipCover()
 ├── support/fixtures.ts     # network seal, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
 ├── challenge-landing.spec.ts # /c/<id> signed out: the line the server reads, consent, revoked links
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
-├── landing-cover.spec.ts   # title cover: plays once per tab, skips, lifts, not for links
+├── landing-cover.spec.ts   # title cover: plays once per tab, tap/click/key skips, holds for the deck, lifts into the card or Markets, reduced motion, not for links
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
@@ -250,6 +250,14 @@ e2e/
 - **Skip the cover** with `LandingPage.skipCover()` before the first
   navigation in any spec that drives `/` and is not about the cover: under
   the cover a click only skips it.
+- **Timers on `page.clock`, never real sleeps.** A spec about a timeline
+  (the cover) installs the clock and pauses it before the first navigation
+  (`page.clock.install` then `pauseAt` a few seconds ahead), then moves it
+  with `runFor` and lets it go with `resume`: a loaded machine can then
+  neither run a timer out before an assertion nor hold one past it. A fully
+  paused page still needs a few ticks to render what timers feed (the deck
+  deals a few frames after its read), so step the clock until it shows.
+  Delay a read with `page.route` and a held `route.continue()`.
 
 ### Local commands
 
