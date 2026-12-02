@@ -109,8 +109,11 @@ export class LandingPage {
 	}
 
 	/**
-	 * Presses the card in hand where its flip-back cue reads: the card takes
-	 * the press (a tap anywhere turns it over), never the cue itself.
+	 * Presses the card in hand where its flip-back cue reads. The pointer
+	 * press is the card's: its pointerdown / pointerup turn it over, as a tap
+	 * anywhere on it does, and the cue's own click handler ignores a pointer
+	 * click (it acts only on a keyboard activation) so the card turns once.
+	 * `force`, because the card, not the cue, is the hit target there.
 	 */
 	async pressFlipBack({ touch }: { touch: boolean }): Promise<void> {
 		await (touch
