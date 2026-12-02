@@ -5,7 +5,7 @@
 
 import { isNullish } from '@dfinity/utils';
 import type { ClearingDid, RegistryDid } from '../declarations';
-import { cachedWhileRefreshing, PUBLIC_READ_TTL_MS } from '../engine/cache';
+import { cachedWhileRefreshing } from '../engine/cache';
 import * as clearing from '../engine/clearing';
 import * as registry from '../engine/registry';
 import { toJson } from '../engine/serialize';
@@ -26,7 +26,13 @@ const LANDING_HISTORY_DAYS = 7;
 
 /** A week chart and a 24h move do not need the books' freshness, and each
  * rebuild reads one history per open market. */
-const LANDING_HISTORY_TTL_MS = MINUTE_IN_MS;
+const LANDING_HISTORY_TTL_MS = 5 * MINUTE_IN_MS;
+
+/** How often the whole landing body is rebuilt behind the held one. Each
+ * rebuild decodes every open order in the engine and compresses the result:
+ * on a single shared vCPU, every 15 s kept the process busy enough to stall
+ * the rest of the API. A landing's prices a minute old are fine. */
+const LANDING_BODY_TTL_MS = MINUTE_IN_MS;
 
 /** History reads one rebuild runs at once, so a large open set does not open
  * a canister query per market in the same instant. */
@@ -159,7 +165,7 @@ const loadHistory = async (seriesIds: string[]): Promise<LandingHistory> => {
 	return { startNs, endNs, candles };
 };
 
-/** The open set's week of prices, rebuilt once a minute for every visitor. A
+/** The open set's week of prices, rebuilt every five minutes for every visitor. A
  * market that opened since the last rebuild has no trades worth a line yet. */
 const historyOf = (seriesIds: string[]): Promise<LandingHistory> =>
 	cachedWhileRefreshing({
@@ -210,7 +216,7 @@ export interface LandingBody {
 export const getLandingBody = (locales: string[]): Promise<LandingBody> =>
 	cachedWhileRefreshing({
 		key: `landing:body:${locales.join(',')}`,
-		ttlMs: PUBLIC_READ_TTL_MS,
+		ttlMs: LANDING_BODY_TTL_MS,
 		load: async () => {
 			const json = JSON.stringify(await buildLandingPayload(locales));
 
