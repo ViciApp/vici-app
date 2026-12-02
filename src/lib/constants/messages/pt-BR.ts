@@ -2087,6 +2087,8 @@ export const ptBRMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': 'No momento, não é possível enviar {symbol}',
 	'wallet.send.send_tokens': 'Enviar tokens',
+	'wallet.send.session_changed':
+		'Agora você está conectado em outra conta, então nada foi enviado.',
 	'wallet.send.sending': 'Enviando…',
 	'wallet.send.success_message': 'A transferência foi concluída.',
 	'wallet.send.success_title': 'Enviado',

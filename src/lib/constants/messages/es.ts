@@ -2124,6 +2124,8 @@ export const esMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': 'Ahora no se puede enviar {symbol}',
 	'wallet.send.send_tokens': 'Enviar tokens',
+	'wallet.send.session_changed':
+		'Ahora has iniciado sesión con otra cuenta, así que no se envió nada.',
 	'wallet.send.sending': 'Enviando…',
 	'wallet.send.success_message': 'La transferencia se completó.',
 	'wallet.send.success_title': 'Enviado',

@@ -67,6 +67,11 @@ export type TransferStatus = 'pending' | 'confirmed' | 'failed';
 export interface ChainAdapter {
 	chain: Chain;
 	enabled: boolean;
+	/** Whether new withdrawals are accepted. Apart from `enabled`, which also
+	 * opens deposits: a chain can take deposits before its withdrawal path is
+	 * ready (fee held at request, sends serialised per account, network fee
+	 * funded, dropped transfers reported). Never true while `enabled` is false. */
+	withdrawalsEnabled: boolean;
 	/** The user's custodial deposit address on this chain (pure derivation,
 	 * no I/O). */
 	deriveAddress(userId: string): string;

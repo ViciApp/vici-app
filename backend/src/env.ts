@@ -1,7 +1,8 @@
 // Validated environment. In production DATABASE_URL, SESSION_SECRET,
-// RESEND_API_KEY and ROOT_SECRET are required and the process refuses to boot
-// without them; everything else is optional. In dev every var carries a local
-// default so `bun dev` works with just the docker-compose Postgres.
+// PUBLIC_APP_URL (an https URL), RESEND_API_KEY and ROOT_SECRET are required
+// and the process refuses to boot without them; everything else is optional.
+// In dev every var carries a local default so `bun dev` works with just the
+// docker-compose Postgres.
 //
 // Optional integrations (email, object storage, chain adapters) follow a
 // two-mode degrade: when unconfigured they log or stub
@@ -43,6 +44,8 @@ export interface IcEnv {
 
 export interface EvmEnv {
 	enabled: boolean;
+	/** New withdrawals accepted; never without `enabled`. */
+	withdrawalsEnabled: boolean;
 	rpcUrl: string;
 	chainId: number;
 	confirmations: number;
@@ -50,12 +53,16 @@ export interface EvmEnv {
 
 export interface SolEnv {
 	enabled: boolean;
+	/** New withdrawals accepted; never without `enabled`. */
+	withdrawalsEnabled: boolean;
 	rpcUrl: string;
 	commitment: string;
 }
 
 export interface BtcEnv {
 	enabled: boolean;
+	/** New withdrawals accepted; never without `enabled`. */
+	withdrawalsEnabled: boolean;
 	esploraUrl: string;
 	network: 'mainnet' | 'testnet' | 'regtest';
 	confirmations: number;
@@ -188,15 +195,29 @@ export const loadEnv = (source: EnvSource): Env => {
 		return value;
 	};
 
+	/** The SPA origin is the credentialed CORS origin and the target of every
+	 * sign-in redirect, so production takes only an explicit https one; dev
+	 * falls back to the Vite dev server. */
+	const publicAppUrl = (): string => {
+		const value = requiredInProd('PUBLIC_APP_URL', 'http://localhost:5173');
+
+		if (isProd && !(URL.canParse(value) && new URL(value).protocol === 'https:')) {
+			throw new Error('Invalid env var PUBLIC_APP_URL: expected an https URL');
+		}
+
+		return value;
+	};
+
+	/** Off unless set to exactly `1`. */
+	const flag = (name: string): boolean => optional(name, '') === '1';
+
 	const port = positiveInt('PORT', '8787');
 
 	return {
 		isProd,
 		port,
 		databaseUrl: requiredInProd('DATABASE_URL', 'postgres://vici:vici@localhost:5432/vici'),
-		// The public origin of the SPA: drives the credentialed CORS allowlist
-		// and the post-sign-in redirects. Defaults to the Vite dev server.
-		publicAppUrl: optional('PUBLIC_APP_URL', 'http://localhost:5173'),
+		publicAppUrl: publicAppUrl(),
 		// Where THIS server is reachable, for building absolute callback URLs.
 		apiBaseUrl: optional('API_BASE_URL', `http://localhost:${port}`),
 		sessionSecret: requiredInProd('SESSION_SECRET', 'dev-secret-do-not-use-in-prod'),
@@ -269,6 +290,7 @@ export const loadEnv = (source: EnvSource): Env => {
 
 			return {
 				enabled: rpcUrl !== '',
+				withdrawalsEnabled: rpcUrl !== '' && flag('EVM_WITHDRAWALS_ENABLED'),
 				rpcUrl,
 				chainId: positiveInt('EVM_CHAIN_ID', '1'),
 				confirmations: positiveInt('EVM_CONFIRMATIONS', '12')
@@ -279,6 +301,7 @@ export const loadEnv = (source: EnvSource): Env => {
 
 			return {
 				enabled: rpcUrl !== '',
+				withdrawalsEnabled: rpcUrl !== '' && flag('SOL_WITHDRAWALS_ENABLED'),
 				rpcUrl,
 				commitment: optional('SOL_COMMITMENT', 'finalized')
 			};
@@ -329,6 +352,7 @@ export const loadEnv = (source: EnvSource): Env => {
 
 			return {
 				enabled: esploraUrl !== '',
+				withdrawalsEnabled: esploraUrl !== '' && flag('BTC_WITHDRAWALS_ENABLED'),
 				esploraUrl,
 				network,
 				confirmations: positiveInt('BTC_CONFIRMATIONS', '2')

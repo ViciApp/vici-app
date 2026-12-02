@@ -99,7 +99,8 @@ describe('TURNSTILE_SECRET_KEY', () => {
 				DATABASE_URL: 'postgres://x/y',
 				SESSION_SECRET: 's3cret',
 				ROOT_SECRET: 'r00t',
-				RESEND_API_KEY: 're_test'
+				RESEND_API_KEY: 're_test',
+				PUBLIC_APP_URL: 'https://vici.app'
 			}).turnstile
 		).toEqual(UNCONFIGURED_PROD);
 	});

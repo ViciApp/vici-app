@@ -137,4 +137,57 @@ describe.if(dbAvailable)('league battle scoring from settled history', () => {
 			settled.restore();
 		}
 	});
+
+	test('members of either side reading the live score inside the read window share one read', async () => {
+		const settled = stubSettledHistory();
+
+		try {
+			const a = await seedLeague();
+			const b = await seedLeague();
+			const nowMs = Date.now();
+			const proposed = await proposeBattle({
+				id: uniqueId('bt'),
+				kind: 'league',
+				sideA: a.leagueId,
+				sideB: b.leagueId,
+				proposerUserId: a.ownerId,
+				kickoffMs: nowMs + DAY_IN_MS,
+				settleMs: nowMs + 3 * DAY_IN_MS,
+				nowMs
+			});
+			const battle = await acceptLeagueBattle({
+				battleId: proposed.id,
+				callerId: b.ownerId,
+				nowMs: nowMs + 60_000
+			});
+
+			settled.settle({ userId: a.ownerId, atMs: nowMs + 61_000, calls: 4, wins: 3 });
+
+			const liveAtMs = nowMs + DAY_IN_MS;
+			const first = await readBattleLiveScore({
+				battleId: battle.id,
+				callerId: a.ownerId,
+				nowMs: liveAtMs
+			});
+			const reads = settled.reads();
+			const second = await readBattleLiveScore({
+				battleId: battle.id,
+				callerId: b.ownerId,
+				nowMs: liveAtMs
+			});
+
+			expect(first).toMatchObject({ callsA: 4, callsB: 0, leader: 'A' });
+			expect(second).toEqual(first);
+			expect(settled.reads()).toBe(reads);
+			expect(
+				await readBattleLiveScore({
+					battleId: battle.id,
+					callerId: await createTestUser(),
+					nowMs: liveAtMs
+				})
+			).toBe(undefined);
+		} finally {
+			settled.restore();
+		}
+	});
 });

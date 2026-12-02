@@ -6,13 +6,25 @@
 import { isNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import { forbidden, requireAdmin, requireUser, unauthenticated } from '../auth/guard';
+import { MARKET_SERIES_ID_MAX_LENGTH } from '../lib/constants';
 import { treasuryIcPrincipalText } from '../lib/keys';
 import { logger } from '../lib/logger';
+import { enforceLimit } from '../lib/rate-limit';
+import { MINUTE_IN_MS } from '../lib/time';
 import { getTreasuryBacklog, isVxpTreasuryDisabled, reconcileUnpaidAwards } from '../vxp/awards';
 import { claimCalibrationReward } from '../vxp/calibration';
 import { getTreasuryVxpBalance } from '../vxp/payout';
 import { settleReferralPayout } from '../vxp/referral';
 import { backfillStreakUnderpayments } from '../vxp/streak';
+
+// Each calibration claim reads the VXP ledger, the clearing account, the
+// series and its settlement before any cap applies, so claims are limited per
+// account. A person calling the deck by hand spends seconds on each card.
+const CALIBRATION_CLAIM_LIMIT_PER_MINUTE = 60;
+
+// Each settle reads the referee's whole engine trade history. The app never
+// calls it; it serves the occasional retry.
+const REFERRAL_SETTLE_LIMIT_PER_MINUTE = 30;
 
 export const vxpRoutes = new Elysia({ prefix: '/api/v1/vxp' })
 	.post(
@@ -24,6 +36,18 @@ export const vxpRoutes = new Elysia({ prefix: '/api/v1/vxp' })
 				return unauthenticated(set);
 			}
 
+			const limited = enforceLimit({
+				set,
+				name: 'calibration_claim',
+				ip: user.id,
+				limit: CALIBRATION_CLAIM_LIMIT_PER_MINUTE,
+				windowMs: MINUTE_IN_MS
+			});
+
+			if (limited) {
+				return limited;
+			}
+
 			return await claimCalibrationReward({
 				userId: user.id,
 				seriesId: body.seriesId,
@@ -32,7 +56,7 @@ export const vxpRoutes = new Elysia({ prefix: '/api/v1/vxp' })
 		},
 		{
 			body: t.Object({
-				seriesId: t.String(),
+				seriesId: t.String({ minLength: 1, maxLength: MARKET_SERIES_ID_MAX_LENGTH }),
 				chosenSide: t.Union([t.Literal('YES'), t.Literal('NO')])
 			})
 		}
@@ -57,6 +81,18 @@ export const vxpRoutes = new Elysia({ prefix: '/api/v1/vxp' })
 
 			if (refereeUserId !== user.id && isNullish(requireAdmin(user))) {
 				return forbidden(set);
+			}
+
+			const limited = enforceLimit({
+				set,
+				name: 'referral_settle',
+				ip: user.id,
+				limit: REFERRAL_SETTLE_LIMIT_PER_MINUTE,
+				windowMs: MINUTE_IN_MS
+			});
+
+			if (limited) {
+				return limited;
 			}
 
 			return await settleReferralPayout({ refereeUserId });
