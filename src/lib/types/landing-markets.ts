@@ -26,17 +26,17 @@ export interface LandingMarketsHistoryRequest {
 	period: Extract<PriceHistoryPeriod, '7d' | '30d'>;
 }
 
-/**
- * What every piece of the Markets view reads about a market and does with a
- * call, provided once by `LandingMarkets`. Reads go through the root's state,
- * so a template that calls them stays reactive.
- */
 /** A sample friend a Markets search names, and the side they called on a market. */
 export interface LandingFriendCall {
 	handle: string;
 	side: LandingCallSide;
 }
 
+/**
+ * What every piece of the Markets view reads about a market and does with a
+ * call, provided once by `LandingMarkets`. Reads go through the root's state,
+ * so a template that calls them stays reactive.
+ */
 export interface LandingMarketsView {
 	titleOf: (market: Market) => string;
 	resolutionOf: (market: Market) => string;
