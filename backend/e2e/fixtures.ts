@@ -255,6 +255,16 @@ export const E2E_CATALOG_SERIES: E2eSeries[] = [
 		yesPercent: 29,
 		history: { weekAgoPercent: 26, dayAgoPercent: 30 },
 		volume: 2_100
+	},
+	{
+		// `landing-sponsored.constants` labels this real series Sponsored.
+		seriesId: '6de1d0f87116782e3a099690d1a363c29c5bc1a42a2cc8c1a3b1295118079bca',
+		title: 'Will the E2E sequel open above its target?',
+		description: DESCRIPTION,
+		expiry: FAR_EXPIRY,
+		tags: ['box-office'],
+		yesPercent: 51,
+		history: { weekAgoPercent: 48, dayAgoPercent: 50 }
 	}
 ];
 
