@@ -99,6 +99,12 @@ path. Each rule guards a withdrawal paid twice or stuck forever:
   serialise (another chain's account) still files one row and one hold. A
   request without a key keeps filing a new withdrawal each time, for older
   clients.
+- **A withdrawal is filed only for the account the client shows.** Tabs
+  share the session cookie, so a sign-in in another tab moves it to another
+  account under a screen built for the first one. The client sends that
+  account as `expectedUserId`, and the route answers 409 `session_changed`
+  before any read when the cookie belongs to someone else. The field is
+  optional, for older clients.
 - **The destination is checked before the hold.** The route refuses an
   address `adapter.isValidAddress` rejects with `invalid_destination`. An
   address the chain cannot parse fails inside the transfer as an unknown

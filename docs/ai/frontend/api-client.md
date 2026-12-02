@@ -88,7 +88,12 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   full-doc write onto the cookie's account, so `upsertProfile` and
   `saveMyEmail` run `assertSessionOwner(owner)` (a `/me` read) before it:
   when the cookie belongs to another account the store moves to it and the
-  write is refused with `SessionChangedError`.
+  write is refused with `SessionChangedError`. The Wallet send
+  (`sendCustodialToken`) runs the same guard before it files a withdrawal,
+  and names the account on screen in the request (`expectedUserId`) so the
+  API refuses it with 409 `session_changed` if the cookie moves in between;
+  the Wallet page shows `wallet.send.session_changed` and the send's key is
+  dropped, since nothing was filed.
 - **App-shell hydration: `Authn.svelte`.** `onMount` starts the watcher and
   the probe. An `$effect` mirrors `sessionStore` into `userStore`: a
   resolved user builds a `User` (`key` / `owner` = account id), reads the

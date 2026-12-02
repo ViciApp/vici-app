@@ -69,6 +69,17 @@ const refusedWithdrawal = ({
 	}
 };
 
+/** Tabs share the session cookie: a sign-in in another tab moves it to another
+ * account while the request was built for the one on screen. A client that
+ * names no account is not checked. */
+const isForAnotherAccount = ({
+	userId,
+	expectedUserId
+}: {
+	userId: string;
+	expectedUserId: string | undefined;
+}): boolean => nonNullish(expectedUserId) && expectedUserId !== userId;
+
 /** The ic balances straight from the ledgers: awards land there with no ledger
  * entry and sweeps into clearing post none, so the internal books can neither
  * see these funds nor see them leave. Uncached on purpose: the sweep sizes its
@@ -240,6 +251,12 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 				return unauthenticated(set);
 			}
 
+			if (isForAnotherAccount({ userId: user.id, expectedUserId: body.expectedUserId })) {
+				set.status = 409;
+
+				return { error: 'session_changed' };
+			}
+
 			// Assets are keyed by uuid: any other id names no asset, and would
 			// fail the uuid bind in the lookup as a 500.
 			const asset = UUID_RE.test(body.assetId) ? await getAssetById(body.assetId) : null;
@@ -333,7 +350,10 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 				selfCustody: t.Optional(t.Boolean()),
 				/** Client-chosen, one per withdrawal the user asks for and resent on
 				 * every retry of it. Optional so older clients keep working. */
-				idempotencyKey: t.Optional(t.String({ minLength: 1, maxLength: 128 }))
+				idempotencyKey: t.Optional(t.String({ minLength: 1, maxLength: 128 })),
+				/** The account the client's screen shows. Optional so older clients
+				 * keep working. */
+				expectedUserId: t.Optional(t.String({ minLength: 1, maxLength: 128 }))
 			})
 		}
 	);
