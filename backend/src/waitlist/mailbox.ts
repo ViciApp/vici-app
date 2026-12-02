@@ -14,6 +14,7 @@ import { readAppSetting } from '../admin/settings';
 import { otpMailboxKey } from '../auth/otp';
 import { env } from '../env';
 import { logger } from '../lib/logger';
+import { DISPOSABLE_DOMAINS_FILE_NAME, parseDomainList } from './domain-list';
 
 /**
  * The inbox an address delivers to: lowercased, without a `+tag`, and for
@@ -31,16 +32,7 @@ export interface WaitlistEmailDomains {
 	allow: string[];
 }
 
-const DISPOSABLE_DOMAINS_FILE = join(import.meta.dir, 'disposable-domains.txt');
-
-/** One domain per line; blank lines and `#` comments are skipped. */
-export const parseDomainList = (text: string): ReadonlySet<string> =>
-	new Set(
-		text
-			.split('\n')
-			.map((line) => line.trim().toLowerCase())
-			.filter((line) => line !== '' && !line.startsWith('#'))
-	);
+const DISPOSABLE_DOMAINS_FILE = join(import.meta.dir, DISPOSABLE_DOMAINS_FILE_NAME);
 
 let disposableDomains: ReadonlySet<string> | undefined;
 

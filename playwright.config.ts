@@ -34,6 +34,7 @@ const LANDING_SPECS = [
 	'**/landing-footer.spec.ts',
 	'**/landing-funnel.spec.ts',
 	'**/landing-routing.spec.ts',
+	'**/landing-waitlist.spec.ts',
 	'**/challenge-landing.spec.ts'
 ];
 
