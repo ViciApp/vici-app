@@ -3,7 +3,6 @@ import { E2E_LIVE_SERIES } from '../backend/e2e/fixtures';
 import { enMessages } from '../src/lib/constants/messages/en';
 import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { E2eBackend, type MeBody, apiUrl, expect, test } from './support/fixtures';
-import { E2E_API_URL } from './support/urls';
 
 /** A fresh request context on the API with its own cookie jar. */
 type NewApiContext = () => Promise<APIRequestContext>;
@@ -120,7 +119,7 @@ test.describe('challenge share', () => {
 	test('a challenger shares, hides and turns off a verified link', async ({
 		page,
 		backend,
-		playwright
+		newApi
 	}) => {
 		// The sheet falls back to the channel links and "Copy link" without the
 		// native share sheet, which headless browsers expose unevenly.
@@ -129,7 +128,6 @@ test.describe('challenge share', () => {
 		});
 		await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
-		const newApi: NewApiContext = () => playwright.request.newContext({ baseURL: E2E_API_URL });
 		const app = new AppPage(page);
 		const handle = uniqueHandle();
 

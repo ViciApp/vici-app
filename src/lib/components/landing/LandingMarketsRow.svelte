@@ -5,6 +5,7 @@
 	import LandingMarketsRowAct from '#lib/components/landing/LandingMarketsRowAct.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
 	import { LANDING_MARKETS_PRICE_FLASH_MS } from '#lib/constants/landing-markets.constants.ts';
+	import { LANDING_SPONSORED_SERIES } from '#lib/constants/landing-sponsored.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -71,6 +72,7 @@
 
 		return () => clearTimeout(timer);
 	});
+	const sponsored = $derived(nonNullish(LANDING_SPONSORED_SERIES[market.id]));
 	const settlesIn = $derived(
 		formatSettlesCountdown({
 			expiryMs: Number(market.expiryDate),
@@ -113,7 +115,14 @@
 					})}
 				</em>
 			{/if}
-			<small><LandingFriendsLine after={settlesIn} seriesId={market.id} variant="row" /></small>
+			<small>
+				{#if sponsored}
+					<span class="lmr-spon">
+						{t({ locale: $localeStore, key: 'landing.markets.sponsored' })}
+					</span>
+				{/if}
+				<LandingFriendsLine after={settlesIn} seriesId={market.id} variant="row" />
+			</small>
 		</span>
 		<span class="lmr-price" class:is-down={flash === 'down'} class:is-up={flash === 'up'}>
 			{#if nonNullish(percents)}
@@ -251,6 +260,25 @@
 		color: var(--lm-quiet);
 		white-space: nowrap;
 		text-overflow: ellipsis;
+	}
+
+	/* The label keeps its width; the friends line after it shortens. */
+	.lmr-text small:has(.lmr-spon) {
+		display: flex;
+		align-items: center;
+	}
+
+	.lmr-spon {
+		flex: none;
+		color: var(--parchment);
+		font-weight: 600;
+		white-space: pre;
+	}
+
+	.lmr-spon::after {
+		content: ' · ';
+		color: var(--lm-quiet);
+		font-weight: 500;
 	}
 
 	.lmr-price {
