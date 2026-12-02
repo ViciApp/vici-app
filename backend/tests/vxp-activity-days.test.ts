@@ -65,18 +65,30 @@ describe('dailyStreakOf', () => {
 });
 
 describe('executed fills', () => {
-	test('count distinct executed events with a non-zero quantity, and their UTC days', () => {
+	test('count executed events with a non-zero quantity, and their UTC days', () => {
 		const events = [
 			event({ id: 1, eventType: { Executed: null }, qty: 10, atMs: AUG_1 }),
-			// The other side of a self-matched trade: same event, counted once.
-			event({ id: 1, eventType: { Executed: null }, qty: -10, atMs: AUG_1 }),
 			event({ id: 2, eventType: { Executed: null }, qty: 0, atMs: AUG_1 + 86_400_000 }),
 			event({ id: 3, eventType: { OrderPlaced: null }, qty: 5, atMs: AUG_1 + 86_400_000 }),
-			event({ id: 4, eventType: { Executed: null }, qty: 3, atMs: AUG_1 + 2 * 86_400_000 })
+			event({ id: 4, eventType: { Executed: null }, qty: -3, atMs: AUG_1 + 2 * 86_400_000 })
 		];
 
 		expect(executedPredictionCount(events)).toBe(2);
 		expect(executedFillDays(events)).toEqual(['2026-08-01', '2026-08-03']);
+	});
+
+	test('a self-matched trade counts as no prediction and records no day', () => {
+		// Both rows of one event id: the caller was on both sides of the trade.
+		const selfMatched = [
+			event({ id: 5, eventType: { Executed: null }, qty: 10, atMs: AUG_1 + 86_400_000 }),
+			event({ id: 5, eventType: { Executed: null }, qty: -10, atMs: AUG_1 + 86_400_000 })
+		];
+		const normal = event({ id: 6, eventType: { Executed: null }, qty: 4, atMs: AUG_1 });
+
+		expect(executedPredictionCount(selfMatched)).toBe(0);
+		expect(executedFillDays(selfMatched)).toEqual([]);
+		expect(executedPredictionCount([normal, ...selfMatched])).toBe(1);
+		expect(executedFillDays([normal, ...selfMatched])).toEqual(['2026-08-01']);
 	});
 });
 

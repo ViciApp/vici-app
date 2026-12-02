@@ -410,7 +410,7 @@
 		background: linear-gradient(
 			105deg,
 			transparent 42%,
-			color-mix(in srgb, var(--laurel) 30%, transparent) 50%,
+			color-mix(in srgb, var(--landing-accent) 30%, transparent) 50%,
 			transparent 58%
 		);
 		content: '';

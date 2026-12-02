@@ -103,13 +103,13 @@
 			background 120ms ease;
 	}
 
-	/* The live ring is drawn above the footage frame. */
+	/* The hairline is drawn above the footage frame. */
 	.llt::after {
 		position: absolute;
 		inset: 0;
 		z-index: 2;
 		border-radius: inherit;
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--live) 45%, transparent);
+		box-shadow: inset 0 0 0 1px var(--lm-line);
 		content: '';
 		pointer-events: none;
 	}

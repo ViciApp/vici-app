@@ -128,7 +128,31 @@
 		gap: 10px;
 		padding: 16px;
 		border-radius: 20px;
-		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--live) 60%, transparent);
+		/* A white frame with the Live pulse spreading out from it. */
+		box-shadow:
+			inset 0 0 0 1.5px var(--film-white),
+			0 0 0 3px color-mix(in srgb, var(--live) 35%, transparent);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.llm {
+			animation: llm-pulse 2s var(--lp-out) infinite;
+		}
+	}
+
+	@keyframes llm-pulse {
+		0% {
+			box-shadow:
+				inset 0 0 0 1.5px var(--film-white),
+				0 0 0 0 color-mix(in srgb, var(--live) 70%, transparent);
+		}
+
+		70%,
+		100% {
+			box-shadow:
+				inset 0 0 0 1.5px var(--film-white),
+				0 0 0 10px transparent;
+		}
 	}
 
 	.llm-head {
@@ -140,7 +164,6 @@
 	}
 
 	.llm-head small {
-		color: var(--live);
 		font: 600 13px/1 var(--font-display);
 	}
 
@@ -155,7 +178,7 @@
 		display: block;
 		width: 100%;
 		height: 100%;
-		background: var(--live);
+		background: var(--parchment);
 		transform-origin: 0 50%;
 		transition: transform 480ms linear;
 	}

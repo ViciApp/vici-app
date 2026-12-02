@@ -21,7 +21,7 @@
 	onclick={() => (rooms.only = !rooms.only)}
 	type="button"
 >
-	<i aria-hidden="true"></i>{t({
+	<i class="landing-live-pulse" aria-hidden="true"></i>{t({
 		locale: $localeStore,
 		key: 'landing.live.chip',
 		params: { count: rooms.events.length }
@@ -55,7 +55,6 @@
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
-		background: var(--live);
 	}
 
 	.llc:focus-visible {

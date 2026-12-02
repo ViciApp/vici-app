@@ -184,7 +184,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.ln-cta:hover {
-			background: color-mix(in srgb, var(--landing-accent) 86%, var(--film-white));
+			background: var(--landing-accent-hi);
 		}
 	}
 

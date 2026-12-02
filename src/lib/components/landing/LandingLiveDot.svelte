@@ -1,19 +1,18 @@
 <script lang="ts">
 	/**
-	 * The live marker: a red dot and its word ("Live", "Replay"), grey once
-	 * the event is over. `pulse` only in an open room's header.
+	 * The live marker: a white dot with the Live pulse and its word ("Live",
+	 * "Replay") in the text colour; the dot turns grey once the event is over.
 	 */
 	interface Props {
 		label: string;
 		done?: boolean;
-		pulse?: boolean;
 	}
 
-	const { label, done = false, pulse = false }: Props = $props();
+	const { label, done = false }: Props = $props();
 </script>
 
-<span class="lld" class:is-done={done} class:is-pulse={pulse && !done}>
-	<i aria-hidden="true"></i>{label}
+<span class="lld" class:is-done={done}>
+	<i class:landing-live-pulse={!done} aria-hidden="true"></i>{label}
 </span>
 
 <style lang="postcss">
@@ -21,7 +20,6 @@
 		display: inline-flex;
 		gap: 6px;
 		align-items: center;
-		color: var(--live);
 		font: 600 13px/1 var(--font-display);
 		white-space: nowrap;
 	}
@@ -30,22 +28,9 @@
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
-		background: currentColor;
 	}
 
-	.lld.is-done {
-		color: var(--lm-quiet);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.lld.is-pulse i {
-			animation: lld-pulse 1.6s ease-in-out infinite;
-		}
-	}
-
-	@keyframes lld-pulse {
-		50% {
-			opacity: 0.35;
-		}
+	.lld.is-done i {
+		background: var(--lm-quiet);
 	}
 </style>

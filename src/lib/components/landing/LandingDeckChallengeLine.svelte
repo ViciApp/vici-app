@@ -61,7 +61,6 @@
 	.eyebrow {
 		display: block;
 		margin-bottom: 3px;
-		color: var(--film-cta);
 		font: 600 13px/1.2 var(--font-display);
 	}
 

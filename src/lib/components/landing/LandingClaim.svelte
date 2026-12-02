@@ -336,7 +336,7 @@
 	}
 
 	.lc-pill:focus-within {
-		box-shadow: inset 0 0 0 1.5px var(--film-cta);
+		box-shadow: inset 0 0 0 1.5px var(--landing-accent);
 	}
 
 	.lc-at {
@@ -384,7 +384,7 @@
 		padding: 0 16px;
 		border: 0;
 		border-radius: 999px;
-		background: var(--film-cta);
+		background: var(--landing-accent);
 		color: var(--film-bg);
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
@@ -428,7 +428,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.lc-go:hover {
-			background: var(--film-cta-hover);
+			background: var(--landing-accent-hi);
 		}
 
 		.lc-x:hover {

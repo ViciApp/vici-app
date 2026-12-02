@@ -20,6 +20,7 @@ import {
 import { getOrAssignReferralCode, redeemReferralCode } from '../src/account/referrals';
 import { resolveIdentity } from '../src/auth/identity';
 import { createOtp, verifyOtp } from '../src/auth/otp';
+import { otpAddressBudgetKey } from '../src/auth/otp-address-budget';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
 import { setEngineActorProvider } from '../src/engine/actors';
@@ -499,12 +500,18 @@ describe.if(dbAvailable)('account lifecycle', () => {
 			expect(await meStatus(token)).toBe(200);
 
 			const pendingCode = await createOtp(email);
+			const budgetKey = otpAddressBudgetKey({ normalizedEmail: email, budget: 'verify_failure' });
+
+			await verifyOtp({ email, code: '000000' });
+
+			expect(await countRows('rate_limit_windows', 'key', budgetKey)).toBe(1);
 
 			await hardDeleteAccount(userId);
 
 			expect(await meStatus(token)).toBe(401);
 			expect(await countRows('sessions', 'user_id', userId)).toBe(0);
 			expect(await countRows('auth_identities', 'user_id', userId)).toBe(0);
+			expect(await countRows('rate_limit_windows', 'key', budgetKey)).toBe(0);
 			// A code requested before the purge cannot sign anyone in afterwards.
 			expect(await verifyOtp({ email, code: pendingCode })).toEqual({
 				ok: false,

@@ -258,6 +258,7 @@
 			class="llch-dot"
 			class:is-done={replay.done}
 			class:is-hit={pulsing}
+			class:landing-live-pulse={!replay.done}
 		></i>
 
 		{#if nonNullish(cursor)}
@@ -498,8 +499,6 @@
 		height: 10px;
 		margin: -5px 0 0 -5px;
 		border-radius: 50%;
-		background: var(--live);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--live) 25%, transparent);
 		transition:
 			left 480ms linear,
 			top 480ms linear;
