@@ -2502,6 +2502,9 @@ export const frMessages = {
 	'landing.live.esports.pause': 'Pause technique',
 	'landing.live.esports.pause_feed': 'Pause technique. Prédictions en pause.',
 	'landing.live.footage_aria': 'Images d’exemple d’un match fictif',
+	'landing.live.hide_video': 'Masquer la vidéo',
+	'landing.live.show_video': 'Afficher la vidéo',
+	'landing.live.video_hidden': 'Vidéo masquée',
 	'landing.markets.share.label': 'Partager cette question',
 	'landing.markets.share.text':
 		'{question} La communauté dit {pct} %. Et toi, quelle est ta prédiction ?',

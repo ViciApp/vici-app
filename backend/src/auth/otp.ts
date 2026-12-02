@@ -9,6 +9,11 @@ import { sendOtpEmail } from '../lib/email';
 import { logger } from '../lib/logger';
 import { MINUTE_IN_MS } from '../lib/time';
 import { normalizeEmail, resolveIdentity } from './identity';
+import {
+	otpAddressDigest,
+	refundOtpVerifyFailure,
+	spendOtpAddressBudget
+} from './otp-address-budget';
 
 export const OTP_TTL_MINUTES = 10;
 const OTP_TTL_MS = OTP_TTL_MINUTES * MINUTE_IN_MS;
@@ -16,6 +21,7 @@ export const OTP_MAX_ATTEMPTS = 5;
 /** Live codes one address may hold at once. Each code gets its own attempts,
  * so without a cap a fresh request would buy a fresh set of guesses. */
 export const OTP_MAX_LIVE_CODES = 3;
+export const OTP_CODE_DIGITS = 6;
 
 /** The Turnstile action the app renders its sign-in code widget with
  * (mirrored, see backend/README.md "Mirrored constants"). A token minted for
@@ -60,7 +66,7 @@ interface OtpRow {
  * without intercepting email. */
 export const createOtp = async (email: string): Promise<string> => {
 	const e = normalizeEmail(email);
-	const code = generateOtp();
+	const code = generateOtp(OTP_CODE_DIGITS);
 	const expiresAt = new Date(Date.now() + OTP_TTL_MS);
 
 	// Opportunistic cleanup of expired codes for this address.
@@ -75,9 +81,10 @@ export const createOtp = async (email: string): Promise<string> => {
 	return code;
 };
 
-/** Issue and deliver a code. Delivery failures are logged server-side and
- * never change the route response, so the response stays identical for every
- * address. */
+/** Issue and deliver a code, within the address's live-code cap and its
+ * budget of codes per window. A refusal and a delivery failure are logged
+ * server-side and never change the route response, so the response stays
+ * identical for every address. */
 export const requestOtp = async (email: string): Promise<void> => {
 	const e = normalizeEmail(email);
 	const [live] = await query<{ count: number }>(
@@ -86,7 +93,15 @@ export const requestOtp = async (email: string): Promise<void> => {
 	);
 
 	if ((live?.count ?? 0) >= OTP_MAX_LIVE_CODES) {
-		logger.warn(`[otp] ${e} already holds ${OTP_MAX_LIVE_CODES} live codes; none issued`);
+		logger.warn(
+			`[otp] address ${otpAddressDigest(e)} already holds ${OTP_MAX_LIVE_CODES} live codes; none issued`
+		);
+
+		return;
+	}
+
+	if (!(await spendOtpAddressBudget({ normalizedEmail: e, budget: 'code_issued' }))) {
+		logger.warn(`[otp] address ${otpAddressDigest(e)} spent its code budget; none issued`);
 
 		return;
 	}
@@ -96,7 +111,7 @@ export const requestOtp = async (email: string): Promise<void> => {
 	try {
 		await sendOtpEmail(e, code, OTP_TTL_MS);
 	} catch (err) {
-		logger.error(`[otp] delivery failed for ${e}:`, err);
+		logger.error(`[otp] delivery failed for address ${otpAddressDigest(e)}:`, err);
 	}
 };
 
@@ -105,9 +120,11 @@ export type VerifyResult =
 
 /** Verify a code. Success resolves (or provisions) the user for the verified
  * address and burns every outstanding code for it (single-use). Every attempt
- * spends one of the code's OTP_MAX_ATTEMPTS before the comparison, in the same
- * statement that checks the budget, so concurrent guesses cannot all slip
- * under the limit; a spent code is locked even for the right code. */
+ * spends one of the code's OTP_MAX_ATTEMPTS and one unit of the address's
+ * failure budget before the comparison, each in the statement that checks
+ * its cap, so concurrent guesses cannot all slip under a limit; a spent code,
+ * or an address whose budget is spent, is locked even for the right code. A
+ * right code gives its failure unit back. */
 export const verifyOtp = async ({
 	email,
 	code
@@ -141,10 +158,15 @@ export const verifyOtp = async ({
 		return { ok: false, reason: 'locked' };
 	}
 
+	if (!(await spendOtpAddressBudget({ normalizedEmail: e, budget: 'verify_failure' }))) {
+		return { ok: false, reason: 'locked' };
+	}
+
 	if (!constantTimeEqual(otp.code_hash, peppered(code))) {
 		return { ok: false, reason: 'invalid' };
 	}
 
+	await refundOtpVerifyFailure(e);
 	await query(`delete from otp_codes where lower(email) = $1`, [e]);
 
 	const userId = await resolveIdentity({ provider: 'email', subject: e, email: e });
