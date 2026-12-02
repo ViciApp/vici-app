@@ -11,6 +11,11 @@
 // interval (WORKER_POLL_INTERVAL_MS), for sweeps that are cheap to skip. A
 // throttled job still runs on the first pass after boot, so a deploy or a
 // restart never postpones it by a whole period.
+//
+// One pass runs at a time across every worker process. The deposit watcher
+// reads an on-chain balance before it credits, and a withdrawal another
+// process confirms in between would leave that balance counting funds already
+// gone, so a second machine (a scale-up, a deploy overlap) skips its pass.
 
 import { nonNullish } from '@dfinity/utils';
 import { sweepExpiredDeletions } from './account/lifecycle';
@@ -20,6 +25,7 @@ import { tickWithdrawalConfirmations } from './chains/confirmations';
 import { tickDepositWatchers } from './chains/watchers';
 import { tickWithdrawalRecovery } from './chains/withdrawal-execution';
 import { applyAssetAllowlist } from './custody/assets';
+import { pool } from './db/client';
 import { env } from './env';
 import { treasuryIcPrincipalText } from './lib/keys';
 import { logger } from './lib/logger';
@@ -231,8 +237,7 @@ let allowlistApplied = false;
 let tickCount = 0;
 let wake: (() => void) | undefined;
 
-/** One worker pass over the job registry. */
-export const tick = async (): Promise<void> => {
+const runJobs = async (): Promise<void> => {
 	if (!allowlistApplied) {
 		await applyAssetAllowlist();
 		allowlistApplied = true;
@@ -248,6 +253,46 @@ export const tick = async (): Promise<void> => {
 		} catch (err) {
 			logger.error(`worker job ${job.name} failed:`, err);
 		}
+	}
+};
+
+/** Session level, so it spans the pass's own transactions, on a connection of
+ * its own: it goes at the end of the pass, or with the connection if that dies. */
+export const WORKER_RUN_LOCK = 'worker:run';
+
+/** One worker pass over the job registry, or none while another worker
+ * process holds the run lock. Returns whether the pass ran. */
+export const tick = async (): Promise<boolean> => {
+	const lock = await pool.connect();
+	let broken: Error | undefined;
+
+	try {
+		const { rows } = await lock.query<{ held: boolean }>(
+			`select pg_try_advisory_lock(hashtextextended($1, 0)) as held`,
+			[WORKER_RUN_LOCK]
+		);
+
+		if (rows[0]?.held !== true) {
+			logger.warn('worker pass skipped: another worker holds the run lock');
+
+			return false;
+		}
+
+		try {
+			await runJobs();
+		} finally {
+			await lock.query(`select pg_advisory_unlock(hashtextextended($1, 0))`, [WORKER_RUN_LOCK]);
+		}
+
+		return true;
+	} catch (err) {
+		// Discarded rather than pooled: a connection that failed mid-pass might
+		// still hold the lock.
+		broken = err instanceof Error ? err : new Error(String(err));
+
+		throw err;
+	} finally {
+		lock.release(broken);
 	}
 };
 

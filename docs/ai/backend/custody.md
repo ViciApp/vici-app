@@ -19,9 +19,18 @@ The rules of the deposit watcher and the withdrawal path in `backend/src/chains/
 - **`balance` deposits are keyed by credit number, never by balance.** An
   account can return to an amount it held before, and a balance key then drops
   the deposit on the unique conflict. Replays are stopped by the delta, not the
-  key. Read the credit count in the same statement as the internal balance: a
-  count fresher than the balance gives a stale delta a key nobody else holds,
-  and it double-credits.
+  key. Read the credit count and the in-flight withdrawal sum in the same
+  statement as the internal balance: a count fresher than the balance gives a
+  stale delta a key nobody else holds, and it double-credits; an in-flight sum
+  read after the balance misses a refund committed in between, and books the
+  refunded hold as a deposit.
+- **One worker pass runs at a time.** `tick` in `backend/src/worker.ts` takes
+  a session advisory lock (`worker:run`) for the whole pass, and a second
+  worker process skips its pass while another holds it. The `balance` delta
+  compares an on-chain read with books read later: a withdrawal confirmed by
+  another process in between leaves the read counting funds already gone, and
+  the gap is credited. Within one process the jobs run one after another, so
+  the confirmation never lands inside the watcher's pass.
 - **A `tx` deposit's key names one transfer, not one transaction.** Deposits
   dedupe on `(account_id, asset_id, tx_ref)`, and one evm transaction can carry
   several ERC-20 Transfer logs to one address, so a token log is keyed

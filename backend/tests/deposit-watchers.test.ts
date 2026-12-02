@@ -19,6 +19,7 @@ import {
 	type Mock
 } from 'bun:test';
 import { randomBytes } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { fakeEngineActorProvider } from '../e2e/fake-engine';
 import { watchBtcDeposits } from '../src/chains/btc/adapter';
 import { MAX_LOG_RECIPIENTS, watchEvmDeposits } from '../src/chains/evm/adapter';
@@ -34,7 +35,7 @@ import {
 } from '../src/chains/watchers';
 import { getAssetBySymbol, listEnabledAssets, type Asset } from '../src/custody/assets';
 import { requestWithdrawal, transitionWithdrawal } from '../src/custody/withdrawals';
-import { query } from '../src/db/client';
+import { pool, query } from '../src/db/client';
 import { readerLedger, setEngineActorProvider } from '../src/engine/actors';
 import type { Chain } from '../src/lib/keys';
 import { logger } from '../src/lib/logger';
@@ -839,6 +840,87 @@ describe.if(dbAvailable)('deposit watcher tick', () => {
 			await tickDepositWatchers({ adapters: [icAdapter], limits: SWEEP_ALL });
 
 			expect(await bookedBalance({ account, asset: icp })).toBe(BigInt(590));
+			expect(await depositCount({ account, asset: icp })).toBe(1);
+		});
+
+		test('a refund committed while the credit reads the books is not credited as a deposit', async () => {
+			const account = await seedAccount('ic');
+
+			useLedger(({ ledgerId, owner }) =>
+				ledgerId === icp.ledger_ref && owner === account.address ? BigInt(1000) : BigInt(0)
+			);
+
+			await tickDepositWatchers({ adapters: [icAdapter], limits: SWEEP_ALL });
+
+			const withdrawal = await requestWithdrawal({
+				userId: account.userId,
+				asset: icp,
+				amount: BigInt(400),
+				fee: BigInt(10),
+				destination: principalText(),
+				selfCustody: true,
+				userAddress: account.address
+			});
+
+			await transitionWithdrawal({ id: withdrawal.id, from: 'requested', to: 'processing' });
+
+			// The send is rejected, so the funds never leave the chain, and the API
+			// process refunds the hold on its own connection right after the
+			// credit's balance read returns.
+			let refunded = false;
+			const patched: { client: PoolClient; query: PoolClient['query'] }[] = [];
+
+			const onAcquire = (client: PoolClient): void => {
+				if (patched.some((entry) => entry.client === client)) {
+					return;
+				}
+
+				const original = client.query;
+
+				patched.push({ client, query: original });
+				client.query = ((...args: Parameters<PoolClient['query']>) => {
+					const [text] = args;
+
+					if (refunded || typeof text !== 'string' || !text.includes('as credits')) {
+						return original.apply(client, args);
+					}
+
+					refunded = true;
+
+					return (async () => {
+						const result = await original.apply(client, args);
+
+						await transitionWithdrawal({
+							id: withdrawal.id,
+							from: 'processing',
+							to: 'failed',
+							failureReason: 'rejected'
+						});
+
+						return result;
+					})();
+				}) as PoolClient['query'];
+			};
+
+			pool.on('acquire', onAcquire);
+
+			try {
+				await tickDepositWatchers({ adapters: [icAdapter], limits: SWEEP_ALL });
+			} finally {
+				pool.off('acquire', onAcquire);
+
+				for (const { client, query: original } of patched) {
+					client.query = original;
+				}
+			}
+
+			expect(refunded).toBe(true);
+			expect(await bookedBalance({ account, asset: icp })).toBe(BigInt(1000));
+			expect(await depositCount({ account, asset: icp })).toBe(1);
+
+			await tickDepositWatchers({ adapters: [icAdapter], limits: SWEEP_ALL });
+
+			expect(await bookedBalance({ account, asset: icp })).toBe(BigInt(1000));
 			expect(await depositCount({ account, asset: icp })).toBe(1);
 		});
 	});

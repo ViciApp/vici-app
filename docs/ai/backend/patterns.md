@@ -59,7 +59,7 @@ The patterns the API really uses, each with one example to copy. All paths are u
 
 ## Background jobs
 
-- A `WorkerJob { name, run, everyNthTick? }` entry in `jobs` in `src/worker.ts`; `run` calls an idempotent function exported by its domain. One failing job is logged and never stalls the others (`tick` in the same file). Recipe: [`workflows/new-worker-job.md`](./workflows/new-worker-job.md).
+- A `WorkerJob { name, run, everyNthTick? }` entry in `jobs` in `src/worker.ts`; `run` calls an idempotent function exported by its domain. One failing job is logged and never stalls the others (`tick` in the same file), and one pass runs at a time across worker processes (the `worker:run` advisory lock; a second process skips its pass). Recipe: [`workflows/new-worker-job.md`](./workflows/new-worker-job.md).
 
 ## Rate limiting
 
