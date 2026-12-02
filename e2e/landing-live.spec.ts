@@ -78,6 +78,9 @@ const openMarkets = async (page: Page): Promise<LandingPage> => {
 
 const PAUSE_AHEAD_MS = 5_000;
 
+/** How long a rendered control gets to show its accessible name. */
+const NAME_TIMEOUT_MS = 2_000;
+
 /**
  * Drives a replay by its own clock: stops the page clock, then runs it to the
  * moment of the event a spec wants to see. The replay steps on an interval,
@@ -445,23 +448,30 @@ test.describe('landing live rooms', () => {
 		await expect(room.videoToggle).toHaveAttribute('aria-pressed', 'false');
 	});
 
-	// The share buttons of a room (Invite in the bar, "+ Invite a friend" under
-	// the squad) carry their label inside a `role="status"` span, which Chrome
-	// leaves out of the button's name: a screen reader announces a bare
-	// "button". Product fix pending; this test pins the expected names.
-	test.fixme("the room's share buttons are named by their labels", async ({ page }) => {
+	test("the room's share buttons are named by their labels", async ({ page }) => {
+		// Known product bug: the share buttons (Invite in the bar, "+ Invite a
+		// friend" under the squad) carry their label inside a `role="status"`
+		// span, which Chrome leaves out of the button's name, so a screen reader
+		// announces a bare "button". Expected to fail until the fix lands; an
+		// unexpected pass fails the run, and this marker comes off then.
+		test.fail(true, 'live-room share buttons have no accessible name (role="status" label)');
+
 		const landing = await openMarkets(page);
 		const { room } = await enterRoom({ page, landing, config: ESPORTS });
+		const invite = enMessage({ key: 'landing.live.invite' });
+		const squadInvite = enMessage({ key: 'landing.live.squad.invite' });
 
-		await expect(
-			room.bar.getByRole('button', { name: enMessage({ key: 'landing.live.invite' }), exact: true })
-		).toBeVisible();
-		await expect(
-			room.squad.getByRole('button', {
-				name: enMessage({ key: 'landing.live.squad.invite' }),
-				exact: true
-			})
-		).toBeVisible();
+		// The labels are on screen: only the names are missing.
+		await expect(room.bar).toContainText(invite);
+		await expect(room.squad).toContainText(squadInvite);
+
+		// Already rendered, so a short wait is enough either way.
+		await expect(room.bar.getByRole('button', { name: invite, exact: true })).toBeVisible({
+			timeout: NAME_TIMEOUT_MS
+		});
+		await expect(room.squad.getByRole('button', { name: squadInvite, exact: true })).toBeVisible({
+			timeout: NAME_TIMEOUT_MS
+		});
 	});
 
 	test('expand fills the board on a desktop; Escape shrinks it, then closes', async ({
