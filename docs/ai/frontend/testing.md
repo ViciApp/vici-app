@@ -201,7 +201,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
 ├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
-├── support/fixtures.ts     # network seal, stack health, fresh rate limits, backend + admin helpers
+├── support/fixtures.ts     # network seal, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
 ├── challenge-landing.spec.ts # /c/<id> signed out: the line the server reads, consent, revoked links
@@ -230,11 +230,14 @@ e2e/
   drain, and reloading mid-write re-hydrates a profile-less account.
 - **Leave the beta gate open.** Use the `admin` fixture to set it; its
   teardown clears it even when the spec fails.
-- **The backend rate limiters** key every local request on one IP; the
-  auto `freshRateLimits` fixture resets them before each test, so parallel
-  workers never trip a per-IP limit (sign-in, the landing read). A spec that
-  asserts a limit runs in `global-state`, where no other test resets it
-  mid-way.
+- **One client address per test.** The API keys its per-IP limits on
+  `x-forwarded-for`, and every local request would otherwise share one
+  address. The fixtures send a random private address per test from every
+  context (the page, `browser.newContext()`, `backend`, `admin`), so parallel
+  workers never share a limiter window and a spec that asserts a limit counts
+  only its own requests. A spec that needs another API client takes the
+  `newApi` fixture, not `playwright.request.newContext()`, so it carries the
+  same address.
 - **Skip the cover** with `LandingPage.skipCover()` before the first
   navigation in any spec that drives `/` and is not about the cover: under
   the cover a click only skips it.
