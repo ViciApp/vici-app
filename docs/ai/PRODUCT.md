@@ -549,9 +549,15 @@ account places no new order (the order routes answer `account_deleted`), and
 an order that lands while the delete runs is cancelled too. A recovery does
 not bring the orders back. An account that receives funds during the
 recovery window is not purged while it holds them, and signing back in
-after the window restores it so the funds can be withdrawn. Like the
+after the window restores it so the funds can be withdrawn. The deletion
+also removes the activities the account posted (trades, comments, follows)
+with the likes others gave them, so no text the user wrote outlives the
+account. Like the
 global leaderboard, the monthly awards board lists no soft-deleted,
-hibernated or deleted account. What stays, by design:
+hibernated or deleted account, and neither do the public activity and like
+lists: a post or a like shows only while its author's
+profile is publicly visible (a settlement is a market's outcome record
+and always shows). What stays, by design:
 
 - **One anonymous marker per one-time VXP award the account was paid**
   (onboarding grant, referee bonus, milestones, achievements, founder
@@ -568,8 +574,8 @@ hibernated or deleted account. What stays, by design:
   naming the deleted account as referrer (with the id of the challenge link a redemption came
   through, if any, as plain text), and a referrer's award for a deleted
   referee.
-- **Shared audit rows** the account took part in (activities, battles,
-  analytics), orphaned and immutable.
+- **Shared audit rows** the account took part in (battles, analytics, the
+  settlements a settling role posted), orphaned and immutable.
 - **The anonymous exit signal**: the reason and optional note picked at
   deletion, under a random key, dated only by the UTC day the account
   left, with no reference to the account. Only the API's database reads

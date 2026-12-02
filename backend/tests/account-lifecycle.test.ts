@@ -417,7 +417,8 @@ describe.if(dbAvailable)('account lifecycle', () => {
 			expect(await countRows('resolved_results', 'user_id', userId)).toBe(0);
 			expect(await countRows('school_submissions', 'user_id', userId)).toBe(0);
 			expect(await countRows('activity_reactions', 'liker', userId)).toBe(0);
-			expect(await countRows('activity_reactions', 'liker', author)).toBe(1);
+			// The like on the account's own post goes with the post.
+			expect(await countRows('activity_reactions', 'liker', author)).toBe(0);
 		});
 
 		test('an owned league that gained members transfers to a deterministic survivor instead of dying', async () => {
