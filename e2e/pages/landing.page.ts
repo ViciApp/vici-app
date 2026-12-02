@@ -2,7 +2,17 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { LANDING_COVER_PLAYED_SESSION_KEY } from '../../src/lib/constants/landing-page.constants';
 import { enMessages } from '../../src/lib/constants/messages/en';
 import { TestId } from '../../src/lib/constants/test-ids.constants';
+import { t, type MessageKey } from '../../src/lib/utils/i18n.utils';
 import { escapeRegExp } from '../support/regexp';
+
+/** A line of the English catalog, its parameters filled as the app fills them. */
+const english = ({
+	key,
+	params
+}: {
+	key: MessageKey;
+	params?: Record<string, string | number>;
+}): string => t({ locale: 'en', key, params });
 
 /** Matches exactly one of `labels`, as an accessible name. */
 const exactly = (labels: string[]): RegExp =>
@@ -33,6 +43,19 @@ export class LandingPage {
 	readonly deckHand: Locator;
 	/** The line a challenge link opens the landing with. */
 	readonly challengeLine: Locator;
+	// The claim capsule's waitlist steps: a handle, then an email.
+	readonly handleField: Locator;
+	readonly emailField: Locator;
+	/** The handle step's button. */
+	readonly capsuleContinue: Locator;
+	/** The email step's button, which reserves the handle. */
+	readonly capsuleClaim: Locator;
+	readonly capsuleClose: Locator;
+	// What opens the capsule besides the top bar and the footer.
+	/** "Show the rule" on the card in hand. */
+	readonly deckShowRule: Locator;
+	/** "Challenge a friend" on the card in hand, once flipped. */
+	readonly deckChallenge: Locator;
 
 	constructor(page: Page) {
 		this.page = page;
@@ -52,6 +75,29 @@ export class LandingPage {
 		this.deckCard = this.deck.getByTestId(TestId.LandingDeckCard);
 		this.deckHand = this.deck.getByTestId(TestId.LandingDeckHand);
 		this.challengeLine = page.getByTestId(TestId.LandingChallengeLine);
+		this.handleField = this.capsule.getByRole('textbox', {
+			name: enMessages['landing.claim.handle_label']
+		});
+		this.emailField = this.capsule.getByRole('textbox', { name: enMessages['signin.email.aria'] });
+		this.capsuleContinue = this.capsule.getByRole('button', {
+			name: enMessages['signin.email.cta'],
+			exact: true
+		});
+		this.capsuleClaim = this.capsule.getByRole('button', {
+			name: enMessages['landing.claim.cta.claim'],
+			exact: true
+		});
+		this.capsuleClose = this.capsule.getByRole('button', {
+			name: enMessages['a11y.close'],
+			exact: true
+		});
+		this.deckShowRule = this.deckCard.getByRole('button', {
+			name: enMessages['landing.deck.show_rule']
+		});
+		this.deckChallenge = this.deckCard.getByRole('button', {
+			name: enMessages['challenge.action.label'],
+			exact: true
+		});
 	}
 
 	/**
@@ -77,5 +123,49 @@ export class LandingPage {
 	/** A landing sheet (How it works, Investors, Contact, Terms, Privacy), by its title. */
 	sheet(name: string): Locator {
 		return this.page.getByRole('dialog', { name });
+	}
+
+	/** A Markets row's Yes, by the market's title. */
+	marketsCallYes(title: string): Locator {
+		return this.page.getByRole('button', {
+			name: english({ key: 'landing.markets.call_yes', params: { title } }),
+			exact: true
+		});
+	}
+
+	/** The capsule's status line, reading the catalog line `key`. */
+	claimLine(line: { key: MessageKey; params?: Record<string, string | number> }): Locator {
+		return this.capsule.getByText(english(line), { exact: true });
+	}
+
+	/** The top bar's button once it names the handle this browser holds. */
+	heldHandle(handle: string): Locator {
+		return this.topBar.getByRole('button', {
+			name: english({ key: 'landing.nav.handle', params: { handle } }),
+			exact: true
+		});
+	}
+
+	/** Types `handle` in the open capsule and moves on once the probe finds it free. */
+	async chooseHandle(handle: string): Promise<void> {
+		await this.handleField.fill(handle);
+
+		await expect(this.claimLine({ key: 'landing.claim.free', params: { handle } })).toBeVisible();
+
+		await this.capsuleContinue.click();
+
+		await expect(this.emailField).toBeVisible();
+	}
+
+	/** Types `email` on the capsule's email step and presses Claim. */
+	async submitEmail(email: string): Promise<void> {
+		await this.emailField.fill(email);
+		await this.capsuleClaim.click();
+	}
+
+	/** Reserves `handle` for `email` from the open capsule, through both steps. */
+	async reserve({ handle, email }: { handle: string; email: string }): Promise<void> {
+		await this.chooseHandle(handle);
+		await this.submitEmail(email);
 	}
 }
