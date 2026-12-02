@@ -67,6 +67,22 @@ The rules of the deposit watcher and the withdrawal path in `backend/src/chains/
   `{ error: 'asset_not_withdrawable' }`. Do not lean on an empty internal VXP
   balance to keep it on the platform: a new credit path would quietly open the
   exit. `GET /api/v1/wallet/assets` reports the same rule as `withdrawable`.
+- **A chain's deposits and withdrawals have separate switches.** `enabled`
+  (the chain's URL env var) opens deposits; withdrawals also need the
+  adapter's `withdrawalsEnabled`, which is `true` on ic and comes from
+  `EVM_WITHDRAWALS_ENABLED`, `SOL_WITHDRAWALS_ENABLED` or
+  `BTC_WITHDRAWALS_ENABLED` (`1`, off by default) on the others.
+  `POST /api/v1/wallet/withdrawals` checks both before reading the amount or
+  the balance and answers 503 `{ error: 'chain_unavailable' }`, the code a
+  disabled chain answers, so a refused request leaves no row and no hold;
+  `/wallet/assets` then reports the asset with `withdrawable: false` and no
+  fee. Turn a chain's switch on only once its withdrawal path holds the
+  network fee at the request (evm, sol and btc report zero today), serialises
+  sends per account and chain (an evm nonce or a btc UTXO read by two sends
+  at once), funds the native coin a token transfer spends as gas, and reports
+  a `submitted` transfer that never resolves (a dropped evm or btc
+  transaction, an expired sol blockhash), which `transferStatus` keeps
+  `pending` forever.
 
 ## Withdrawal execution contract (`backend/src/chains/withdrawal-execution.ts`)
 

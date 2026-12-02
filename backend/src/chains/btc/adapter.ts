@@ -262,7 +262,7 @@ export const watchBtcDeposits = async ({
 
 // The miner fee depends on the fee-rate estimate and the inputs selected at
 // send time, so no fee fixed at request time can describe it. Holding it is
-// out of scope while btc withdrawals stay disabled in production.
+// out of scope while btc withdrawals stay off (`BTC_WITHDRAWALS_ENABLED`).
 const withdrawalFee = (): Promise<bigint> => Promise.resolve(ZERO);
 
 export const btcAdapter: ChainAdapter = env.btc.enabled
@@ -270,6 +270,7 @@ export const btcAdapter: ChainAdapter = env.btc.enabled
 			chain: 'btc',
 			replaySafe: false,
 			enabled: true,
+			withdrawalsEnabled: env.btc.withdrawalsEnabled,
 			watchScope: 'address',
 			deriveAddress,
 			isValidAddress,
@@ -283,6 +284,7 @@ export const btcAdapter: ChainAdapter = env.btc.enabled
 			chain: 'btc',
 			replaySafe: false,
 			enabled: false,
+			withdrawalsEnabled: false,
 			watchScope: 'address',
 			deriveAddress,
 			isValidAddress,

@@ -6,7 +6,7 @@ import { isNullish, nonNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import { requireUser, unauthenticated } from '../auth/guard';
 import { getAdapter, isChain } from '../chains/registry';
-import { ChainDisabledError } from '../chains/types';
+import { ChainDisabledError, type ChainAdapter } from '../chains/types';
 import { executeWithdrawal } from '../chains/withdrawal-execution';
 import { ensureUserAccount, listUserAccounts } from '../custody/accounts';
 import { getAssetById, isWithdrawable, listEnabledAssets, type Asset } from '../custody/assets';
@@ -28,6 +28,10 @@ import { MINUTE_IN_MS } from '../lib/time';
 
 const chainUnavailable = (set: StatusContext): { error: string } =>
 	serviceUnavailable(set, 'chain_unavailable');
+
+/** A chain open for deposits may still refuse withdrawals: its own switch. */
+const acceptsWithdrawals = (adapter: ChainAdapter): boolean =>
+	adapter.enabled && adapter.withdrawalsEnabled;
 
 const shapeWithdrawal = (withdrawal: Withdrawal): Record<string, unknown> => ({
 	id: withdrawal.id,
@@ -141,7 +145,7 @@ const cachedChainFee = async ({
  * Cached because the catalog is a public read. Null for an asset that cannot
  * be withdrawn now, or whose fee could not be read. */
 const displayedWithdrawalFee = async (asset: Asset): Promise<string | null> => {
-	if (!getAdapter(asset.chain).enabled || !isWithdrawable(asset)) {
+	if (!acceptsWithdrawals(getAdapter(asset.chain)) || !isWithdrawable(asset)) {
 		return null;
 	}
 
@@ -171,7 +175,7 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 					symbol: asset.symbol,
 					decimals: asset.decimals,
 					chainEnabled: getAdapter(asset.chain).enabled,
-					withdrawable: isWithdrawable(asset),
+					withdrawable: isWithdrawable(asset) && acceptsWithdrawals(getAdapter(asset.chain)),
 					withdrawalFee: await displayedWithdrawalFee(asset),
 					transferFee: await icTransferFee(asset)
 				}))
@@ -267,7 +271,7 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 
 			const adapter = getAdapter(asset.chain);
 
-			if (!adapter.enabled) {
+			if (!acceptsWithdrawals(adapter)) {
 				return chainUnavailable(set);
 			}
 

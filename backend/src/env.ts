@@ -44,6 +44,8 @@ export interface IcEnv {
 
 export interface EvmEnv {
 	enabled: boolean;
+	/** New withdrawals accepted; never without `enabled`. */
+	withdrawalsEnabled: boolean;
 	rpcUrl: string;
 	chainId: number;
 	confirmations: number;
@@ -51,12 +53,16 @@ export interface EvmEnv {
 
 export interface SolEnv {
 	enabled: boolean;
+	/** New withdrawals accepted; never without `enabled`. */
+	withdrawalsEnabled: boolean;
 	rpcUrl: string;
 	commitment: string;
 }
 
 export interface BtcEnv {
 	enabled: boolean;
+	/** New withdrawals accepted; never without `enabled`. */
+	withdrawalsEnabled: boolean;
 	esploraUrl: string;
 	network: 'mainnet' | 'testnet' | 'regtest';
 	confirmations: number;
@@ -202,6 +208,9 @@ export const loadEnv = (source: EnvSource): Env => {
 		return value;
 	};
 
+	/** Off unless set to exactly `1`. */
+	const flag = (name: string): boolean => optional(name, '') === '1';
+
 	const port = positiveInt('PORT', '8787');
 
 	return {
@@ -281,6 +290,7 @@ export const loadEnv = (source: EnvSource): Env => {
 
 			return {
 				enabled: rpcUrl !== '',
+				withdrawalsEnabled: rpcUrl !== '' && flag('EVM_WITHDRAWALS_ENABLED'),
 				rpcUrl,
 				chainId: positiveInt('EVM_CHAIN_ID', '1'),
 				confirmations: positiveInt('EVM_CONFIRMATIONS', '12')
@@ -291,6 +301,7 @@ export const loadEnv = (source: EnvSource): Env => {
 
 			return {
 				enabled: rpcUrl !== '',
+				withdrawalsEnabled: rpcUrl !== '' && flag('SOL_WITHDRAWALS_ENABLED'),
 				rpcUrl,
 				commitment: optional('SOL_COMMITMENT', 'finalized')
 			};
@@ -341,6 +352,7 @@ export const loadEnv = (source: EnvSource): Env => {
 
 			return {
 				enabled: esploraUrl !== '',
+				withdrawalsEnabled: esploraUrl !== '' && flag('BTC_WITHDRAWALS_ENABLED'),
 				esploraUrl,
 				network,
 				confirmations: positiveInt('BTC_CONFIRMATIONS', '2')

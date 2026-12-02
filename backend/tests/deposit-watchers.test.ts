@@ -193,6 +193,7 @@ const scriptedAdapter = ({
 }): ChainAdapter => ({
 	chain,
 	enabled: true,
+	withdrawalsEnabled: false,
 	replaySafe: false,
 	watchScope,
 	deriveAddress: () => '',
