@@ -72,6 +72,10 @@
 	};
 </script>
 
+<!-- While the capsule is open everything under the bar dims and softens, so the field is the one
+	bright thing; a tap on it closes the capsule like any press outside it. -->
+<div class="ln-scrim" class:is-on={claiming} aria-hidden="true"></div>
+
 <nav class="ln" class:is-claiming={claiming} data-landing-cover-wait>
 	<span class="ln-mark"><Logo plain tone="parchment" /></span>
 	<div class="ln-r">
@@ -107,6 +111,25 @@
 </nav>
 
 <style lang="postcss">
+	.ln-scrim {
+		position: fixed;
+		inset: 0;
+		z-index: 29;
+		background: color-mix(in srgb, var(--ink) 46%, transparent);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(6px);
+		opacity: 0;
+		pointer-events: none;
+		touch-action: none;
+		transition: opacity 120ms var(--lp-out);
+	}
+
+	.ln-scrim.is-on {
+		opacity: 1;
+		pointer-events: auto;
+		transition: opacity 240ms var(--lp-out);
+	}
+
 	.ln {
 		--ln-pad: clamp(16px, 3vw, 32px);
 		--ln-out: var(--lp-out);
@@ -230,8 +253,18 @@
 	@media (prefers-reduced-motion: reduce) {
 		.ln-r,
 		.ln-mark,
-		.ln-cta {
+		.ln-cta,
+		.ln-scrim,
+		.ln-scrim.is-on {
 			transition: none;
+		}
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.ln-scrim {
+			background: color-mix(in srgb, var(--ink) 66%, transparent);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
 		}
 	}
 </style>
