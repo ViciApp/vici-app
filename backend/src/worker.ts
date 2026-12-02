@@ -14,6 +14,7 @@
 
 import { nonNullish } from '@dfinity/utils';
 import { sweepExpiredDeletions } from './account/lifecycle';
+import { reconcilePendingRoleMirrors } from './admin/roles';
 import { sweepExpiredAuthRows } from './auth/expired-sweep';
 import { tickWithdrawalConfirmations } from './chains/confirmations';
 import { tickDepositWatchers } from './chains/watchers';
@@ -62,6 +63,21 @@ export const jobs: WorkerJob[] = [
 		// ledger's deduplication makes a resend of a landed transfer a no-op.
 		name: 'withdrawal-recovery',
 		run: () => tickWithdrawalRecovery()
+	},
+	{
+		// Completes role mirrors a failed engine call left pending; the mirror
+		// converges on the stored role and the mark clears only once it
+		// matched, so a re-run finds nothing pending.
+		name: 'role-mirror-reconciliation',
+		run: async () => {
+			const report = await reconcilePendingRoleMirrors();
+
+			if (report.scanned > 0) {
+				logger.info(
+					`role mirror reconciliation: ${report.mirrored} mirrored, ${report.failed} failed of ${report.scanned} pending`
+				);
+			}
+		}
 	},
 	{
 		name: 'prune-resolved-results',
