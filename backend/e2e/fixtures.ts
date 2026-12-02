@@ -61,7 +61,9 @@ export interface E2eSeries {
 	yesPercent?: number;
 	/** Hourly candles over the last week, when present. */
 	history?: E2eSeriesHistory;
-	/** Traded notional in whole VXP; zero when absent, as the engine answers. */
+	/** Traded notional in whole USD (the series' payout unit); the fake engine
+	 * serves it in clearing's USD base units. Zero when absent, as the engine
+	 * answers. */
 	volume?: number;
 	/** `market_translations` rows, by registered locale. */
 	translations?: Record<string, E2eSeriesTranslation>;

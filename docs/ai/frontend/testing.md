@@ -168,9 +168,9 @@ on a throwaway Postgres. Specs live under
   `E2E_CATALOG_SERIES`, `E2E_NO_BOOK_SERIES` (the no-liquidity dash),
   `E2E_UNRELEASED_SERIES` (future `start_ns`, never tradeable) and
   `E2E_SETTLED_SERIES`; `E2E_OPEN_SERIES` is what the landing lists. Every
-  series but the three `e2e-series-*` ones has a hex id, so a
-  `/m/{slug~id8}` share link resolves to it. With the deck priced, `/` passes
-  from the cover into the first card. When the deck rotates or a landing
+  series but the four `e2e-series-*` ones (the three live, the settled) has
+  a hex id, so a `/m/{slug~id8}` share link resolves to it. With the deck
+  priced, `/` passes from the cover into the first card. When the deck rotates or a landing
   constant names a series, update the fixture too;
   `e2e/landing-deck-fixtures.spec.ts` fails until you do.
 - **Seed:** `backend/e2e/seed.ts` writes an admin account and, through the
