@@ -4,6 +4,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { pinToVisualViewport } from '#lib/actions/pin-to-visual-viewport.ts';
 	import { LANDING_MARKETS_PHONE_QUERY } from '#lib/constants/landing-markets.constants.ts';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { createFocusTrap } from '#lib/utils/focus-trap.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
@@ -90,6 +91,7 @@
 		class="lmp-scrim"
 		class:is-open={open}
 		aria-hidden="true"
+		data-tid={TestId.LandingMarketsSheetScrim}
 		onclick={onclose}
 		tabindex="-1"
 		type="button"
@@ -117,6 +119,7 @@
 		<div
 			class="lmp-grip"
 			aria-hidden="true"
+			data-tid={TestId.LandingMarketsSheetHandle}
 			onpointercancel={ondragend}
 			onpointerdown={ondragstart}
 			onpointermove={ondragmove}

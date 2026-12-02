@@ -34,6 +34,8 @@ const LANDING_SPECS = [
 	'**/landing-deck.spec.ts',
 	'**/landing-footer.spec.ts',
 	'**/landing-links.spec.ts',
+	'**/landing-markets.spec.ts',
+	'**/landing-markets-detail.spec.ts',
 	'**/landing-waitlist.spec.ts'
 ];
 
