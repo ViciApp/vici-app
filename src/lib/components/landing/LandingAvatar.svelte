@@ -3,8 +3,8 @@
 
 	/**
 	 * One person's face on the landing, the same wherever they appear: a
-	 * sample friend's portrait in one warm film grade with their own ring,
-	 * anyone else a letter disc. Decorative: the line beside it names the
+	 * sample friend's portrait in one warm film grade, anyone else a letter
+	 * disc, both in the same neutral ring. Decorative: the line beside it names the
 	 * person. Size it with `--lav-size` (22px by default).
 	 */
 	interface Props {
@@ -17,7 +17,7 @@
 </script>
 
 {#if face.kind === 'portrait'}
-	<i style:--lav-ring="var(--friend-ring-{face.ring})" class="lav is-portrait" aria-hidden="true">
+	<i class="lav is-portrait" aria-hidden="true">
 		<img
 			alt=""
 			decoding="async"
@@ -29,14 +29,13 @@
 		/>
 	</i>
 {:else}
-	<i style:--lav-tone="var(--friend-tone-{face.tone})" class="lav" aria-hidden="true">
+	<i class="lav" aria-hidden="true">
 		{face.letter}
 	</i>
 {/if}
 
 <style lang="postcss">
 	.lav {
-		--lav-tone: var(--friend-tone-stone);
 		display: inline-grid;
 		flex: none;
 		place-items: center;
@@ -45,10 +44,10 @@
 		height: var(--lav-size, 22px);
 		overflow: hidden;
 		border-radius: 50%;
-		outline: 1px solid color-mix(in oklab, var(--lav-tone) 55%, transparent);
+		outline: 1px solid color-mix(in oklab, var(--landing-face) 55%, transparent);
 		outline-offset: -1px;
-		background: color-mix(in oklab, var(--lav-tone) 28%, var(--ink-raised));
-		color: color-mix(in oklab, var(--lav-tone) 60%, var(--parchment));
+		background: color-mix(in oklab, var(--landing-face) 28%, var(--ink-raised));
+		color: color-mix(in oklab, var(--landing-face) 60%, var(--parchment));
 		font: 700 calc(var(--lav-size, 22px) * 0.55) / 1 var(--font-display);
 		font-style: normal;
 		line-height: 0;
@@ -56,7 +55,7 @@
 	}
 
 	.lav.is-portrait {
-		outline-color: var(--lav-ring);
+		outline-color: var(--landing-face);
 		background: var(--ink-raised);
 	}
 

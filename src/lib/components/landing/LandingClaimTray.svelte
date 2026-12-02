@@ -106,7 +106,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.lct-link:hover {
-			color: var(--laurel);
+			color: var(--landing-accent);
 		}
 	}
 
