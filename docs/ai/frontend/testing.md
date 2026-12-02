@@ -222,7 +222,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule, Markets (search, chips, lead, rows, movers, detail), footer and sheets, deck card in hand, challenge line; skipCover(), openMarkets()
+├── pages/landing.page.ts   # cover, call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), footer and sheets, deck card in hand, challenge line; skipCover(), openMarkets()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── app-routing.spec.ts     # signed in, markets addresses and share links stay in the app
@@ -235,6 +235,7 @@ e2e/
 ├── landing-links.spec.ts   # signed out: /m/ and /c/ lead the deck with their card, invites open the capsule + stash, app addresses reach the landing
 ├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, / opens Create, layout switch, ?view= and ?m= links with back/forward
 ├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
+├── landing-waitlist.spec.ts # handle waitlist: each capsule source reserves, refusals, bot check, referral, remove link
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
 ├── signup.spec.ts          # new user: onboarding handle + email code
@@ -268,6 +269,13 @@ e2e/
 - **Provoke a failure, declare it.** Fail a read with `page.route` (`times: 1`
   for a single failure) and list its path in `expectedApiFailures`, in the
   `describe` of the tests that provoke it, never for a whole file.
+- **Emails by subject, never by copy.** `backend.outbox(email)` lists what the
+  API sent to an address as subjects and links: assert the subject from the
+  API's email copy (`backend/src/waitlist/email-copy/en.ts`) and follow a link
+  (the waitlist's remove link) from it.
+- **Limits from their module.** A spec that asserts a limit reads its figure
+  from an import-free module the route reads too (the waitlist's
+  `backend/src/waitlist/limits.ts`), never a typed number.
 - **Fixture state changed mid-test?** The API caches public reads (the
   landing body for a minute); `backend.resetCaches()` drops them.
   `backend.fill` already does.

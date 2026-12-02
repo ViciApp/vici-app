@@ -8,11 +8,12 @@
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DISPOSABLE_DOMAINS_FILE_NAME } from '../src/waitlist/domain-list';
 
 const UPSTREAM_URL =
 	'https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf';
 
-const OUTPUT_FILE = join(import.meta.dir, '..', 'src', 'waitlist', 'disposable-domains.txt');
+const OUTPUT_FILE = join(import.meta.dir, '..', 'src', 'waitlist', DISPOSABLE_DOMAINS_FILE_NAME);
 
 // The upstream list holds thousands of domains; far fewer means a broken
 // fetch, and writing it would quietly open the waitlist to throwaway inboxes.
