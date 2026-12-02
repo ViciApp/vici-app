@@ -30,7 +30,7 @@
 <aside
 	class="challenge-line"
 	class:is-off={!active || !shown}
-	aria-hidden={!active}
+	aria-hidden={!active || !shown}
 	data-tid={TestId.LandingChallengeLine}
 >
 	<span class="eyebrow">{t({ locale: $localeStore, key: 'landing.deck.challenge.eyebrow' })}</span>
