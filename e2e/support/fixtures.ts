@@ -202,6 +202,22 @@ const CLIENT_IP_HEADER = 'x-forwarded-for';
  * window, whichever worker runs them. */
 const randomClientIp = (): string => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
 
+/** A path pattern, or a path pattern with the one status it may fail with. */
+export type ExpectedApiFailure = RegExp | { path: RegExp; status: number };
+
+const isExpectedFailure = ({
+	expected,
+	pathname,
+	status
+}: {
+	expected: ExpectedApiFailure;
+	pathname: string;
+	status: number;
+}): boolean =>
+	expected instanceof RegExp
+		? expected.test(pathname)
+		: expected.status === status && expected.path.test(pathname);
+
 interface Fixtures {
 	/** The address this test's requests come from, browser and API contexts alike. */
 	clientIp: string;
@@ -213,8 +229,8 @@ interface Fixtures {
 	/** API paths this test answers with a failure on purpose (a `page.route`
 	 * 503, a Turnstile `unavailable`): stack health lets a 5xx or engine 4xx on
 	 * a matching path through, and for each one at most one `API error` log of
-	 * that status. */
-	expectedApiFailures: RegExp[];
+	 * that status. `{ path, status }` lets only that status through. */
+	expectedApiFailures: ExpectedApiFailure[];
 	stackHealth: void;
 }
 
@@ -315,7 +331,11 @@ export const test = base.extend<Fixtures>({
 					return;
 				}
 
-				if (expectedApiFailures.some((pattern) => pattern.test(url.pathname))) {
+				if (
+					expectedApiFailures.some((expected) =>
+						isExpectedFailure({ expected, pathname: url.pathname, status })
+					)
+				) {
 					excusedByStatus.set(status, (excusedByStatus.get(status) ?? 0) + 1);
 
 					return;

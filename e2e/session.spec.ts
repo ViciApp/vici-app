@@ -1,6 +1,8 @@
 import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { apiUrl, expect, test, type MeBody } from './support/fixtures';
 
+const SIGNED_IN_ENGINE_READ = /^\/api\/v1\/engine\//;
+
 /**
  * A team member's session from start to end. Sign-up is the email one-time
  * code on `/team`: the API mints the account on the verified address, and the
@@ -50,12 +52,13 @@ test.describe('session', () => {
 });
 
 test.describe('session: sign-out', () => {
-	// A signed-in read the app's pollers send while the revoke is in flight
-	// reaches the API after it and is refused by the session guard (401
-	// `unauthenticated`, which every engine route answers before asking the
-	// engine). The app takes that refusal as the session being gone, which it
-	// is, so the race is expected here and nowhere else.
-	test.use({ expectedApiFailures: [/^\/api\/v1\/engine\//] });
+	// A signed-in read that a poller sends while the revoke is in flight
+	// reaches the API after it and is refused by the session guard: 401
+	// `unauthenticated`, which every engine route answers before it asks the
+	// engine. The app takes that refusal as the session being gone, which it
+	// is. Only that status is excused: an engine read failing any other way
+	// still fails this test.
+	test.use({ expectedApiFailures: [{ path: SIGNED_IN_ENGINE_READ, status: 401 }] });
 
 	test('signing out revokes the session and gates the app again', async ({ page, backend }) => {
 		const app = new AppPage(page);
