@@ -1,6 +1,7 @@
 import { FOUNDERS_EMAIL, INFO_EMAIL } from '../src/lib/constants/contact.constants';
 import { LANDING_DATA_ROOM_URL } from '../src/lib/constants/landing-page.constants';
 import { enMessages } from '../src/lib/constants/messages/en';
+import { LandingPage } from './pages/landing.page';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -11,20 +12,20 @@ import { expect, test } from './support/fixtures';
  */
 
 test.describe('landing footer, signed out', () => {
+	let landing: LandingPage;
+
 	test.beforeEach(async ({ page }) => {
+		landing = new LandingPage(page);
+
 		await page.goto('/markets');
 
 		await expect(page).toHaveURL(/\/\?view=markets$/);
 	});
 
-	test('carries the tagline, the waitlist and the legal paragraph', async ({ page }) => {
-		const footer = page.locator('footer');
-
-		await expect(footer.getByText(enMessages['landing.footer.tagline'])).toBeVisible();
-		await expect(
-			footer.getByRole('button', { name: enMessages['landing.footer.cta'] })
-		).toBeVisible();
-		await expect(footer.getByText(enMessages['landing.footer.rights'])).toBeVisible();
+	test('carries the tagline, the waitlist and the legal paragraph', async () => {
+		await expect(landing.footer.getByText(enMessages['landing.footer.tagline'])).toBeVisible();
+		await expect(landing.footerButton(enMessages['landing.footer.cta'])).toBeVisible();
+		await expect(landing.footer.getByText(enMessages['landing.footer.rights'])).toBeVisible();
 	});
 
 	test('"How it works" opens from the footer only, and closes', async ({ page }) => {
@@ -32,12 +33,9 @@ test.describe('landing footer, signed out', () => {
 
 		await expect(how).toHaveCount(1);
 
-		await page
-			.locator('footer')
-			.getByRole('button', { name: enMessages['landing.how.title'] })
-			.click();
+		await landing.footerButton(enMessages['landing.how.title']).click();
 
-		const sheet = page.getByRole('dialog', { name: enMessages['landing.how.title'] });
+		const sheet = landing.sheet(enMessages['landing.how.title']);
 
 		await expect(sheet).toBeVisible();
 		await expect(sheet.getByText(enMessages['landing.how.call_title'])).toBeVisible();
@@ -49,12 +47,9 @@ test.describe('landing footer, signed out', () => {
 	});
 
 	test('Investors links the data room and the founders', async ({ page }) => {
-		await page
-			.locator('footer')
-			.getByRole('button', { name: enMessages['landing.footer.investors'] })
-			.click();
+		await landing.footerButton(enMessages['landing.footer.investors']).click();
 
-		const sheet = page.getByRole('dialog', { name: enMessages['landing.footer.investors'] });
+		const sheet = landing.sheet(enMessages['landing.footer.investors']);
 
 		await expect(
 			sheet.getByRole('link', { name: enMessages['landing.investors.open'] })
@@ -72,13 +67,10 @@ test.describe('landing footer, signed out', () => {
 		await expect(sheet).toBeHidden();
 	});
 
-	test('Contact gives the info address on the app domain', async ({ page }) => {
-		await page
-			.locator('footer')
-			.getByRole('button', { name: enMessages['landing.footer.contact'] })
-			.click();
+	test('Contact gives the info address on the app domain', async () => {
+		await landing.footerButton(enMessages['landing.footer.contact']).click();
 
-		const sheet = page.getByRole('dialog', { name: enMessages['landing.footer.contact'] });
+		const sheet = landing.sheet(enMessages['landing.footer.contact']);
 
 		expect(INFO_EMAIL).toBe('info@vici.app');
 
@@ -88,10 +80,10 @@ test.describe('landing footer, signed out', () => {
 		).toHaveAttribute('href', `mailto:${INFO_EMAIL}`);
 	});
 
-	test('Terms sums up the terms and opens the full text', async ({ page }) => {
-		await page.locator('footer').getByRole('button', { name: enMessages['footer.terms'] }).click();
+	test('Terms sums up the terms and opens the full text', async () => {
+		await landing.footerButton(enMessages['footer.terms']).click();
 
-		const sheet = page.getByRole('dialog', { name: enMessages['landing.terms.title'] });
+		const sheet = landing.sheet(enMessages['landing.terms.title']);
 
 		await expect(sheet.getByText(enMessages['landing.terms.point_1'])).toBeVisible();
 		await expect(
@@ -100,17 +92,14 @@ test.describe('landing footer, signed out', () => {
 		await expect(sheet.getByText(enMessages['landing.info.fine'])).toBeVisible();
 	});
 
-	test('Privacy opens from "How it works" in its place', async ({ page }) => {
-		await page
-			.locator('footer')
-			.getByRole('button', { name: enMessages['landing.how.title'] })
-			.click();
+	test('Privacy opens from "How it works" in its place', async () => {
+		await landing.footerButton(enMessages['landing.how.title']).click();
 
-		const how = page.getByRole('dialog', { name: enMessages['landing.how.title'] });
+		const how = landing.sheet(enMessages['landing.how.title']);
 
 		await how.getByRole('button', { name: enMessages['footer.privacy'] }).click();
 
-		const sheet = page.getByRole('dialog', { name: enMessages['landing.privacy.title'] });
+		const sheet = landing.sheet(enMessages['landing.privacy.title']);
 
 		await expect(sheet.getByText(enMessages['landing.privacy.point_1'])).toBeVisible();
 		await expect(

@@ -1,5 +1,6 @@
 import { enMessages } from '../src/lib/constants/messages/en';
 import { AppPage } from './pages/app.page';
+import { LandingPage } from './pages/landing.page';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -21,13 +22,11 @@ test.describe('team-only sign-in, signed out', () => {
 
 	for (const path of ['/', '/?view=markets']) {
 		test(`the landing at ${path} links to no sign-in`, async ({ page }) => {
-			await page.goto(path);
+			const landing = new LandingPage(page);
 
-			// The claim button is the landing's own call to action: once it is on
-			// screen the landing has rendered.
-			await expect(
-				page.getByRole('button', { name: enMessages['landing.nav.claim'] }).first()
-			).toBeVisible();
+			await landing.skipCover();
+			await page.goto(path);
+			await landing.waitForLanding();
 
 			for (const signInPath of SIGN_IN_PATHS) {
 				await expect(
