@@ -217,7 +217,8 @@ The bound that protects each surface today:
   [`backend/src/engine/clearing.ts`](../../backend/src/engine/clearing.ts)), counting only members whose slot was joined before the
   month closed. The ranking is frozen on the month's first claim and the
   podium pays from that frozen ranking only; a month where no affiliation
-  clears the rank floor has no podium. The live month view reads the
+  clears the rank floor has no podium, and is frozen that way too, so
+  history that turns up later is never ranked. The live month view reads the
   members' settled history so far; it decides no payout. Paid once
   per month, kind and place (a university and a country finish in the
   same month are two awards; a month already paid under the older key
