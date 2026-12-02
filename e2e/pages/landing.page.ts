@@ -55,6 +55,10 @@ export class LandingPage {
 	readonly deckShowRule: Locator;
 	/** The back's flip control, on the card in hand; out of reach while its front shows. */
 	readonly deckFlipBack: Locator;
+	/** The hand that shows a first-time visitor the gesture. */
+	readonly deckHand: Locator;
+	/** The line a challenge link opens the landing with. */
+	readonly challengeLine: Locator;
 
 	constructor(page: Page) {
 		this.page = page;
@@ -84,6 +88,8 @@ export class LandingPage {
 		this.deckFlipBack = this.deckCard.getByRole('button', {
 			name: enMessages['landing.deck.back.flip_back']
 		});
+		this.deckHand = this.deck.getByTestId(TestId.LandingDeckHand);
+		this.challengeLine = page.getByTestId(TestId.LandingChallengeLine);
 	}
 
 	/**

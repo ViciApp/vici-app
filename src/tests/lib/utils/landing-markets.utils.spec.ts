@@ -4,14 +4,16 @@ import {
 	callableMarkets,
 	compareBySoonest,
 	groupBySettlement,
+	LANDING_SEARCH_SCROLL_START,
 	landingPriceHistory,
-	leadChartLabels,
 	matchesSearchQuery,
+	nextLandingSearchScroll,
 	normalizeSearchText,
 	pickMovers,
 	pickTrendingMarket,
 	settleGroupOf,
-	sidePercents
+	sidePercents,
+	type LandingSearchScroll
 } from '#lib/utils/landing-markets.utils.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -217,37 +219,6 @@ describe('landing-markets.utils', () => {
 			);
 		});
 	});
-
-	describe('leadChartLabels', () => {
-		const scale = { lo: 30, hi: 70 };
-
-		it('puts each label above its point when the line meets it from below', () => {
-			const { start, end } = leadChartLabels({ values: [40, 35, 60], scale });
-
-			assert.deepEqual(start, { topPercent: 75, above: true });
-			assert.deepEqual(end, { topPercent: 25, above: true });
-		});
-
-		it('puts a label below when the line climbs away above it', () => {
-			const { start } = leadChartLabels({ values: [40, 55, 60], scale });
-
-			assert.equal(start.above, false);
-		});
-
-		it('keeps a label near the top below its point and one near the bottom above it', () => {
-			assert.equal(leadChartLabels({ values: [68, 60], scale }).start.above, false);
-			assert.equal(leadChartLabels({ values: [32, 60], scale }).start.above, true);
-		});
-
-		it('marks even odds when it is in range and clear of the start label', () => {
-			assert.equal(leadChartLabels({ values: [65, 60], scale }).evenPercent, 50);
-			assert.equal(leadChartLabels({ values: [52, 60], scale }).evenPercent, undefined);
-			assert.equal(
-				leadChartLabels({ values: [60, 65], scale: { lo: 55, hi: 70 } }).evenPercent,
-				undefined
-			);
-		});
-	});
 });
 
 describe('landingPriceHistory', () => {
@@ -307,5 +278,37 @@ describe('landingPriceHistory', () => {
 
 		assert.deepEqual(quiet.yes, []);
 		assert.deepEqual(quiet.xs, []);
+	});
+});
+
+describe('nextLandingSearchScroll', () => {
+	const scroll = ({
+		ys,
+		pinned = false
+	}: {
+		ys: number[];
+		pinned?: boolean;
+	}): LandingSearchScroll =>
+		ys.reduce(
+			(state, y) => nextLandingSearchScroll({ state, y, pinned }),
+			LANDING_SEARCH_SCROLL_START
+		);
+
+	it('hides the bar once the list has gone down far enough in one go', () => {
+		assert.equal(scroll({ ys: [30, 50] }).hidden, false);
+		assert.equal(scroll({ ys: [30, 50, 60] }).hidden, true);
+	});
+
+	it('brings it back on a short scroll up', () => {
+		assert.equal(scroll({ ys: [30, 100, 200, 195] }).hidden, true);
+		assert.equal(scroll({ ys: [30, 100, 200, 190] }).hidden, false);
+	});
+
+	it('always shows it near the top of the list', () => {
+		assert.equal(scroll({ ys: [30, 100, 200, 30] }).hidden, false);
+	});
+
+	it('keeps it while pinned (wide screen, focused or holding text)', () => {
+		assert.equal(scroll({ ys: [30, 100, 200, 400], pinned: true }).hidden, false);
 	});
 });
