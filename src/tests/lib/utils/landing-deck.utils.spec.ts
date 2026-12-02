@@ -18,6 +18,7 @@ import {
 	deckUnderFrame,
 	focusY,
 	hasDeckFilm,
+	hasLandingPicture,
 	isDeckFlip3d,
 	landingDeckSeries,
 	resolveDeckRelease,
@@ -571,5 +572,16 @@ describe('curatedDeckStill', () => {
 
 		assert.equal(curatedDeckStill({ seriesId: 'plain', viewport, curated }), undefined);
 		assert.equal(curatedDeckStill({ seriesId: 'other', viewport, curated }), undefined);
+	});
+});
+
+describe('hasLandingPicture', () => {
+	const curated: LandingDeckSeries[] = [{ seriesId: 'film', media: 'gta' }, { seriesId: 'plain' }];
+
+	it('counts a cover or a film card still, not a footage-less card or nothing', () => {
+		assert.equal(hasLandingPicture({ market: { id: 'x', coverUrl: '/c.webp' }, curated }), true);
+		assert.equal(hasLandingPicture({ market: { id: 'film' }, curated }), true);
+		assert.equal(hasLandingPicture({ market: { id: 'plain' }, curated }), false);
+		assert.equal(hasLandingPicture({ market: { id: 'other' }, curated }), false);
 	});
 });

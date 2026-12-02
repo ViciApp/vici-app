@@ -3,6 +3,7 @@
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsActivity from '#lib/components/landing/LandingMarketsActivity.svelte';
+	import LandingMarketsArt from '#lib/components/landing/LandingMarketsArt.svelte';
 	import LandingMarketsCallBar from '#lib/components/landing/LandingMarketsCallBar.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
@@ -11,14 +12,14 @@
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { hasDeckCard } from '#lib/utils/landing-deck.utils.ts';
+	import { hasDeckCard, hasLandingPicture } from '#lib/utils/landing-deck.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
 	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 
 	/**
 	 * Market detail, in the order a visitor decides: the question and its
-	 * price, the price history to drag through, the 24h move, the activity
+	 * price (over the market's picture, when it has one), the price history to drag through, the 24h move, the activity
 	 * behind the price, the full rule, then Yes / No with the call size in a
 	 * bar fixed under the scrolling body. It fills `LandingMarketsPanel`, the
 	 * one detail container.
@@ -38,13 +39,19 @@
 
 	const percents = $derived(sidePercents(market.yesProbability));
 	const move = $derived(view.moveOf(market));
+	const wall = $derived(hasLandingPicture({ market }));
 	const settlesIn = $derived(
 		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
 </script>
 
 <div class="lmd-scroll">
-	<div class="lmd-head">
+	<div class="lmd-head" class:has-wall={wall}>
+		{#if wall}
+			<span class="lmd-wall" aria-hidden="true">
+				<LandingMarketsArt {market} size={360} {view} />
+			</span>
+		{/if}
 		<LandingMarketsShare {market} {onshare} title={view.titleOf(market)} />
 		<h3 id={titleId}>{view.titleOf(market)}</h3>
 		<p class="lmd-sub">
@@ -119,6 +126,57 @@
 		position: relative;
 		display: grid;
 		gap: 8px;
+	}
+
+	/* The market's picture as a wallpaper behind the header, from the panel's
+	   top edge, fading into the panel: a clear band above the question holds
+	   the share and close buttons, so the question runs the full width. */
+	.lmd-head.has-wall {
+		isolation: isolate;
+		padding-top: 44px;
+	}
+
+	.lmd-wall {
+		position: absolute;
+		inset: -32px -22px -10px;
+		z-index: -1;
+		display: block;
+		overflow: hidden;
+	}
+
+	.lmd-wall::after {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--ink-elevated) 10%, transparent) 0%,
+			color-mix(in srgb, var(--ink-elevated) 62%, transparent) 52%,
+			var(--ink-elevated) 100%
+		);
+		content: '';
+	}
+
+	.lmd-head.has-wall h3 {
+		padding-right: 0;
+		text-wrap: pretty;
+	}
+
+	.lmd-head.has-wall :global(.lmsh) {
+		background: color-mix(in srgb, var(--ink-deep) 62%, transparent);
+	}
+
+	@media (min-width: 901px) {
+		.lmd-head.has-wall {
+			padding-top: 56px;
+		}
+
+		.lmd-wall {
+			top: -24px;
+		}
+
+		.lmd-head.has-wall :global(.lmsh) {
+			top: -16px;
+		}
 	}
 
 	.lmd-soc {
