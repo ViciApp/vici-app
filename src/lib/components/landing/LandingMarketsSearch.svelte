@@ -16,9 +16,13 @@
 		onquery: (query: string) => void;
 		/** Receives the input so the host can focus it on "/". */
 		onready?: (input: HTMLInputElement) => void;
+		/** The field took focus (a phone brings the hidden bar back). */
+		onfocus?: () => void;
+		/** Phones: hidden while the list scrolls down. */
+		hidden?: boolean;
 	}
 
-	const { query, onquery, onready }: Props = $props();
+	const { query, onquery, onready, onfocus, hidden = false }: Props = $props();
 
 	const uid = $props.id();
 	// A search sets the live events aside while it is there.
@@ -40,7 +44,12 @@
 	});
 </script>
 
-<div class="lmq" class:is-aside={$landingClaimStore.open} inert={$landingClaimStore.open}>
+<div
+	class="lmq"
+	class:is-aside={$landingClaimStore.open}
+	class:is-hidden={hidden}
+	inert={$landingClaimStore.open || hidden}
+>
 	<label class="sr-only" for="{uid}-q">
 		{t({ locale: $localeStore, key: 'landing.markets.search.label' })}
 	</label>
@@ -48,6 +57,7 @@
 		bind:this={input}
 		id="{uid}-q"
 		autocomplete="off"
+		{onfocus}
 		oninput={(event) => onquery(event.currentTarget.value)}
 		placeholder={t({ locale: $localeStore, key: 'landing.markets.search.label' })}
 		spellcheck="false"
@@ -135,6 +145,24 @@
 		kbd {
 			display: none;
 		}
+
+		.lmq {
+			transition:
+				opacity 200ms var(--lp-out),
+				transform 200ms var(--lp-out),
+				visibility 0s;
+		}
+
+		.lmq.is-hidden {
+			opacity: 0;
+			visibility: hidden;
+			transform: translateY(-14px);
+			pointer-events: none;
+			transition:
+				opacity 200ms var(--lp-out),
+				transform 200ms var(--lp-out),
+				visibility 0s linear 200ms;
+		}
 	}
 
 	@media (prefers-reduced-transparency: reduce) {
@@ -148,6 +176,12 @@
 	@media (prefers-reduced-motion: reduce) {
 		:global(.lp-markets.is-on) .lmq {
 			animation: lmq-fade 160ms ease both;
+		}
+
+		.lmq,
+		.lmq.is-hidden {
+			transform: none;
+			transition: none;
 		}
 	}
 

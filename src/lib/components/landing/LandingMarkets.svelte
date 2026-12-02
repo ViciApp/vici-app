@@ -6,6 +6,7 @@
 	import LandingMarketsDetailPanel from '#lib/components/landing/LandingMarketsDetailPanel.svelte';
 	import LandingMarketsFilters from '#lib/components/landing/LandingMarketsFilters.svelte';
 	import LandingMarketsGround from '#lib/components/landing/LandingMarketsGround.svelte';
+	import LandingMarketsList from '#lib/components/landing/LandingMarketsList.svelte';
 	import LandingMarketsLoader from '#lib/components/landing/LandingMarketsLoader.svelte';
 	import LandingMarketsSearch from '#lib/components/landing/LandingMarketsSearch.svelte';
 	import {
@@ -25,6 +26,7 @@
 	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { LandingMarketsHold } from '#lib/stores/landing-markets-hold.svelte.ts';
+	import { LandingSearchScroll } from '#lib/stores/landing-search-scroll.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketLanguagePreference } from '#lib/stores/market-language.store.ts';
 	import {
@@ -136,7 +138,15 @@
 	let selectedId = $state<string | undefined>(undefined);
 	let leadId = $state<string | undefined>(undefined);
 	let searchInput: HTMLInputElement | undefined;
-	let mainEl = $state<HTMLElement | undefined>(undefined);
+	let mainEl: HTMLElement | undefined;
+
+	const search = new LandingSearchScroll();
+
+	$effect(() => {
+		if (!phone.current) {
+			untrack(() => search.show());
+		}
+	});
 
 	const layout = $derived<LandingMarketsLayout>(phone.current ? 'front' : chosenLayout);
 
@@ -383,25 +393,6 @@
 			onclose();
 		}
 	};
-
-	// Arrow keys walk the markets, as in any list.
-	const onListKeydown = (event: KeyboardEvent): void => {
-		if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
-			return;
-		}
-
-		const rows = [...(mainEl?.querySelectorAll<HTMLElement>('.lm-wrap [data-series-id]') ?? [])];
-		const from = rows.indexOf(event.target as HTMLElement);
-
-		if (from < 0) {
-			return;
-		}
-
-		event.preventDefault();
-		rows[
-			Math.max(0, Math.min(rows.length - 1, from + (event.key === 'ArrowDown' ? 1 : -1)))
-		]?.focus();
-	};
 </script>
 
 <svelte:window onkeydown={onWindowKeydown} />
@@ -425,6 +416,7 @@
 	class:has-detail={detailOpen}
 	class:is-holding={arrival === 'holding'}
 	class:is-revealing={arrival === 'revealing'}
+	class:is-search-off={search.hidden}
 	class:is-table={layout === 'table'}
 >
 	{#if nonNullish(groundMarket)}
@@ -432,42 +424,48 @@
 	{/if}
 
 	<LandingMarketsSearch
+		hidden={search.hidden}
+		onfocus={() => search.show()}
 		onquery={(value) => (query = value)}
 		onready={(input) => (searchInput = input)}
 		{query}
 	/>
 
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div bind:this={mainEl} class="lm-main" onkeydown={onListKeydown}>
-		<div class="lm-wrap">
-			<LandingMarketsFilters
-				canSwitch={!phone.current}
-				{categories}
-				{category}
-				{layout}
-				oncategory={(value) => (category = value)}
-				onlayout={setLayout}
-			/>
+	<LandingMarketsFilters
+		canSwitch={!phone.current}
+		{categories}
+		{category}
+		{layout}
+		oncategory={(value) => (category = value)}
+		onlayout={setLayout}
+	/>
 
-			<LandingMarketsBoard
-				{filtering}
-				{layout}
-				lead={isNullish(allMarkets) ? undefined : lead}
-				loading={isNullish(allMarkets)}
-				{movers}
-				{nowMs}
-				onselect={select}
-				{panelId}
-				phone={phone.current}
-				{sections}
-				selectedId={detailOpen ? detailId : undefined}
-				{uid}
-				{view}
-			/>
+	<LandingMarketsList
+		onready={(element) => (mainEl = element)}
+		onscrolly={(y) =>
+			search.scrolled({
+				y,
+				pinned: !phone.current || notEmptyString(query) || document.activeElement === searchInput
+			})}
+	>
+		<LandingMarketsBoard
+			{filtering}
+			{layout}
+			lead={isNullish(allMarkets) ? undefined : lead}
+			loading={isNullish(allMarkets)}
+			{movers}
+			{nowMs}
+			onselect={select}
+			{panelId}
+			phone={phone.current}
+			{sections}
+			selectedId={detailOpen ? detailId : undefined}
+			{uid}
+			{view}
+		/>
 
-			{@render footer?.()}
-		</div>
-	</div>
+		{@render footer?.()}
+	</LandingMarketsList>
 
 	<LandingMarketsDetailPanel
 		id={panelId}
@@ -488,6 +486,9 @@
 	.lm {
 		--lm-pad: clamp(16px, 3vw, 32px);
 		--lm-top: calc(72px + env(safe-area-inset-top, 0px));
+		/* Where the category bar hangs: under the search, or under the top
+		   bar while a phone has the search hidden. */
+		--lm-bar-top: var(--lm-top);
 		--lm-quiet: color-mix(in srgb, var(--parchment) 64%, transparent);
 		--lm-line: color-mix(in srgb, var(--parchment) 10%, transparent);
 		--lm-pane-a: color-mix(in srgb, var(--parchment) 7%, transparent);
@@ -511,44 +512,6 @@
 		grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
 	}
 
-	.lm-main {
-		min-height: 0;
-		padding: calc(var(--lm-top) + 10px) var(--lm-pad) calc(32px + var(--docked-footer-inset));
-		overflow: auto;
-		overscroll-behavior: contain;
-		touch-action: pan-y;
-		scrollbar-width: none;
-		mask-image: linear-gradient(
-			180deg,
-			transparent 0,
-			transparent calc(env(safe-area-inset-top, 0px) + 34px),
-			var(--ink) calc(var(--lm-top) + 2px)
-		);
-	}
-
-	.is-table .lm-main {
-		padding: calc(var(--lm-top) + 10px) 12px calc(20px + var(--docked-footer-inset))
-			calc(var(--lm-pad) - 2px);
-	}
-
-	.lm-main::-webkit-scrollbar {
-		display: none;
-	}
-
-	.lm-wrap {
-		display: grid;
-		align-content: start;
-		gap: 20px;
-		width: 100%;
-		max-width: 1200px;
-		margin: 0 auto;
-	}
-
-	.is-table .lm-wrap {
-		gap: 12px;
-		max-width: none;
-	}
-
 	@media (min-width: 901px) and (max-width: 1240px) {
 		.lm.is-table {
 			grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
@@ -559,10 +522,6 @@
 	@media (min-width: 901px) {
 		.lm.has-detail:not(.is-table) {
 			grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-		}
-
-		.lm.has-detail:not(.is-table) .lm-main {
-			padding-right: 12px;
 		}
 	}
 
@@ -576,6 +535,10 @@
 		.lm {
 			--lm-top: calc(124px + env(safe-area-inset-top, 0px));
 		}
+
+		.lm.is-search-off {
+			--lm-bar-top: calc(72px + env(safe-area-inset-top, 0px));
+		}
 	}
 
 	/* A card flying in on a phone lands on the lead's picture alone: the rest
@@ -586,7 +549,8 @@
 		transition: none;
 	}
 
-	.lm.is-holding .lm-wrap > :global(:not(.lmb-top)),
+	.lm.is-holding :global(.lmf-bar),
+	.lm.is-holding :global(.lm-wrap > :not(.lmb-top)),
 	.lm.is-holding :global(.lmb-top > :not(.lml)),
 	.lm.is-holding :global(.lml-body) {
 		opacity: 0;
@@ -595,7 +559,8 @@
 	}
 
 	.lm.is-revealing :global(.lmq),
-	.lm.is-revealing .lm-wrap > :global(:not(.lmb-top)),
+	.lm.is-revealing :global(.lmf-bar),
+	.lm.is-revealing :global(.lm-wrap > :not(.lmb-top)),
 	.lm.is-revealing :global(.lmb-top > :not(.lml)),
 	.lm.is-revealing :global(.lml-body) {
 		transition:
@@ -607,14 +572,8 @@
 		transition-delay: 90ms;
 	}
 
-	.lm.is-revealing .lm-wrap > :global(:not(.lmb-top):not(.lmf)) {
+	.lm.is-revealing :global(.lm-wrap > :not(.lmb-top)) {
 		transition-delay: 170ms;
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.lm-main {
-			mask-image: none;
-		}
 	}
 
 	@media (prefers-contrast: more) {
