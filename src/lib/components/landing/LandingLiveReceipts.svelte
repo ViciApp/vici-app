@@ -146,17 +146,17 @@
 	}
 
 	.llrc small {
-		font: 700 13px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 	}
 
 	.llrc b {
-		font: 800 19px/1.2 var(--font-headline, var(--font-display));
+		font: 800 17px/1.2 var(--font-headline, var(--font-display));
 		letter-spacing: -0.02em;
 		text-wrap: balance;
 	}
 
 	.llrc span {
-		font: 500 14px/1.35 var(--font-display);
+		font: 400 15px/1.35 var(--font-display);
 	}
 
 	.llrc-actions {
@@ -172,7 +172,7 @@
 		border: 0;
 		background: none;
 		color: inherit;
-		font: 700 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		cursor: pointer;

@@ -58,7 +58,7 @@
 		padding: 0;
 		list-style: none;
 		color: var(--parchment);
-		font: 500 15px/1.5 var(--font-display);
+		font: 400 15px/1.5 var(--font-display);
 	}
 
 	.lhs-steps b {
@@ -83,7 +83,7 @@
 	}
 
 	.lhs-markets:focus-visible {
-		border-radius: 4px;
+		border-radius: 6px;
 		outline: 2px solid var(--parchment);
 		outline-offset: 3px;
 	}
@@ -94,7 +94,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		color: color-mix(in srgb, var(--parchment) 70%, transparent);
-		font: 500 13px/1.4 var(--font-display);
+		font: 400 13px/1.4 var(--font-display);
 	}
 
 	.lhs-foot button {
@@ -109,7 +109,7 @@
 	}
 
 	.lhs-foot button:focus-visible {
-		border-radius: 4px;
+		border-radius: 6px;
 		outline: 2px solid var(--parchment);
 		outline-offset: 3px;
 	}

@@ -38,15 +38,15 @@
 		justify-items: center;
 		height: 60px;
 		border: 0;
-		border-radius: 16px;
-		font: 500 13px/1 var(--font-display);
+		border-radius: 12px;
+		font: 400 13px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
-		transition: transform 140ms ease;
+		transition: transform 120ms ease;
 	}
 
 	.llsd b {
-		font: 700 17px/1 var(--font-display);
+		font: 600 17px/1 var(--font-display);
 	}
 
 	.llsd:active {

@@ -294,7 +294,7 @@
 		gap: 6px;
 		visibility: hidden;
 		pointer-events: none;
-		transition: visibility 0s linear 260ms;
+		transition: visibility 0s linear 240ms;
 		color: var(--parchment);
 		color-scheme: dark;
 		touch-action: manipulation;
@@ -315,26 +315,24 @@
 		align-items: center;
 		gap: 4px;
 		padding: 5px;
-		border-radius: 26px;
-		background: color-mix(in srgb, var(--film-glass) 80%, transparent);
-		backdrop-filter: blur(34px) saturate(170%);
-		-webkit-backdrop-filter: blur(34px) saturate(170%);
+		border-radius: 999px;
+		background: var(--film-glass);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 20%, transparent);
 		clip-path: inset(0 0 0 calc(100% - var(--lc-origin, 170px)) round 26px);
 		opacity: 0;
 		transition:
 			clip-path 240ms var(--lc-out),
-			opacity 100ms linear 140ms,
-			box-shadow 160ms var(--lc-out);
+			opacity 120ms linear 140ms,
+			box-shadow 120ms var(--lc-out);
 	}
 
 	.lc.is-on .lc-pill {
 		clip-path: inset(0 0 0 0 round 26px);
 		opacity: 1;
 		transition:
-			clip-path 420ms cubic-bezier(0.32, 0.72, 0, 1),
-			opacity 80ms linear,
-			box-shadow 160ms var(--lc-out);
+			clip-path 480ms cubic-bezier(0.32, 0.72, 0, 1),
+			opacity 120ms linear,
+			box-shadow 120ms var(--lc-out);
 	}
 
 	.lc-pill:focus-within {
@@ -358,7 +356,7 @@
 		outline: 0;
 		background: none;
 		color: inherit;
-		font: 500 16px/1.2 var(--font-display);
+		font: 400 16px/1.2 var(--font-display);
 	}
 
 	.lc-input.is-pad {
@@ -375,7 +373,7 @@
 		min-width: 0;
 		padding-left: 16px;
 		overflow: hidden;
-		font: 700 17px/1 var(--font-display);
+		font: 600 17px/1 var(--font-display);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -385,15 +383,15 @@
 		height: 42px;
 		padding: 0 16px;
 		border: 0;
-		border-radius: 21px;
+		border-radius: 999px;
 		background: var(--landing-accent);
 		color: var(--film-bg);
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
 		transition:
-			transform 140ms var(--lc-out),
-			background 160ms var(--lc-out),
-			opacity 160ms var(--lc-out);
+			transform 120ms var(--lc-out),
+			background 120ms var(--lc-out),
+			opacity 120ms var(--lc-out);
 	}
 
 	.lc-go:active {
@@ -418,8 +416,8 @@
 		cursor: pointer;
 		opacity: 0.75;
 		transition:
-			background 160ms var(--lc-out),
-			opacity 160ms var(--lc-out);
+			background 120ms var(--lc-out),
+			opacity 120ms var(--lc-out);
 	}
 
 	.lc-go:focus-visible,
@@ -446,15 +444,15 @@
 		transform: translateY(-6px);
 		transition:
 			opacity 120ms var(--lc-out),
-			transform 160ms var(--lc-out);
+			transform 120ms var(--lc-out);
 	}
 
 	.lc.is-on .lc-tray {
 		opacity: 1;
 		transform: none;
 		transition:
-			opacity 200ms var(--lc-out) 160ms,
-			transform 320ms var(--lc-out) 160ms;
+			opacity 240ms var(--lc-out) 160ms,
+			transform 240ms var(--lc-out) 160ms;
 	}
 
 	@media (max-width: 380px) {
@@ -482,14 +480,6 @@
 
 		.lc-go {
 			transition: none;
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.lc-pill {
-			background: var(--ink-raised);
-			backdrop-filter: none;
-			-webkit-backdrop-filter: none;
 		}
 	}
 </style>

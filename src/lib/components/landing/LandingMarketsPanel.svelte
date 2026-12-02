@@ -155,13 +155,11 @@
 		min-height: 0;
 		margin: calc(var(--lm-top) + 10px) var(--lm-pad) calc(16px + var(--docked-footer-inset)) 4px;
 		overflow: hidden;
-		border-radius: 28px;
-		background: var(--lm-pane-a);
+		border-radius: 20px;
+		background: var(--ink-elevated);
 		box-shadow:
 			var(--lm-ring),
 			0 40px 80px -50px color-mix(in srgb, var(--ink-deep) 90%, transparent);
-		-webkit-backdrop-filter: blur(30px) saturate(170%);
-		backdrop-filter: blur(30px) saturate(170%);
 	}
 
 	.lmp.is-closable {
@@ -206,12 +204,6 @@
 		outline-offset: -2px;
 	}
 
-	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-		.lmp {
-			background: color-mix(in srgb, var(--ink-raised) 96%, transparent);
-		}
-	}
-
 	/* Short windows: the whole panel scrolls, the call bar at its end, so it
 	   never covers the chart. */
 	@media (min-width: 901px) and (max-height: 700px) {
@@ -254,7 +246,7 @@
 			display: flex;
 			max-height: 85%;
 			margin: 0;
-			border-radius: 30px 30px 0 0;
+			border-radius: 20px 20px 0 0;
 			background: color-mix(
 				in srgb,
 				color-mix(in srgb, var(--parchment) 5%, var(--ink-elevated)) 88%,
@@ -273,7 +265,7 @@
 
 		.lmp.is-open {
 			transform: none;
-			transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+			transition: transform 480ms cubic-bezier(0.32, 0.72, 0, 1);
 		}
 
 		.lmp.is-dragging {
@@ -341,7 +333,7 @@
 			background: color-mix(in srgb, var(--ink-deep) 68%, transparent);
 			opacity: 0;
 			pointer-events: none;
-			transition: opacity 220ms var(--ease-vici);
+			transition: opacity 240ms var(--ease-vici);
 		}
 
 		.lmp-scrim.is-open {
@@ -374,7 +366,7 @@
 		}
 
 		.lmp-scrim {
-			transition: opacity 160ms ease;
+			transition: opacity 120ms ease;
 		}
 	}
 </style>

@@ -60,12 +60,12 @@
 		align-items: baseline;
 		gap: 2px 12px;
 		margin: 0 2px 4px;
-		font: 500 13px/1.3 var(--font-display);
+		font: 400 13px/1.3 var(--font-display);
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 	}
 
 	output {
-		font: 700 14px/1.3 var(--font-display);
+		font: 600 13px/1.3 var(--font-display);
 		color: var(--parchment);
 		font-variant-numeric: tabular-nums;
 	}
@@ -112,7 +112,7 @@
 		border-radius: 50%;
 		background: var(--parchment);
 		box-shadow: 0 2px 8px color-mix(in srgb, var(--ink-deep) 50%, transparent);
-		transition: transform 140ms var(--ease-vici);
+		transition: transform 120ms var(--ease-vici);
 		appearance: none;
 	}
 
@@ -130,7 +130,7 @@
 	}
 
 	input:focus-visible {
-		border-radius: var(--r-8);
+		border-radius: 6px;
 		outline: 2px solid var(--parchment);
 		outline-offset: 4px;
 	}

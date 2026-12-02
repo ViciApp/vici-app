@@ -182,7 +182,7 @@
 		z-index: 3;
 		width: min(440px, 34vw);
 		translate: -50% 0;
-		transition: opacity 140ms var(--ease-vici);
+		transition: opacity 120ms var(--ease-vici);
 	}
 
 	/* The search comes in each time Markets opens. */
@@ -208,15 +208,13 @@
 		padding: 0 50px 0 16px;
 		border: 0;
 		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--parchment) 10%, transparent);
+		background: var(--ink-elevated);
 		box-shadow: inset 0 0 0 1px var(--lm-line);
 		color: var(--parchment);
-		font: 500 16px/1 var(--font-display);
+		font: 400 16px/1 var(--font-display);
 		outline: 0;
 		touch-action: manipulation;
 		appearance: none;
-		-webkit-backdrop-filter: blur(24px) saturate(170%);
-		backdrop-filter: blur(24px) saturate(170%);
 	}
 
 	input::placeholder {
@@ -293,14 +291,6 @@
 				opacity 200ms var(--lp-out),
 				transform 200ms var(--lp-out),
 				visibility 0s linear 200ms;
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		input {
-			background: var(--ink-elevated);
-			-webkit-backdrop-filter: none;
-			backdrop-filter: none;
 		}
 	}
 

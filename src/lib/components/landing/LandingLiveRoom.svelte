@@ -248,7 +248,7 @@
 		align-items: center;
 		order: 1;
 		padding: 14px 16px;
-		border-radius: 18px;
+		border-radius: 20px;
 		background: var(--lm-pane-a);
 	}
 
@@ -256,7 +256,7 @@
 	.llr-clock {
 		grid-column: 1 / -1;
 		justify-self: center;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 	}
 
 	/* The kind and "Sample replay" each hold together, so a narrow panel
@@ -328,7 +328,7 @@
 
 	.llr-big span {
 		color: var(--lm-quiet);
-		font: 500 14px/1 var(--font-display);
+		font: 400 15px/1 var(--font-display);
 	}
 
 	.llr-big em {
@@ -369,7 +369,7 @@
 		order: 7;
 		margin: 0;
 		color: var(--lm-quiet);
-		font: 500 13px/1.45 var(--font-display);
+		font: 400 13px/1.45 var(--font-display);
 	}
 
 	.llr-foot {
@@ -442,7 +442,7 @@
 		}
 
 		.is-expanded .llr-team {
-			font-size: 18px;
+			font-size: 17px;
 		}
 
 		.is-expanded .llr-foot {

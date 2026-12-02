@@ -180,12 +180,12 @@
 		height: 100%;
 		background: var(--parchment);
 		transform-origin: 0 50%;
-		transition: transform 500ms linear;
+		transition: transform 480ms linear;
 	}
 
 	.llm-q {
 		margin: 0;
-		font: 700 17px/1.25 var(--font-display);
+		font: 600 17px/1.25 var(--font-display);
 		text-wrap: balance;
 	}
 
@@ -199,7 +199,7 @@
 	.llm-picks {
 		margin: 0;
 		color: var(--lm-quiet);
-		font: 500 15px/1.45 var(--font-display);
+		font: 400 15px/1.45 var(--font-display);
 	}
 
 	.llm-said b {
@@ -208,7 +208,7 @@
 	}
 
 	.llm-picks {
-		font-size: 14px;
+		font-size: 13px;
 	}
 
 	.llm-picks b {

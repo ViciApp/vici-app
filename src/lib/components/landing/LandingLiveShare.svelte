@@ -49,7 +49,7 @@
 		border: 0;
 		background: none;
 		color: var(--parchment);
-		font: 600 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		white-space: nowrap;
 		cursor: pointer;
 	}
