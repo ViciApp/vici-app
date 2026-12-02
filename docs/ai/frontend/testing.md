@@ -189,8 +189,8 @@ on a throwaway Postgres. Specs live under
   whatever the spec itself asserted. A spec that provokes a failure on
   purpose declares the paths with
   `test.use({ expectedApiFailures: [/^\/api\/v1\/landing\/?$/] })`: a failure
-  on a matching path, and the app's log of that status, pass; anything else
-  still fails the test.
+  on a matching path passes, and so does one app `API error` log of that
+  status per declared failure; anything else still fails the test.
 
 The test-only hooks and why they cannot run in production are in
 [`backend/README.md`](../../../backend/README.md#end-to-end-stack-test-only).

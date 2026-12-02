@@ -199,7 +199,8 @@ interface Fixtures {
 	turnstile: E2eTurnstile;
 	/** API paths this test answers with a failure on purpose (a `page.route`
 	 * 503, a Turnstile `unavailable`): stack health lets a 5xx or engine 4xx on
-	 * a matching path through, and the app's `API error` log of that status. */
+	 * a matching path through, and for each one at most one `API error` log of
+	 * that status. */
 	expectedApiFailures: RegExp[];
 	stackHealth: void;
 }
@@ -252,7 +253,9 @@ export const test = base.extend<Fixtures>({
 	stackHealth: [
 		async ({ context, expectedApiFailures }, use) => {
 			const problems: string[] = [];
-			const excusedStatuses = new Set<number>();
+			// How many declared failures of each status are still unmatched by an
+			// app log: each excuses one `API error` line of its status, no more.
+			const excusedByStatus = new Map<number, number>();
 			const loggedFailures: { status: number; line: string }[] = [];
 
 			await context.route(
@@ -279,7 +282,7 @@ export const test = base.extend<Fixtures>({
 				}
 
 				if (expectedApiFailures.some((pattern) => pattern.test(url.pathname))) {
-					excusedStatuses.add(status);
+					excusedByStatus.set(status, (excusedByStatus.get(status) ?? 0) + 1);
 
 					return;
 				}
@@ -298,9 +301,14 @@ export const test = base.extend<Fixtures>({
 			await use();
 
 			// Judged at teardown: the app logs a failure around the time the
-			// response event lands, in either order.
+			// response event lands, in either order. The log names the error code,
+			// not the path, so a line is paired with a declared failure by status.
 			for (const { status, line } of loggedFailures) {
-				if (!excusedStatuses.has(status)) {
+				const excused = excusedByStatus.get(status) ?? 0;
+
+				if (excused > 0) {
+					excusedByStatus.set(status, excused - 1);
+				} else {
 					problems.push(`console: ${line}`);
 				}
 			}
