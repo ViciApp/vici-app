@@ -7,11 +7,13 @@
 
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		LANDING_DECK_CLIP_HANDOFF_MS,
 		LANDING_DECK_CLIP_TYPE_MP4,
 		LANDING_DECK_CLIP_TYPE_WEBM
 	} from '#lib/constants/landing.constants.ts';
+	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import type { LandingDeckFilm } from '#lib/types/landing.ts';
 	import {
 		deckFilmCut,
@@ -55,6 +57,10 @@
 			.join(', ')}, ${tone(solid)} 100%)`;
 	});
 
+	// On a phone the clip rests while the claim capsule's scrim blurs it.
+	const touch = new MediaQuery('(pointer: coarse)');
+	const resting = $derived(touch.current && $landingClaimStore.open);
+
 	let video = $state<HTMLVideoElement>();
 	// The clip that failed to load, so a rotation to the other cut tries again.
 	let failedClip = $state<string>();
@@ -65,7 +71,7 @@
 			return;
 		}
 
-		if (!playing) {
+		if (!playing || resting) {
 			video.pause();
 
 			return;
