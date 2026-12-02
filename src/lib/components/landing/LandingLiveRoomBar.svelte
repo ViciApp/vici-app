@@ -40,7 +40,6 @@
 			locale: $localeStore,
 			key: done ? 'landing.live.ended' : 'landing.live.live'
 		})}
-		pulse
 	/>
 	<span class="llr-invite">
 		<LandingLiveShare

@@ -111,62 +111,47 @@ html[data-ios-bottom-bar] {
 	--laurel-glow: rgba(226, 184, 66, 0.18);
 	--terracotta: #b5462c;
 
-	/* Film surface: full-bleed footage cards (the landing deck). Footage is
-	 * dark under every theme, so these tones stay fixed instead of following
-	 * the semantic aliases a light canvas flips: `--yes` / `--no` deepen on
-	 * the peach theme and would lose their contrast over a clip. */
-	--film-bg: #0a0908;
-	--film-back: var(--ink);
-	--film-fg: var(--parchment);
-	--film-accent: var(--laurel);
-	--film-yes: #4fd3a1;
-	--film-no: #ff6b6b;
-	/* The landing's own palette: the Markets board, the stamps, the claim
-	 * and the sheets are drawn in it. A step apart from the app's ink and
-	 * parchment, measured for the dark landing. */
-	--landing-ground: #0a0907;
-	--landing-pane: #151411;
+	/* The landing's one palette: the deck, Markets, the live rooms, the
+	 * claim and the sheets are drawn in it, dark under every theme. Two
+	 * near-blacks (the ground and the raised pane), one off-white, the Yes /
+	 * No pair, and one accent for the sign-up action, its focus ring, link
+	 * hover and the result sweep. Colour means Yes, No, Live or the sign-up
+	 * action, nothing else: decorative text is the off-white. */
+	--landing-ground: #0a0908;
+	--landing-pane: #181614;
 	--landing-raised: #211f1c;
 	--landing-text: #f2eee6;
 	--landing-yes: #51daa7;
 	--landing-no: #fd736d;
-	--landing-accent: #e4b750;
+	--landing-accent: #f0c14b;
+	--landing-accent-hi: #f6d067;
 	/* Where a market's placeholder art starts, before its picture loads. */
 	--landing-art: #2a261e;
 	/* What a landing sheet dims the page with. */
 	--landing-scrim: rgb(6 5 4 / 0.56);
-	/* The dark glass of the panels that float over footage. */
-	--film-glass: #181614;
+	/* Every face's ring and every letter disc: neutral, so colour keeps
+	 * its meaning. */
+	--landing-face: #cfc8ba;
+	/* Live events: the pulsing ring of the Live dot, the room's clock and
+	 * the event marks. A pink-red hue apart from the No red, so red only
+	 * ever means No. */
+	--live: oklch(0.7 0.22 352);
+
+	/* Film surface: full-bleed footage cards (the landing deck). Footage is
+	 * dark under every theme, so these stay on the landing palette instead
+	 * of the semantic aliases a light canvas flips. */
+	--film-bg: var(--landing-ground);
+	--film-back: var(--landing-ground);
+	--film-fg: var(--landing-text);
+	--film-yes: var(--landing-yes);
+	--film-no: var(--landing-no);
+	/* The panels that float over footage. */
+	--film-glass: var(--landing-pane);
 	/* Pure white for the controls over footage (the view switch). */
 	--film-white: #ffffff;
 	/* The deep Yes / No the call buttons tint with on hover. */
 	--film-yes-deep: #1f8f66;
 	--film-no-deep: #d04444;
-	/* The film's one call to action: a step brighter than laurel so it holds
-	 * over moving footage, and its hover. */
-	--film-cta: #f0c14b;
-	--film-cta-hover: #f6d067;
-
-	/* Sample friends on the landing: one muted ring per portrait, so the
-	 * seven people tell apart at 18px and stay quieter than Yes, No and the
-	 * gold call to action; four tones for a letter disc (anyone without a
-	 * portrait), clear of red, green and gold. */
-	--friend-ring-1: oklch(0.78 0.085 25);
-	--friend-ring-2: oklch(0.78 0.085 75);
-	--friend-ring-3: oklch(0.78 0.085 145);
-	--friend-ring-4: oklch(0.78 0.085 195);
-	--friend-ring-5: oklch(0.78 0.085 255);
-	--friend-ring-6: oklch(0.78 0.085 305);
-	--friend-ring-7: oklch(0.78 0.085 350);
-	--friend-tone-violet: oklch(0.72 0.15 300);
-	--friend-tone-blue: oklch(0.72 0.13 250);
-	--friend-tone-pink: oklch(0.74 0.15 350);
-	--friend-tone-sand: oklch(0.89 0.03 85);
-	--friend-tone-stone: #cfc8ba;
-
-	/* Live events on the landing: the dot, the clock, a Moment's ring. A
-	 * warm red that reads as "on air", apart from the No red. */
-	--live: oklch(0.72 0.19 25);
 
 	/* Brand role aliases: name the laurel ramp by its identity role so
 	 * call-sites can read `--brand` instead of the raw `--laurel`. */
@@ -4837,12 +4822,13 @@ a.title-action::after {
 	}
 }
 
-/* A landing surface drawn in the landing palette (the Markets board, the
- * claim capsule): the app tokens its pieces and the shared components it
+/* A landing surface drawn in the landing palette (the whole page, and the
+ * sheets and the claim capsule where they render): the app tokens its pieces and the shared components it
  * hosts read (rows, the price chart) take the palette's values inside it. */
 .landing-palette {
 	--laurel: var(--landing-accent);
 	--ink: var(--landing-ground);
+	--ink-deep: var(--landing-ground);
 	--ink-raised: var(--landing-pane);
 	--ink-elevated: var(--landing-raised);
 	--parchment: var(--landing-text);
@@ -4852,6 +4838,27 @@ a.title-action::after {
 	--bg-base: var(--ink);
 	--color-success: var(--yes);
 	--color-destructive: var(--no);
+}
+
+/* The Live indicator: a white dot whose Live-coloured ring pulses
+ * outwards every two seconds, a steady ring with reduced motion. */
+.landing-live-pulse {
+	background: var(--film-white);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 40%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.landing-live-pulse {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 75%, transparent);
+		animation: landing-live-pulse 2s var(--lp-out) infinite;
+	}
+}
+
+@keyframes landing-live-pulse {
+	70%,
+	100% {
+		box-shadow: 0 0 0 6px transparent;
+	}
 }
 
 /* A tapped Yes / No on the landing presses in, holds 520ms, and lets go:

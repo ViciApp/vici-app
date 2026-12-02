@@ -96,7 +96,7 @@
 		top: auto;
 		bottom: 1px;
 		width: max-content;
-		color: var(--film-accent);
+		color: var(--film-fg);
 		text-wrap: balance;
 		white-space: normal;
 	}
@@ -109,7 +109,7 @@
 		padding: 11px 16px;
 		border: 0;
 		border-radius: 999px;
-		background: var(--film-cta);
+		background: var(--landing-accent);
 		color: var(--film-bg);
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
@@ -142,7 +142,7 @@
 		}
 
 		.claim:hover {
-			background: var(--film-cta-hover);
+			background: var(--landing-accent-hi);
 		}
 	}
 

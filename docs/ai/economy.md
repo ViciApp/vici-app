@@ -152,6 +152,15 @@ The bound that protects each surface today:
   lifetime, counted from server-side truth only: the streak from the
   server-recorded activity days (the UTC days of executed fills, never a
   bare Flow swipe), the call count from the engine's executed fills.
+- **Executed prediction**: an `Executed` fill with a non-zero quantity in
+  the caller's engine trade history, counted once per event id. A
+  self-matched trade (the caller on both sides, so both rows of one event
+  id sit in the caller's own history) is not one: it takes no risk, so it
+  adds nothing to the call count, records no activity day and opens no
+  referral, `first-call` or comeback gate. The call count, the fill days
+  and the contrarian entry price all read the same filter
+  (`predictionFills` in
+  [`backend/src/vxp/predictions.ts`](../../backend/src/vxp/predictions.ts)).
 - **Achievements**: one-time per achievement id, minted only for an
   unlock the server evaluates itself: `first-call`, `oracle`, `on-fire`
   and `contrarian` from the engine's fills and settlements, `marathon`
@@ -174,8 +183,8 @@ The bound that protects each surface today:
   fill price, a sell takes NO at one minus it; a fill that adds to the
   position folds in at its volume, one that reduces it leaves the
   average unchanged, one that flips the side restarts it. Self-matched
-  trades (both rows of one event) are left out, since their price is
-  free to choose. A win counts when the held side is the side the
+  trades are left out, as for every executed prediction, since their
+  price is free to choose. A win counts when the held side is the side the
   market paid and its entry price is at or below
   `CONTRARIAN_PRICE_THRESHOLD`. Only binary price settlements are
   judged: a categorical fill carries no outcome id, so the outcome held
@@ -208,7 +217,8 @@ The bound that protects each surface today:
   [`backend/src/engine/clearing.ts`](../../backend/src/engine/clearing.ts)), counting only members whose slot was joined before the
   month closed. The ranking is frozen on the month's first claim and the
   podium pays from that frozen ranking only; a month where no affiliation
-  clears the rank floor has no podium. The live month view reads the
+  clears the rank floor has no podium, and is frozen that way too, so
+  history that turns up later is never ranked. The live month view reads the
   members' settled history so far; it decides no payout. Paid once
   per month, kind and place (a university and a country finish in the
   same month are two awards; a month already paid under the older key

@@ -6,8 +6,9 @@
 // it away) and the monthly window over the month so far. Both are views. A CLOSED month is different: its ranking is
 // computed once from the same settled history and frozen as immutable
 // snapshot rows (write-once by primary key plus the all-or-nothing month
-// gate), so podium awards and champion cups can never drift as the roster
-// later churns.
+// gate, a per-month marker that also records a month with no podium), so
+// podium awards and champion cups can never drift as the roster later
+// churns.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { settledTotalsByUser } from '../auth/identity';
@@ -376,8 +377,10 @@ const shapeSnapshot = (row: AffiliationStatsRow): AffiliationStats => ({
 	updatedAtMs: Number(row.updated_at_ms)
 });
 
-/** Whether a closed month already carries frozen snapshots for a kind: the
- * all-or-nothing gate the freeze checks before writing. */
+/** Whether a closed month is already frozen for a kind: the all-or-nothing
+ * gate the freeze checks before it reads clearing. The month's freeze marker
+ * answers for a month frozen with no rank-eligible affiliation; snapshot rows
+ * without a marker were frozen by a release that wrote none. */
 export const hasFrozenMonthlySnapshot = async ({
 	kind,
 	monthAnchor
@@ -386,7 +389,10 @@ export const hasFrozenMonthlySnapshot = async ({
 	monthAnchor: string;
 }): Promise<boolean> => {
 	const rows = await query<{ ok: number }>(
-		`select 1 as ok from affiliation_stats where kind = $1 and month_anchor = $2 limit 1`,
+		`select 1 as ok from affiliation_month_freezes where kind = $1 and month_anchor = $2
+		 union all
+		 select 1 as ok from affiliation_stats where kind = $1 and month_anchor = $2
+		 limit 1`,
 		[kind, monthAnchor]
 	);
 
@@ -394,10 +400,11 @@ export const hasFrozenMonthlySnapshot = async ({
 };
 
 /**
- * Freeze a closed month's ranking for a kind. The first freeze writes the
- * whole rank-eligible set as immutable rows; every later call sees the month
- * frozen and leaves it untouched, so the frozen ranking never grows or
- * drifts. Only closed months can freeze.
+ * Freeze a closed month's ranking for a kind. The first freeze records the
+ * month and writes the whole rank-eligible set as immutable rows, an empty
+ * set included; every later call sees the month frozen and leaves it
+ * untouched without reading clearing again, so the frozen ranking never
+ * grows or drifts. Only closed months can freeze.
  */
 export const freezeMonthlySnapshots = async ({
 	kind,
@@ -422,9 +429,22 @@ export const freezeMonthlySnapshots = async ({
 
 	const rows = await settledMonthlyRows({ kind, monthAnchor, nowMs });
 
-	// One transaction for the whole set; the do-nothing conflict clause makes
-	// a racing freeze idempotent (whoever commits first owns the month).
+	// One transaction for the marker and the whole set. The marker goes first:
+	// a racing freeze waits on it, then finds the month taken and writes
+	// nothing, so whoever commits first owns the month.
 	return await tx(async (q) => {
+		const claimed = await q<{ ok: number }>(
+			`insert into affiliation_month_freezes (kind, month_anchor, frozen_at_ms)
+			 values ($1, $2, $3)
+			 on conflict (kind, month_anchor) do nothing
+			 returning 1 as ok`,
+			[kind, monthAnchor, nowMs]
+		);
+
+		if (claimed.length === 0) {
+			return { frozen: 0, alreadyFrozen: true };
+		}
+
 		let frozen = 0;
 
 		for (const row of rows) {

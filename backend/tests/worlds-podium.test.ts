@@ -6,7 +6,10 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
+import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
+import { app } from '../src/index';
+import { resetRateLimits } from '../src/lib/rate-limit';
 import { DAY_IN_MS } from '../src/lib/time';
 import { grantAward } from '../src/vxp/awards';
 import { parseVxp, VXP_WORLDS_PODIUM } from '../src/vxp/constants';
@@ -50,6 +53,10 @@ const clearTestMonths = async (): Promise<void> => {
 		FIRST_TEST_MONTH_ANCHOR,
 		PAST_LAST_TEST_MONTH_ANCHOR
 	]);
+	await query(
+		`delete from affiliation_month_freezes where month_anchor >= $1 and month_anchor < $2`,
+		[FIRST_TEST_MONTH_ANCHOR, PAST_LAST_TEST_MONTH_ANCHOR]
+	);
 	await query(`delete from user_monthly_stats where month_anchor >= $1 and month_anchor < $2`, [
 		FIRST_TEST_MONTH_ANCHOR,
 		PAST_LAST_TEST_MONTH_ANCHOR
@@ -406,5 +413,99 @@ describe.if(dbAvailable)('worlds podium tenure', () => {
 			notEligible: false
 		});
 		expect(stub.transfers).toHaveLength(1);
+	});
+});
+
+describe.if(dbAvailable)('a month closed with no podium', () => {
+	beforeAll(async () => {
+		await ensureMigrated();
+		await clearTestMonths();
+	});
+
+	test('settled history that turns up after the first claim is neither read nor paid', async () => {
+		stub = stubVxpLedger();
+		const { monthAnchor, monthStartMs, claimMs } = uniqueClosedMonth();
+		const member = await createTestUser();
+
+		// Below the rank floor, so the first claim freezes a month with no podium.
+		settled?.settle({ userId: member, atMs: monthStartMs + DAY_IN_MS, calls: 10, wins: 9 });
+		await setAffiliation({
+			userId: member,
+			kind: 'university',
+			affiliationIdentifier: uniqueSlug(),
+			nowMs: monthStartMs - DAY_IN_MS
+		});
+
+		const first = await claimWorldsPodiumPrize({ userId: member, monthAnchor, nowMs: claimMs });
+
+		expect(first.notEligible).toBe(true);
+
+		const readsAtFreeze = settled?.reads() ?? 0;
+
+		expect(readsAtFreeze).toBeGreaterThan(0);
+
+		// Enough to top the month had it still been open to ranking.
+		settled?.settle({ userId: member, atMs: monthStartMs + 2 * DAY_IN_MS, calls: 100, wins: 90 });
+
+		for (let attempt = 0; attempt < 2; attempt++) {
+			expect(await claimWorldsPodiumPrize({ userId: member, monthAnchor, nowMs: claimMs })).toEqual(
+				{ monthAnchor, awardsCreated: 0, awardsAlreadyClaimed: 0, notEligible: true }
+			);
+		}
+
+		expect(settled?.reads()).toBe(readsAtFreeze);
+		expect(stub.transfers).toHaveLength(0);
+		expect(
+			await query(`select 1 from affiliation_stats where month_anchor = $1`, [monthAnchor])
+		).toHaveLength(0);
+	});
+});
+
+describe.if(dbAvailable)('the claim route', () => {
+	beforeAll(async () => {
+		await ensureMigrated();
+		await clearTestMonths();
+	});
+
+	beforeEach(() => {
+		resetRateLimits();
+	});
+
+	const claimAs = ({ token, monthAnchor }: { token: string; monthAnchor: string }) =>
+		app.handle(
+			new Request('http://localhost/api/v1/worlds/podium/claim', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', cookie: `vici_session=${token}` },
+				body: JSON.stringify({ monthAnchor })
+			})
+		);
+
+	test('limits claims per account, leaving other accounts untouched', async () => {
+		stub = stubVxpLedger();
+		const { monthAnchor } = uniqueClosedMonth();
+		const token = await createSession(await createTestUser());
+		const otherToken = await createSession(await createTestUser());
+
+		for (let i = 0; i < 30; i++) {
+			expect((await claimAs({ token, monthAnchor })).status).toBe(200);
+		}
+
+		const limited = await claimAs({ token, monthAnchor });
+
+		expect(limited.status).toBe(429);
+		expect(await limited.json()).toEqual({ error: 'rate_limited' });
+		expect(limited.headers.get('retry-after')).not.toBeNull();
+		expect((await claimAs({ token: otherToken, monthAnchor })).status).toBe(200);
+	});
+
+	test('refuses a month that is not YYYY-MM before any work', async () => {
+		const token = await createSession(await createTestUser());
+		const readsBefore = settled?.reads();
+
+		for (const monthAnchor of ['2000-13', '2000-1', `2000-01${'x'.repeat(64)}`]) {
+			expect((await claimAs({ token, monthAnchor })).status).toBe(400);
+		}
+
+		expect(settled?.reads()).toBe(readsBefore);
 	});
 });
