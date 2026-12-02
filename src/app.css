@@ -4840,6 +4840,20 @@ a.title-action::after {
 	--color-destructive: var(--no);
 }
 
+/* On a touch screen a control shorter than 44px gets a taller tap area
+ * without changing how it looks. */
+@media (pointer: coarse) {
+	.tap-area {
+		position: relative;
+	}
+
+	.tap-area::after {
+		position: absolute;
+		inset: -6px 0;
+		content: '';
+	}
+}
+
 /* The Live indicator: a white dot whose Live-coloured ring pulses
  * outwards every two seconds, a steady ring with reduced motion. */
 .landing-live-pulse {

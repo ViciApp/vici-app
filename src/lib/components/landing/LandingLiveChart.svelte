@@ -339,7 +339,7 @@
 		top: 50%;
 		left: 0;
 		color: var(--lm-quiet);
-		font: 500 12px/1 var(--font-display);
+		font: 400 12px/1 var(--font-display);
 		transform: translateY(-130%);
 	}
 
@@ -354,7 +354,7 @@
 		top: 0;
 		bottom: 0;
 		display: none;
-		border-radius: 4px;
+		border-radius: 6px;
 		background: color-mix(in srgb, var(--live) 9%, transparent);
 	}
 
@@ -500,8 +500,8 @@
 		margin: -5px 0 0 -5px;
 		border-radius: 50%;
 		transition:
-			left 500ms linear,
-			top 500ms linear;
+			left 480ms linear,
+			top 480ms linear;
 	}
 
 	.llch-dot.is-done {
@@ -564,7 +564,7 @@
 		justify-content: space-between;
 		margin-right: 6px;
 		color: var(--lm-quiet);
-		font: 500 12px/1 var(--font-display);
+		font: 400 12px/1 var(--font-display);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -87,7 +87,7 @@
 	}
 
 	dt {
-		font: 500 13px/1.2 var(--font-display);
+		font: 400 13px/1.2 var(--font-display);
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 	}
 

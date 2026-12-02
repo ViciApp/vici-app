@@ -111,7 +111,7 @@
 		max-width: 44ch;
 		margin: 0;
 		color: color-mix(in srgb, var(--parchment) 70%, transparent);
-		font: 500 16px/1.5 var(--font-display);
+		font: 400 15px/1.5 var(--font-display);
 		text-wrap: pretty;
 	}
 
@@ -121,7 +121,7 @@
 		padding: 0;
 		list-style: none;
 		color: var(--parchment);
-		font: 500 16px/1.45 var(--font-display);
+		font: 400 15px/1.45 var(--font-display);
 	}
 
 	.lis-li li {
@@ -137,7 +137,7 @@
 	.lis-fine {
 		margin: 0;
 		color: color-mix(in srgb, var(--parchment) 70%, transparent);
-		font: 500 13px/1.45 var(--font-display);
+		font: 400 13px/1.45 var(--font-display);
 	}
 
 	.lis-addr {
@@ -165,10 +165,10 @@
 		border-radius: 999px;
 		background: var(--parchment);
 		color: var(--ink);
-		font: 700 15px/1 var(--font-display);
+		font: 600 15px/1 var(--font-display);
 		text-decoration: none;
 		cursor: pointer;
-		transition: transform 140ms var(--lp-out);
+		transition: transform 120ms var(--lp-out);
 	}
 
 	.lis-btn.is-ghost {

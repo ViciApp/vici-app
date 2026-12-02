@@ -91,17 +91,17 @@
 		min-width: 0;
 		height: 60px;
 		border: 0;
-		border-radius: 16px;
-		font: 500 13px/1 var(--font-display);
+		border-radius: 12px;
+		font: 400 13px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
 		transition:
-			transform 140ms var(--ease-vici),
-			filter 140ms ease;
+			transform 120ms var(--ease-vici),
+			filter 120ms ease;
 	}
 
 	.lmc-side b {
-		font: 700 17px/1 var(--font-display);
+		font: 600 17px/1 var(--font-display);
 	}
 
 	.lmc-side span {

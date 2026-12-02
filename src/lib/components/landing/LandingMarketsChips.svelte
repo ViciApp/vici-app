@@ -184,12 +184,12 @@
 		height: 44px;
 		padding: 0 12px;
 		border: 0;
-		border-radius: var(--r-8);
+		border-radius: 6px;
 		background: none;
 		color: var(--lm-quiet);
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
-		transition: color 160ms ease;
+		transition: color 120ms ease;
 	}
 
 	button.is-on {
@@ -211,10 +211,10 @@
 		height: 40px;
 		margin-left: -8px;
 		padding: 0;
-		border-radius: 10px;
+		border-radius: 12px;
 		transition:
-			color 160ms ease,
-			background 160ms ease;
+			color 120ms ease,
+			background 120ms ease;
 	}
 
 	.lmk-more:focus-visible {
