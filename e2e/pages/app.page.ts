@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { E2E_EMAIL_DOMAIN } from '../../backend/e2e/fixtures';
+import { MAX_HANDLE_LENGTH } from '../../src/lib/constants/handle.constants';
 import { enMessages } from '../../src/lib/constants/messages/en';
 import { TestId } from '../../src/lib/constants/test-ids.constants';
 import type { E2eBackend } from '../support/fixtures';
@@ -145,6 +146,11 @@ export class AppPage {
 		await expect(this.onboardingFinish).toBeVisible();
 	}
 
+	/** A heading of the signed-in page by its exact text, whatever its level. */
+	heading(name: string): Locator {
+		return this.appMain.getByRole('heading', { name, exact: true });
+	}
+
 	/** No loading placeholder left on screen: every read the page waits on has
 	 * answered (placeholders share the `skel` class prefix). */
 	async waitForLoaded(): Promise<void> {
@@ -164,7 +170,19 @@ export class AppPage {
 export const uniqueEmail = (prefix: string): string =>
 	`${prefix}.${Date.now().toString(36)}${Math.floor(Math.random() * 1_000)}@${E2E_EMAIL_DOMAIN}`;
 
-/** A handle that cannot collide across runs; stays within the handle rules
- * (lowercase letters and digits, short). */
-export const uniqueHandle = (): string =>
-	`e2e${Date.now().toString(36)}${Math.floor(Math.random() * 100)}`;
+const HANDLE_PREFIX = 'e2e';
+
+/** A random handle of the longest allowed length (lowercase letters and
+ * digits): parallel workers sign up in the same millisecond, so a clock-based
+ * handle collides, while twelve random base-36 characters do not, across runs
+ * either. */
+export const uniqueHandle = (): string => {
+	const length = MAX_HANDLE_LENGTH - HANDLE_PREFIX.length;
+	let random = '';
+
+	while (random.length < length) {
+		random += Math.random().toString(36).slice(2);
+	}
+
+	return `${HANDLE_PREFIX}${random.slice(0, length)}`;
+};

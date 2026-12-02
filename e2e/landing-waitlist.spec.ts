@@ -304,7 +304,7 @@ test.describe('the email step', () => {
 		// Every reservation from this test's client address counts, the API's and the page's.
 		for (let i = 0; i < WAITLIST_RESERVE_LIMIT_PER_TEN_MINUTES; i += 1) {
 			const res = await backend.reserveWaitlistHandle({
-				handle: `${uniqueHandle()}${i}`,
+				handle: uniqueHandle(),
 				email: uniqueEmail('waitlist-limit')
 			});
 
