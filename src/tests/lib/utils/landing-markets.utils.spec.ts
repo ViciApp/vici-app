@@ -6,7 +6,6 @@ import {
 	groupBySettlement,
 	LANDING_SEARCH_SCROLL_START,
 	landingPriceHistory,
-	leadChartLabels,
 	matchesSearchQuery,
 	nextLandingSearchScroll,
 	normalizeSearchText,
@@ -217,37 +216,6 @@ describe('landing-markets.utils', () => {
 			assert.deepEqual(
 				pickMovers({ limit: 4, candidates: [{ move: 0 }, { move: undefined }] }),
 				[]
-			);
-		});
-	});
-
-	describe('leadChartLabels', () => {
-		const scale = { lo: 30, hi: 70 };
-
-		it('puts each label above its point when the line meets it from below', () => {
-			const { start, end } = leadChartLabels({ values: [40, 35, 60], scale });
-
-			assert.deepEqual(start, { topPercent: 75, above: true });
-			assert.deepEqual(end, { topPercent: 25, above: true });
-		});
-
-		it('puts a label below when the line climbs away above it', () => {
-			const { start } = leadChartLabels({ values: [40, 55, 60], scale });
-
-			assert.equal(start.above, false);
-		});
-
-		it('keeps a label near the top below its point and one near the bottom above it', () => {
-			assert.equal(leadChartLabels({ values: [68, 60], scale }).start.above, false);
-			assert.equal(leadChartLabels({ values: [32, 60], scale }).start.above, true);
-		});
-
-		it('marks even odds when it is in range and clear of the start label', () => {
-			assert.equal(leadChartLabels({ values: [65, 60], scale }).evenPercent, 50);
-			assert.equal(leadChartLabels({ values: [52, 60], scale }).evenPercent, undefined);
-			assert.equal(
-				leadChartLabels({ values: [60, 65], scale: { lo: 55, hi: 70 } }).evenPercent,
-				undefined
 			);
 		});
 	});
