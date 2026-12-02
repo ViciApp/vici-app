@@ -59,3 +59,16 @@ export const LANDING_CLAIM_PARAM = 'claim';
 /** How long the share button's status label stays up: the confirmation, and the link to copy by hand. */
 export const LANDING_SHARE_COPIED_MS = 2_000;
 export const LANDING_SHARE_MANUAL_MS = 6_000;
+
+/**
+ * Phones: the search bar hides while the list scrolls down and comes back on
+ * a scroll up. It always shows while the list is less than this far from its
+ * top.
+ */
+export const LANDING_SEARCH_SHOWN_NEAR_TOP_PX = 40;
+
+/** The search bar hides once the list has scrolled down more than this in one go. */
+export const LANDING_SEARCH_HIDE_AFTER_PX = 24;
+
+/** The search bar returns once the list has scrolled up more than this in one go. */
+export const LANDING_SEARCH_SHOW_AFTER_PX = 8;

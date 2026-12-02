@@ -15,7 +15,7 @@ const HOURS_PER_DAY = 24;
 
 // English reads day first ("31 Dec 2026", as the landing words it), which
 // Intl gives only for British English; every other locale keeps its own order.
-const settleDateLocale = (locale: AppLocale): string => (locale === 'en' ? 'en-GB' : locale);
+export const settleDateLocale = (locale: AppLocale): string => (locale === 'en' ? 'en-GB' : locale);
 
 /** The settle date, always with the year: "31 Dec 2026", in `locale`'s order. */
 export const formatSettleDate = ({
