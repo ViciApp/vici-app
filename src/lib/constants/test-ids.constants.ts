@@ -35,6 +35,11 @@ export enum TestId {
 	LandingDeckCard = 'landing-deck-card',
 	// The hand that introduces the deck's gesture on a first visit.
 	LandingDeckHand = 'landing-deck-hand',
+	// The Markets detail's bottom sheet on phones: its drag handle and the
+	// scrim over the board. Both are hidden from assistive tech, so no role
+	// reaches them.
+	LandingMarketsSheetHandle = 'landing-markets-sheet-handle',
+	LandingMarketsSheetScrim = 'landing-markets-sheet-scrim',
 	// Onboarding (`/signup`): the outer wrapper, the handle input, the skip
 	// escape, and the primary CTA (claim / finish).
 	Onboarding = 'onboarding',
