@@ -233,7 +233,7 @@ e2e/
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
-├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, layout switch, ?view= and ?m= links with back/forward
+├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, / opens Create, layout switch, ?view= and ?m= links with back/forward
 ├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
 ├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome

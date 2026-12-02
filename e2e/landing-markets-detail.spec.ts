@@ -1,17 +1,24 @@
 import { nonNullish } from '@dfinity/utils';
+import type { Response } from '@playwright/test';
 import { E2E_CATALOG_SERIES, E2E_OPEN_SERIES, type E2eSeries } from '../backend/e2e/fixtures';
+import { intervalToWire } from '../src/lib/api-client/engine-wire';
 import { LANDING_CALLS_STORAGE_KEY } from '../src/lib/constants/landing-page.constants';
 import { enMessages } from '../src/lib/constants/messages/en';
+import { formatCompactTokenAmount } from '../src/lib/utils/format.utils';
 import { t } from '../src/lib/utils/i18n.utils';
 import { landingSampleFriendsOf } from '../src/lib/utils/landing-sample-friends.utils';
+import {
+	priceHistoryQueryWindow,
+	type PriceHistoryPeriod
+} from '../src/lib/utils/market-price-history.utils';
 import { LandingPage } from './pages/landing.page';
 import { expect, test } from './support/fixtures';
 
 /**
  * A market's detail on the landing: the panel beside the list on a wide
  * screen, the bottom sheet on a phone; its friends line, its chart ranges and
- * its call bar, which opens the capsule (calls open with the waitlist) and
- * keeps no call. The fixture has no trade tape, so no activity line.
+ * its activity (volume and predictions) and its call bar, which opens the
+ * capsule (calls open with the waitlist) and keeps no call.
  */
 
 const volumeOf = ({ volume }: E2eSeries): number => volume ?? 0;
@@ -19,14 +26,42 @@ const volumeOf = ({ volume }: E2eSeries): number => volume ?? 0;
 // The table's panel opens on the most traded market, the lead.
 const [LEAD] = [...E2E_OPEN_SERIES].sort((a, b) => volumeOf(b) - volumeOf(a));
 
-// A priced catalog market with a week of history: something to chart.
+// A priced, traded catalog market with a week of history: something to chart.
 const PICKED =
 	E2E_CATALOG_SERIES.find(
-		(series) => series !== LEAD && nonNullish(series.yesPercent) && nonNullish(series.history)
+		(series) =>
+			series !== LEAD &&
+			nonNullish(series.yesPercent) &&
+			nonNullish(series.history) &&
+			nonNullish(series.volume)
 	) ?? E2E_CATALOG_SERIES[0];
 
 // Past this, a drag on the sheet's handle closes it (`LandingMarketsPanel`).
 const DRAG_CLOSE_PX = 80;
+
+// Each chart range button, and the history period it reads.
+const CHART_RANGES: { key: 'week' | 'month' | 'all'; period: PriceHistoryPeriod }[] = [
+	{ key: 'month', period: '30d' },
+	{ key: 'week', period: '7d' },
+	{ key: 'all', period: 'all' }
+];
+
+/** The price-history read of `period` for the picked market, as the app builds its window. */
+const isHistoryRead =
+	(period: PriceHistoryPeriod) =>
+	(response: Response): boolean => {
+		const url = new URL(response.url());
+		const { interval, startTimeNs } = priceHistoryQueryWindow(period);
+
+		return (
+			url.pathname.endsWith(`/series/${encodeURIComponent(PICKED.seriesId)}/price-history`) &&
+			url.searchParams.get('interval') === intervalToWire(interval) &&
+			url.searchParams.has('start_ns') === nonNullish(startTimeNs)
+		);
+	};
+
+const candleCount = async (response: Response): Promise<number> =>
+	((await response.json()) as { candles: unknown[] }).candles.length;
 
 const chartLabel = (rangeKey: 'week' | 'month' | 'all'): string =>
 	t({
@@ -183,22 +218,67 @@ test.describe('landing Markets detail', () => {
 		);
 	});
 
-	test('the chart switches range and redraws', async ({ page }) => {
+	test("the chart switches range and redraws on that range's candles", async ({ page }) => {
 		const landing = new LandingPage(page);
+		const [initial] = CHART_RANGES;
+		// The detail opens on its default range, read as it opens.
+		const firstRead = page.waitForResponse(isHistoryRead(initial.period));
 		const detail = await openPicked(landing);
 		const ranges = detail.getByRole('group', { name: enMessages['market.chart.ranges'] });
+		const points: Partial<Record<(typeof CHART_RANGES)[number]['key'], number>> = {};
 
-		for (const range of ['week', 'all', 'month'] as const) {
+		for (const { key, period } of CHART_RANGES) {
 			const button = ranges.getByRole('button', {
-				name: enMessages[`market.chart.range.${range}`]
+				name: enMessages[`market.chart.range.${key}`]
 			});
+			const read = key === initial.key ? firstRead : page.waitForResponse(isHistoryRead(period));
 
-			await button.click();
+			if (key !== initial.key) {
+				await button.click();
+			}
+
+			const candles = await candleCount(await read);
+			const slider = detail.getByRole('slider', { name: chartLabel(key) });
 
 			await expect(button).toHaveAttribute('aria-pressed', 'true');
-			await expect(detail.getByRole('slider', { name: chartLabel(range) })).toBeVisible();
 			await expect(ranges.getByRole('button', { pressed: true })).toHaveCount(1);
+			await expect(slider).toBeVisible();
+
+			// One point per candle, plus the live price when the last candle is not "now".
+			const lastIndex = Number(await slider.getAttribute('aria-valuemax'));
+
+			expect(candles).toBeGreaterThan(0);
+			expect([candles - 1, candles]).toContain(lastIndex);
+
+			points[key] = lastIndex;
 		}
+
+		// The week reads hourly candles, the month daily ones: a redraw, not a relabel.
+		expect(points.week ?? 0).toBeGreaterThan(points.month ?? 0);
+	});
+
+	test('the activity line shows the volume and the number of predictions', async ({ page }) => {
+		const landing = new LandingPage(page);
+		const detail = await openPicked(landing);
+
+		await expect(detail.getByRole('term')).toHaveText([
+			enMessages['landing.markets.detail.volume'],
+			enMessages['landing.markets.detail.predictions']
+		]);
+		await expect(detail.getByRole('definition')).toHaveText([
+			t({
+				locale: 'en',
+				key: 'landing.markets.size.value',
+				params: {
+					amount: formatCompactTokenAmount({
+						value: BigInt(volumeOf(PICKED)),
+						decimals: 0,
+						locale: 'en'
+					})
+				}
+			}),
+			/^[1-9][\d,]*$/
+		]);
 	});
 
 	for (const side of ['yes', 'no'] as const) {

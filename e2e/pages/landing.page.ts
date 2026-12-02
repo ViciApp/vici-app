@@ -47,6 +47,10 @@ export class LandingPage {
 	/** Every market row, whichever section it is listed in. */
 	readonly marketsRows: Locator;
 	readonly marketsNoMatch: Locator;
+	/** The live events list the Live chip switches to. */
+	readonly marketsLiveEvents: Locator;
+	/** "Create a market", opened by the search's + or by "/". */
+	readonly marketsCreate: Locator;
 	readonly marketsSheetHandle: Locator;
 	readonly marketsSheetScrim: Locator;
 
@@ -84,6 +88,10 @@ export class LandingPage {
 		this.marketsNoMatch = page.getByRole('status').filter({
 			hasText: enMessages['landing.markets.no_match']
 		});
+		this.marketsLiveEvents = page.getByRole('region', {
+			name: enMessages['landing.live.events_label']
+		});
+		this.marketsCreate = page.getByRole('dialog', { name: enMessages['landing.create.title'] });
 		this.marketsSheetHandle = page.getByTestId(TestId.LandingMarketsSheetHandle);
 		this.marketsSheetScrim = page.getByTestId(TestId.LandingMarketsSheetScrim);
 	}

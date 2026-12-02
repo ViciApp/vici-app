@@ -202,10 +202,13 @@ test.describe('landing Markets', () => {
 			'aria-pressed',
 			'false'
 		);
+		await expect(landing.marketsLiveEvents).toBeVisible();
 		await expect(landing.marketsTrending).toBeHidden();
 		await expect(landing.marketsRows).toHaveCount(0);
 
 		await live.click();
+
+		await expect(landing.marketsLiveEvents).toBeHidden();
 
 		await expect(live).toHaveAttribute('aria-pressed', 'false');
 		await expect(landing.marketsTrending).toBeVisible();
@@ -264,17 +267,16 @@ test.describe('landing Markets', () => {
 		await expect(landing.marketsTrending).toBeVisible();
 	});
 
-	test('/ focuses the search', async ({ page }) => {
+	test('/ opens Create a market, typing nothing in the search', async ({ page }) => {
 		const landing = new LandingPage(page);
 
 		await landing.openMarkets();
 
-		await expect(landing.marketsSearch).not.toBeFocused();
+		await expect(landing.marketsCreate).toHaveCount(0);
 
 		await page.keyboard.press('/');
 
-		await expect(landing.marketsSearch).toBeFocused();
-		// The key only moved the focus: it typed nothing.
+		await expect(landing.marketsCreate).toBeVisible();
 		await expect(landing.marketsSearch).toHaveValue('');
 	});
 
