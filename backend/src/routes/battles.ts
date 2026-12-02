@@ -25,6 +25,8 @@ import {
 	retractBattle
 } from '../leagues/battles';
 import { badRequest } from '../lib/http';
+import { enforceLimit } from '../lib/rate-limit';
+import { MINUTE_IN_MS } from '../lib/time';
 
 type BattleAction = (args: { battleId: string; callerId: string }) => Promise<unknown>;
 
@@ -33,6 +35,10 @@ type BattleAction = (args: { battleId: string; callerId: string }) => Promise<un
 // stay exact as a JS number, the amount in an `int` with the domain's bounds.
 const epochMsSchema = t.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER });
 const amountSchema = t.Integer({ minimum: BATTLE_AMOUNT_MIN, maximum: BATTLE_AMOUNT_MAX });
+
+// A live score reads both sides' settled history from clearing. The app reads
+// it once when the battle page opens.
+const BATTLE_LIVE_SCORE_LIMIT_PER_MINUTE = 30;
 
 export const battlesRoutes = new Elysia({ prefix: '/api/v1/battles' })
 	.get('/mine', async ({ request, set }) => {
@@ -218,6 +224,18 @@ battlesRoutes
 
 		if (isNullish(user)) {
 			return unauthenticated(set);
+		}
+
+		const limited = enforceLimit({
+			set,
+			name: 'battle_live_score',
+			ip: user.id,
+			limit: BATTLE_LIVE_SCORE_LIMIT_PER_MINUTE,
+			windowMs: MINUTE_IN_MS
+		});
+
+		if (limited) {
+			return limited;
 		}
 
 		return { score: await readBattleLiveScore({ battleId: params.battleId, callerId: user.id }) };

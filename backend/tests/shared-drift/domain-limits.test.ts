@@ -22,6 +22,7 @@ import {
 } from '../../src/leagues/battles';
 import { LEAGUE_IMAGE_JPEG_QUALITY, LEAGUE_IMAGE_SIZE_PX } from '../../src/leagues/images';
 import {
+	LEAGUE_ACCENT_COLORS,
 	LEAGUE_DESCRIPTION_MAX_LENGTH,
 	LEAGUE_EMBLEMS,
 	LEAGUE_INVITE_CODE_ALPHABET,
@@ -32,6 +33,7 @@ import {
 	LEAGUE_NAME_MIN_LENGTH
 } from '../../src/leagues/leagues';
 import { DAY_IN_MS, HOUR_IN_MS, MINUTE_IN_MS, MONTH_ANCHOR_RE } from '../../src/lib/time';
+import { MAX_BULK_SERIES_IDS } from '../../src/markets/translations';
 import { DAILY_HARD_CAP } from '../../src/profiles/flow';
 import {
 	HANDLE_COOLDOWN_DAYS,
@@ -113,6 +115,7 @@ const appSource = {
 	flowRewards: readRepoSource('src/lib/constants/flow-rewards.constants.ts'),
 	icdc: readRepoSource('src/lib/constants/icdc.constants.ts'),
 	league: readRepoSource('src/lib/types/league.ts'),
+	marketTranslations: readRepoSource('src/lib/stores/market-translations.store.ts'),
 	menagerie: readRepoSource('src/lib/constants/menagerie.constants.ts'),
 	monthAnchor: readRepoSource('src/lib/utils/month-anchor.utils.ts'),
 	monthlyStats: readRepoSource('src/lib/types/user-monthly-stats.ts'),
@@ -349,6 +352,17 @@ describe('shared drift: leagues and battles', () => {
 		);
 	});
 
+	test('league accent palette', () => {
+		const palette = extractBlock({
+			source: appSource.league,
+			marker: 'export const LEAGUE_ACCENT_COLORS'
+		});
+		const appColors = [...palette.matchAll(/value:\s*'([^']*)'/g)].map(([, value]) => value ?? '');
+		const colors: string[] = [...LEAGUE_ACCENT_COLORS];
+
+		expect(colors).toEqual(appColors);
+	});
+
 	test('league cover size and JPEG quality', () => {
 		expect(LEAGUE_IMAGE_SIZE_PX).toBe(
 			extractIntConst({ source: appSource.league, constName: 'LEAGUE_IMAGE_SIZE_PX' })
@@ -545,6 +559,14 @@ describe('shared drift: challenge links', () => {
 
 		expect(CHALLENGE_ID_REGEX.source).toBe(appRegex.source);
 		expect(CHALLENGE_ID_REGEX.flags).toBe(appRegex.flags);
+	});
+});
+
+describe('shared drift: markets', () => {
+	test('the bulk translation read takes the chunk the app sends', () => {
+		expect(MAX_BULK_SERIES_IDS).toBe(
+			extractIntConst({ source: appSource.marketTranslations, constName: 'BULK_SERIES_ID_LIMIT' })
+		);
 	});
 });
 

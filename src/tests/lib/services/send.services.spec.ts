@@ -1,4 +1,10 @@
-import { ApiError, type ApiWalletAsset } from '#lib/api-client/client.ts';
+import { ApiError, type ApiMe, type ApiWalletAsset } from '#lib/api-client/client.ts';
+import {
+	adoptSession,
+	clearSession,
+	getSessionUser,
+	SessionChangedError
+} from '#lib/api-client/session.ts';
 import {
 	pendingSendAfterError,
 	sendCustodialToken,
@@ -41,22 +47,49 @@ const withdrawalRow = (state: string): Record<string, unknown> => ({
 const json = ({ body, status }: { body: unknown; status: number }): Response =>
 	new Response(JSON.stringify(body), { status });
 
+const meOf = (id: string): ApiMe => ({
+	id,
+	role: 'user',
+	displayName: null,
+	avatarUrl: null,
+	createdAt: '2026-01-01T00:00:00.000Z',
+	identities: [],
+	legacyPrincipals: []
+});
+
+/** The account this tab shows. */
+const ACCOUNT_A = meOf('account-a');
+const ACCOUNT_B = meOf('account-b');
+
 describe('send.services', () => {
 	const originalFetch = globalThis.fetch;
 
 	/** Idempotency keys of every withdrawal request, in order. */
 	let sentKeys: string[];
+	/** The account each withdrawal request names, in order. */
+	let sentFor: (string | undefined)[];
+	/** The account the session cookie belongs to, as `/me` answers it. */
+	let cookieAccount: ApiMe;
 
-	/** Serves the asset catalog and answers each withdrawal through `withdraw`. */
+	/** Serves the asset catalog and `/me`, and answers each withdrawal through
+	 * `withdraw`. */
 	const stubApi = (withdraw: () => Promise<Response>): void => {
 		globalThis.fetch = (...[url, init]: Parameters<typeof fetch>): Promise<Response> => {
 			if (String(url).endsWith('/api/v1/wallet/assets')) {
 				return Promise.resolve(json({ body: { assets: [icpAsset] }, status: 200 }));
 			}
 
-			const { idempotencyKey } = JSON.parse(String(init?.body)) as { idempotencyKey: string };
+			if (String(url).endsWith('/api/v1/me')) {
+				return Promise.resolve(json({ body: { user: cookieAccount }, status: 200 }));
+			}
+
+			const { idempotencyKey, expectedUserId } = JSON.parse(String(init?.body)) as {
+				idempotencyKey: string;
+				expectedUserId?: string;
+			};
 
 			sentKeys.push(idempotencyKey);
+			sentFor.push(expectedUserId);
 
 			return withdraw();
 		};
@@ -81,6 +114,9 @@ describe('send.services', () => {
 
 	beforeEach(() => {
 		sentKeys = [];
+		sentFor = [];
+		cookieAccount = ACCOUNT_A;
+		adoptSession(ACCOUNT_A);
 	});
 
 	afterEach(() => {
@@ -107,6 +143,56 @@ describe('send.services', () => {
 			});
 
 			assert.deepEqual(sentKeys, ['k1', 'k1']);
+		});
+
+		it('names the account on screen in the withdrawal', async () => {
+			stubApi(() =>
+				Promise.resolve(json({ body: { withdrawal: withdrawalRow('submitted') }, status: 201 }))
+			);
+
+			await sendCustodialToken({
+				token,
+				to: intent.to,
+				amount: intent.amount,
+				idempotencyKey: 'k1'
+			});
+
+			assert.deepEqual(sentFor, [ACCOUNT_A.id]);
+		});
+
+		it('files nothing when the session cookie moved to another account', async () => {
+			stubApi(() =>
+				Promise.resolve(json({ body: { withdrawal: withdrawalRow('submitted') }, status: 201 }))
+			);
+			cookieAccount = ACCOUNT_B;
+
+			for (let i = 0; i < 2; i++) {
+				adoptSession(ACCOUNT_A);
+
+				await assert.rejects(
+					sendCustodialToken({ token, to: intent.to, amount: intent.amount, idempotencyKey: 'k1' }),
+					SessionChangedError
+				);
+				assert.equal(getSessionUser()?.id, ACCOUNT_B.id);
+			}
+
+			assert.deepEqual(sentKeys, []);
+		});
+
+		it('files nothing while the tab shows no account', async () => {
+			globalThis.fetch = () => Promise.resolve(json({ body: { ok: true }, status: 200 }));
+
+			await clearSession();
+
+			stubApi(() =>
+				Promise.resolve(json({ body: { withdrawal: withdrawalRow('submitted') }, status: 201 }))
+			);
+
+			await assert.rejects(
+				sendCustodialToken({ token, to: intent.to, amount: intent.amount, idempotencyKey: 'k1' }),
+				SessionChangedError
+			);
+			assert.deepEqual(sentKeys, []);
 		});
 
 		it('throws a SendTokenError for a failed withdrawal', async () => {
@@ -197,6 +283,7 @@ describe('send.services', () => {
 				pendingSendAfterError({ pending, err: new ApiError({ status: 401, code: 'x' }) }),
 				undefined
 			);
+			assert.equal(pendingSendAfterError({ pending, err: new SessionChangedError() }), undefined);
 		});
 	});
 });

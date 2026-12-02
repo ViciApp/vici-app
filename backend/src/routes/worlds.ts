@@ -6,6 +6,8 @@ import { isNullish, nonNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import { requireUser, unauthenticated } from '../auth/guard';
 import { badRequest } from '../lib/http';
+import { enforceLimit } from '../lib/rate-limit';
+import { HOUR_IN_MS, MONTH_ANCHOR_RE } from '../lib/time';
 import {
 	AffiliationStatsError,
 	getAffiliationStats,
@@ -24,6 +26,12 @@ import {
 import { claimWorldsPodiumPrize } from '../worlds/podium';
 
 const KIND_SCHEMA = t.Union(AFFILIATION_KINDS.map((kind) => t.Literal(kind)));
+
+// The app claims on every Worlds visit, and a month not yet frozen reads the
+// whole roster's settled history from clearing, so the claim is bounded per
+// account (not per IP: a campus network shares one address).
+const WORLDS_PODIUM_CLAIM_LIMIT_PER_HOUR = 30;
+const WORLDS_PODIUM_CLAIM_LIMIT_NAME = 'worlds_podium_claim';
 
 export const worldsRoutes = new Elysia({ prefix: '/api/v1/worlds' })
 	.get('/affiliations/mine', async ({ request, set }) => {
@@ -170,6 +178,18 @@ export const worldsRoutes = new Elysia({ prefix: '/api/v1/worlds' })
 				return unauthenticated(set);
 			}
 
+			const limited = enforceLimit({
+				set,
+				name: WORLDS_PODIUM_CLAIM_LIMIT_NAME,
+				ip: user.id,
+				limit: WORLDS_PODIUM_CLAIM_LIMIT_PER_HOUR,
+				windowMs: HOUR_IN_MS
+			});
+
+			if (limited) {
+				return limited;
+			}
+
 			try {
 				return await claimWorldsPodiumPrize({ userId: user.id, monthAnchor: body.monthAnchor });
 			} catch (err) {
@@ -180,5 +200,5 @@ export const worldsRoutes = new Elysia({ prefix: '/api/v1/worlds' })
 				throw err;
 			}
 		},
-		{ body: t.Object({ monthAnchor: t.String() }) }
+		{ body: t.Object({ monthAnchor: t.String({ pattern: MONTH_ANCHOR_RE.source }) }) }
 	);

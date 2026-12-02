@@ -33,8 +33,9 @@ interface DefaultAmountPrefs {
  * `leaderboardOptIn` and `worldsOptIn` are opt-out flags (default `true`,
  * matching the always-shown behaviour). `leaderboardOptIn` is enforced by
  * the API's leaderboard and rank reads and, client-side, by
- * `isShownOnGlobalLeaderboard` on every ranked list other people see;
- * `worldsOptIn` is enforced at read time by the API's Worlds standings.
+ * `isShownOnGlobalLeaderboard` on every ranked list other people see; it is
+ * the only preference a public profile read carries. `worldsOptIn` is
+ * enforced at read time by the API's Worlds standings.
  * See `docs/ai/PRODUCT.md` (Privacy: leaderboard & Worlds
  * sharing opt-outs).
  */

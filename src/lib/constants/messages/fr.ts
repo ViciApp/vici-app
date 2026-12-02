@@ -2127,6 +2127,8 @@ export const frMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': '{symbol} ne peut pas être envoyé pour le moment',
 	'wallet.send.send_tokens': 'Envoyer des tokens',
+	'wallet.send.session_changed':
+		'Tu es maintenant connecté à un autre compte, donc rien n’a été envoyé.',
 	'wallet.send.sending': 'Envoi…',
 	'wallet.send.success_message': 'Le transfert a abouti.',
 	'wallet.send.success_title': 'Envoyé',
@@ -2501,6 +2503,9 @@ export const frMessages = {
 	'landing.live.esports.pause': 'Pause technique',
 	'landing.live.esports.pause_feed': 'Pause technique. Prédictions en pause.',
 	'landing.live.footage_aria': 'Images d’exemple d’un match fictif',
+	'landing.live.hide_video': 'Masquer la vidéo',
+	'landing.live.show_video': 'Afficher la vidéo',
+	'landing.live.video_hidden': 'Vidéo masquée',
 	'landing.markets.share.label': 'Partager cette question',
 	'landing.markets.share.text':
 		'{question} La communauté dit {pct} %. Et toi, quelle est ta prédiction ?',

@@ -5,8 +5,9 @@
 // way back in (auth identities, sessions, pending one-time codes) and exactly
 // the domain rows the account accumulated: profile, VXP award history (an
 // anonymous marker of each paid one-time award stays, see vxp/award-markers),
-// stats and monthly stats, resolved results, the likes it gave, school-email
-// submissions, referral code and redemption, affiliations, relations, league
+// stats and monthly stats, resolved results, the likes it gave, the
+// activities it posted other than settlements (with the likes on them),
+// school-email submissions, referral code and redemption, affiliations, relations, league
 // memberships, and owned leagues (deleted when empty, transferred to a
 // surviving member otherwise). An account that still holds custody funds is
 // never deleted nor purged (nobody could withdraw them afterwards), and a
@@ -27,7 +28,7 @@ import { deleteLeague, transferLeagueOwnership } from '../leagues/leagues';
 import { ZERO } from '../lib/constants';
 import { logger } from '../lib/logger';
 import { DAY_IN_MS } from '../lib/time';
-import { deleteReactionsBy } from '../social/activities';
+import { deleteActivitiesBy, deleteReactionsBy } from '../social/activities';
 import { recordAwardMarkers } from '../vxp/award-markers';
 
 /** Recovery window for soft-deleted accounts: past this the account is
@@ -250,8 +251,10 @@ const disbandOrTransferOwnedLeagues = async ({ userId, q }: { userId: string; q:
 
 /**
  * Cascade hard delete for one account, in a single transaction. Shared
- * audit rows (activities, battles, analytics) stay in place: the identity
- * is gone, so they are orphaned but immutable. The sign-in paths go first,
+ * audit rows (battles, analytics, the settlements a settling role posted)
+ * stay in place: the identity is gone, so they are orphaned but immutable.
+ * The activities the account wrote are its own content and go, with the
+ * likes others gave them. The sign-in paths go first,
  * under the login locks, so the user id can never be signed into again: a
  * later sign-in with the same address provisions a new account. Before they
  * go, the one-time awards the account was paid are written as anonymous
@@ -273,6 +276,7 @@ export const hardDeleteAccount = async (userId: string): Promise<void> => {
 		await q(`delete from resolved_results where user_id = $1`, [userId]);
 		await q(`delete from school_submissions where user_id = $1`, [userId]);
 		await deleteReactionsBy({ likerId: userId, q });
+		await deleteActivitiesBy({ userId, q });
 		await q(`delete from referral_codes where owner_user_id = $1`, [userId]);
 		await q(`delete from waitlist_reservations where account_user_id = $1`, [userId]);
 		// The account's challenge links go (their answers cascade), and so do

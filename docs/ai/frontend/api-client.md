@@ -88,7 +88,12 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   full-doc write onto the cookie's account, so `upsertProfile` and
   `saveMyEmail` run `assertSessionOwner(owner)` (a `/me` read) before it:
   when the cookie belongs to another account the store moves to it and the
-  write is refused with `SessionChangedError`.
+  write is refused with `SessionChangedError`. The Wallet send
+  (`sendCustodialToken`) runs the same guard before it files a withdrawal,
+  and names the account on screen in the request (`expectedUserId`) so the
+  API refuses it with 409 `session_changed` if the cookie moves in between;
+  the Wallet page shows `wallet.send.session_changed` and the send's key is
+  dropped, since nothing was filed.
 - **App-shell hydration: `Authn.svelte`.** `onMount` starts the watcher and
   the probe. An `$effect` mirrors `sessionStore` into `userStore`: a
   resolved user builds a `User` (`key` / `owner` = account id), reads the
@@ -148,6 +153,15 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
   read-modify-write through the profile PUT; with no profile row yet the write
   is skipped, since writing a default shell would falsely flip a fresh account
   to "existed" for the onboarding drain.
+- A public profile read (leaderboard, search, handle lookup, someone else's
+  profile by id) carries only `preferences.sharing.leaderboardOptIn`, the one
+  setting the app reads off another user's profile
+  (`isShownOnGlobalLeaderboard`); the caller's own read carries the whole bag.
+  `mapProfile` fills the leaves a public read leaves out from
+  `defaultPreferences()`, the way the profile schema decodes a partial bag, so
+  `UserProfile.preferences` stays complete. A new reader of another user's
+  preferences needs that key added to the public shape (`shapeProfile` in
+  `backend/src/profiles/profile.ts`) first.
 - `waitlist.services.ts`: the landing's handle waitlist. `reserve` solves a
   fresh Turnstile token for the `waitlist_reserve` action and posts
   `/api/v1/waitlist/reserve` with the privacy policy version, the locale,

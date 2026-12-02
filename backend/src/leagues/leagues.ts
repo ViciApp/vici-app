@@ -33,19 +33,44 @@ export const LEAGUE_INVITE_CODE_REGEX = /^(?:[A-Z0-9]{10}|[A-Z0-9]{6})$/;
 /** Emblem glyphs the owner picks from; frozen after creation. */
 export const LEAGUE_EMBLEMS = ['⚔', '☼', '✦', '✧', '◎', '⌬', '⊿', '☆'] as const;
 
+/** Accent colours the owner picks from at creation. */
+export const LEAGUE_ACCENT_COLORS = [
+	'#e2b842',
+	'#4fd3a1',
+	'#ff6b6b',
+	'#6b9fff',
+	'#b49cff',
+	'#f2ecdc'
+] as const;
+
+// The shape every surface renders an accent as (the tiles append an alpha
+// suffix to it). A row stored before creation took only the palette keeps a
+// hex accent of its own; a value of another shape reads as no accent, so the
+// app paints its fallback.
+const LEAGUE_ACCENT_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
 const LEAGUE_PRIVACIES: readonly LeaguePrivacy[] = ['open', 'private'];
 
-export interface League {
+/**
+ * A league as any signed-in account may read it. The invite code is the one
+ * way in, for open and private leagues alike, so it reaches only the
+ * league's own members ({@link League}).
+ */
+export interface PublicLeague {
 	id: string;
 	name: string;
 	description?: string;
-	inviteCode: string;
 	ownerUserId: string;
 	createdAtMs: number;
 	accentColor?: string;
 	emblem?: string;
 	privacy: LeaguePrivacy;
 	imageUrl?: string;
+}
+
+/** A league as its members, and whoever already holds its code, read it. */
+export interface League extends PublicLeague {
+	inviteCode: string;
 }
 
 export interface LeagueMember {
@@ -55,17 +80,20 @@ export interface LeagueMember {
 	role: LeagueMemberRole;
 }
 
-interface LeagueRow {
+interface PublicLeagueRow {
 	id: string;
 	name: string;
 	description: string | null;
-	invite_code: string;
 	owner_user_id: string;
 	created_at_ms: string;
 	accent_color: string | null;
 	emblem: string | null;
 	privacy: LeaguePrivacy;
 	image_url: string | null;
+}
+
+interface LeagueRow extends PublicLeagueRow {
+	invite_code: string;
 }
 
 /** A `league_members` row as the member queries select it. */
@@ -79,21 +107,31 @@ export interface LeagueMemberRow {
 export const LEAGUE_COLUMNS = `id, name, description, invite_code, owner_user_id,
 	created_at_ms::text, accent_color, emblem, privacy, image_url`;
 
-/** The same column list qualified for a `leagues l` join. */
-const LEAGUE_COLUMNS_L = `l.id, l.name, l.description, l.invite_code, l.owner_user_id,
+/** The columns of a {@link PublicLeague}, qualified for a `leagues l` read: never the invite code. */
+const PUBLIC_LEAGUE_COLUMNS_L = `l.id, l.name, l.description, l.owner_user_id,
 	l.created_at_ms::text, l.accent_color, l.emblem, l.privacy, l.image_url`;
 
-export const shapeLeague = (row: LeagueRow): League => ({
+/** {@link LEAGUE_COLUMNS} qualified for a `leagues l` join. */
+const LEAGUE_COLUMNS_L = `${PUBLIC_LEAGUE_COLUMNS_L}, l.invite_code`;
+
+const shapePublicLeague = (row: PublicLeagueRow): PublicLeague => ({
 	id: row.id,
 	name: row.name,
 	description: row.description ?? undefined,
-	inviteCode: row.invite_code,
 	ownerUserId: row.owner_user_id,
 	createdAtMs: Number(row.created_at_ms),
-	accentColor: row.accent_color ?? undefined,
+	accentColor:
+		nonNullish(row.accent_color) && LEAGUE_ACCENT_HEX_RE.test(row.accent_color)
+			? row.accent_color
+			: undefined,
 	emblem: row.emblem ?? undefined,
 	privacy: row.privacy,
 	imageUrl: row.image_url ?? undefined
+});
+
+export const shapeLeague = (row: LeagueRow): League => ({
+	...shapePublicLeague(row),
+	inviteCode: row.invite_code
 });
 
 export const shapeMember = (row: LeagueMemberRow): LeagueMember => ({
@@ -196,6 +234,13 @@ export const createLeague = async ({
 		throw new LeagueError(
 			`leagues emblem must be one of ${LEAGUE_EMBLEMS.join(' ')} (got "${emblem}").`
 		);
+	}
+
+	if (
+		nonNullish(accentColor) &&
+		!(LEAGUE_ACCENT_COLORS as readonly string[]).includes(accentColor)
+	) {
+		throw new LeagueError(`leagues accentColor must be one of ${LEAGUE_ACCENT_COLORS.join(' ')}.`);
 	}
 
 	return await tx(async (q) => {
@@ -461,11 +506,12 @@ export const listLeagueMembers = async (leagueId: string): Promise<LeagueMember[
 /**
  * Opponent pool for the create-battle picker: every Open league plus every
  * league the caller is a member of, minus leagues the caller owns. Sorted by
- * name for the picker.
+ * name for the picker. Public shape for every row: the picker never needs a
+ * code, and the caller's own leagues carry theirs in {@link listMyLeagues}.
  */
-export const listChallengeableLeagues = async (userId: string): Promise<League[]> => {
-	const rows = await query<LeagueRow>(
-		`select ${LEAGUE_COLUMNS} from leagues l
+export const listChallengeableLeagues = async (userId: string): Promise<PublicLeague[]> => {
+	const rows = await query<PublicLeagueRow>(
+		`select ${PUBLIC_LEAGUE_COLUMNS_L} from leagues l
 		 where l.owner_user_id <> $1
 		   and (l.privacy = 'open'
 		        or exists (select 1 from league_members m
@@ -474,11 +520,11 @@ export const listChallengeableLeagues = async (userId: string): Promise<League[]
 		[userId]
 	);
 
-	return rows.map(shapeLeague);
+	return rows.map(shapePublicLeague);
 };
 
 export interface FriendRecommendedLeague {
-	league: League;
+	league: PublicLeague;
 	memberCount: number;
 	friendMemberUserIds: string[];
 }
@@ -492,14 +538,16 @@ export interface FriendRecommendedLeague {
 export const listFriendRecommendedLeagues = async (
 	userId: string
 ): Promise<FriendRecommendedLeague[]> => {
-	const rows = await query<LeagueRow & { member_count: string; friend_member_user_ids: string[] }>(
+	const rows = await query<
+		PublicLeagueRow & { member_count: string; friend_member_user_ids: string[] }
+	>(
 		`with friends as (
 		   select case when participant_one = $1 then participant_two else participant_one end as friend_id
 		   from relations
 		   where category = 'FRIEND' and state = 'ACTIVE'
 		     and (participant_one = $1 or participant_two = $1)
 		 )
-		 select ${LEAGUE_COLUMNS_L},
+		 select ${PUBLIC_LEAGUE_COLUMNS_L},
 		        (select count(*)::text from league_members c where c.league_id = l.id) as member_count,
 		        array_agg(distinct m.member_user_id::text order by m.member_user_id::text) as friend_member_user_ids
 		 from league_members m
@@ -514,7 +562,7 @@ export const listFriendRecommendedLeagues = async (
 	);
 
 	return rows.map((row) => ({
-		league: shapeLeague(row),
+		league: shapePublicLeague(row),
 		memberCount: Number(row.member_count),
 		friendMemberUserIds: row.friend_member_user_ids
 	}));
