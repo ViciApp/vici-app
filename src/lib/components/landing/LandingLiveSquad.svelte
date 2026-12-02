@@ -2,6 +2,7 @@
 	import LandingAvatar from '#lib/components/landing/LandingAvatar.svelte';
 	import LandingLiveShare from '#lib/components/landing/LandingLiveShare.svelte';
 	import { LANDING_LIVE_SQUAD } from '#lib/constants/landing-live.constants.ts';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingLiveEventConfig, LandingLiveState } from '#lib/types/landing-live.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
@@ -34,7 +35,7 @@
 	const no = $derived(calls.filter((call) => call?.side === 'no').length);
 </script>
 
-<section class="llsq">
+<section class="llsq" data-tid={TestId.LandingLiveSquad}>
 	<div class="llsq-head">
 		<b>{t({ locale: $localeStore, key: 'landing.live.squad.title' })}</b>
 		{#if yes + no > 0}

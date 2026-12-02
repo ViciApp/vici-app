@@ -2,6 +2,7 @@
 	import { nonNullish } from '@dfinity/utils';
 	import LandingLiveDot from '#lib/components/landing/LandingLiveDot.svelte';
 	import LandingLiveShare from '#lib/components/landing/LandingLiveShare.svelte';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -33,7 +34,7 @@
 	);
 </script>
 
-<header class="llr-head" class:is-expanded={expanded}>
+<header class="llr-head" class:is-expanded={expanded} data-tid={TestId.LandingLiveRoomBar}>
 	<LandingLiveDot
 		{done}
 		label={t({

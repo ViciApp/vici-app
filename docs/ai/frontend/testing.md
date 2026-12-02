@@ -209,7 +209,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
+├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, live rooms (LandingLiveRoom), footer and sheets; skipCover()
 ├── support/fixtures.ts     # network seal, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
@@ -220,6 +220,7 @@ e2e/
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
+├── landing-live.spec.ts    # live rooms: Live chip and rail, footage markup, Moments to recap on the page clock, hide/expand/close, claim with source markets
 ├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
@@ -247,6 +248,15 @@ e2e/
   only its own requests. A spec that needs another API client takes the
   `newApi` fixture, not `playwright.request.newContext()`, so it carries the
   same address.
+- **Timers run on the page clock.** A spec that waits on the app's own
+  timers (a live replay, a cover that lifts by itself) installs
+  `page.clock` before the first navigation, pauses it once the page is up
+  and advances it with `runFor`; never a real-time sleep. `pauseAt` cannot
+  go back, so pause a few seconds ahead of the page's `Date.now()`, and
+  `resume()` before driving UI with animations (the claim capsule).
+- **Media is markup, not playback.** Assert a `<video>`'s poster and
+  sources and that each file is served (a `HEAD` request), never that it
+  plays: headless codecs differ.
 - **Skip the cover** with `LandingPage.skipCover()` before the first
   navigation in any spec that drives `/` and is not about the cover: under
   the cover a click only skips it.

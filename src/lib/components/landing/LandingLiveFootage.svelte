@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingLiveFootage } from '#lib/types/landing-live.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
@@ -56,7 +57,12 @@
 	});
 </script>
 
-<div class="llv" class:is-off={hidden} class:is-pinned={pinned}>
+<div
+	class="llv"
+	class:is-off={hidden}
+	class:is-pinned={pinned}
+	data-tid={TestId.LandingLiveFootage}
+>
 	{#if hidden}
 		<span class="llv-off">{t({ locale: $localeStore, key: 'landing.live.video_hidden' })}</span>
 		<button class="llv-show" onclick={onshow} type="button">

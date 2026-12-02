@@ -34,7 +34,8 @@ const LANDING_SPECS = [
 	'**/landing-footer.spec.ts',
 	'**/landing-funnel.spec.ts',
 	'**/landing-routing.spec.ts',
-	'**/challenge-landing.spec.ts'
+	'**/challenge-landing.spec.ts',
+	'**/landing-live.spec.ts'
 ];
 
 /** Specs that change a server-wide setting (the beta gate): they run alone,
