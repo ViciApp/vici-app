@@ -33,8 +33,8 @@ test.describe('landing routing, signed out', () => {
 		});
 	}
 
-	// The deck itself is not asserted: the order book is unreachable here, so
-	// no card is priced and the landing opens on Markets (led by the market).
+	// The deck itself is not asserted here: this spec pins the redirect and the
+	// referral stash.
 	test('a share link opens the landing on its market and keeps the referral', async ({ page }) => {
 		await page.goto(`/m/${SHARED_PARAM}?ref=${REFERRAL_CODE}`);
 
