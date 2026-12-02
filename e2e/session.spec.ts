@@ -2,12 +2,13 @@ import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { apiUrl, expect, test, type MeBody } from './support/fixtures';
 
 /**
- * A brand-new team member signs in with an email one-time code on `/team`: the
- * API mints the account on the verified address. The app then sends that
- * account, which has no handle yet, to the `/signup` handle step, and that
- * step writes the claimed handle onto the new profile.
+ * A team member's session from start to end. Sign-up is the email one-time
+ * code on `/team`: the API mints the account on the verified address, and the
+ * app sends that handle-less account to the `/signup` handle step, which writes
+ * the claimed handle onto the new profile. Sign-out revokes the session on the
+ * server, not just in the tab.
  */
-test.describe('email sign-up', () => {
+test.describe('session', () => {
 	test('a new user signs up with a code and lands in the app with the claimed handle', async ({
 		page,
 		backend
@@ -45,5 +46,30 @@ test.describe('email sign-up', () => {
 		await page.goto('/profile');
 
 		await expect(app.profileHandle).toHaveText(`@${handle}`);
+	});
+});
+
+test.describe('session: sign-out', () => {
+	// A signed-in read the app's pollers send while the revoke is in flight
+	// reaches the API after it and is refused by the session guard (401
+	// `unauthenticated`, which every engine route answers before asking the
+	// engine). The app takes that refusal as the session being gone, which it
+	// is, so the race is expected here and nowhere else.
+	test.use({ expectedApiFailures: [/^\/api\/v1\/engine\//] });
+
+	test('signing out revokes the session and gates the app again', async ({ page, backend }) => {
+		const app = new AppPage(page);
+
+		await app.signUp({ email: uniqueEmail('signout'), handle: uniqueHandle(), backend });
+
+		await app.signOut();
+
+		await expect(page).toHaveURL((url) => url.pathname === '/');
+
+		expect((await page.request.get(apiUrl('/api/v1/me'))).status()).toBe(401);
+
+		await page.goto('/dash');
+
+		await expect(page).toHaveURL((url) => url.pathname === '/');
 	});
 });

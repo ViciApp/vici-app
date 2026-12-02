@@ -145,6 +145,11 @@ export class AppPage {
 		await expect(this.onboardingFinish).toBeVisible();
 	}
 
+	/** A heading of the signed-in page by its exact text, whatever its level. */
+	heading(name: string): Locator {
+		return this.appMain.getByRole('heading', { name, exact: true });
+	}
+
 	/** No loading placeholder left on screen: every read the page waits on has
 	 * answered (placeholders share the `skel` class prefix). */
 	async waitForLoaded(): Promise<void> {
