@@ -30,6 +30,9 @@ export const LANDING_LIVE_RECAP_SCROLL_GAP_PX = 8;
 /** Whether the viewer last left a room expanded; the next room opens the same way. */
 export const LANDING_LIVE_EXPANDED_KEY = 'vici:landing-live-expanded';
 
+/** Whether the viewer hid a room's footage (following the match on another screen). */
+export const LANDING_LIVE_VIDEO_HIDDEN_KEY = 'vici:landing-live-video-hidden';
+
 const REPLAY_MS = 120_000;
 
 /** Sample events about to start: a reminder only, no room. */
