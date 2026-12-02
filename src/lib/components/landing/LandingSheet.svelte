@@ -251,7 +251,7 @@
 		color-scheme: dark;
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 260ms var(--lp-out);
+		transition: opacity 240ms var(--lp-out);
 	}
 
 	.lsh.is-on {
@@ -271,9 +271,9 @@
 		min-width: 0;
 		padding: 10px clamp(20px, 4vw, 36px)
 			calc(26px + env(safe-area-inset-bottom, 0px) + var(--ios-bottom-bar-inset, 0px));
-		border-radius: 28px 28px 0 0;
+		border-radius: 20px 20px 0 0;
 		outline: none;
-		background: color-mix(in srgb, var(--film-glass) 78%, transparent);
+		background: var(--film-glass);
 		box-shadow:
 			inset 0 1px 0 rgb(255 255 255 / 0.16),
 			0 -30px 70px -30px rgb(0 0 0 / 0.8);
@@ -281,8 +281,6 @@
 		transform: translate3d(0, 100%, 0);
 		touch-action: none;
 		will-change: transform;
-		-webkit-backdrop-filter: blur(34px) saturate(170%);
-		backdrop-filter: blur(34px) saturate(170%);
 	}
 
 	/* The content scrolls when it is taller than the sheet can be. */
@@ -330,7 +328,7 @@
 		color: inherit;
 		font: 400 26px/1 var(--font-display);
 		cursor: pointer;
-		transition: background 160ms ease;
+		transition: background 120ms ease;
 	}
 
 	/* The × is drawn, not written: the button's name is its label. */
@@ -362,7 +360,7 @@
 			margin-bottom: 24px;
 			padding-top: 26px;
 			padding-bottom: 28px;
-			border-radius: 28px;
+			border-radius: 20px;
 			box-shadow:
 				inset 0 1px 0 rgb(255 255 255 / 0.16),
 				0 40px 90px -40px rgb(0 0 0 / 0.9);
@@ -381,14 +379,6 @@
 		.lsh,
 		.lsh-x {
 			transition: none;
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.lsh-panel {
-			background: var(--film-glass);
-			-webkit-backdrop-filter: none;
-			backdrop-filter: none;
 		}
 	}
 </style>

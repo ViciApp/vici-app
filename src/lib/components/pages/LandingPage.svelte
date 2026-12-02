@@ -534,20 +534,20 @@
 		opacity: 0;
 		visibility: hidden;
 		transition:
-			opacity 200ms var(--lp-out),
-			visibility 0s linear 200ms;
+			opacity 240ms var(--lp-out),
+			visibility 0s linear 240ms;
 	}
 
 	.lp-markets.is-on {
 		opacity: 1;
 		visibility: visible;
-		transition: opacity 260ms var(--lp-out);
+		transition: opacity 240ms var(--lp-out);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.lp-markets,
 		.lp-markets.is-on {
-			transition: opacity 160ms ease;
+			transition: opacity 120ms ease;
 		}
 	}
 </style>

@@ -4854,6 +4854,20 @@ a.title-action::after {
 	--color-destructive: var(--no);
 }
 
+/* On a touch screen a control shorter than 44px gets a taller tap area
+ * without changing how it looks. */
+@media (pointer: coarse) {
+	.tap-area {
+		position: relative;
+	}
+
+	.tap-area::after {
+		position: absolute;
+		inset: -6px 0;
+		content: '';
+	}
+}
+
 /* A tapped Yes / No on the landing presses in, holds 520ms, and lets go:
  * 140ms in, 380ms held, 140ms out (660ms in all). */
 .landing-call-hit {

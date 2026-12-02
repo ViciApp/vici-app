@@ -85,7 +85,7 @@
 	.llv {
 		position: relative;
 		overflow: clip;
-		border-radius: 16px;
+		border-radius: 12px;
 		background: var(--ink-deep);
 		box-shadow: inset 0 0 0 1px var(--lm-line);
 	}

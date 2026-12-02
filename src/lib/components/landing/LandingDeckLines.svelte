@@ -72,8 +72,8 @@
 		text-align: center;
 		transform: translateX(-50%) translateY(6px);
 		transition:
-			opacity 220ms var(--deck-ease),
-			transform 320ms var(--deck-ease);
+			opacity 240ms var(--deck-ease),
+			transform 240ms var(--deck-ease);
 		white-space: nowrap;
 	}
 
@@ -85,7 +85,7 @@
 
 	.line {
 		padding: 8px 0;
-		font: 500 15px/1.25 var(--font-display);
+		font: 400 15px/1.25 var(--font-display);
 		text-shadow: 0 1px 12px color-mix(in srgb, var(--film-bg) 85%, transparent);
 	}
 
@@ -114,9 +114,9 @@
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
 		transition:
-			opacity 220ms var(--deck-ease),
-			transform 320ms var(--deck-ease),
-			background 180ms var(--deck-ease);
+			opacity 240ms var(--deck-ease),
+			transform 240ms var(--deck-ease),
+			background 240ms var(--deck-ease);
 	}
 
 	.claim.on {
@@ -156,7 +156,7 @@
 	@media (max-width: 420px) {
 		.line {
 			padding: 6px 0;
-			font-size: 14px;
+			font-size: 13px;
 		}
 	}
 
@@ -169,7 +169,7 @@
 			left: var(--deck-pad);
 			max-width: none;
 			padding: 7px 10px;
-			border-radius: 14px;
+			border-radius: 12px;
 			line-height: 1.35;
 			transform: translateY(6px);
 			white-space: normal;

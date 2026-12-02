@@ -51,13 +51,11 @@
 		max-width: 100%;
 		margin: 0;
 		padding: 8px 12px;
-		border-radius: 16px;
-		background: color-mix(in srgb, var(--film-glass) 80%, transparent);
-		backdrop-filter: blur(34px) saturate(170%);
-		-webkit-backdrop-filter: blur(34px) saturate(170%);
+		border-radius: 12px;
+		background: var(--film-glass);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 14%, transparent);
 		color: color-mix(in srgb, var(--parchment) 80%, transparent);
-		font: 500 13px/1.35 var(--font-display);
+		font: 400 13px/1.35 var(--font-display);
 		text-wrap: pretty;
 	}
 
@@ -107,14 +105,6 @@
 	@media (hover: hover) and (pointer: fine) {
 		.lct-link:hover {
 			color: var(--laurel);
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.lct {
-			background: var(--ink-raised);
-			backdrop-filter: none;
-			-webkit-backdrop-filter: none;
 		}
 	}
 </style>

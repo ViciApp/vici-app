@@ -38,7 +38,7 @@
 		height: 44px;
 		padding: 0 12px;
 		border: 0;
-		border-radius: var(--r-8);
+		border-radius: 6px;
 		background: none;
 		color: var(--parchment);
 		font: 600 15px/1 var(--font-display);

@@ -138,7 +138,7 @@
 
 	.ln-r,
 	.ln-mark {
-		transition: opacity 140ms var(--ln-out);
+		transition: opacity 120ms var(--ln-out);
 	}
 
 	/* The button has become the capsule; what sat beside it steps aside. */
@@ -158,8 +158,8 @@
 		white-space: nowrap;
 		cursor: pointer;
 		transition:
-			transform 160ms var(--ln-out),
-			background 180ms var(--ln-out);
+			transform 120ms var(--ln-out),
+			background 240ms var(--ln-out);
 	}
 
 	/* A finger-sized target around the pill without growing it. */
@@ -202,7 +202,7 @@
 		.ln-cta {
 			padding-right: 12px;
 			padding-left: 12px;
-			font-size: 14px;
+			font-size: 13px;
 		}
 
 		.ln-long {

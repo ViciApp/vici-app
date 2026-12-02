@@ -267,7 +267,7 @@
 	}
 
 	.llrp small {
-		font: 700 13px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 	}
 
 	.llrp-line {
@@ -320,7 +320,7 @@
 		display: grid;
 		place-items: center;
 		width: 100%;
-		border-radius: 10px 10px 4px 4px;
+		border-radius: 12px 12px 6px 6px;
 		background: color-mix(in srgb, var(--parchment) 12%, transparent);
 		font: 800 15px/1 var(--font-headline, var(--font-display));
 	}
@@ -345,17 +345,17 @@
 		border-radius: 6px;
 		background: var(--parchment);
 		color: var(--ink);
-		font: 700 12px/1 var(--font-display);
+		font: 600 12px/1 var(--font-display);
 		white-space: nowrap;
 	}
 
 	.llrp-fourth {
 		margin: 0;
-		font: 500 14px/1.4 var(--font-display);
+		font: 400 15px/1.4 var(--font-display);
 	}
 
 	.llrp-best {
-		font: 500 14px/1.35 var(--font-display);
+		font: 400 15px/1.35 var(--font-display);
 	}
 
 	.llrp-actions {
@@ -371,7 +371,7 @@
 		border: 0;
 		background: none;
 		color: inherit;
-		font: 700 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		cursor: pointer;

@@ -59,6 +59,7 @@
 			role="group"
 		>
 			<button
+				class="tap-area"
 				class:is-on={layout === 'front'}
 				aria-label={t({ locale: $localeStore, key: 'landing.markets.layout.front' })}
 				aria-pressed={layout === 'front'}
@@ -81,6 +82,7 @@
 				</svg>
 			</button>
 			<button
+				class="tap-area"
 				class:is-on={layout === 'table'}
 				aria-label={t({ locale: $localeStore, key: 'landing.markets.layout.table' })}
 				aria-pressed={layout === 'table'}
@@ -131,13 +133,13 @@
 		height: 40px;
 		padding: 0;
 		border: 0;
-		border-radius: 10px;
+		border-radius: 12px;
 		background: none;
 		color: var(--lm-quiet);
 		cursor: pointer;
 		transition:
-			color 160ms ease,
-			background 160ms ease;
+			color 120ms ease,
+			background 120ms ease;
 	}
 
 	.lmf-layout button.is-on {

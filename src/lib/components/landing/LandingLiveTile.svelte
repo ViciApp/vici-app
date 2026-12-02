@@ -92,15 +92,15 @@
 		padding: 14px;
 		overflow: hidden;
 		border: 0;
-		border-radius: 22px;
+		border-radius: 20px;
 		background: color-mix(in srgb, var(--parchment) 6%, transparent);
 		color: inherit;
 		text-align: left;
 		font: inherit;
 		cursor: pointer;
 		transition:
-			transform 140ms var(--ease-vici),
-			background 160ms ease;
+			transform 120ms var(--ease-vici),
+			background 120ms ease;
 	}
 
 	/* The live ring is drawn above the footage frame. */
@@ -180,7 +180,7 @@
 	.llt-kind {
 		margin: -4px 0 -6px;
 		color: var(--lm-quiet);
-		font: 500 13px/1.2 var(--font-display);
+		font: 400 13px/1.2 var(--font-display);
 	}
 
 	/* Two lines at most, and always two lines' room, so the tiles line up. */
@@ -216,7 +216,7 @@
 
 	.llt-px i {
 		color: var(--lm-quiet);
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		font-style: normal;
 	}
 

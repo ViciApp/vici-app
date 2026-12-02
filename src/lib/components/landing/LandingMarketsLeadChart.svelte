@@ -177,7 +177,7 @@
 		left: 0;
 		display: flex;
 		justify-content: space-between;
-		font: 500 12px/1 var(--font-display);
+		font: 400 12px/1 var(--font-display);
 		color: var(--lm-quiet);
 	}
 

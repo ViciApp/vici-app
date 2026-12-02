@@ -98,7 +98,7 @@
 		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
 		gap: clamp(18px, 2.4vw, 36px);
 		padding: 14px;
-		border-radius: 30px;
+		border-radius: 20px;
 		background: color-mix(in srgb, var(--parchment) 6%, transparent);
 		box-shadow:
 			var(--lm-ring),
@@ -116,7 +116,7 @@
 		gap: 16px;
 		margin: 0 2px 6px;
 		padding: 10px;
-		border-radius: 24px;
+		border-radius: 20px;
 	}
 
 	@keyframes lml-in {
@@ -145,7 +145,7 @@
 		width: 100%;
 		min-height: clamp(160px, 34vh, 300px);
 		overflow: hidden;
-		border-radius: 22px;
+		border-radius: 20px;
 		background: linear-gradient(140deg, var(--landing-art), var(--ink));
 		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 14%, transparent);
 		pointer-events: none;
@@ -154,7 +154,7 @@
 
 	.is-compact .lml-art {
 		min-height: 132px;
-		border-radius: 16px;
+		border-radius: 12px;
 	}
 
 	/* The art is square: size it to the larger side and centre it, so it
@@ -184,7 +184,7 @@
 	}
 
 	.lml-meta {
-		font: 500 14px/1.3 var(--font-display);
+		font: 400 15px/1.3 var(--font-display);
 		color: var(--lm-quiet);
 	}
 
@@ -217,7 +217,7 @@
 	}
 
 	.lml-big span {
-		font: 600 16px/1 var(--font-display);
+		font: 600 15px/1 var(--font-display);
 	}
 
 	/* Short windows keep the lead on the first screen. */

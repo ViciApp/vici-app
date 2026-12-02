@@ -41,18 +41,16 @@
 		width: max-content;
 		max-width: calc(100vw - 2 * clamp(16px, 3vw, 32px));
 		padding: 10px 16px;
-		border-radius: 22px;
-		background: color-mix(in srgb, var(--film-glass) 80%, transparent);
+		border-radius: 20px;
+		background: var(--film-glass);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--film-fg) 18%, transparent);
 		color: var(--film-fg);
 		text-align: center;
 		transform: translateX(-50%);
 		transition:
-			opacity 220ms var(--lp-out),
-			transform 320ms var(--lp-out);
+			opacity 240ms var(--lp-out),
+			transform 240ms var(--lp-out);
 		pointer-events: none;
-		-webkit-backdrop-filter: blur(30px) saturate(170%);
-		backdrop-filter: blur(30px) saturate(170%);
 	}
 
 	.challenge-line.is-off {
@@ -69,13 +67,13 @@
 
 	.line {
 		margin: 0;
-		font: 500 15px/1.3 var(--font-display);
+		font: 400 15px/1.3 var(--font-display);
 		text-wrap: balance;
 	}
 
 	@media (max-width: 520px) {
 		.line {
-			font-size: 14px;
+			font-size: 13px;
 		}
 	}
 

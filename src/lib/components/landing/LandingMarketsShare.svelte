@@ -152,8 +152,8 @@
 		color: var(--parchment);
 		cursor: pointer;
 		transition:
-			background 160ms var(--ease-vici),
-			transform 160ms var(--ease-vici);
+			background 120ms var(--ease-vici),
+			transform 120ms var(--ease-vici);
 	}
 
 	.lmsh:active {
@@ -189,8 +189,8 @@
 		transform: translateY(-4px);
 		pointer-events: none;
 		transition:
-			opacity 160ms var(--ease-vici),
-			transform 220ms var(--ease-vici);
+			opacity 120ms var(--ease-vici),
+			transform 240ms var(--ease-vici);
 	}
 
 	.lmsh.is-said .lmsh-label {

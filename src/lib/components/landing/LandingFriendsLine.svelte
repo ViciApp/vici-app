@@ -96,7 +96,7 @@
 		--lav-size: 22px;
 		margin-top: 10px;
 		color: color-mix(in srgb, var(--film-fg) 88%, transparent);
-		font: 500 14px/1.3 var(--font-display);
+		font: 400 15px/1.3 var(--font-display);
 		text-shadow: 0 1px 10px color-mix(in srgb, var(--ink-deep) 70%, transparent);
 	}
 
@@ -110,14 +110,14 @@
 
 	.lfl.is-back {
 		--lav-size: 24px;
-		font: 500 15px/1.4 var(--font-display);
+		font: 400 15px/1.4 var(--font-display);
 		opacity: 0.8;
 	}
 
 	.lfl.is-lead {
 		--lav-size: 20px;
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
-		font: 500 14px/1.4 var(--font-display);
+		font: 400 15px/1.4 var(--font-display);
 	}
 
 	/* A step taller than the row's 13px text, so the face sits inside the line box. */
@@ -132,7 +132,7 @@
 	.lfl.is-panel {
 		--lav-size: 26px;
 		gap: 10px;
-		font: 500 14px/1.35 var(--font-display);
+		font: 400 15px/1.35 var(--font-display);
 	}
 
 	.lfl.is-panel .lfl-faces > :global(.lav) {
@@ -155,7 +155,7 @@
 
 	.lfl-who small {
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
-		font: 500 13px/1.3 var(--font-display);
+		font: 400 13px/1.3 var(--font-display);
 	}
 
 	/* Short screens keep the card's front to the question and the prices. */
@@ -172,7 +172,7 @@
 		}
 	}
 
-	@media (min-width: 900px) and (min-height: 601px) {
+	@media (min-width: 901px) and (min-height: 601px) {
 		.lfl.is-back {
 			display: flex;
 		}

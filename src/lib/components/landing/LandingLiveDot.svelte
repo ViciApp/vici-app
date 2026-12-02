@@ -22,7 +22,7 @@
 		gap: 6px;
 		align-items: center;
 		color: var(--live);
-		font: 700 13px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		white-space: nowrap;
 	}
 

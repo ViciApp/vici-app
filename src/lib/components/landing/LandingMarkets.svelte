@@ -599,8 +599,8 @@
 	.lm.is-revealing :global(.lmb-top > :not(.lml)),
 	.lm.is-revealing :global(.lml-body) {
 		transition:
-			opacity 340ms ease,
-			transform 520ms var(--lp-out);
+			opacity 240ms ease,
+			transform 480ms var(--lp-out);
 	}
 
 	.lm.is-revealing :global(.lmb-top > :not(.lml)) {

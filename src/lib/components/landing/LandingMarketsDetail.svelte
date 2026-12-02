@@ -150,7 +150,7 @@
 
 	.lmd-sub {
 		margin: 0;
-		font: 500 15px/1.3 var(--font-display);
+		font: 400 15px/1.3 var(--font-display);
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 	}
 
@@ -164,12 +164,12 @@
 
 	.lmd-why {
 		margin: -4px 0 0;
-		font: 500 14px/1.4 var(--font-display);
+		font: 400 15px/1.4 var(--font-display);
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 	}
 
 	.lmd-more {
-		font: 500 14px/1.5 var(--font-display);
+		font: 400 15px/1.5 var(--font-display);
 		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 	}
 

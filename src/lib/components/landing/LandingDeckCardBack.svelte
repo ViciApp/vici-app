@@ -125,11 +125,10 @@
 		align-items: end;
 		padding: calc(72px + env(safe-area-inset-top, 0px)) var(--deck-pad)
 			calc(138px + env(safe-area-inset-bottom, 0px));
-		background: color-mix(in srgb, var(--film-bg) 72%, transparent);
-		backdrop-filter: blur(22px) saturate(120%);
+		background: color-mix(in srgb, var(--film-bg) 94%, transparent);
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 280ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	.in {
@@ -141,7 +140,7 @@
 		min-height: 0;
 		max-height: 100%;
 		transform: translateY(10px);
-		transition: transform 420ms var(--deck-ease);
+		transition: transform 480ms var(--deck-ease);
 	}
 
 	:global(.landing-deck-card.is-back) .back {
@@ -154,13 +153,12 @@
 
 	:global(.landing-deck-card.is-out) .back {
 		opacity: 0;
-		transition: opacity 180ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	/* 3D turn: the back is a solid face on the far side of the card. */
 	:global(.landing-deck-card.is-flip3d) .back {
 		background: var(--film-back);
-		backdrop-filter: none;
 		transform: rotateY(180deg);
 		transition: none;
 	}
@@ -210,7 +208,7 @@
 	}
 
 	.price span {
-		font: 500 15px/1.2 var(--font-display);
+		font: 400 15px/1.2 var(--font-display);
 		opacity: 0.75;
 	}
 
@@ -244,13 +242,13 @@
 
 	dt {
 		margin-bottom: 4px;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		opacity: 0.6;
 	}
 
 	dd {
 		margin: 0;
-		font: 500 14px/1.35 var(--font-display);
+		font: 400 15px/1.35 var(--font-display);
 	}
 
 	.flip {
@@ -259,7 +257,7 @@
 		border: 0;
 		background: none;
 		color: inherit;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		opacity: 0.55;
 		cursor: inherit;
 	}
@@ -282,26 +280,26 @@
 
 	/* A phone that is not tall: the source and the flip-back line go, so the
 	   chart keeps its height. */
-	@media (max-width: 899px) {
+	@media (max-width: 900px) {
 		.in {
 			gap: 12px;
 		}
 	}
 
-	@media (max-width: 899px) and (max-height: 820px) {
+	@media (max-width: 900px) and (max-height: 820px) {
 		dl > div + div,
 		.flip {
 			display: none;
 		}
 	}
 
-	@media (max-width: 899px) and (max-height: 700px) {
+	@media (max-width: 900px) and (max-height: 700px) {
 		.in .chart {
 			min-height: 72px;
 		}
 	}
 
-	@media (max-width: 899px) and (max-height: 600px) {
+	@media (max-width: 900px) and (max-height: 600px) {
 		.in {
 			gap: 9px;
 		}
@@ -322,7 +320,7 @@
 	}
 
 	/* An unfolded phone or a tablet held upright: the column sits centred. */
-	@media (min-width: 560px) and (max-width: 899px) {
+	@media (min-width: 561px) and (max-width: 900px) {
 		.in {
 			justify-self: center;
 			max-width: 34em;
@@ -333,7 +331,7 @@
 
 	/* Wide screens: two columns that end on the same line. Left, the
 	   question, the price and the chart; right, the return and the rule. */
-	@media (min-width: 900px) {
+	@media (min-width: 901px) {
 		.back {
 			padding-right: clamp(32px, 6vw, 96px);
 			padding-left: clamp(32px, 6vw, 96px);
@@ -396,7 +394,7 @@
 		}
 	}
 
-	@media (min-width: 900px) and (max-height: 600px) {
+	@media (min-width: 901px) and (max-height: 600px) {
 		.flip {
 			display: none;
 		}
@@ -422,13 +420,6 @@
 		.back,
 		.in {
 			transition: none;
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.back {
-			background: color-mix(in srgb, var(--film-bg) 94%, transparent);
-			backdrop-filter: none;
 		}
 	}
 </style>

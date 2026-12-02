@@ -70,8 +70,8 @@
 		border: 0;
 		cursor: pointer;
 		transition:
-			transform 140ms var(--deck-ease),
-			background 200ms ease;
+			transform 120ms var(--deck-ease),
+			background 240ms ease;
 	}
 
 	.call {
@@ -114,7 +114,7 @@
 		padding: 0 18px;
 		background: none;
 		color: var(--film-fg);
-		font: 500 14px/1 var(--font-display);
+		font: 400 15px/1 var(--font-display);
 		opacity: 0.85;
 		text-decoration: underline;
 		text-decoration-color: color-mix(in srgb, var(--film-fg) 40%, transparent);
@@ -124,7 +124,7 @@
 
 	.progress {
 		padding: 0 4px;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		opacity: 0.75;
 		text-shadow: 0 1px 8px color-mix(in srgb, var(--film-bg) 70%, transparent);
