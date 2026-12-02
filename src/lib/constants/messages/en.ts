@@ -2294,6 +2294,7 @@ export const enMessages = {
 	'landing.markets.earns': 'earns {amount} VXP',
 	'landing.markets.earns_unknown': 'no price yet',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Sponsored',
 	'landing.settles.now': 'settling now',
 	'landing.settles.today': 'settles today',
 	'landing.settles.tomorrow': 'settles tomorrow',

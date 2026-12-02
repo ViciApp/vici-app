@@ -2327,6 +2327,7 @@ export const ptBRMessages = {
 	'landing.markets.earns': 'ganha {amount} VXP',
 	'landing.markets.earns_unknown': 'ainda sem preço',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Patrocinado',
 	'landing.settles.now': 'se resolvendo agora',
 	'landing.settles.today': 'se resolve hoje',
 	'landing.settles.tomorrow': 'se resolve amanhã',

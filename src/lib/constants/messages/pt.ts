@@ -2323,6 +2323,7 @@ export const ptMessages = {
 	'landing.markets.earns': 'ganha {amount} VXP',
 	'landing.markets.earns_unknown': 'ainda sem preço',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Patrocinado',
 	'landing.settles.now': 'a resolver-se agora',
 	'landing.settles.today': 'resolve-se hoje',
 	'landing.settles.tomorrow': 'resolve-se amanhã',

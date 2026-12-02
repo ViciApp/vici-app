@@ -2378,6 +2378,7 @@ export const deMessages = {
 	'landing.markets.earns': 'bringt {amount} VXP',
 	'landing.markets.earns_unknown': 'noch kein Preis',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Gesponsert',
 	'landing.settles.now': 'Abrechnung läuft',
 	'landing.settles.today': 'Abrechnung heute',
 	'landing.settles.tomorrow': 'Abrechnung morgen',

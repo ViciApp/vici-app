@@ -2347,6 +2347,7 @@ export const frMessages = {
 	'landing.markets.earns': 'rapporte {amount} VXP',
 	'landing.markets.earns_unknown': 'pas encore de prix',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Sponsorisé',
 	'landing.settles.now': 'en cours de règlement',
 	'landing.settles.today': 'se règle aujourd’hui',
 	'landing.settles.tomorrow': 'se règle demain',

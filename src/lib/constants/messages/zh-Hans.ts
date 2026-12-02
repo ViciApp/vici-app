@@ -2224,6 +2224,7 @@ export const zhHansMessages = {
 	'landing.markets.earns': '获得 {amount} VXP',
 	'landing.markets.earns_unknown': '暂无价格',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': '赞助',
 	'landing.settles.now': '正在结算',
 	'landing.settles.today': '今天结算',
 	'landing.settles.tomorrow': '明天结算',
