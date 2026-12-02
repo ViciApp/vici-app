@@ -21,8 +21,45 @@ describe('loadEnv', () => {
 	});
 
 	test('production fails fast without SESSION_SECRET', () => {
-		expect(() => loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x/y' })).toThrow(
-			'SESSION_SECRET'
+		expect(() =>
+			loadEnv({
+				NODE_ENV: 'production',
+				DATABASE_URL: 'postgres://x/y',
+				PUBLIC_APP_URL: 'https://vici.app'
+			})
+		).toThrow('SESSION_SECRET');
+	});
+
+	test('production fails fast without PUBLIC_APP_URL', () => {
+		expect(() =>
+			loadEnv({
+				NODE_ENV: 'production',
+				DATABASE_URL: 'postgres://x/y',
+				SESSION_SECRET: 's3cret',
+				ROOT_SECRET: 'r00t',
+				RESEND_API_KEY: 're_test'
+			})
+		).toThrow('Missing required env var: PUBLIC_APP_URL');
+	});
+
+	test('production refuses a PUBLIC_APP_URL that is not an https URL', () => {
+		for (const value of ['http://localhost:5173', 'vici.app']) {
+			expect(() =>
+				loadEnv({
+					NODE_ENV: 'production',
+					DATABASE_URL: 'postgres://x/y',
+					SESSION_SECRET: 's3cret',
+					ROOT_SECRET: 'r00t',
+					RESEND_API_KEY: 're_test',
+					PUBLIC_APP_URL: value
+				})
+			).toThrow('Invalid env var PUBLIC_APP_URL');
+		}
+	});
+
+	test('dev keeps an http PUBLIC_APP_URL', () => {
+		expect(loadEnv({ PUBLIC_APP_URL: 'http://localhost:4173' }).publicAppUrl).toBe(
+			'http://localhost:4173'
 		);
 	});
 
@@ -32,7 +69,8 @@ describe('loadEnv', () => {
 				NODE_ENV: 'production',
 				DATABASE_URL: 'postgres://x/y',
 				SESSION_SECRET: 's3cret',
-				ROOT_SECRET: 'r00t'
+				ROOT_SECRET: 'r00t',
+				PUBLIC_APP_URL: 'https://vici.app'
 			})
 		).toThrow('RESEND_API_KEY');
 	});
@@ -43,7 +81,8 @@ describe('loadEnv', () => {
 				NODE_ENV: 'production',
 				DATABASE_URL: 'postgres://x/y',
 				SESSION_SECRET: 's3cret',
-				RESEND_API_KEY: 're_test'
+				RESEND_API_KEY: 're_test',
+				PUBLIC_APP_URL: 'https://vici.app'
 			})
 		).toThrow('ROOT_SECRET');
 	});
@@ -74,7 +113,8 @@ describe('loadEnv', () => {
 			DATABASE_URL: 'postgres://prod-host/vici',
 			SESSION_SECRET: 's3cret',
 			ROOT_SECRET: 'r00t',
-			RESEND_API_KEY: 're_test'
+			RESEND_API_KEY: 're_test',
+			PUBLIC_APP_URL: 'https://vici.app'
 		});
 
 		expect(prod.teamSignin).toEqual({ enforced: true, emails: [], domains: [] });

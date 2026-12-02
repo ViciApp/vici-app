@@ -85,7 +85,16 @@ export interface ProfilePreferences {
 	onboardingCompleted: boolean;
 }
 
-/** API shape of a profile: the stored doc plus the hydrated role. */
+/** The preferences another user's profile carries on a public read. The app
+ * reads only the leaderboard opt-out off someone else's profile; every other
+ * setting (saved markets, stake sizes, notifications, onboarding picks) is
+ * the owner's alone. */
+export interface PublicProfilePreferences {
+	sharing: Pick<ProfilePreferences['sharing'], 'leaderboardOptIn'>;
+}
+
+/** API shape of a profile on a public read: the stored doc plus the hydrated
+ * role, with only the {@link PublicProfilePreferences}. */
 export interface Profile {
 	userId: string;
 	nickname: string;
@@ -124,7 +133,7 @@ export interface Profile {
 	schoolStatus?: string;
 	earnedMenagerie?: string[];
 	handleLastChangeMs?: number;
-	preferences: ProfilePreferences;
+	preferences: PublicProfilePreferences;
 }
 
 /** Map the persisted visibility to the three-way sharing choice, so legacy
@@ -255,14 +264,14 @@ export const sanitizePreferences = ({
 	};
 };
 
-/** Shape a stored row into the API profile: defaults applied, role hydrated
- * from the users table ('user' is the canonical "no role" state). The
- * settled-history figures read as no record here: a single-profile read fills
- * them in with `withSettledFigures`, a list read that shows them (the
- * leaderboard) with the record it ranked. Free strings and lists read within
- * the write caps, so a row stored before them reads at the bounded size and
- * the owner's next write stores it so. */
-export const shapeProfile = (row: ProfileRow): Profile => ({
+/** Shape a stored row into the API doc fields both profile shapes share:
+ * defaults applied, role hydrated from the users table ('user' is the
+ * canonical "no role" state). The settled-history figures read as no record
+ * here: a single-profile read fills them in with `withSettledFigures`, a list
+ * read that shows them (the leaderboard) with the record it ranked. Free
+ * strings and lists read within the write caps, so a row stored before them
+ * reads at the bounded size and the owner's next write stores it so. */
+const shapeProfileDoc = (row: ProfileRow): Omit<Profile, 'preferences'> => ({
 	userId: row.user_id,
 	nickname: row.nickname ?? '',
 	avatar: storedText({ value: row.avatar, max: PROFILE_AVATAR_MAX_LENGTH }) ?? '',
@@ -295,8 +304,18 @@ export const shapeProfile = (row: ProfileRow): Profile => ({
 	earnedMenagerie: isNullish(row.earned_menagerie)
 		? undefined
 		: asStringArray({ value: row.earned_menagerie, maxItems: PROFILE_LIST_MAX_ITEMS }),
-	handleLastChangeMs: optionalMs(row.handle_last_change_ms),
-	preferences: sanitizePreferences({ preferences: row.preferences, visibility: row.visibility })
+	handleLastChangeMs: optionalMs(row.handle_last_change_ms)
+});
+
+const rowPreferences = (row: ProfileRow): ProfilePreferences =>
+	sanitizePreferences({ preferences: row.preferences, visibility: row.visibility });
+
+/** The shape of every public profile read (leaderboard, search, by-id for
+ * others, handle lookup): no email, and only the
+ * {@link PublicProfilePreferences}. */
+export const shapeProfile = (row: ProfileRow): Profile => ({
+	...shapeProfileDoc(row),
+	preferences: { sharing: { leaderboardOptIn: rowPreferences(row).sharing.leaderboardOptIn } }
 });
 
 /** A profile is hidden from PUBLIC reads iff it is soft-deleted OR
@@ -327,16 +346,17 @@ export const LEADERBOARD_OPTED_IN_SQL = sharingOptedInSql('leaderboardOptIn');
 /** "Show in Worlds Universities": the roster filter of the Worlds standings. */
 export const WORLDS_OPTED_IN_SQL = sharingOptedInSql('worldsOptIn');
 
-/** The owner's own profile: the public shape plus the private email. Only
- * the /me surface and an owner-scoped read may ever serialize this; every
- * public read (leaderboard, search, by-id for others) uses shapeProfile,
- * which carries no email at all. */
-export interface OwnProfile extends Profile {
+/** The owner's own profile: the doc with the whole preferences bag and the
+ * private email. Only the /me surface and an owner-scoped read may ever
+ * serialize this; every public read uses {@link shapeProfile}. */
+export interface OwnProfile extends Omit<Profile, 'preferences'> {
 	email: string;
+	preferences: ProfilePreferences;
 }
 
 export const shapeOwnProfile = (row: ProfileRow): OwnProfile => ({
-	...shapeProfile(row),
+	...shapeProfileDoc(row),
+	preferences: rowPreferences(row),
 	email: storedText({ value: row.email, max: EMAIL_MAX_LENGTH }) ?? ''
 });
 

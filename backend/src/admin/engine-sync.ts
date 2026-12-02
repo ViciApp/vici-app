@@ -1,10 +1,12 @@
-// Mirrors an app role assignment onto the on-chain engine registry: the
-// minimum grant/revoke diff to bring the engine roles in line with the
-// user's stored role, plus the oracle authorized-principals set for roles
-// that settle. Calls sign with the service admin identity; the target
-// principal is the user's derived custodial identity, the same principal
-// the engine sees on that user's own calls. Idempotent by construction: an
-// already-granted / not-granted answer from the registry is a success.
+// Mirrors an app role assignment onto the on-chain engine registry: every
+// engine role the stored role maps to is granted and every other managed one
+// is revoked, plus the oracle authorized-principals set for roles that
+// settle. The mirror converges on the target role instead of diffing from
+// the previous one, so a run after a half-applied transition completes it.
+// Calls sign with the service admin identity; the target principal is the
+// user's derived custodial identity, the same principal the engine sees on
+// that user's own calls. Idempotent by construction: an already-granted /
+// not-granted answer from the registry is a success.
 
 import { nonNullish } from '@dfinity/utils';
 import { Principal } from '@icp-sdk/core/principal';
@@ -38,19 +40,23 @@ const engineRoleKey = (role: EngineRoleVariant): string => Object.keys(role)[0] 
 const mappedRoles = (role: GrantableRole | undefined): EngineRoleVariant[] =>
 	nonNullish(role) ? ROLE_TO_ENGINE_ROLES[role] : [];
 
-const diffRoles = ({
-	previous,
-	next
-}: {
-	previous: EngineRoleVariant[];
-	next: EngineRoleVariant[];
-}): { toGrant: EngineRoleVariant[]; toRevoke: EngineRoleVariant[] } => {
-	const prevKeys = new Set(previous.map(engineRoleKey));
-	const nextKeys = new Set(next.map(engineRoleKey));
+/** Every engine role some app role maps to: the set the mirror manages. */
+const MANAGED_ENGINE_ROLES: EngineRoleVariant[] = [
+	...new Map(
+		Object.values(ROLE_TO_ENGINE_ROLES)
+			.flat()
+			.map((role) => [engineRoleKey(role), role])
+	).values()
+];
+
+const planRoles = (
+	role: GrantableRole | undefined
+): { toGrant: EngineRoleVariant[]; toRevoke: EngineRoleVariant[] } => {
+	const targetKeys = new Set(mappedRoles(role).map(engineRoleKey));
 
 	return {
-		toGrant: next.filter((r) => !prevKeys.has(engineRoleKey(r))),
-		toRevoke: previous.filter((r) => !nextKeys.has(engineRoleKey(r)))
+		toGrant: MANAGED_ENGINE_ROLES.filter((r) => targetKeys.has(engineRoleKey(r))),
+		toRevoke: MANAGED_ENGINE_ROLES.filter((r) => !targetKeys.has(engineRoleKey(r)))
 	};
 };
 
@@ -141,7 +147,7 @@ const manageOraclePrincipal = async ({
 
 	// A fresh install may not have registered the oracle yet: the role grant
 	// still succeeded, so log and keep going; an operator can reconcile by
-	// bootstrapping the oracle and replaying the role change.
+	// bootstrapping the oracle and setting the role again.
 	if ('OracleNotFound' in result.Err) {
 		logger.error(
 			`oracle settler ${action} skipped, oracle ${VICI_ORACLE_V1} missing (principal ${principal.toText()})`
@@ -154,49 +160,39 @@ const manageOraclePrincipal = async ({
 };
 
 /**
- * Issues the minimum grant/revoke calls to bring the engine in sync with a
- * role transition, then mirrors settler membership onto the oracle's
- * authorized set (a BTreeSet upstream, so duplicate adds and missing
- * removes are no-ops). Revokes run before grants, exactly like the original
- * reconciliation.
+ * Brings the engine in line with a stored role: grants every engine role it
+ * maps to, revokes every other managed one, then adds or removes settler
+ * membership on the oracle's authorized set (a BTreeSet upstream, so
+ * duplicate adds and missing removes are no-ops). Revokes run before grants.
  */
 export const syncRoleToEngine = async ({
 	principalText,
-	prevRole,
-	nextRole
+	role
 }: {
 	principalText: string;
-	prevRole: GrantableRole | undefined;
-	nextRole: GrantableRole | undefined;
+	role: GrantableRole | undefined;
 }): Promise<void> => {
 	const principal = Principal.fromText(principalText);
-	const { toGrant, toRevoke } = diffRoles({
-		previous: mappedRoles(prevRole),
-		next: mappedRoles(nextRole)
+	const { toGrant, toRevoke } = planRoles(role);
+
+	for (const engineRole of toRevoke) {
+		await applyEngineRole({ method: 'revoke', principal, role: engineRole });
+	}
+
+	for (const engineRole of toGrant) {
+		await applyEngineRole({ method: 'grant', principal, role: engineRole });
+	}
+
+	await manageOraclePrincipal({
+		principal,
+		action: shouldBeOracleSettler(role) ? 'add' : 'remove'
 	});
-
-	for (const role of toRevoke) {
-		await applyEngineRole({ method: 'revoke', principal, role });
-	}
-
-	for (const role of toGrant) {
-		await applyEngineRole({ method: 'grant', principal, role });
-	}
-
-	const wasSettler = shouldBeOracleSettler(prevRole);
-	const isSettler = shouldBeOracleSettler(nextRole);
-
-	if (!wasSettler && isSettler) {
-		await manageOraclePrincipal({ principal, action: 'add' });
-	} else if (wasSettler && !isSettler) {
-		await manageOraclePrincipal({ principal, action: 'remove' });
-	}
 };
 
-/** Exposed for unit testing: the mapping + diff internals. */
+/** Exposed for unit testing: the mapping + plan internals. */
 export const __testOnly = {
 	ROLE_TO_ENGINE_ROLES,
-	diffRoles,
+	planRoles,
 	engineRoleKey,
 	shouldBeOracleSettler
 };

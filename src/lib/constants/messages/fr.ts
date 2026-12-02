@@ -2127,6 +2127,8 @@ export const frMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': '{symbol} ne peut pas être envoyé pour le moment',
 	'wallet.send.send_tokens': 'Envoyer des tokens',
+	'wallet.send.session_changed':
+		'Tu es maintenant connecté à un autre compte, donc rien n’a été envoyé.',
 	'wallet.send.sending': 'Envoi…',
 	'wallet.send.success_message': 'Le transfert a abouti.',
 	'wallet.send.success_title': 'Envoyé',
@@ -2347,6 +2349,7 @@ export const frMessages = {
 	'landing.markets.earns': 'rapporte {amount} VXP',
 	'landing.markets.earns_unknown': 'pas encore de prix',
 	'landing.markets.lead.meta': '{category} · {settles}',
+	'landing.markets.sponsored': 'Sponsorisé',
 	'landing.settles.now': 'en cours de règlement',
 	'landing.settles.today': 'se règle aujourd’hui',
 	'landing.settles.tomorrow': 'se règle demain',

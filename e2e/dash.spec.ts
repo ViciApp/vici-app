@@ -1,4 +1,4 @@
-import { E2E_LIVE_SERIES } from '../backend/e2e/fixtures';
+import { E2E_OPEN_SERIES } from '../backend/e2e/fixtures';
 import { enMessages } from '../src/lib/constants/messages/en';
 import { AppPage, uniqueEmail, uniqueHandle } from './pages/app.page';
 import { apiUrl, expect, test } from './support/fixtures';
@@ -49,8 +49,13 @@ test.describe('dash', () => {
 
 		await app.waitForLoaded();
 
-		// The starter picks come from the engine catalog through the API.
-		for (const { title } of E2E_LIVE_SERIES) {
+		// The starter picks are the three most-traded open markets of the
+		// engine catalog, read through the API.
+		const starters = [...E2E_OPEN_SERIES]
+			.sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0))
+			.slice(0, 3);
+
+		for (const { title } of starters) {
 			await expect(app.appMain.getByText(title)).toBeVisible();
 		}
 	});

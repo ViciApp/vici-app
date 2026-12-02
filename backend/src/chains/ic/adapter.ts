@@ -173,6 +173,7 @@ const watchDeposits = async ({
 export const icAdapter: ChainAdapter = {
 	chain: 'ic',
 	enabled: true,
+	withdrawalsEnabled: true,
 	replaySafe: true,
 	watchScope: 'address',
 	deriveAddress,
