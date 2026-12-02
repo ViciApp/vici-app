@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { parseDomainList } from '../src/waitlist/domain-list';
 import {
 	assertDisposableListLoaded,
 	DisposableListMissingError,
 	emailMailboxKey,
-	isDomainRefused,
-	parseDomainList
+	isDomainRefused
 } from '../src/waitlist/mailbox';
 
 describe('emailMailboxKey', () => {

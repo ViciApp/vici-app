@@ -3,13 +3,17 @@ import {
 	test as base,
 	expect,
 	type APIRequestContext,
+	type APIResponse,
 	type BrowserContext
 } from '@playwright/test';
 import { randomInt } from 'node:crypto';
 import { E2E_ADMIN_EMAIL } from '../../backend/e2e/fixtures';
+import type { E2eOutboxMessage } from '../../backend/e2e/outbox';
 import { e2eTurnstileToken, type E2eTurnstileMode } from '../../backend/e2e/turnstile';
+import { PRIVACY_POLICY_VERSION } from '../../src/lib/constants/legal-docs.constants';
 import {
 	TURNSTILE_ACTION_EMAIL_CODE,
+	TURNSTILE_ACTION_WAITLIST_RESERVE,
 	TURNSTILE_SCRIPT_URL
 } from '../../src/lib/constants/turnstile.constants';
 import { E2E_API_URL, E2E_APP_URL } from './urls';
@@ -106,6 +110,40 @@ export class E2eBackend {
 			.toBeDefined();
 
 		return code as string;
+	}
+
+	/** Every message the API "sent" to this address so far, oldest first. */
+	async outbox(email: string): Promise<E2eOutboxMessage[]> {
+		const res = await this.request.get(`/__e2e/outbox/${encodeURIComponent(email)}`);
+
+		expect(res.ok()).toBe(true);
+
+		return ((await res.json()) as { messages: E2eOutboxMessage[] }).messages;
+	}
+
+	/** Reserves `handle` for `email` on the waitlist through the real route, as
+	 * another visitor would from the landing; answers the response, so a spec
+	 * can count it against a limit. */
+	async reserveWaitlistHandle({
+		handle,
+		email
+	}: {
+		handle: string;
+		email: string;
+	}): Promise<APIResponse> {
+		return await this.request.post('/api/v1/waitlist/reserve', {
+			data: {
+				handle,
+				email,
+				turnstileToken: e2eTurnstileToken({
+					mode: 'pass',
+					action: TURNSTILE_ACTION_WAITLIST_RESERVE
+				}),
+				privacyVersion: PRIVACY_POLICY_VERSION,
+				source: 'nav',
+				locale: 'en'
+			}
+		});
 	}
 
 	/** Records an executed fill for the account in the fake engine (positive

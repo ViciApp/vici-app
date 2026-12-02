@@ -121,7 +121,12 @@
 						{t({ locale: $localeStore, key: 'landing.markets.sponsored' })}
 					</span>
 				{/if}
-				<LandingFriendsLine after={settlesIn} seriesId={market.id} variant="row" />
+				<LandingFriendsLine
+					after={settlesIn}
+					friendCall={view.friendCallOf(market)}
+					seriesId={market.id}
+					variant="row"
+				/>
 			</small>
 		</span>
 		<span class="lmr-price" class:is-down={flash === 'down'} class:is-up={flash === 'up'}>
@@ -335,6 +340,12 @@
 
 		.lmr > :global(.lmra) {
 			grid-area: act;
+		}
+
+		/* The question at body size, still cut at two lines. */
+		.lmr-text b {
+			font-size: 17px;
+			line-height: 1.2;
 		}
 	}
 

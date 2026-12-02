@@ -1,21 +1,27 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import { untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import LandingMarketsCreate from '#lib/components/landing/LandingMarketsCreate.svelte';
+	import LandingMarketsFriendPicks from '#lib/components/landing/LandingMarketsFriendPicks.svelte';
+	import LandingMarketsSearchHint from '#lib/components/landing/LandingMarketsSearchHint.svelte';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import type { LandingFriendSearch } from '#lib/utils/landing-sample-friends.utils.ts';
 
 	/**
 	 * The Markets search field. It sits in the page's top-bar row on wide
 	 * screens and on its own row under the bar on phones. It steps aside
-	 * while the claim capsule, which opens over the same rows, is open. The
-	 * + inside it, or "/" anywhere outside a field, opens "Create a market"
-	 * with what was typed; a market it finds already open is picked through
-	 * `onjoin`.
+	 * while the claim capsule, which opens over the same rows, is open. It
+	 * finds markets or, after "@", a sample friend's calls: while a handle is
+	 * being typed the matching friends show under it, and for a mistyped one
+	 * the closest friend (`friendSearch`). The + inside it, or "/"
+	 * anywhere outside a field, opens "Create a market" with what was typed; a
+	 * market it finds already open is picked through `onjoin`.
 	 */
 	interface Props {
 		query: string;
@@ -32,6 +38,8 @@
 		onfocus?: () => void;
 		/** Phones: hidden while the list scrolls down. */
 		hidden?: boolean;
+		/** What an "@handle" search found, once settled; `undefined` otherwise. */
+		friendSearch?: LandingFriendSearch;
 	}
 
 	const {
@@ -43,7 +51,8 @@
 		active,
 		onready,
 		onfocus,
-		hidden = false
+		hidden = false,
+		friendSearch
 	}: Props = $props();
 
 	const uid = $props.id();
@@ -52,6 +61,10 @@
 
 	let creating = $state(false);
 	let input = $state<HTMLInputElement | undefined>(undefined);
+	let focused = $state(false);
+
+	// Reduced motion keeps the plain placeholder, which names both.
+	const still = new MediaQuery('(prefers-reduced-motion: reduce)');
 
 	$effect(() => {
 		if (nonNullish(input)) {
@@ -103,13 +116,22 @@
 		bind:this={input}
 		id="{uid}-q"
 		autocomplete="off"
-		{onfocus}
+		onblur={() => (focused = false)}
+		onfocus={() => {
+			focused = true;
+			onfocus?.();
+		}}
 		oninput={(event) => onquery(event.currentTarget.value)}
-		placeholder={t({ locale: $localeStore, key: 'landing.markets.search.label' })}
+		placeholder={still.current
+			? t({ locale: $localeStore, key: 'landing.markets.search.placeholder' })
+			: ' '}
 		spellcheck="false"
 		type="search"
 		value={query}
 	/>
+	{#if !still.current}
+		<LandingMarketsSearchHint paused={focused} />
+	{/if}
 	<button
 		class="lmq-create"
 		aria-label={t({ locale: $localeStore, key: 'landing.create.title' })}
@@ -131,6 +153,15 @@
 			<path d="M8 3v10M3 8h10" />
 		</svg>
 	</button>
+	{#if nonNullish(friendSearch) && friendSearch.kind !== 'friend'}
+		<LandingMarketsFriendPicks
+			onpick={(handle) => {
+				onquery(`@${handle}`);
+				input?.focus();
+			}}
+			search={friendSearch}
+		/>
+	{/if}
 </div>
 
 {#if creating}
@@ -190,6 +221,11 @@
 
 	input::placeholder {
 		color: var(--lm-quiet);
+	}
+
+	/* The drawn hint gives way to whatever is typed. */
+	input:not(:placeholder-shown) ~ :global(.lmqh) {
+		display: none;
 	}
 
 	input:focus-visible {
