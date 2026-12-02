@@ -2,6 +2,7 @@ import { E2E_LANDING_DECK_SERIES } from '../backend/e2e/fixtures';
 import { enMessages } from '../src/lib/constants/messages/en';
 import { TestId } from '../src/lib/constants/test-ids.constants';
 import { marketShareParam } from '../src/lib/utils/market-slug.utils';
+import { LandingPage } from './pages/landing.page';
 import { expect, test } from './support/fixtures';
 
 /**
@@ -30,9 +31,7 @@ test.describe('landing title cover', () => {
 
 		await page.reload();
 
-		await expect(
-			page.getByRole('button', { name: enMessages['landing.nav.claim'] }).first()
-		).toBeVisible();
+		await expect(new LandingPage(page).claimButton).toBeVisible();
 		await expect(cover).toHaveCount(0);
 
 		await page.goto('/?intro');
@@ -71,9 +70,7 @@ test.describe('landing title cover', () => {
 		test(`does not play for a link (${path})`, async ({ page }) => {
 			await page.goto(path);
 
-			await expect(
-				page.getByRole('button', { name: enMessages['landing.nav.claim'] }).first()
-			).toBeVisible();
+			await expect(new LandingPage(page).claimButton).toBeVisible();
 			await expect(page.getByTestId(TestId.LandingCover)).toHaveCount(0);
 		});
 	}

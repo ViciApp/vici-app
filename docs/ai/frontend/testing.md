@@ -149,23 +149,32 @@ on a throwaway Postgres. Specs live under
 - **API:** `backend/e2e/server.ts` on `:8787`, the production app
   (`src/index.ts`) with its external dependencies swapped through the
   existing test seams: the engine actors and the VXP ledger are the
-  deterministic fakes in `backend/e2e/fake-engine.ts` (fixture catalog, one
-  settled market, the VXP collateral asset, ledgers and collateral deposits
+  deterministic fakes in `backend/e2e/fake-engine.ts` (the fixture catalog
+  with its books, a week of hourly candles drawn relative to the read's clock
+  and traded volumes; one settled market, the VXP collateral asset, ledgers and collateral deposits
   that enforce the real allowance and domain rules, every account the
   never-deposited empty one until a deposit lands, no trades until a spec
   seeds a fill through `POST /__e2e/fill` (`backend.fill`); every other
   method, other writes included, rejects), and email lands in an in-memory outbox. Both
   servers boot from Playwright's
   `webServer` (migrate, seed, serve; then build, preview).
-- **Seed:** `backend/e2e/seed.ts` writes an admin account. Fixture values live in
-  `backend/e2e/fixtures.ts`, import-free so the specs read the same data.
-  The catalog also serves the landing deck's curated markets
-  (`E2E_LANDING_DECK_SERIES`, mirroring `LANDING_DECK_SERIES`): a page that
-  opens the landing reads them, and a missing one is an engine 404 that fails
-  stack health. When the deck rotates, update the fixture too;
-  `e2e/landing-deck-fixtures.spec.ts` fails until you do. They are the only
-  hex-id series, so they are the ones a `/m/{slug~id8}` share link resolves
-  to.
+- **Catalog:** fixture values live in `backend/e2e/fixtures.ts`, import-free
+  so the specs read the same data. About sixteen series across every macro,
+  each with its `market_metadata` tags; a priced one carries `yesPercent`
+  (a two-sided book centred on it, so it prices at exactly that), optionally
+  `history` (the week path; the 24h move is `yesPercent - dayAgoPercent`),
+  `volume` and `translations` (Italian, on a few). Named groups: the live
+  `E2E_LIVE_SERIES`, the deck's `E2E_LANDING_DECK_SERIES` (45, 55, 66),
+  `E2E_CATALOG_SERIES`, `E2E_NO_BOOK_SERIES` (the no-liquidity dash),
+  `E2E_UNRELEASED_SERIES` (future `start_ns`, never tradeable) and
+  `E2E_SETTLED_SERIES`; `E2E_OPEN_SERIES` is what the landing lists. Every
+  series but the four `e2e-series-*` ones (the three live, the settled) has
+  a hex id, so a `/m/{slug~id8}` share link resolves to it. With the deck
+  priced, `/` passes from the cover into the first card. When the deck rotates or a landing
+  constant names a series, update the fixture too;
+  `e2e/landing-deck-fixtures.spec.ts` fails until you do.
+- **Seed:** `backend/e2e/seed.ts` writes an admin account and, through the
+  curator upserts, every fixture series' tags and translations. Idempotent.
 - **Sign-in:** the email one-time code, as a user does it. The specs read the
   code from `GET /__e2e/otp/:email`; the admin drives the beta gate through
   the real admin settings API after an OTP sign-in.
@@ -182,37 +191,65 @@ on a throwaway Postgres. Specs live under
 The test-only hooks and why they cannot run in production are in
 [`backend/README.md`](../../../backend/README.md#end-to-end-stack-test-only).
 
+### Projects
+
+`playwright.config.ts` runs the specs in four projects, Chromium in all of them:
+
+| Project           | Viewport                    | Specs                                                                                            |
+| ----------------- | --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `landing-desktop` | 1440x900                    | the signed-out landing (`LANDING_SPECS` in the config)                                           |
+| `landing-phone`   | 390x844, touch, phone agent | the same landing specs                                                                           |
+| `app`             | 1440x900                    | everything else: team sign-in, the signed-in app, API-level specs                                |
+| `global-state`    | 1440x900                    | specs that change a server-wide setting (`GLOBAL_STATE_SPECS`), run alone, after the other three |
+
+Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goes in `LANDING_SPECS`; a spec that changes a setting every other test would meet (the beta gate) goes in `GLOBAL_STATE_SPECS`. Run one project with `npx playwright test --project=landing-phone`.
+
 ### Layout
 
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── support/fixtures.ts     # network seal, stack health, backend + admin helpers
-├── support/urls.ts         # the two local origins
-├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email
+├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
+├── support/fixtures.ts     # network seal, stack health, per-test client address, backend + admin helpers
+├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
+├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
+├── challenge-landing.spec.ts # /c/<id> signed out: the line the server reads, consent, revoked links
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
+├── landing-cover.spec.ts   # title cover: plays once per tab, skips, lifts, not for links
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
+├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
 ├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
 ├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
-└── signup.spec.ts          # new user: onboarding handle + email code
+├── signup.spec.ts          # new user: onboarding handle + email code
+├── team-gate.spec.ts       # API: an outsider is refused and never mailed, a team address signs in
+└── team-signin.spec.ts     # signed-out app paths reach the landing, /team is the only sign-in
 ```
 
 ### Conventions
 
 - **Assertions, no screenshots.** The suite pins behaviour, not pixels.
 - **Fresh identities per test** (`uniqueEmail`, `uniqueHandle`): runs share
-  one database, locally re-runs included. The seeded admin account is
+  one database, locally re-runs included, and tests run in parallel. The seeded admin account is
   written so a re-run converges.
 - **Wait on the onboarding handoff** (`AppPage.signUp` does) before a
   full page load after sign-up: the claimed handle is written by an async
   drain, and reloading mid-write re-hydrates a profile-less account.
 - **Leave the beta gate open.** Use the `admin` fixture to set it; its
   teardown clears it even when the spec fails.
-- **The backend rate limiter** keys every local request on one IP; the
-  `backend` fixture resets it per test.
+- **One client address per test.** The API keys its per-IP limits on
+  `x-forwarded-for`, and every local request would otherwise share one
+  address. The fixtures send a random private address per test from every
+  context (the page, `browser.newContext()`, `backend`, `admin`), so parallel
+  workers never share a limiter window and a spec that asserts a limit counts
+  only its own requests. A spec that needs another API client takes the
+  `newApi` fixture, not `playwright.request.newContext()`, so it carries the
+  same address.
+- **Skip the cover** with `LandingPage.skipCover()` before the first
+  navigation in any spec that drives `/` and is not about the cover: under
+  the cover a click only skips it.
 
 ### Local commands
 
@@ -227,7 +264,14 @@ API server is started through `bun run e2e:stack` (in `backend/`), which runs
 the boot guard as a preflight before `migrate`, so a shared or production
 database is refused before anything connects to it. Outside CI, Playwright reuses
 servers already listening on `:4173` / `:8787`, so stop stale ones after
-changing backend code or rebuild-relevant frontend code.
+changing backend code or rebuild-relevant frontend code. Another worktree's
+stack on those ports would be tested in place of yours: move both with
+`E2E_APP_PORT` / `E2E_API_PORT` and run with `CI=true`, so a taken port fails
+instead of being reused:
+
+```bash
+CI=true E2E_APP_PORT=4373 E2E_API_PORT=8987 E2E_DATABASE_URL=postgres://you@127.0.0.1:5432/your_db npx playwright test
+```
 
 ### CI
 
