@@ -2111,6 +2111,8 @@ export const itMessages = {
 	'wallet.send.recipient_placeholder': 'aaaaa-aa...',
 	'wallet.send.unavailable': 'Al momento non puoi inviare {symbol}',
 	'wallet.send.send_tokens': 'Invia token',
+	'wallet.send.session_changed':
+		'Ora hai effettuato l’accesso con un altro account, quindi non è stato inviato nulla.',
 	'wallet.send.sending': 'Invio…',
 	'wallet.send.success_message': 'Il trasferimento è andato a buon fine.',
 	'wallet.send.success_title': 'Inviato',

@@ -3,7 +3,7 @@ name: Bindings
 # Regenerates the engine Candid bindings from the pinned ICDC_CORE_VERSION, so a
 # version bump (by hand or by update-icdc-core.yml) never needs a manual
 # `npm run did`. Drift is committed onto PRs and opened as a PR on main by
-# .github/actions/apply-changes.
+# apply-changes.yml.
 
 on:
   push:
@@ -26,40 +26,56 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
 
     steps:
+      # The pull request's head commit, not the merge commit: bindings-apply
+      # commits the result on top of it.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Prepare
         uses: ./.github/actions/prepare
 
-      # No prettier/eslint cache here: this job checks out the PR branch, and a
+      # No prettier/eslint cache here: this job runs the PR's code, and a
       # cache it saves could be restored on main (CodeQL cache poisoning). The
       # price is an uncached format pass in did.sh. Prepare's setup-node still
       # saves the npm cache in its post step.
       - name: Regenerate Candid bindings
         run: ./scripts/did.sh
 
-      - name: Apply bindings changes
-        uses: ./.github/actions/apply-changes
+      - name: Collect bindings changes
+        id: collect
+        uses: ./.github/actions/collect-changes
         with:
           paths: src/declarations backend/src/declarations
-          commit-message: '🤖 chore(declarations): apply bindings changes'
-          pr-branch: bot-update-bindings
-          pr-title: 'chore(declarations): regenerate bindings'
-          pr-body: The Candid bindings on `main` don't match what `./scripts/did.sh` generates from the pinned `ICDC_CORE_VERSION`. Review the regenerated `.did` surface before merging.
-          app-id: ${{ vars.PR_AUTOMATION_BOT_APP_ID }}
-          app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
-          fix-hint: "Run 'npm run did' locally and commit the result."
+
+  # The bot key stays out of `bindings`, which runs `npm ci` and did.sh;
+  # `paths` is repeated here because it must not come from that job.
+  bindings-apply:
+    needs: ['bindings']
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apply-changes.yml
+    with:
+      changed: ${{ needs.bindings.outputs.changed }}
+      paths: src/declarations backend/src/declarations
+      commit-message: '🤖 chore(declarations): apply bindings changes'
+      pr-branch: bot-update-bindings
+      pr-title: 'chore(declarations): regenerate bindings'
+      pr-body: The Candid bindings on `main` don't match what `./scripts/did.sh` generates from the pinned `ICDC_CORE_VERSION`. Review the regenerated `.did` surface before merging.
+      fix-hint: "Run 'npm run did' locally and commit the result."
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
 
   bindings-pass:
     if: always()
-    needs: ['bindings']
+    needs: ['bindings', 'bindings-apply']
     runs-on: ubuntu-24.04
     permissions:
       contents: read

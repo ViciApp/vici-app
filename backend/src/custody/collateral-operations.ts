@@ -5,6 +5,9 @@
 
 import { nonNullish } from '@dfinity/utils';
 import { query } from '../db/client';
+import { CollateralRejectedError } from '../engine/clearing';
+import type { StatusContext } from '../lib/http';
+import { logger } from '../lib/logger';
 
 export type CollateralOperationKind = 'deposit' | 'withdraw';
 
@@ -81,4 +84,53 @@ export const releaseCollateralOperation = async ({
 		 where user_id = $1 and kind = $2 and operation_id = $3`,
 		[userId, kind, operationId]
 	);
+};
+
+/** Runs a collateral call under its id's claim. A finished id answers without
+ * touching the chain and a held one answers 409. A refusal, or a failure before
+ * anything was signed, releases the claim for a retry; any other failure leaves
+ * the outcome unknown, so the claim stays until its lease proves the call
+ * cannot still be executing. */
+export const runCollateralOperation = async ({
+	set,
+	run,
+	...operation
+}: {
+	set: StatusContext;
+	userId: string;
+	kind: CollateralOperationKind;
+	operationId: string;
+	run: (attempt: { resumed: boolean }) => Promise<void>;
+}): Promise<{ ok: true } | { error: string }> => {
+	const claim = await claimCollateralOperation(operation);
+
+	if (claim === 'done') {
+		return { ok: true };
+	}
+
+	if (claim === 'in_flight') {
+		set.status = 409;
+
+		return { error: 'operation_in_progress' };
+	}
+
+	try {
+		await run({ resumed: claim === 'resumed' });
+	} catch (err: unknown) {
+		if (err instanceof CollateralRejectedError) {
+			logger.warn(`collateral ${operation.kind} refused:`, err.message);
+
+			await releaseCollateralOperation(operation);
+
+			set.status = err.status;
+
+			return { error: err.code };
+		}
+
+		throw err;
+	}
+
+	await completeCollateralOperation(operation);
+
+	return { ok: true };
 };

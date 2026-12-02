@@ -292,8 +292,8 @@ export const watchSolDeposits = async ({
 
 // The signature fee is paid in SOL whatever the asset, and a token withdrawal
 // may also fund the recipient's token account, so no fee fixed at request time
-// can describe it. Holding it is out of scope while sol withdrawals stay
-// disabled in production.
+// can describe it. Holding it is out of scope while sol withdrawals stay off
+// (`SOL_WITHDRAWALS_ENABLED`).
 const withdrawalFee = (): Promise<bigint> => Promise.resolve(ZERO);
 
 export const solAdapter: ChainAdapter = env.sol.enabled
@@ -301,6 +301,7 @@ export const solAdapter: ChainAdapter = env.sol.enabled
 			chain: 'sol',
 			replaySafe: false,
 			enabled: true,
+			withdrawalsEnabled: env.sol.withdrawalsEnabled,
 			watchScope: 'address',
 			deriveAddress,
 			isValidAddress: isSolAddress,
@@ -314,6 +315,7 @@ export const solAdapter: ChainAdapter = env.sol.enabled
 			chain: 'sol',
 			replaySafe: false,
 			enabled: false,
+			withdrawalsEnabled: false,
 			watchScope: 'address',
 			deriveAddress,
 			isValidAddress: isSolAddress,

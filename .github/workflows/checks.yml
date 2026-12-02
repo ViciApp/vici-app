@@ -22,23 +22,26 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
 
     steps:
+      # The pull request's head commit, not the merge commit: format-apply
+      # commits the result on top of it.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Prepare
         uses: ./.github/actions/prepare
 
-      # This job checks out the pull request branch by name (apply-changes
-      # commits onto it) on a workflow that also runs on push and dispatch,
-      # so it saves no prettier or eslint cache: it only restores the ones
-      # `lint` saves from the default checkout. Prepare's setup-node still
-      # saves the npm cache in its post step.
+      # This job runs the pull request's own head on a workflow that also runs
+      # on push and dispatch, so it saves no prettier or eslint cache: it only
+      # restores the ones `lint` saves from the default checkout. Prepare's
+      # setup-node still saves the npm cache in its post step.
       - name: Restore Prettier Cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -60,17 +63,29 @@ jobs:
       - name: Format
         run: npm run format
 
-      - name: Apply formatting changes
-        uses: ./.github/actions/apply-changes
+      - name: Collect formatting changes
+        id: collect
+        uses: ./.github/actions/collect-changes
         with:
           paths: .
-          commit-message: '🤖 Apply formatting changes'
-          pr-branch: bot-format
-          pr-title: 'style(format): apply formatting changes'
-          pr-body: '`npm run format` changed files on `main`.'
-          app-id: ${{ vars.PR_AUTOMATION_BOT_APP_ID }}
-          app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
-          fix-hint: "Run 'npm run format' locally and commit the result."
+
+  # The bot key stays out of `format`, which runs `npm ci` and the formatters;
+  # `paths` is repeated here because it must not come from that job.
+  format-apply:
+    needs: ['format']
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apply-changes.yml
+    with:
+      changed: ${{ needs.format.outputs.changed }}
+      paths: .
+      commit-message: '🤖 Apply formatting changes'
+      pr-branch: bot-format
+      pr-title: 'style(format): apply formatting changes'
+      pr-body: '`npm run format` changed files on `main`.'
+      fix-hint: "Run 'npm run format' locally and commit the result."
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
 
   lint:
     runs-on: ubuntu-24.04
@@ -144,7 +159,7 @@ jobs:
 
   checks-pass:
     if: always()
-    needs: ['format', 'lint', 'check', 'test']
+    needs: ['format', 'format-apply', 'lint', 'check', 'test']
     runs-on: ubuntu-24.04
     permissions:
       contents: read

@@ -181,3 +181,35 @@ describe('referral code lookup budget', () => {
 		expect((await lookup('203.0.113.8')).status).toBe(200);
 	});
 });
+
+describe.if(dbAvailable)('public feed budget', () => {
+	// The per-minute budget the routes promise; spelled out so the test pins it.
+	const FEED_LIMIT_PER_MINUTE = 120;
+
+	beforeAll(async () => {
+		await ensureMigrated();
+	});
+
+	test.each(['/social/activities?limit=1', '/social/activity-reactions?limit=1'])(
+		'%s: a client IP past the budget gets a 429; another IP is unaffected',
+		async (path) => {
+			const read = async (ip: string): Promise<Response> =>
+				await app.handle(
+					new Request(`http://localhost/api/v1${path}`, { headers: { 'fly-client-ip': ip } })
+				);
+			const statuses = new Set<number>();
+
+			for (let i = 0; i < FEED_LIMIT_PER_MINUTE; i++) {
+				statuses.add((await read('203.0.113.9')).status);
+			}
+
+			expect([...statuses]).toEqual([200]);
+
+			const limited = await read('203.0.113.9');
+
+			expect(limited.status).toBe(429);
+			expect(await limited.json()).toEqual({ error: 'rate_limited' });
+			expect((await read('203.0.113.10')).status).toBe(200);
+		}
+	);
+});
