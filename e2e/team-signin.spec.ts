@@ -4,22 +4,15 @@ import { LandingPage } from './pages/landing.page';
 import { expect, test } from './support/fixtures';
 
 /**
- * Sign-in is team-only: the public sign-in and sign-up addresses and every app
- * surface send a signed-out visitor to the landing, the landing offers no way
- * in, and the team signs in at the unlinked `/team`.
+ * Sign-in is team-only: the landing offers no way in, and the team signs in
+ * at the unlinked `/team`. That the public sign-in addresses and every app
+ * surface send a signed-out visitor to the landing is pinned with the other
+ * links in `landing-links.spec.ts`.
  */
 
 const SIGN_IN_PATHS = ['/signin', '/signup', '/team'];
 
 test.describe('team-only sign-in, signed out', () => {
-	for (const path of ['/signin', '/signup', '/flow', '/dash', '/admin']) {
-		test(`${path} lands on the landing`, async ({ page }) => {
-			await page.goto(path);
-
-			await expect(page).toHaveURL((url) => url.pathname === '/');
-		});
-	}
-
 	for (const path of ['/', '/?view=markets']) {
 		test(`the landing at ${path} links to no sign-in`, async ({ page }) => {
 			const landing = new LandingPage(page);

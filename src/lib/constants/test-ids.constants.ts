@@ -26,8 +26,15 @@ export enum TestId {
 	PrincipalDisplay = 'principal-display',
 	// The Flow deck's shell (`FlowMode`), mounted only for a session.
 	FlowMode = 'flow-mode',
+	// The line a challenge link opens the landing with.
+	LandingChallengeLine = 'landing-challenge-line',
 	// The landing's title cover, up only while it plays.
 	LandingCover = 'landing-cover',
+	// The landing deck's card in hand: only the top card carries it, never the
+	// one under it or one still flying off.
+	LandingDeckCard = 'landing-deck-card',
+	// The hand that introduces the deck's gesture on a first visit.
+	LandingDeckHand = 'landing-deck-hand',
 	// A landing live room: its control bar (live marker, Invite, hide video,
 	// expand, ×), its footage, the open Moment, the squad and the call bar on
 	// the anchor question. Each holds Yes / No or buttons named like another

@@ -32,9 +32,7 @@ const PHONE_VIEWPORT = { width: 390, height: 844 };
 const LANDING_SPECS = [
 	'**/landing-cover.spec.ts',
 	'**/landing-footer.spec.ts',
-	'**/landing-funnel.spec.ts',
-	'**/landing-routing.spec.ts',
-	'**/challenge-landing.spec.ts',
+	'**/landing-links.spec.ts',
 	'**/landing-live.spec.ts'
 ];
 
