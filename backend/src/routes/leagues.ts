@@ -36,6 +36,10 @@ const PRIVACY_SCHEMA = t.Union([t.Literal('open'), t.Literal('private')]);
 const LEAGUE_INVITE_LIMIT_PER_HOUR = 30;
 const LEAGUE_INVITE_LIMIT_NAME = 'league_invite';
 
+// A cover upload decodes and re-encodes an image on every call, so it carries
+// a per-account budget far above what an owner editing covers needs.
+const LEAGUE_IMAGE_UPLOAD_LIMIT_PER_HOUR = 20;
+
 export const leaguesRoutes = new Elysia({ prefix: '/api/v1/leagues' })
 	.get('/mine', async ({ request, set }) => {
 		const user = await requireUser(request);
@@ -321,6 +325,18 @@ export const leaguesRoutes = new Elysia({ prefix: '/api/v1/leagues' })
 
 			if (isNullish(user)) {
 				return unauthenticated(set);
+			}
+
+			const limited = enforceLimit({
+				set,
+				name: 'league_image_upload',
+				ip: user.id,
+				limit: LEAGUE_IMAGE_UPLOAD_LIMIT_PER_HOUR,
+				windowMs: HOUR_IN_MS
+			});
+
+			if (limited) {
+				return limited;
 			}
 
 			try {
