@@ -8,6 +8,7 @@
 	import LandingDeckStamps from '#lib/components/landing/LandingDeckStamps.svelte';
 	import { LANDING_EASE_OUT } from '#lib/constants/landing-page.constants.ts';
 	import { LANDING_DECK_CLIP_WARM_TIMEOUT_MS } from '#lib/constants/landing.constants.ts';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketDisplay } from '#lib/stores/market-translations.store.ts';
@@ -256,6 +257,7 @@
 	class:is-under={place === 'under'}
 	aria-hidden={place !== 'top'}
 	data-landing-deck-card={card.entry.seriesId}
+	data-tid={place === 'top' ? TestId.LandingDeckCard : undefined}
 	inert={place !== 'top'}
 	onpointercancel={onpointerup}
 	{onpointerdown}

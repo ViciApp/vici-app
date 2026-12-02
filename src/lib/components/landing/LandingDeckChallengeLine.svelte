@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { ChallengeView } from '#lib/types/challenge.ts';
 	import { challengeLineText } from '#lib/utils/challenge.utils.ts';
@@ -26,7 +27,12 @@
 	});
 </script>
 
-<aside class="challenge-line" class:is-off={!active || !shown} aria-hidden={!active}>
+<aside
+	class="challenge-line"
+	class:is-off={!active || !shown}
+	aria-hidden={!active}
+	data-tid={TestId.LandingChallengeLine}
+>
 	<span class="eyebrow">{t({ locale: $localeStore, key: 'landing.deck.challenge.eyebrow' })}</span>
 	<p class="line">{line}</p>
 </aside>

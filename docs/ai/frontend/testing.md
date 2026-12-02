@@ -222,23 +222,22 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
-├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets; skipCover()
+├── pages/landing.page.ts   # cover, call to action, capsule, Markets search, footer and sheets, deck card in hand, challenge line; skipCover()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
+├── app-routing.spec.ts     # signed in, markets addresses and share links stay in the app
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
-├── challenge-landing.spec.ts # /c/<id> signed out: the line the server reads, consent, revoked links
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── dash.spec.ts            # empty engine account renders, no failing reads
 ├── landing-cover.spec.ts   # title cover: plays once per tab, skips, lifts, not for links
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
-├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy
-├── landing-funnel.spec.ts  # invite, league and market-page calls open the claim capsule; no Flow without an account
-├── landing-routing.spec.ts # signed-out markets + share links reach the landing, signed-in stay in the app
+├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
+├── landing-links.spec.ts   # signed out: /m/ and /c/ lead the deck with their card, invites open the capsule + stash, app addresses reach the landing
 ├── markets.spec.ts         # list + detail from the fake engine, settled outcome
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
 ├── signup.spec.ts          # new user: onboarding handle + email code
 ├── team-gate.spec.ts       # API: an outsider is refused and never mailed, a team address signs in
-├── team-signin.spec.ts     # signed-out app paths reach the landing, /team is the only sign-in
+├── team-signin.spec.ts     # the landing links no sign-in, /team is the only sign-in
 └── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset
 ```
 
