@@ -89,6 +89,9 @@ export default defineConfig({
 			name: 'global-state',
 			testMatch: GLOBAL_STATE_SPECS,
 			dependencies: ['landing-desktop', 'landing-phone', 'app'],
+			// One at a time: its specs share the seeded admin, whose sign-in codes
+			// two parallel tests would burn for each other.
+			workers: 1,
 			fullyParallel: false,
 			use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
 		}
