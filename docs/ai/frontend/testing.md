@@ -144,8 +144,10 @@ on a throwaway Postgres. Specs live under
 ### Stack
 
 - **Frontend:** `vite build` + `vite preview` on `:4173` (the shipped bundle,
-  not the dev server), built with `VITE_API_URL=http://localhost:8787`.
-  Both servers use `localhost` because the session cookie is host-only.
+  not the dev server), built with `VITE_API_URL=http://localhost:8787` and a
+  dummy `VITE_TURNSTILE_SITE_KEY`, so the Turnstile widget path runs as in
+  production. Both servers use `localhost` because the session cookie is
+  host-only.
 - **API:** `backend/e2e/server.ts` on `:8787`, the production app
   (`src/index.ts`) with its external dependencies swapped through the
   existing test seams: the engine actors and the VXP ledger are the
@@ -180,13 +182,24 @@ on a throwaway Postgres. Specs live under
   the real admin settings API after an OTP sign-in.
 - **Network:** each test's browser context aborts everything except the app
   assets and the API, which covers anything third-party (the app
-  reads no canister itself). No
-  request ever reaches mainnet, and the app is asserted to degrade on those
-  reads.
+  reads no canister itself). No request ever reaches mainnet.
+- **Turnstile:** the API verifies every token (the E2E server configures a
+  secret) through a fake siteverify that reads the outcome out of the token
+  (`backend/e2e/turnstile.ts`). An auto fixture answers Cloudflare's loader
+  with a stub that solves every widget invisibly with a token for the
+  `turnstile` fixture's mode: `pass` by default, `turnstile.set('fail')` or
+  `'unavailable'` per test. The outcome lives in the token, so parallel
+  workers never share it and nothing needs resetting. A context a spec opens
+  itself (a second visitor) gets the stub with `turnstile.install(context)`;
+  API-level calls mint a token with `e2eTurnstileToken({ mode, action })`.
 - **Stack health:** an auto fixture (`e2e/support/fixtures.ts`) fails
   any test that saw an uncaught page error, an API 5xx, an engine read
   answering 4xx/5xx, or an `API error (5xx)` logged by the app,
-  whatever the spec itself asserted.
+  whatever the spec itself asserted. A spec that provokes a failure on
+  purpose declares the paths with
+  `test.use({ expectedApiFailures: [/^\/api\/v1\/landing\/?$/] })`: a failure
+  on a matching path passes, and so does one app `API error` log of that
+  status per declared failure; anything else still fails the test.
 
 The test-only hooks and why they cannot run in production are in
 [`backend/README.md`](../../../backend/README.md#end-to-end-stack-test-only).
@@ -210,7 +223,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators
 ├── pages/landing.page.ts   # cover, call to action, capsule, Markets (search, chips, lead, rows, movers, detail), footer and sheets; skipCover(), openMarkets()
-├── support/fixtures.ts     # network seal, stack health, per-test client address, backend + admin helpers
+├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
 ├── challenge-landing.spec.ts # /c/<id> signed out: the line the server reads, consent, revoked links
@@ -227,7 +240,8 @@ e2e/
 ├── sign-out.spec.ts        # session revoked server-side, app gated again
 ├── signup.spec.ts          # new user: onboarding handle + email code
 ├── team-gate.spec.ts       # API: an outsider is refused and never mailed, a team address signs in
-└── team-signin.spec.ts     # signed-out app paths reach the landing, /team is the only sign-in
+├── team-signin.spec.ts     # signed-out app paths reach the landing, /team is the only sign-in
+└── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset
 ```
 
 ### Conventions
@@ -252,6 +266,12 @@ e2e/
 - **Skip the cover** with `LandingPage.skipCover()` before the first
   navigation in any spec that drives `/` and is not about the cover: under
   the cover a click only skips it.
+- **Provoke a failure, declare it.** Fail a read with `page.route` (`times: 1`
+  for a single failure) and list its path in `expectedApiFailures`, in the
+  `describe` of the tests that provoke it, never for a whole file.
+- **Fixture state changed mid-test?** The API caches public reads (the
+  landing body for a minute); `backend.resetCaches()` drops them.
+  `backend.fill` already does.
 - **Sheets that slide stay mounted.** A closed bottom sheet (the Markets
   detail on a phone) keeps its market and moves off the bottom of the
   screen, so it is still "visible" to Playwright: assert it open with

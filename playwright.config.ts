@@ -139,7 +139,9 @@ export default defineConfig({
 			stdout: 'ignore',
 			stderr: 'pipe',
 			env: {
-				VITE_API_URL: E2E_API_URL
+				VITE_API_URL: E2E_API_URL,
+				// Any key turns the Turnstile widget path on; the specs stub the loader.
+				VITE_TURNSTILE_SITE_KEY: 'e2e-turnstile-site-key'
 			}
 		}
 	]

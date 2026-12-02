@@ -1,4 +1,6 @@
 import { E2E_EMAIL_DOMAIN, E2E_OUTSIDER_EMAIL_DOMAIN } from '../backend/e2e/fixtures';
+import { e2eTurnstileToken } from '../backend/e2e/turnstile';
+import { TURNSTILE_ACTION_EMAIL_CODE } from '../src/lib/constants/turnstile.constants';
 import { E2eBackend, expect, test } from './support/fixtures';
 
 /**
@@ -17,7 +19,10 @@ test.describe('team-only sign-in', () => {
 
 		try {
 			const requested = await api.post('/api/v1/auth/otp/request', {
-				data: { email, turnstileToken: '' }
+				data: {
+					email,
+					turnstileToken: e2eTurnstileToken({ mode: 'pass', action: TURNSTILE_ACTION_EMAIL_CODE })
+				}
 			});
 
 			expect(requested.status()).toBe(403);
