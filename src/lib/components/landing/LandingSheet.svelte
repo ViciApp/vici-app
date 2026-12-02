@@ -56,11 +56,20 @@
 		mounted = true;
 		await tick();
 
-		if (isNullish(panel)) {
+		// Closed again while it mounted: `fall()` has it.
+		if (!isOpen || isNullish(panel)) {
 			return;
 		}
 
 		shown = true;
+		// The panel stays `inert` until `shown` reaches the DOM, and an inert
+		// element refuses focus.
+		await tick();
+
+		if (!isOpen || isNullish(panel)) {
+			return;
+		}
+
 		trap = createFocusTrap(panel);
 		trap.activate();
 		// Focus rests on the sheet itself, not its first control: Tab moves on
@@ -188,14 +197,15 @@
 			.to({ target: 0, velocity });
 	};
 
+	// On the panel, where the trap keeps focus, so it runs before the window
+	// handlers of the page under the sheet; they skip a handled key.
 	const onkeydown = (event: KeyboardEvent): void => {
-		if (isOpen && event.key === 'Escape') {
+		if (isOpen && event.key === 'Escape' && !event.defaultPrevented) {
+			event.preventDefault();
 			onClose();
 		}
 	};
 </script>
-
-<svelte:window {onkeydown} />
 
 {#if mounted}
 	<div
@@ -216,6 +226,7 @@
 			aria-labelledby="{uid}-title"
 			aria-modal="true"
 			inert={!shown}
+			{onkeydown}
 			onpointercancel={onpointerup}
 			{onpointerdown}
 			{onpointermove}
