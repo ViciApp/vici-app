@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
+	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
@@ -19,7 +20,7 @@
 		/** The back is the face showing: it is exposed to assistive tech and its controls take focus. */
 		shown?: boolean;
 		backChart?: Snippet<[{ seriesId: string }]>;
-		/** "Challenge a friend": its own row above the rule; left out without it. */
+		/** "Challenge a friend", beside the share button; left out without it. */
 		onchallenge?: () => void;
 		onflip?: () => void;
 	}
@@ -80,13 +81,20 @@
 			{/if}
 		</div>
 		<div class="facts">
-			<LandingFriendsLine seriesId={card.entry.seriesId} variant="back" />
-			{#if nonNullish(onchallenge)}
-				<!-- A press here sends the challenge: the card neither drags nor flips. -->
-				<div class="challenge" data-landing-deck-no-gesture>
-					<LandingChallengeButton onclick={onchallenge} />
+			<!-- One band, as in the Markets detail: who called it on the left, challenge one friend or
+			     share the question anywhere on the right. -->
+			<div class="soc">
+				<span class="soc-who">
+					<LandingFriendsLine seriesId={card.entry.seriesId} variant="back" />
+				</span>
+				<!-- A press here challenges or shares: the card neither drags nor flips. -->
+				<div class="soc-act" data-landing-deck-no-gesture>
+					{#if nonNullish(onchallenge)}
+						<LandingChallengeButton onclick={onchallenge} short />
+					{/if}
+					<LandingMarketsShare market={card.market} {title} />
 				</div>
-			{/if}
+			</div>
 			<dl>
 				<div>
 					<dt>{t({ locale: $localeStore, key: 'landing.deck.back.rule' })}</dt>
@@ -229,8 +237,88 @@
 		pointer-events: auto;
 	}
 
-	:global(.landing-deck-card.is-back) .challenge {
+	.soc {
+		display: flex;
+		gap: 12px;
+		align-items: center;
+		justify-content: space-between;
+		min-width: 0;
+		padding-top: 14px;
+		border-top: 1px solid color-mix(in srgb, var(--film-fg) 20%, transparent);
+	}
+
+	.soc-who {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.soc-act {
+		display: flex;
+		flex: none;
+		gap: 10px;
+		align-items: center;
+	}
+
+	:global(.landing-deck-card.is-back) .soc-act {
 		pointer-events: auto;
+	}
+
+	/* The pair shares one height; the share button keeps a 48px press area. */
+	.soc-act :global(.landing-challenge) {
+		height: 40px;
+		min-height: 40px;
+		border-radius: 999px;
+	}
+
+	.soc-act :global(.lmsh) {
+		position: relative;
+		top: auto;
+		right: auto;
+		width: 40px;
+		height: 40px;
+		background: color-mix(in srgb, var(--film-fg) 8%, transparent);
+		color: var(--film-fg);
+	}
+
+	.soc-act :global(.landing-challenge::after),
+	.soc-act :global(.lmsh::after) {
+		position: absolute;
+		inset: -4px;
+		content: '';
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.soc-act :global(.lmsh:not(.is-copied):hover) {
+			background: color-mix(in srgb, var(--film-fg) 16%, transparent);
+		}
+	}
+
+	/* "Link copied" opens above the share button, inside the column. */
+	.soc-act :global(.lmsh-label) {
+		top: auto;
+		right: 0;
+		bottom: calc(100% + 8px);
+		max-width: min(70vw, 260px);
+		transform: translateY(4px);
+	}
+
+	.soc-act :global(.lmsh.is-said .lmsh-label) {
+		transform: none;
+	}
+
+	/* A column under about 350px: the challenge shows its icon only (its name stays for screen
+	   readers), so the friends line is never cut. */
+	@media (max-width: 399px), (min-width: 900px) and (max-width: 1040px) {
+		.soc-act :global(.landing-challenge) {
+			justify-content: center;
+			width: 40px;
+			padding: 0;
+			gap: 0;
+			font-size: 0;
+		}
 	}
 
 	dl {

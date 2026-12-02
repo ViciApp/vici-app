@@ -165,8 +165,8 @@
 		}
 	}
 
-	/* The back gives its room to the chart, except on a wide, tall screen. */
-	@media (max-height: 820px) {
+	/* The back gives its room to the chart on a short screen. */
+	@media (max-height: 699px) {
 		.lfl.is-back {
 			display: none;
 		}
