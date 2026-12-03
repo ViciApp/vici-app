@@ -40,8 +40,9 @@ const PICKED =
 const DRAG_CLOSE_PX = 80;
 
 // Each chart range button, and the history period it reads.
-const CHART_RANGES: { key: 'week' | 'month' | 'all'; period: PriceHistoryPeriod }[] = [
+const CHART_RANGES: { key: 'day' | 'week' | 'month' | 'all'; period: PriceHistoryPeriod }[] = [
 	{ key: 'month', period: '30d' },
+	{ key: 'day', period: '1d' },
 	{ key: 'week', period: '7d' },
 	{ key: 'all', period: 'all' }
 ];
@@ -63,7 +64,7 @@ const isHistoryRead =
 const candleCount = async (response: Response): Promise<number> =>
 	((await response.json()) as { candles: unknown[] }).candles.length;
 
-const chartLabel = (rangeKey: 'week' | 'month' | 'all'): string =>
+const chartLabel = (rangeKey: (typeof CHART_RANGES)[number]['key']): string =>
 	t({
 		locale: 'en',
 		key: 'market.chart.label',
@@ -251,10 +252,18 @@ test.describe('landing Markets detail', () => {
 			expect([candles - 1, candles]).toContain(lastIndex);
 
 			points[key] = lastIndex;
+
+			// The day's axis starts at "24 hours ago", the others at a date.
+			await expect(detail.getByText(enMessages['market.chart.day_ago'])).toHaveCount(
+				key === 'day' ? 1 : 0
+			);
 		}
 
 		// The week reads hourly candles, the month daily ones: a redraw, not a relabel.
 		expect(points.week ?? 0).toBeGreaterThan(points.month ?? 0);
+		// The day is the last 24 of the week's hourly candles.
+		expect(points.day ?? 0).toBeGreaterThan(0);
+		expect(points.day ?? 0).toBeLessThan(points.week ?? 0);
 	});
 
 	test('the activity line shows the volume and the number of predictions', async ({ page }) => {

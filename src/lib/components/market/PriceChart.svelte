@@ -22,7 +22,7 @@
 	/**
 	 * The price chart for one series: loads its real, market-wide history
 	 * (the anonymous / public engine read) and renders `PriceChartPlot`,
-	 * with the 1W / 1M / All window buttons when `ranges` is on. The one
+	 * with the 1D / 1W / 1M / All window buttons when `ranges` is on. The one
 	 * chart of the app: the market detail page, the landing's Markets
 	 * detail and, through its `backChart` slot, the landing deck's card back.
 	 * A series with no trades yet draws a flat line at `livePercent`.
@@ -56,9 +56,14 @@
 		refreshKey = 0
 	}: Props = $props();
 
-	type Range = Extract<PriceHistoryPeriod, '7d' | '30d' | 'all'>;
+	type Range = PriceHistoryPeriod;
 
 	const RANGES: { range: Range; shortKey: MessageKey; labelKey: MessageKey }[] = [
+		{
+			range: '1d',
+			shortKey: 'market.chart.range_short.day',
+			labelKey: 'market.chart.range.day'
+		},
 		{
 			range: '7d',
 			shortKey: 'market.chart.range_short.week',
@@ -174,6 +179,9 @@
 			{markers}
 			rangeLabel={t({ locale: $localeStore, key: labelKey(current.range) })}
 			{series}
+			startLabel={current.range === '1d'
+				? t({ locale: $localeStore, key: 'market.chart.day_ago' })
+				: undefined}
 			{variant}
 			windowEndMs={current.windowEndMs}
 			windowStartMs={current.windowStartMs}
