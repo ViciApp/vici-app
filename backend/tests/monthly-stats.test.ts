@@ -1,6 +1,6 @@
-// Stat caches: the user stats write guard and its route input, the absence
-// of any route that lets a caller write a monthly stats row, and the monthly
-// sharpest-eye podium scored from settled history.
+// Stats a caller cannot write: no route stores a user stats or a monthly
+// stats row, and the monthly sharpest-eye podium is scored from settled
+// history.
 
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { randomInt } from 'node:crypto';
@@ -9,9 +9,14 @@ import { query } from '../src/db/client';
 import { clearCache } from '../src/engine/cache';
 import { app } from '../src/index';
 import { DAY_IN_MS, monthEndMs, monthStartMs } from '../src/lib/time';
-import { getMonthlyLeaderboard, MONTHLY_MIN_CALLS, upsertUserStats } from '../src/profiles/stats';
+import { getMonthlyLeaderboard, MONTHLY_MIN_CALLS } from '../src/profiles/stats';
 import { createTestUser, ensureMigrated, linkUnparseablePrincipal } from './helpers/auth';
-import { createTestProfile, hibernateProfile, softDeleteProfile } from './helpers/profiles';
+import {
+	createTestProfile,
+	hibernateProfile,
+	optOutOfLeaderboard,
+	softDeleteProfile
+} from './helpers/profiles';
 import { stubSettledHistory, type SettledHistoryStub } from './helpers/settlements';
 import { dbAvailable } from './helpers/setup';
 
@@ -25,130 +30,30 @@ const uniqueMonthAnchor = async (): Promise<string> => {
 	return anchor;
 };
 
-describe.if(dbAvailable)('user stats guard', () => {
-	beforeAll(async () => {
-		await ensureMigrated();
-	});
-
-	test('accepts a sane doc and rejects broken counters', async () => {
-		const userId = await createTestUser();
-
-		const stats = await upsertUserStats({
-			userId,
-			categoryStats: { sports: { calls: 10, wins: 6 } },
-			recentSettlements: [
-				{
-					marketId: 'srs_1',
-					tag: 'sports',
-					win: true,
-					settledAtMs: 1,
-					vxp: 12.5,
-					contrarian: false
-				}
-			],
-			computedAtMs: Date.now()
-		});
-
-		expect(stats.categoryStats.sports?.wins).toBe(6);
-
-		expect(
-			upsertUserStats({
-				userId,
-				categoryStats: { sports: { calls: 5, wins: 6 } },
-				recentSettlements: [],
-				computedAtMs: Date.now()
-			})
-		).rejects.toThrow('wins cannot exceed calls');
-
-		expect(
-			upsertUserStats({
-				userId,
-				categoryStats: {},
-				recentSettlements: [
-					{ marketId: 'm', tag: '', win: true, settledAtMs: 1, vxp: -1, contrarian: false }
-				],
-				computedAtMs: Date.now()
-			})
-		).rejects.toThrow('finite non-negative');
-	});
-
-	test('rejects NaN, Infinity and non-integer counters', async () => {
-		const userId = await createTestUser();
-
-		for (const calls of [Number.NaN, Number.POSITIVE_INFINITY, 2.5]) {
-			expect(
-				upsertUserStats({
-					userId,
-					categoryStats: { sports: { calls, wins: 0 } },
-					recentSettlements: [],
-					computedAtMs: Date.now()
-				})
-			).rejects.toThrow('non-negative safe integers');
-		}
-
-		expect(
-			upsertUserStats({
-				userId,
-				categoryStats: { sports: { calls: 1, wins: Number.NaN } },
-				recentSettlements: [],
-				computedAtMs: Date.now()
-			})
-		).rejects.toThrow('non-negative safe integers');
-	});
-
-	test('bounds the recent-settlements list', async () => {
-		const userId = await createTestUser();
-		const snapshot = {
-			marketId: 'm',
-			tag: '',
-			win: true,
-			settledAtMs: 1,
-			vxp: 0,
-			contrarian: false
-		};
-
-		expect(
-			upsertUserStats({
-				userId,
-				categoryStats: {},
-				recentSettlements: Array.from({ length: 11 }, () => snapshot),
-				computedAtMs: Date.now()
-			})
-		).rejects.toThrow('exceeds limit 10');
-	});
-
-	test('the stats route refuses a computedAtMs the bigint column cannot hold as a 400', async () => {
-		const userId = await createTestUser();
-		const cookie = `vici_session=${await createSession(userId)}`;
-
-		const putStats = (computedAtMs: number): Promise<Response> =>
-			app.handle(
-				new Request('http://localhost/api/v1/profiles/me/stats', {
-					method: 'PUT',
-					headers: { cookie, 'content-type': 'application/json' },
-					body: JSON.stringify({ categoryStats: {}, recentSettlements: [], computedAtMs })
-				})
-			);
-
-		for (const computedAtMs of [Date.now() + 0.5, 1e300, -1]) {
-			expect((await putStats(computedAtMs)).status).toBe(400);
-		}
-
-		expect(await query(`select 1 from user_stats where user_id = $1`, [userId])).toHaveLength(0);
-
-		const computedAtMs = Date.now();
-		const response = await putStats(computedAtMs);
-
-		expect(response.status).toBe(200);
-		expect(
-			((await response.json()) as { stats: { computedAtMs: number } }).stats.computedAtMs
-		).toBe(computedAtMs);
-	});
-});
-
 describe.if(dbAvailable)('monthly stats writes', () => {
 	beforeAll(async () => {
 		await ensureMigrated();
+	});
+
+	test('no route writes a caller user stats row: the Dash stats are derived on read', async () => {
+		const userId = await createTestUser();
+
+		const response = await app.handle(
+			new Request('http://localhost/api/v1/profiles/me/stats', {
+				method: 'PUT',
+				headers: {
+					cookie: `vici_session=${await createSession(userId)}`,
+					'content-type': 'application/json'
+				},
+				body: JSON.stringify({
+					categoryStats: { sport: { calls: 10, wins: 10 } },
+					recentSettlements: [],
+					computedAtMs: Date.now()
+				})
+			})
+		);
+
+		expect(response.status).toBe(404);
 	});
 
 	test('no route writes a caller monthly stats row', async () => {
@@ -328,6 +233,37 @@ describe.if(dbAvailable)('monthly leaderboard', () => {
 		});
 
 		expect(sharpestEye.map((entry) => entry.userId)).toEqual([active]);
+	});
+
+	test('leaves out an account that turned off "Show on global leaderboard"', async () => {
+		const monthAnchor = await uniqueMonthAnchor();
+		const listed = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 20 });
+		const optedOut = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 40 });
+
+		await optOutOfLeaderboard(optedOut);
+
+		const { sharpestEye } = await getMonthlyLeaderboard({
+			monthAnchor,
+			nowMs: afterClose(monthAnchor)
+		});
+
+		expect(sharpestEye.map((entry) => entry.userId)).toEqual([listed]);
+	});
+
+	test('an opt-out leaves the podium at once, even while the month is cached', async () => {
+		const monthAnchor = await uniqueMonthAnchor();
+		const listed = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 20 });
+		const late = await seedMonth({ monthAnchor, monthCalls: 40, monthWins: 40 });
+		const read = async (): Promise<string[]> =>
+			(
+				await getMonthlyLeaderboard({ monthAnchor, nowMs: afterClose(monthAnchor) })
+			).sharpestEye.map((entry) => entry.userId);
+
+		expect(await read()).toEqual([late, listed]);
+
+		await optOutOfLeaderboard(late);
+
+		expect(await read()).toEqual([listed]);
 	});
 
 	test('a linked principal that does not parse is left out, not fatal', async () => {

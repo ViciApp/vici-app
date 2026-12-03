@@ -69,23 +69,36 @@ export const LANDING_DECK_SERIES: readonly LandingDeckSeries[] = [
 	{
 		seriesId: 'e3f25f5843d422a460bd7ba82501747032a22318bacce84feedfaa00c18de161',
 		media: 'btc',
-		category: 'economy',
+		category: 'economics',
 		wideFocus: '50% 50%',
 		seam: 0.743
 	},
 	{
 		seriesId: 'acf88eb24cddee183bd10473a7dbb15157b072e1a8d348d9c416d7bcf31c9504',
 		media: 'barca',
-		category: 'sports',
+		category: 'sport',
 		wideFocus: '50% 50%'
 	}
 ];
 
-/** Calls after which the deck hands over to the page (`ondone`) and offers the claim. */
-export const LANDING_DECK_CALLS_TO_DONE = 3;
+/**
+ * Cards dealt with (called or passed) after which the deck hands over to the
+ * page (`ondone`) and offers the claim.
+ */
+export const LANDING_DECK_CARDS_TO_DONE = 3;
+
+/**
+ * How long one landing read answers the deck's and Markets' refreshes alike,
+ * so the two share a request instead of each sending its own.
+ */
+export const LANDING_READ_REUSE_MS = 15_000;
 
 /** How often the deck re-reads its series while the tab is visible. */
 export const LANDING_DECK_REFRESH_INTERVAL_MS = 30_000;
+/** A price read applies once no finger is down and the page is idle, at the latest this long after it lands. */
+export const LANDING_DECK_APPLY_TIMEOUT_MS = 1000;
+/** A failed first read is tried again this soon; the deck keeps its film meanwhile. */
+export const LANDING_DECK_RETRY_MS = 3000;
 
 /** At or below this width a tap turns the card over in 3D; wider screens reveal the back in place. */
 export const LANDING_DECK_FLIP_3D_MAX_WIDTH = 760;
@@ -120,8 +133,23 @@ export const LANDING_DECK_NUDGE_RETURN_MS = 420;
 export const LANDING_DECK_CLIP_WAKE_MS = 320;
 export const LANDING_DECK_CLIP_REST_PX = 2;
 
+/**
+ * A clip that mounts within this long of the same file's clip going away
+ * takes over from it at the same frame (the first card replacing its
+ * stand-in, in one update). Any later mount starts the film from the top.
+ */
+export const LANDING_DECK_CLIP_HANDOFF_MS = 250;
+
+/** The card underneath loads its clip once the page is idle, at the latest this long after it is laid. */
+export const LANDING_DECK_CLIP_WARM_TIMEOUT_MS = 3000;
+
+/** Back on the cards, the deck's clip plays again once Markets has faded out, not during the fade. */
+export const LANDING_DECK_CLIP_RESUME_MS = 260;
+
 /** The introduction starts this long after the first card is up, and again after the tab returns. */
 export const LANDING_DECK_ATTRACT_START_MS = 1500;
 export const LANDING_DECK_ATTRACT_RESUME_MS = 600;
+/** Behind the title cover, the introduction starts this long after the cover lifts. */
+export const LANDING_DECK_ATTRACT_AFTER_COVER_MS = 700;
 /** How far the card sinks under the hand while the introduction rocks it. */
 export const LANDING_DECK_ATTRACT_DROP_PX = 16;

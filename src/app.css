@@ -111,20 +111,47 @@ html[data-ios-bottom-bar] {
 	--laurel-glow: rgba(226, 184, 66, 0.18);
 	--terracotta: #b5462c;
 
+	/* The landing's one palette: the deck, Markets, the live rooms, the
+	 * claim and the sheets are drawn in it, dark under every theme. Two
+	 * near-blacks (the ground and the raised pane), one off-white, the Yes /
+	 * No pair, and one accent for the sign-up action, its focus ring, link
+	 * hover and the result sweep. Colour means Yes, No, Live or the sign-up
+	 * action, nothing else: decorative text is the off-white. */
+	--landing-ground: #0a0908;
+	--landing-pane: #181614;
+	--landing-raised: #211f1c;
+	--landing-text: #f2eee6;
+	--landing-yes: #51daa7;
+	--landing-no: #fd736d;
+	--landing-accent: #f0c14b;
+	--landing-accent-hi: #f6d067;
+	/* Where a market's placeholder art starts, before its picture loads. */
+	--landing-art: #2a261e;
+	/* What a landing sheet dims the page with. */
+	--landing-scrim: rgb(6 5 4 / 0.56);
+	/* Every face's ring and every letter disc: neutral, so colour keeps
+	 * its meaning. */
+	--landing-face: #cfc8ba;
+	/* Live events: the pulsing ring of the Live dot, the room's clock and
+	 * the event marks. A pink-red hue apart from the No red, so red only
+	 * ever means No. */
+	--live: oklch(0.7 0.22 352);
+
 	/* Film surface: full-bleed footage cards (the landing deck). Footage is
-	 * dark under every theme, so these tones stay fixed instead of following
-	 * the semantic aliases a light canvas flips: `--yes` / `--no` deepen on
-	 * the peach theme and would lose their contrast over a clip. */
-	--film-bg: var(--ink-deep);
-	--film-back: var(--ink);
-	--film-fg: var(--parchment);
-	--film-accent: var(--laurel);
-	--film-yes: #4fd3a1;
-	--film-no: #ff6b6b;
-	/* The film's one call to action: a step brighter than laurel so it holds
-	 * over moving footage, and its hover. */
-	--film-cta: #f0c14b;
-	--film-cta-hover: #f6d067;
+	 * dark under every theme, so these stay on the landing palette instead
+	 * of the semantic aliases a light canvas flips. */
+	--film-bg: var(--landing-ground);
+	--film-back: var(--landing-ground);
+	--film-fg: var(--landing-text);
+	--film-yes: var(--landing-yes);
+	--film-no: var(--landing-no);
+	/* The panels that float over footage. */
+	--film-glass: var(--landing-pane);
+	/* Pure white for the controls over footage (the view switch). */
+	--film-white: #ffffff;
+	/* The deep Yes / No the call buttons tint with on hover. */
+	--film-yes-deep: #1f8f66;
+	--film-no-deep: #d04444;
 
 	/* Brand role aliases: name the laurel ramp by its identity role so
 	 * call-sites can read `--brand` instead of the raw `--laurel`. */
@@ -196,14 +223,6 @@ html[data-ios-bottom-bar] {
 	 * app layer doesn't depend on landing.css import order. Mirrors
 	 * `--color-accent`. */
 	--accent: var(--laurel);
-
-	/* Tag accents */
-	--cat-macro: #7eb6ff;
-	--cat-crypto: #f7931a;
-	--cat-politics: #ff6b6b;
-	--cat-tech: #b49cff;
-	--cat-sports: #6fe0b6;
-	--cat-culture: #ffb066;
 
 	/* Character accents */
 	--char-vici: #b7b0e8;
@@ -277,7 +296,6 @@ html[data-ios-bottom-bar] {
 	--tracking-snug: -0.01em;
 	--tracking-normal: 0;
 	--tracking-wide: 0.04em;
-	--tracking-allcaps: 0.12em;
 
 	/* Radii: the standard scale. Buttons 4, cards 12. Pills (999) are
 	 * rare. Don't deviate. Each `--r-NN` token is literal to its name:
@@ -912,24 +930,18 @@ html[data-app='1'] body {
 	font-family: var(--font-display);
 	font-size: 0.75rem;
 	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: 0.12em;
 	color: var(--text-muted);
 }
 
 /* Compact eyebrow used in dense tables, order-book columns, position
- * pills, etc. 10px / wide tracking, same intent as `.eyebrow` but at
- * a step smaller. Drop-in replacement for the Tailwind blob
- * `text-[10px] font-bold tracking-widest uppercase` repeated across
- * 14+ market and order-book components. Color is inherited so the
- * call site keeps its own `text-yes`, `text-muted-foreground`, etc.
+ * pills, etc.: same intent as `.eyebrow` but a step smaller. Color is
+ * inherited so the call site keeps its own `text-yes`,
+ * `text-muted-foreground`, etc.
  */
 .eyebrow-xs {
 	font-family: var(--font-display);
-	font-size: 10px;
+	font-size: var(--t-11);
 	font-weight: 700;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
 }
 
 .serif-italic {
@@ -976,14 +988,13 @@ html[data-app='1'] body {
 	color: var(--text-base);
 }
 
-/* All-caps tag style. Alias for `.eyebrow` when the call-site reads
- * better as "allcaps" (ticker chips, status pills, MARKET·47d badges). */
-.allcaps {
+/* Small label: ticker chips, status pills, row metadata. A step lighter
+ * than `.eyebrow`; like every small label it keeps the catalog's sentence
+ * case and normal tracking. */
+.small-label {
 	font-family: var(--font-display);
 	font-size: var(--t-12);
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: var(--tracking-allcaps);
 	color: var(--text-muted);
 }
 
@@ -1410,10 +1421,10 @@ html[data-app='1'] body {
    ============================================================ */
 
 /* ── A. Per-category Flow card breathers ────────────────────── */
-.art-macro {
-	animation: macro-breathe 7s ease-in-out infinite alternate;
+.art-economics {
+	animation: economics-breathe 7s ease-in-out infinite alternate;
 }
-@keyframes macro-breathe {
+@keyframes economics-breathe {
 	0% {
 		transform: scale(1);
 	}
@@ -1434,10 +1445,10 @@ html[data-app='1'] body {
 	}
 }
 
-.art-sports {
-	animation: sports-drift 6s ease-in-out infinite alternate;
+.art-sport {
+	animation: sport-drift 6s ease-in-out infinite alternate;
 }
-@keyframes sports-drift {
+@keyframes sport-drift {
 	0% {
 		transform: translateX(-2px);
 	}
@@ -1862,9 +1873,9 @@ html[data-app='1'] body {
 /* Reduced-motion guard: keep the visual structure but disable
    the looping kinetic envelopes from this block. */
 @media (prefers-reduced-motion: reduce) {
-	.art-macro,
+	.art-economics,
 	.art-crypto,
-	.art-sports,
+	.art-sport,
 	.art-politics,
 	.art-tech,
 	.art-culture {
@@ -1916,19 +1927,10 @@ html[data-app='1'] body {
 	gap: 4px;
 	padding: 3px 7px;
 	border-radius: 4px;
-	font-size: 10px;
+	font-size: var(--t-11);
 	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
 	background: color-mix(in srgb, var(--text-base) 8%, transparent);
 	color: var(--text-muted);
-}
-
-/* Yes / No are written in sentence case, never shouted. */
-.tag.yes,
-.tag.no {
-	text-transform: none;
-	letter-spacing: 0.02em;
 }
 
 .tag.yes {
@@ -2020,8 +2022,6 @@ a.card-inline:hover {
 	font-family: var(--font-sans);
 	font-size: var(--t-eyebrow);
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.22em;
 	color: var(--text-muted);
 	margin: 0;
 }
@@ -2098,8 +2098,6 @@ a.card-inline:hover {
 	font-family: var(--font-data);
 	font-size: var(--t-eyebrow);
 	font-weight: 500;
-	text-transform: uppercase;
-	letter-spacing: 0.16em;
 	color: var(--text-muted);
 	text-decoration: none;
 	background: transparent;
@@ -2186,30 +2184,9 @@ a.title-action::after {
 	text-align: left;
 	padding-top: 12px;
 }
-.signin-wordmark {
-	display: inline-flex;
-	align-items: baseline;
-	gap: 1px;
-	font-family: var(--font-serif);
-	font-style: italic;
-	font-weight: 400;
-	letter-spacing: -0.02em;
-	font-size: 24px;
-	line-height: 1;
-	color: var(--laurel);
-}
-.signin-wordmark .signin-wordmark-letters {
-	font-family: var(--font-sans);
-	font-style: normal;
-	font-weight: 700;
-	letter-spacing: 0.18em;
-	font-size: 18.72px;
-}
 .signin-eyebrow {
 	font-family: var(--font-data);
-	font-size: 10px;
-	letter-spacing: 0.18em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	margin-top: 28px;
 	margin-bottom: 8px;
@@ -2246,8 +2223,8 @@ a.title-action::after {
 	z-index: 20;
 	display: inline-flex;
 	/* Center every part on a common line: the side label, the larger amount
-	   number and the small "IN PLAY"/bonus run at different sizes, so baseline
-	   alignment left the small caps sitting low against the number. */
+	   number and the small "In play"/bonus run at different sizes, so baseline
+	   alignment left the small labels sitting low against the number. */
 	align-items: center;
 	gap: 4px;
 	padding: 5px 11px;
@@ -2266,9 +2243,7 @@ a.title-action::after {
 	font-size: var(--text-body);
 }
 .xp-toast-side {
-	font-size: 9px;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	font-weight: 700;
 	opacity: 0.9;
 	padding-right: 6px;
@@ -2277,15 +2252,12 @@ a.title-action::after {
 }
 .xp-toast small {
 	font-size: 9px;
-	letter-spacing: 0.14em;
 	opacity: 0.8;
 }
 .xp-toast em {
 	font-style: normal;
-	font-size: 9px;
-	letter-spacing: 0.14em;
+	font-size: var(--t-11);
 	opacity: 0.85;
-	text-transform: uppercase;
 	padding-left: 6px;
 	border-left: 1px solid rgba(14, 13, 11, 0.25);
 	margin-left: 2px;
@@ -2346,7 +2318,6 @@ a.title-action::after {
 }
 .swipe-hint .eyebrow {
 	font-size: var(--text-micro);
-	letter-spacing: 0.14em;
 	font-weight: 700;
 }
 .swipe-hint .eyebrow.no {
@@ -2407,9 +2378,7 @@ a.title-action::after {
 }
 
 .t-eyebrow {
-	font-size: 10px;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 }
 
 .fw-600 {
@@ -2669,8 +2638,6 @@ a.title-action::after {
 .share-pop-eyebrow {
 	font-family: var(--font-data);
 	font-size: var(--text-micro);
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 }
 .share-pop-preview {
@@ -2733,8 +2700,6 @@ a.title-action::after {
 	align-items: center;
 	font-family: var(--font-data);
 	font-size: var(--text-micro);
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	gap: 8px;
 	margin: 2px 0;
@@ -3224,9 +3189,7 @@ a.title-action::after {
 }
 .flow-loading .eyebrow-mute {
 	font-family: var(--font-data);
-	font-size: 9px;
-	letter-spacing: 0.24em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .flow-loading .line {
@@ -3315,8 +3278,6 @@ a.title-action::after {
 .flow-loading .resmore {
 	font-family: var(--font-data);
 	font-size: 11px;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	color: var(--text-muted);
 	margin-top: 2px;
 }
@@ -3401,8 +3362,6 @@ a.title-action::after {
 	font-family: var(--font-data);
 	font-size: 13px;
 	font-weight: 700;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	border: 1px solid var(--border-strong);
 	background: transparent;
 	color: var(--text-muted);
@@ -3618,7 +3577,6 @@ a.title-action::after {
 	font-family: var(--font-data);
 	font-size: 9px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
 	padding: 2px 5px;
 	border-radius: 5px;
 }
@@ -3864,11 +3822,9 @@ a.title-action::after {
 .ob-avail {
 	font-family: var(--font-data);
 	font-size: 11px;
-	letter-spacing: 0.08em;
 	padding: 6px 12px;
 	border-radius: 6px;
 	margin-bottom: 14px;
-	text-transform: uppercase;
 }
 .ob-avail.ok {
 	color: var(--yes);
@@ -3927,42 +3883,6 @@ a.title-action::after {
 	color: var(--text-base);
 }
 
-/* Guest escape promoted to a peer of the auth stack: a full-width ghost
-   button so "continue without signing up" reads as a real, reassuring
-   option rather than fine print. Sits inside `.ob-auth-buttons`, so the
-   8px column gap places it directly under the provider stack. */
-.ob-guest-btn {
-	appearance: none;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 7px;
-	width: 100%;
-	cursor: pointer;
-	background: transparent;
-	color: var(--text-base);
-	border: 1px solid var(--border-strong);
-	padding: 12px 16px;
-	font-family: inherit;
-	font-weight: 600;
-	font-size: 14px;
-	border-radius: 999px;
-	transition:
-		border-color 180ms,
-		background 180ms;
-}
-.ob-guest-btn:hover {
-	border-color: var(--laurel);
-	background: var(--laurel-glow);
-}
-.ob-guest-reassure {
-	text-align: center;
-	font-size: 11.5px;
-	color: var(--text-muted);
-	margin: 8px 0 0;
-	flex-shrink: 0;
-}
-
 /* ─── Reward strip + auth ─────────────────────────────────── */
 .ob-summary {
 	padding: 14px;
@@ -3995,7 +3915,6 @@ a.title-action::after {
 .ob-summary-meta {
 	font-family: var(--font-data);
 	font-size: 10px;
-	letter-spacing: 0.06em;
 	color: var(--text-muted);
 	margin-top: 2px;
 }
@@ -4033,20 +3952,13 @@ a.title-action::after {
 	color: var(--text-base);
 }
 .ob-brand {
-	font-family: var(--font-mono);
-	font-size: 11px;
-	letter-spacing: 0.32em;
-	text-transform: uppercase;
-	color: var(--laurel);
-	font-weight: 700;
+	display: flex;
 	margin-bottom: 18px;
 	flex-shrink: 0;
 }
 .ob-lock {
 	font-family: var(--font-data);
-	font-size: 10px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	margin: 2px 0 12px;
 	flex-shrink: 0;
@@ -4086,7 +3998,6 @@ a.title-action::after {
 	margin-top: 16px;
 	font-family: var(--font-data);
 	font-size: 9.5px;
-	letter-spacing: 0.06em;
 	color: var(--text-muted);
 	flex-shrink: 0;
 }
@@ -4108,9 +4019,7 @@ a.title-action::after {
 }
 .share-chan-label {
 	font-family: var(--font-data);
-	font-size: 9.5px;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	font-weight: 600;
 }
@@ -4202,9 +4111,7 @@ a.title-action::after {
 }
 .db-lbl {
 	font-family: var(--font-data);
-	font-size: 10px;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .db-big {
@@ -4396,9 +4303,7 @@ a.title-action::after {
 }
 .db-wallet .db-k {
 	font-family: var(--font-data);
-	font-size: 9.5px;
-	letter-spacing: 0.12em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -4427,9 +4332,7 @@ a.title-action::after {
 }
 .db-stat .db-kk {
 	font-family: var(--font-data);
-	font-size: 9px;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -4506,9 +4409,7 @@ a.title-action::after {
 }
 .db-sec-label {
 	font-family: var(--font-data);
-	font-size: 10px;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .db-seg {
@@ -4596,9 +4497,13 @@ a.title-action::after {
 	font-size: 13px;
 	color: var(--text-base);
 	line-height: 1.3;
-	white-space: nowrap;
+	/* Two lines: on a phone the end text ("Settles in 12 days") leaves the
+	   question too little room to read on one. */
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
 	overflow: hidden;
-	text-overflow: ellipsis;
 }
 .db-ctx {
 	display: flex;
@@ -4613,7 +4518,6 @@ a.title-action::after {
 	font-family: var(--font-data);
 	font-size: 9.5px;
 	font-weight: 600;
-	letter-spacing: 0.08em;
 	padding: 2px 5px;
 	border-radius: 3px;
 }
@@ -4719,9 +4623,7 @@ a.title-action::after {
 }
 .db-sheet-title {
 	font-family: var(--font-data);
-	font-size: 10px;
-	letter-spacing: 0.16em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 }
 .db-sheet-bal {
@@ -4826,9 +4728,7 @@ a.title-action::after {
 	background: transparent;
 	cursor: pointer;
 	font-family: var(--font-data);
-	font-size: 9.5px;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	font-size: var(--t-11);
 	color: var(--text-muted);
 	padding: 4px 2px;
 	transition: color 140ms var(--ease-vici);
@@ -4919,5 +4819,335 @@ a.title-action::after {
 	.db-screen *::after {
 		animation-duration: 0.001ms !important;
 		transition-duration: 0.001ms !important;
+	}
+}
+
+/* A landing surface drawn in the landing palette (the whole page, and the
+ * sheets and the claim capsule where they render): the app tokens its pieces and the shared components it
+ * hosts read (rows, the price chart) take the palette's values inside it. */
+.landing-palette {
+	--laurel: var(--landing-accent);
+	--ink: var(--landing-ground);
+	--ink-deep: var(--landing-ground);
+	--ink-raised: var(--landing-pane);
+	--ink-elevated: var(--landing-raised);
+	--parchment: var(--landing-text);
+	--yes: var(--landing-yes);
+	--no: var(--landing-no);
+	--text-base: var(--parchment);
+	--bg-base: var(--ink);
+	--color-success: var(--yes);
+	--color-destructive: var(--no);
+}
+
+/* On a touch screen a control smaller than 44px gets a press area of at
+ * least 44 x 44 without changing how it looks: each side grows by half of
+ * what is missing (the inset percentages read the control's own height and
+ * width), and a side already 44px or more stays as it is. */
+@media (pointer: coarse) {
+	.tap-area {
+		position: relative;
+	}
+
+	.tap-area::after {
+		position: absolute;
+		inset: min(0px, calc((100% - 44px) / 2));
+		content: '';
+	}
+}
+
+/* The Live indicator: a white dot whose Live-coloured ring pulses
+ * outwards every two seconds, a steady ring with reduced motion. */
+.landing-live-pulse {
+	background: var(--film-white);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 40%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.landing-live-pulse {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 75%, transparent);
+		animation: landing-live-pulse 2s var(--lp-out) infinite;
+	}
+}
+
+@keyframes landing-live-pulse {
+	70%,
+	100% {
+		box-shadow: 0 0 0 6px transparent;
+	}
+}
+
+/* A tapped Yes / No on the landing presses in, holds 520ms, and lets go:
+ * 140ms in, 380ms held, 140ms out (660ms in all). */
+.landing-call-hit {
+	animation: landing-call-hit 660ms var(--lp-out) both;
+}
+
+@keyframes landing-call-hit {
+	21%,
+	79% {
+		transform: scale(0.96);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.landing-call-hit {
+		animation: none;
+	}
+}
+
+/* The wordmark, type-set live per the brand book: Hanken Grotesk Bold, ALL
+ * CAPS, 0.18em tracking, in the UI face whatever the surrounding text uses.
+ * Colour resolves to parchment on dark surfaces and ink on light via the
+ * theme foreground; laurel gold is reserved for the app-icon tile and must
+ * not appear on the mark. No drop-shadow / glow / gradient hover effects on
+ * the mark itself. Global, because the app shell sets it before the app's
+ * code loads (the landing's title cover). */
+.logo-mark {
+	display: inline-block;
+	color: var(--color-foreground);
+	font-family: var(--font-display);
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	line-height: 1;
+	text-transform: uppercase;
+	transition: opacity 200ms var(--ease-vici);
+}
+
+.logo-mark.is-parchment {
+	color: var(--parchment);
+}
+
+.logo-xs {
+	font-size: var(--t-11);
+}
+
+.logo-sm {
+	font-size: var(--t-13);
+}
+
+.logo-md {
+	font-size: var(--t-20);
+}
+
+.logo-lg {
+	font-size: var(--t-24);
+}
+
+.logo:hover > .logo-mark {
+	opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.logo-mark {
+		transition: none;
+	}
+}
+
+/* The landing's title cover, drawn by the app shell's runtime
+ * (`landing-cover-shell.utils`) from the first paint: a black screen whose
+ * large words are see-through (the deck's first card plays behind them), the
+ * question, then the answer, then the viewer passes through the answer's
+ * marked letter into the card. */
+.lcv-still {
+	position: fixed;
+	inset: 0;
+	z-index: 78;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	pointer-events: none;
+}
+
+/* A light wash over the film, under the cover: it only shows inside the
+ * letters and lifts the dark parts of the picture so the words read. */
+.lcv-wash {
+	position: fixed;
+	inset: 0;
+	z-index: 79;
+	background: rgb(255 250 240 / 0.26);
+	pointer-events: none;
+}
+
+.lcv-wash.is-out {
+	opacity: 0;
+	transition: opacity 900ms ease 400ms;
+}
+
+.lcv-wash.is-fade {
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+/* Pure black and white: multiplied over the page, black hides it and white
+ * lets it through untouched. */
+.lcv {
+	position: fixed;
+	inset: 0;
+	z-index: 80;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	padding-bottom: 22vh;
+	background: #000;
+	color: #fff;
+	cursor: pointer;
+	mix-blend-mode: multiply;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+/* Tracking no tighter than -0.02em: see-through letters must not touch. */
+.lcv p {
+	grid-area: 1 / 1;
+	margin: 0;
+	font: 800 min(19vw, 30vh) / 0.86 var(--font-headline);
+	letter-spacing: -0.02em;
+	text-align: center;
+	white-space: nowrap;
+	opacity: 0;
+	transition: opacity 280ms ease;
+}
+
+/* The question carries its own line break. */
+.lcv .lcv-ask {
+	white-space: pre;
+}
+
+.lcv .lcv-call {
+	font-size: min(23vw, 44vh);
+	will-change: transform;
+}
+
+.lcv.is-ask .lcv-ask {
+	opacity: 1;
+}
+
+/* The question leaves before the answer arrives: no double exposure. */
+.lcv.is-call .lcv-call {
+	opacity: 1;
+	transition: opacity 420ms ease 300ms;
+}
+
+.lcv.is-out .lcv-call {
+	transform: scale(70);
+	transition: transform 1600ms cubic-bezier(0.6, 0, 0.8, 0.2);
+}
+
+.lcv.is-out {
+	opacity: 0;
+	transition: opacity 420ms ease 1150ms;
+}
+
+.lcv.is-fade {
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+.lcv-sign {
+	position: fixed;
+	right: clamp(16px, 3vw, 32px);
+	bottom: calc(max(7vh, 28px) + env(safe-area-inset-bottom, 0px));
+	left: clamp(16px, 3vw, 32px);
+	z-index: 81;
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	margin: 0;
+	color: var(--parchment);
+	font: 600 clamp(12px, 1.2vw, 15px) / 1.3 var(--font-display);
+	text-align: center;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 120ms ease;
+}
+
+.lcv-sign.is-on {
+	opacity: 1;
+	transition: opacity 240ms ease 120ms;
+}
+
+/* The deck is not up yet when the cover would pass into it: a thin line under
+ * the sign says it is coming. It shows only after a moment, so a deck that is
+ * a beat late never flashes it. */
+.lcv-sign::after {
+	content: '';
+	position: absolute;
+	top: calc(100% + 8px);
+	left: 50%;
+	width: 56px;
+	height: 2px;
+	border-radius: 2px;
+	transform: translateX(-50%);
+	background:
+		linear-gradient(
+				90deg,
+				transparent,
+				color-mix(in srgb, var(--parchment) 70%, transparent),
+				transparent
+			)
+			0 0 / 50% 100% no-repeat,
+		color-mix(in srgb, var(--parchment) 18%, transparent);
+	opacity: 0;
+	transition: opacity 200ms ease;
+}
+
+.lcv-sign.is-wait::after {
+	opacity: 1;
+	transition-delay: 600ms;
+	animation: lcv-wait 1100ms ease-in-out infinite;
+}
+
+@keyframes lcv-wait {
+	from {
+		background-position:
+			-100% 0,
+			0 0;
+	}
+
+	to {
+		background-position:
+			200% 0,
+			0 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lcv-sign.is-wait::after {
+		animation: none;
+	}
+}
+
+/* What the page keeps back while the cover is up. */
+html[data-landing-cover='cover'] [data-landing-cover-wait],
+html[data-landing-cover='reveal'] [data-landing-cover-wait] {
+	opacity: 0;
+}
+
+html[data-landing-cover='end'] [data-landing-cover-wait] {
+	transition: opacity 320ms ease;
+}
+
+/* The first card shows only its film under the cover: its text and the shade
+ * under the text fade and rise in as the cover clears. */
+html[data-landing-cover='cover'] :is([data-landing-deck-text], [data-landing-deck-veil]) {
+	opacity: 0 !important;
+}
+
+html[data-landing-cover='cover'] [data-landing-deck-text] {
+	translate: 0 10px;
+}
+
+html:is([data-landing-cover='reveal'], [data-landing-cover='end'])
+	:is([data-landing-deck-text], [data-landing-deck-veil]) {
+	transition:
+		opacity 420ms ease,
+		translate 520ms var(--lp-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-landing-cover='cover'] [data-landing-deck-text] {
+		translate: none;
 	}
 }

@@ -16,8 +16,8 @@ the code wins; fix the page in your PR (see the
 Vici is a social prediction-market platform on the Internet Computer.
 Users make predictions on binary markets by staking VXP (Vici's ICRC
 ledger token), and compete through leagues, leaderboards, and arena
-battles. The SvelteKit frontend and its TypeScript serverless
-functions run on a Juno satellite; order matching, clearing, and
+battles. The SvelteKit frontend talks to the HTTP API in `backend/`
+(Bun + Postgres, vici.app); order matching, clearing, and
 settlement run on the on-chain risk engine in the separate `icdc-core`
 repo, consumed here via generated Candid bindings (Vici is registered
 there as engine `eng_0`; see
@@ -30,16 +30,16 @@ Terminology: always **"prediction"**, never "bet".
 - **Wallet / dash "VXP"** is the ICRC ledger token balance. Holdings =
   available (in the wallet) + backed (reserved as clearing collateral
   for open predictions). Committed amounts are not subtracted from holdings:
-  they move from available to backed. On the web2 stack the ledger token
+  they move from available to backed. The ledger token
   sits on the account's custodial principal: the wallet reads that live
   balance, and the same auto-sweep moves it into clearing, where it stays
   available until a prediction backs it.
 - **Profile / leaderboard "VXP"** is the lifetime points score that
-  drives level. It only ever grows and is **not** the token balance.
-  The client writes it, so it is display copy: on the web2 API no rank
-  reads it (see
-  [Global leaderboard](#global-leaderboard-qualify-gate--confidence-adjusted-ranking));
-  the satellite still ranks its points leaderboard by it.
+  drives level (one level per 500 points). It is the VXP the treasury
+  really paid the account plus what its winning settlements paid out,
+  derived by the API and kept as the highest ever reached, so it only ever
+  grows; it is **not** the token balance, and no rank reads it (see
+  [Global leaderboard](#global-leaderboard-qualify-gate--confidence-adjusted-ranking)).
 
 VXP has 4 decimals: compare and transfer in base units
 (`vxpBaseUnits`), display in whole VXP.
@@ -78,8 +78,8 @@ never restate the numbers anywhere else (docs, specs, comments):
 - [`vxp-onboarding.constants.ts`](../../src/lib/constants/vxp-onboarding.constants.ts):
   registration grant
 
-Implementation invariants and the new-award-type checklist live in
-[`satellite/economy.md`](./satellite/economy.md).
+How the API grants and pays an award lives in
+[`backend/README.md`](../../backend/README.md).
 
 ## Behaviour index
 
@@ -111,26 +111,23 @@ still use the `Activity` model. See
 
 ### Friend-readable resolved results: the per-participant outcome feed
 
-When a market resolves, the satellite records one **per-participant**
-result row in the `resolved_results` collection: that participant's
-outcome (win / loss), the side they held, their signed net VXP, and the
-resolution time, keyed `${owner}#${marketId}`. The rows are written
-server-side from the clearing settlement plan at resolution time
-(controllers-write, mirroring `activity_reaction_counts`), so a user
-cannot forge a win for themselves or a friend. Only a role that can
-settle (or a controller) may post the settlement activity that triggers
-the write, on both stacks, and posting it again keeps every row's first
-resolution time. The collection is
-controllers-read: on the satellite a client reads it only through `listFriendResolvedResults`, which answers the caller's own rows and those of their active friends whose account is neither deleted nor hibernated, any other requested principal reading as having no results (a single owner-prefix scan over
-a caller's friend set, never one call per friend) and is the data source
-for the friend results digest. The web2 API answers only the rows of the
-caller's active friends whose account is neither deleted nor hibernated;
-any other requested id reads as having no results. There is **no source for a friend's
-per-call outcome otherwise**: clearing trade-history is caller-scoped, and
-the single settlement activity row is the resolver's market-level result,
+When a market resolves, the API records one **per-participant** result
+row in the `resolved_results` table: that participant's outcome
+(win / loss), the side they held, their signed net VXP, and the
+resolution time, one row per (user, market). The rows are written
+server-side from the clearing settlement plan at resolution time, never
+from a client, so a user cannot forge a win for themselves or a friend.
+Only a role that can settle may post the settlement activity that
+triggers the write, and posting it again keeps every row's first
+resolution time. A client reads the rows only through the friend results
+digest route, which answers the rows of the caller's active friends whose
+account is neither deleted nor hibernated; any other requested id reads
+as having no results. There is **no source for a friend's per-call
+outcome otherwise**: clearing trade-history is caller-scoped, and the
+single settlement activity row is the resolver's market-level result,
 not a per-participant one. Rows past the retention horizon
 (`RESOLVED_RESULTS_RETENTION_MS`, a calendar month plus a grace margin)
-are pruned by a controllers-only cleanup. The collection has no
+are pruned by a worker job and an admin-only route. The table has no
 user-visible surface on its own; the digest that renders it ships
 separately. See
 [`specs/2026-06-25-feat-resolved-results-collection.md`](./spec-driven-development/specs/2026-06-25-feat-resolved-results-collection.md).
@@ -208,7 +205,7 @@ curve.
 
 ### Market price chart
 
-The market detail page and the landing draw the same price chart: the market-wide price history over the past week, the past month or since the market opened (the past month first), with the line in the colour of the window's move (green up, red down). Dragging, touching or arrow-keying the chart moves a cursor that reads the price and how long ago it was. On the past week, the detail page also marks the market's events, each with its day and label under the chart, when that week holds real trades. After your own prediction the chart reloads. See [`design.md` § 7.11](./frontend/design.md#711-card-numbers-real-or-hidden).
+The market detail page and the landing draw the same price chart: the market-wide price history over the past 24 hours, the past week, the past month or since the market opened (the past month first), with the line in the colour of the window's move (green up, red down). Dragging, touching or arrow-keying the chart moves a cursor that reads the price and how long ago it was. On the past week, the detail page also marks the market's events, each with its day and label under the chart, when that week holds real trades. After your own prediction the chart reloads. See [`design.md` § 7.11](./frontend/design.md#711-card-numbers-real-or-hidden).
 
 ### Market pricing: maker-liquidity disclosure
 
@@ -317,7 +314,7 @@ service.
 - **Invites.** Inviting by link rewards both sides via the referral
   bonuses in
   [`referral.constants.ts`](../../src/lib/constants/referral.constants.ts).
-  A referral code is private to the satellite: the app resolves one code
+  A referral code is private to the API: the app resolves one code
   at a time (the invite landing, the redeem, the friendship claim) and
   reads the user's own code, but no one can list the codes or who owns
   them.
@@ -330,7 +327,7 @@ service.
   league. No opt-out: the friendship is implicit. Decision record:
   [`specs/2026-06-14-feat-league-invite-implies-friendship.md`](./spec-driven-development/specs/2026-06-14-feat-league-invite-implies-friendship.md).
 - **A challenge link befriends on an answer, never on an open.** On the
-  web2 API a sign-up through a challenge link is a referral redemption
+  API a sign-up through a challenge link is a referral redemption
   (friendship included), and a friend who answers it with their own call
   is befriended; reading a link writes nothing (see
   [Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)).
@@ -343,16 +340,17 @@ Decision record:
 
 ### Challenge links: a verified link for one of your calls
 
-On the web2 API (vici.app) a signed-in user can issue a challenge link for any market on which they hold a binary position: a short random id behind `/api/v1/challenges`. No screen issues one yet; the share sheet builds on this API, and the receiving page `/c/<id>` (below) opens one. A link pasted into a messenger previews with its own title and description, written in English by the server from the challenger's current call and consent ("@maya called Yes at 38%", "A friend" without consent), over the landing's generic share image; an unknown or turned-off link, or any failure on the way, previews as the generic card and the page still opens. What a link says comes from the engine, never from a request:
+On vici.app a signed-in user can issue a challenge link for any market on which they hold a binary position: a short random id behind `/api/v1/challenges`. The share sheet (below) issues one and shares it as `https://vici.app/c/<id>`, never mixed with the `/m/` market share link, and the receiving page `/c/<id>` (below) opens one. A link pasted into a messenger previews with its own title and description, written in English by the server from the challenger's current call and consent ("@maya called Yes at 38%", "A friend" without consent), over the landing's generic share image; an unknown or turned-off link, or any failure on the way, previews as the generic card and the page still opens. What a link says comes from the engine, never from a request:
 
 - **One link per user and market**, showing the challenger's position there now: side, average entry price and when the held position was opened. Every trade refreshes it: a flipped side shows as the new side and is marked as changed, a fully closed position shows no position, and whether the market is still open for predictions (not past expiry, not settled) is read live. Asking again for the same market returns the same link.
 - **Consent per link.** The challenger chooses whether the link shows their handle and avatar with the call. With consent it shows them even when the profile is private or calls are not public; without it the link shows no identity. The owner can change that at any time, or turn the link off: it then reads as not found, and asking again issues a new link.
 - **The public read** carries the market, the position, whether the side changed, the consented identity and whether the market is open. Never the account id, an email, a balance or a call size. An unknown or turned-off link, one past retention, and one whose owner is deleted (inside the recovery window) or hibernated all read the same "not found"; a recovered account's links work again.
 - **Inviter credit.** A challenge link is a referral channel: a new sign-up redeeming it credits the challenger exactly as an invite link does (the same bonuses in [`referral.constants.ts`](../../src/lib/constants/referral.constants.ts), paid on the referee's first prediction, under the same curve and cap) and makes them friends. A person is credited to one inviter ever, whichever link or code came first. An account past the signup window or already referred is credited to nobody and befriended by nobody; redeeming one's own link is refused.
-- **Answers.** A friend answers a link by making their own call on its market. The server checks the call in the engine (the client sends no side and no price), records one answer per person and link, and makes the two friends. Opening or reading a link never befriends anyone. The challenger can list the answers to their links, the source of an inbox card that is not shown yet.
+- **Answers.** A friend answers a link by making their own call on its market. The server checks the call in the engine (the client sends no side and no price), records one answer per person and link, and makes the two friends. Opening or reading a link never befriends anyone. Each answer is one "Your friend answered" inbox card for the challenger ("@leo called No at 44%. You said Yes at 38%.", or "... on your challenge." when they hold nothing there now), shown for three days and opening the market. A sign-up through the link without a call is credit, never a card.
 - **Limits and retention.** The public read is limited per network address and every write per account; no challenge step asks for a Turnstile check (the sign-up a link leads to is where that sits). A link and its answers are deleted 90 days after its market closed or it was turned off.
+- **Challenge a friend.** After a real prediction, "Challenge a friend" sits beside the share control on the back of the Flow card and in the market detail header, whenever the viewer holds a binary position on an open market (any market qualifies). It opens one sheet that issues the link (or reopens the same one), previews from the server's answer exactly what recipients see ("@maya called Yes at 38%. Think they're wrong?" over the market title), and asks "Show my @handle and my call on this link", **on by default**. Turning it off saves to the link before anything is shared and changes the preview to "A friend called ...". The sheet sends through the native share sheet when there is one, otherwise WhatsApp, Telegram and Copy link, and always offers "Turn off this link" (with a confirmation). It says that the link always shows the current position, and that a preview already unfurled in a chat cannot be recalled.
 - **The receiving page.** `/c/<id>` is for a signed-out visitor (vici.app has no public sign-in yet) and reads nothing from the URL but the id: what it says is the server's current read of the link, so a query parameter changes nothing. The landing opens with the challenged market as the first card, followed by the curated cards, with no introduction, and a line over the deck: "@maya called Yes at 38%. Think they're wrong?", "@maya now says No at 41%" once the side flipped, "@maya challenged you on this. What's your call?" once the position is closed, and the past tense ("... on this one. It has closed.") once the market closed, which is then not a card (the standard deck shows, with the line). When the deck has no card it can show, Markets opens with the linked market as its lead. "A friend" stands in for the handle without consent. A Yes or No on that card keeps the call and opens the handle claim capsule straight away: the waitlist is the one funnel. An unknown, turned-off or hidden link, or an unreachable API, shows the standard landing. A signed-in session is sent on to Flow, as from `/`. On vici.market the path redirects to vici.app. Opening a link credits nobody and records no answer yet: both need a sign-in.
-- **Analytics.** The server records `challenge_created` and `challenge_answered`; the receiving page records `challenge_opened` (which line, whether a handle showed; never the link id or the handle).
+- **Analytics.** The server records `challenge_created` and `challenge_answered`; the receiving page records `challenge_opened` (which line, whether a handle showed; never the link id or the handle); the sheet records `market_shared` with `source: challenge`, the channel as `label` and the consent as `ok` (no handle, no link id), on a completed native share or copy and, for WhatsApp and Telegram, on the hand-off to their composer, the last step a web page sees, and opening the inbox card is `notification_opened` with `label: challenge`.
 
 Decision record: [`specs/2026-11-26-feat-challenge-links-api.md`](./spec-driven-development/specs/2026-11-26-feat-challenge-links-api.md).
 
@@ -400,7 +398,7 @@ amount, zero balance), marking the account's zero-VXP origin. The
 ledger walk is capped (`TRANSACTION_HISTORY_MAX_LEDGER_PAGES`); when
 hit, the genesis row is suppressed and a quiet "older history not
 shown" footer appears instead. When the ledger cannot be read at all
-(the first index page fails, or the web2 build, which has no ledger
+(the first index page fails, or the API, which has no ledger
 feed), the page shows "transaction history isn't available" instead of
 a feed whose balances would be missing every bonus and transfer.
 Decision record:
@@ -434,7 +432,7 @@ canister:
 - **Qualify gate.** A predictor must have at least a minimum number of
   **settled calls** to be ranked. Below it they are **provisional**:
   excluded from the ranked podium/list and shown instead in a separate
-  **Provisional** section with `{done}/{min} to qualify` progress, so a
+  **Provisional** section with `{done} of {min} to qualify` progress, so a
   newcomer sees a path rather than a phantom #1. The threshold is a
   named parameter (default 10, in
   [`standings.constants.ts`](../../src/lib/constants/standings.constants.ts))
@@ -454,24 +452,27 @@ known, deliberate inconsistency until accuracy ranking moves into the
 canister). The Arena Friends "Global ranking" card reads the viewer's own
 all-time position from this same partition (`ownGlobalStanding`), so it
 shows the shrinkage rank, or **Provisional** when the viewer is below the
-gate, and can never disagree with the board it links into (it previously
-showed the satellite points rank, which could read a phantom #1). Decision
+gate, and can never disagree with the board it links into (a points rank
+could read a phantom #1). Decision
 record:
 [`specs/2026-06-25-impr-leaderboard-integrity.md`](./spec-driven-development/specs/2026-06-25-impr-leaderboard-integrity.md).
 
-The server-side ranking behind the market's "Top predictors here"
-candidates (`GET /api/v1/leaderboard`), the viewer's rank and ranked
-population (`/leaderboard/rank/:userId`: the profile's "Top X%" line and
-the Goat trophy) use the same two guards on the web2 API: every visible
-profile with at least the qualify minimum of settled calls, ordered by
+The server-side ranking behind the global leaderboard
+(`GET /api/v1/leaderboard`), the viewer's rank and ranked
+population (`/leaderboard/rank/:userId`: the profile's "Top X%" line,
+the Portfolio hero's Rank stat, `#N` or `EMPTY_VALUE` while unranked, and the Goat
+trophy) use the same two guards: every visible profile that has
+not opted out (see the sharing opt-outs below) with at least the qualify minimum of settled calls, ordered by
 the same shrinkage score over its all-time settled history read from the
 clearing canister (more settled calls, then the account id, break a
 tie). A profile below the gate is unranked there too, so the "Top X%"
 line is the viewer's place among
-ranked predictors. The client-written `points` never decides a rank.
+ranked predictors. The lifetime `points` never decides a rank.
 The ranking is read at most once per public read window
-(`rankedUserIds` in
-[`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts)).
+(`rankedUsers` in
+[`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts));
+who is listed (hidden or opted out) is read fresh on every request, so an
+opt-out takes effect at once. The monthly awards board works the same way.
 
 ### Privacy: leaderboard & Worlds sharing opt-outs
 
@@ -482,52 +483,50 @@ ranking surfaces. Both default **on** (legacy / unset reads as on).
   ranked and provisional lists **other people** see; ranks below them
   compress with no gap. They keep their own rank: their `You` row and
   the Arena "Global ranking" card (`ownGlobalStanding`) still resolve,
-  and their top-decile achievement (the satellite's stored ranking,
-  next section) is unaffected. Enforced FE-side by one predicate,
+  and their top-decile achievement is unaffected. The API enforces it on
+  every leaderboard read (`/api/v1/leaderboard`, the monthly awards
+  board and `/leaderboard/rank/:userId`, in
+  [`backend/src/profiles/leaderboard.ts`](../../backend/src/profiles/leaderboard.ts)
+  and `stats.ts`): an opted-out profile is not listed, does not count in
+  the ranked population and has no rank, except for its own session, which
+  reads the place it would hold among the listed profiles, counted in
+  (the profile's "Top X%" line and the Goat trophy). On the app's boards it is also enforced by one predicate,
   `isShownOnGlobalLeaderboard` (`visibility.utils`), applied to the
-  global leaderboard (`globalStandingsRows`) and to the market detail's
-  "Top predictors here" candidates (`visibleLeaderboard`), **failing
-  closed**: a non-self row appears only once its profile is loaded and
+  global leaderboard (`globalStandingsRows`), **failing closed**: a non-self row appears only once its profile is loaded and
   not opted out, so an opted-out predictor never flashes onto a list
   before their preference is known. The preference is always read from
   the hydrated profile cache (`profilesStore`), never from a leaderboard
-  row: the satellite's leaderboard wire carries no sharing preferences.
+  row: the leaderboard wire carries no sharing preferences.
   Both surfaces hydrate every raw principal (not just visible rows), so
   opted-in rows fill in as profiles land rather than starving; the
   market detail waits for that hydration before it probes, and
   re-probes whenever the candidate set changes (sign-in, sign-out, an
   opt-out). The clearing canister
-  still publishes raw P&L + principals, so this is a display opt-out,
-  not a data-hiding guarantee (canister-level hiding is a tracked
+  still publishes raw P&L + principals (the engine leaderboard read
+  passes them through), so on that board this is a display opt-out, not
+  a data-hiding guarantee (canister-level hiding is a tracked
   fast-follow).
+- **Other users' settings stay private on the API.** A public profile
+  read (leaderboard, search, handle lookup, another user's profile by
+  id) carries none of the owner's preferences but the leaderboard
+  opt-out above, the one the app reads off someone else's profile
+  (`shapeProfile` in
+  [`backend/src/profiles/profile.ts`](../../backend/src/profiles/profile.ts));
+  only the owner's own read carries the whole bag.
 - **Show in Worlds Universities** off → the user drops out of their
-  school / country standings. Enforced at read time in the Worlds
-  aggregators (`cohort.services`), which recompute every window over the
+  school / country standings. Enforced at read time by the API's Worlds
+  standings
+  ([`backend/src/worlds/affiliation-stats.ts`](../../backend/src/worlds/affiliation-stats.ts)),
+  which recompute every live window over the
   current opted-in roster; so, unlike the leaderboard's display filter,
-  this retracts **past** contribution too, not just future. See
+  this retracts **past** contribution too, not just future (a closed
+  month stays frozen as it was at close). See
   _Worlds Universities: standings reflect the current opted-in roster_
   below for the full behaviour.
 
 Each toggle emits `privacy_sharing_toggled` (`source: leaderboard |
 worlds`, `label: on | off`). Decision record:
 [`specs/2026-06-28-feat-sharing-opt-out-enforcement.md`](./spec-driven-development/specs/2026-06-28-feat-sharing-opt-out-enforcement.md).
-
-### Satellite: stored global ranking
-
-On the satellite, the market's "Top predictors here" candidates
-(`listLeaderboard`), the viewer's rank and ranked population
-(`getUserRankAndCount`: the profile's "Top X%" line, the Goat trophy and
-the top-decile streak) and the rival (`getMyRival`) read one stored
-ranking, never the client-written `points`: every visible profile with at
-least the qualify minimum of settled calls, ordered by the board's
-shrinkage score over its all-time settled history (`compareRankScore` in
-[`leaderboard-score.utils.ts`](../../src/lib/utils/leaderboard-score.utils.ts)),
-then by principal. A query cannot call the clearing canister, so
-`refreshLeaderboardRanking` computes it in an update and stores it in the
-controllers-only `leaderboard_ranking` collection. The app asks for a
-refresh, fire-and-forget, on every leaderboard and rank load; a ranking
-younger than its TTL is served as is, so a new settlement moves a rank
-within minutes, not at once. Before the first refresh nobody is ranked.
 
 ### Privacy: what survives an account's deletion
 
@@ -540,37 +539,47 @@ submissions, referral code, challenge links (with their answers) and the
 answers it gave to other people's links, the waitlist reservation its handle
 came from, affiliations, relations and league
 memberships; owned leagues are disbanded or handed to a member. On the
-web2 API an account that still holds funds (in its wallet, as real-money
+API an account that still holds funds (in its wallet, as real-money
 collateral or trading gains, or in a withdrawal in progress) cannot be deleted: the app
-asks the user to withdraw first. An account that receives funds during the
+asks the user to withdraw first. Once the delete commits, the API cancels every
+open order the account still has on a book, in the same request, so closing the
+tab cannot leave one open; a cancel that fails is logged and that order rests until
+its market settles (a repeated delete retries it). Until it recovers, the
+account places no new order (the order routes answer `account_deleted`), and
+an order that lands while the delete runs is cancelled too. A recovery does
+not bring the orders back. An account that receives funds during the
 recovery window is not purged while it holds them, and signing back in
-after the window restores it so the funds can be withdrawn. Like the
+after the window restores it so the funds can be withdrawn. The deletion
+also removes the activities the account posted (trades, comments, follows)
+with the likes others gave them, so no text the user wrote outlives the
+account. Like the
 global leaderboard, the monthly awards board lists no soft-deleted,
-hibernated or deleted account. What stays, by design:
+hibernated or deleted account, and neither do the public activity and like
+lists: a post or a like shows only while its author's
+profile is publicly visible (a settlement is a market's outcome record
+and always shows). What stays, by design:
 
 - **One anonymous marker per one-time VXP award the account was paid**
   (onboarding grant, referee bonus, milestones, achievements, founder
   awards and the others in
   [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)):
-  a one-way digest of the sign-in identity (on the web2 API each provider
-  subject and verified address, keyed with a server secret; on the
-  satellite the principal) plus the award type and key. No name, email,
+  a one-way digest of the sign-in identity (each provider subject and
+  verified address, keyed with a server secret) plus the award type and
+  key. No name, email,
   user id or principal is stored. Signing up again with the same
   identity is a fresh account in every other way, but it cannot collect
   those awards a second time, and the league-founder and referrer
   lifetime counts carry over.
-- **Referral history the referrer's lifetime count needs**: on the
-  satellite a referral record that has started paying (keyed by the
-  referee principal); on the web2 API the rows naming the deleted account
-  as referrer (with the id of the challenge link a redemption came
+- **Referral history the referrer's lifetime count needs**: the rows
+  naming the deleted account as referrer (with the id of the challenge link a redemption came
   through, if any, as plain text), and a referrer's award for a deleted
   referee.
-- **Shared audit rows** the account took part in (activities, battles,
-  analytics), orphaned and immutable.
+- **Shared audit rows** the account took part in (battles, analytics, the
+  settlements a settling role posted), orphaned and immutable.
 - **The anonymous exit signal**: the reason and optional note picked at
   deletion, under a random key, dated only by the UTC day the account
-  left, with no reference to the account. Only satellite controllers and
-  the API's database read it.
+  left, with no reference to the account. Only the API's database reads
+  it.
 
 ### Worlds Universities: standings reflect the current opted-in roster
 
@@ -578,9 +587,8 @@ A school's / country's Worlds standing is its **current members'** record,
 not a running tally that outlives them. The live windows, the all-time
 board and the current-month column, are recomputed on read over the
 affiliation's present roster: the all-time accuracy sums each member's
-lifetime, the month sums each member's `USER_MONTHLY_STATS` for the current
-month on the satellite, and each member's settled calls so far this month on
-the web2 API (refreshed every few minutes). So the instant a member leaves (allowed after the 90-day affiliation
+settled calls over all time, and the month sums each member's settled calls so far this month
+(refreshed every few minutes). So the instant a member leaves (allowed after the 90-day affiliation
 lock) or turns off the **Worlds** sharing toggle
 (`preferences.sharing.worldsOptIn`), their contribution drops out of the
 next read: a member can no longer pump a school and keep crediting it after
@@ -596,14 +604,14 @@ recorded by the clearing engine (the same source league battles are scored
 from), counting only members whose slot was joined before the month closed,
 and captured as an immutable snapshot; the podium payout and the champion
 cup read from it thereafter. The live month column is a view (the members'
-own synced monthly stats on the satellite, their settled history so far on
-the web2 API) and never decides a payout. A later leave does not rewrite
+settled history so far) and never decides a payout. A later leave does not rewrite
 a month that has already ended, so awards and cups stay stable and can't
 drift between two people claiming the same month. The podium award goes
 to a member at month-end whatever their join date, but only for a slot
 joined before the month closed: joining or switching to a winner after the
 fact earns nothing. A month confers a cup only once it has been frozen
-(claimed). The snapshot is written out over the first few claims of the
+(claimed). A month in which nothing clears the ranking floor is frozen
+too, with no podium, and is never ranked again. The snapshot is written out over the first few claims of the
 month, a bounded batch per call, and nothing is paid or shown as frozen
 until it is complete; the app claims again until then. Decision record:
 [`specs/2026-06-28-impr-worlds-standings-current-members.md`](./spec-driven-development/specs/2026-06-28-impr-worlds-standings-current-members.md).
@@ -619,7 +627,8 @@ only recounts its verified members: the row's name, country, domains
 and status stay as they are, and it turns public only when the count
 first crosses `SCHOOL_VERIFIED_PUBLIC_THRESHOLD`, so a school an admin
 held back stays held back. A typed name is capped at
-`SCHOOL_NAME_MAX_LENGTH` and the country is a two-letter code.
+`MAX_SCHOOL_NAME_LENGTH` (`backend/src/school/verification.ts`) and the
+country is a two-letter code.
 
 ### Battles: accuracy face-offs that resolve themselves
 
@@ -641,7 +650,7 @@ ends of an unaccepted proposal. A league may run **any number of battles
 at once** (a far client-side rail of 100 simultaneous live battles
 guards against abuse); incoming challenges surface as a "Battle requests"
 list on the league page even while other battles are live, so a busy
-league can still accept or decline. Because Juno docs aren't pushed live
+league can still accept or decline. Because the app pushes no updates live
 across users, both sides of the battle are told what they'd otherwise miss
 via inbox notifications derived from the battle's own state: the challenged
 league's owner gets an **incoming-challenge** card ("{opponent} challenged
@@ -679,40 +688,31 @@ privacy just removes the league from future challenge search.
 
 **The invite code is the only way into a league, Open or Private.** No
 read returns a league's code except to its own members (`listMyLeagues`),
-who share it: the satellite keeps codes in the controllers-only
-`league_invites` collection, never on the public league doc, and adds a
-member only through `joinLeagueByInvite` once the code checks out. A new
-league gets a ten-character code on both stacks; a league founded with
-the older six-character code keeps it and stays joinable. Looking a code up and
-joining with one need a signed-in account, and on the satellite an
-account that has tried `LEAGUE_INVITE_MISSES_PER_HOUR` codes within the
-hour that opened no league is refused every code, a right one included,
-until its oldest miss is an hour old (the web2 API bounds the same calls
-with its own per-account rate limit).
+who share it, and the API adds a member only through the invite join once
+the code checks out. A new league gets a ten-character code; a league
+founded with the older six-character code keeps it and stays joinable.
+Looking a code up and joining with one need a signed-in account, and the
+API bounds both calls with a per-account hourly rate limit.
 
 **The score is each league's prediction accuracy over the window, and
 nobody types it.** Each side's score is its **current members'**
 settled-call win rate inside the battle window, read from the clearing
 canister's settlement history: every settled position a side's members
 held in `[kickoff, settle)`, scoped to the battle's category (`'all'`, or
-a single **macro** category whose series the satellite resolves from
-market metadata): `accuracy = wins / settled`, as a percentage, where a **win**
+a single **macro** category whose series the API reads from its tag
+index): `accuracy = wins / settled`, as a percentage, where a **win**
 is a net-positive settlement. Higher accuracy wins; an equal-accuracy tie
 breaks toward the side with **more** settled calls; a remaining tie, or
 both sides settling nothing in the window (a **void** face-off), is a
 draw. This is the same win/total metric the leaderboard uses, so a battle
-and the leaderboard tell the same story. Because Juno has no scheduler, a
-settled battle resolves **lazily**: the first time a member of either
+and the leaderboard tell the same story. No worker job resolves battles, so
+a settled battle resolves **lazily**: the first time a member of either
 side opens the battle after the window closes. Reading from real
-settlement history means a battle accepted before kickoff baselines
-existed resolves exactly like any other; there is **no separate
-legacy-restart path**, and a long-overdue battle no longer hangs in
-`Finalizing…`. Resolution is **controller-trusted**: an assert cannot make
-the inter-canister call to re-derive the figure, so a controller-only
-satellite endpoint reads clearing, computes the scoreline, and writes the
-resolved doc as a controller: the `battles` assert accepts an
-`in_flight → resolved` league write **only from a controller** and checks
-it is internally consistent, so no client can post a fabricated result.
+settlement history means every battle resolves the same way, with no
+kickoff snapshot and **no separate restart path**, and a long-overdue
+battle no longer hangs in `Finalizing…`. Resolution is **server-side**: the API reads clearing,
+computes the scoreline, and writes the resolved battle itself; a league
+battle refuses manual scores, so no client can post a fabricated result.
 **Known limitations (by design):** membership is read at resolve time, so
 a member who joined or left mid-window is scored by their current
 membership rather than their membership when each call settled; and the
@@ -724,24 +724,22 @@ leagues on resolution. Decision records:
 ### Flow daily swipe cap: server-authoritative
 
 The Flow daily cap (15 swipes/day, the daily-ten goal plus the +5
-Push-to-15 overtime) is counted on the **satellite**, not the client. A
-committed swipe calls `recordFlowSwipe`, sending only the client's local
+Push-to-15 overtime) is counted on the **API**, not the client. A
+committed swipe calls `POST /profiles/flow-swipe`, sending only the client's local
 day key (`YYYY-MM-DD`); the server reads the caller's own profile, rolls
 over by that key, and writes the capped increment **itself**: the client
 never sends a count, so it can't reset or inflate the total. The count
-is server-owned outright: on the satellite `recordFlowSwipe` writes it
-signing as a controller, and the `profiles` assert rejects any client write
-that changes the stored count or day; on the web2 API a profile write keeps
-the stored count and day, and only `POST /profiles/flow-swipe` moves them.
+is server-owned outright: a profile write keeps the stored count and day,
+and only `POST /profiles/flow-swipe` moves them.
 The result: the "come back tomorrow" takeover holds across reloads, cleared
 storage, sign-outs, and device switches, losing the localStorage mirror
 (now only an offline hint that can never raise the count above the server
 value) no longer hands a fresh allotment. **Known limitation (by
 design):** Flow orders go from the client straight to the agnostic
 clearing engine, so this fixes the reported honest-client reset leak, not
-adversarial bypass: a crafted client that skips the satellite call (or
+adversarial bypass: a crafted client that skips the swipe call (or
 forges a different day key) could still place an order. Closing that would
-require routing orders through the satellite or an engine-side limit, a
+require routing orders through the API or an engine-side limit, a
 separate larger change. Decision record:
 [`specs/2026-06-15-fix-flow-daily-cap-server-authoritative.md`](./spec-driven-development/specs/2026-06-15-fix-flow-daily-cap-server-authoritative.md).
 
@@ -751,13 +749,12 @@ Two Flow grants now credit real VXP, not just a display number. Crossing a
 lifetime call-count milestone (10 / 100 / 500 / 1000 → 50 / 100 / 250 / 500
 VXP) pays once each ever; reaching the daily hard cap ("overtime") pays 25
 VXP once per local day. Both mint through the existing `vxp_awards`
-pending→paid path: the milestone from a `profiles` hook off the lifetime
-call count, the overtime inline in `recordFlowSwipe` (its counter write
-fires no hook). The lifetime call count is client-trusted, the same model
-as the streak and Worlds-podium awards; the daily count behind the overtime
-is the satellite's own (only recorded swipes move it), and the day key is
-client-set, so the overtime mint carries a rolling-window cap to bound
-farming. Earlier these grants were display-only by design (the
+pending→paid path: the milestone off the caller's executed predictions
+in the engine (never the profile's client-written call count), evaluated
+on each trade activity, the overtime inline in the flow-swipe route. The
+daily count behind the overtime is the API's own (only recorded swipes
+move it), and the day key is client-set, so the overtime mint carries a
+rolling-window cap to bound farming. Earlier these grants were display-only by design (the
 "deflation-safe economy pass" deliberately withheld the credit); this is the
 deferred real-credit path. Decision record:
 [`specs/2026-06-20-feat-flow-milestone-overtime-vxp-credit.md`](./spec-driven-development/specs/2026-06-20-feat-flow-milestone-overtime-vxp-credit.md).
@@ -770,17 +767,20 @@ view is a deck of up to three curated markets as fullscreen film cards
 (Yes / No / Pass, tap for the rule); a market's share link opens it on
 that market, and a challenge link (`/c/<id>`) opens it on the challenged
 market with the challenger's line (see
-[Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)). After three calls the last card floats into **Markets**,
+[Challenge links](#challenge-links-a-verified-link-for-one-of-your-calls)). Once three cards are dealt with (called or passed), **Markets** opens: a called last card floats into it, after a pass it rises from below. It is
 every open market at its live price, also one tap away on the top bar's
 switch. A call on the landing places no order: it is kept on the device
 (the latest ten, a week at most) for the handle claim. "Claim your
-@handle" lives in the top bar only and opens the capsule (handle, email, code); a Yes /
-No in Markets opens it too, with a line naming the call. **The waitlist
-behind the email and code steps does not exist yet: the capsule checks
-the handle for real and then refuses to send a code**, so no handle is
-ever shown as held. When no curated market is open and priced the landing
-opens on Markets alone. An existing account signs in through the "Sign in" link (top bar on wide
-screens, footer everywhere). In Markets the curated markets keep their
+@handle" lives in the top bar only and opens the capsule (handle, then email); a Yes /
+No in Markets opens it too, with a line naming the call. The email step
+reserves the handle on the waitlist (below) without leaving the page: the
+done state "@handle is yours. You're on the waitlist." appears once the
+server has stored it, and a returning visitor's top bar reads @handle only
+while the server still holds it. A sentence beside the email field links the Privacy
+Policy; the emailed remove link opens `/waitlist/remove`, where one button
+deletes the reservation. When no curated market is open and priced the landing
+opens on Markets alone. No page offers a way to sign in (see "The app: the team signs in at
+`/team`" below). In Markets the curated markets keep their
 film stills. Design contract:
 [`design.md` § 6](./frontend/design.md#6-landing-page).
 
@@ -796,6 +796,21 @@ page in the app for a signed-in one, and the referral code is kept for the
 sign-up either way. `/?m=<slug~id8>` still works as an alias of it: a
 signed-in session opening it gets the market page too, and Flow shows that
 market first.
+
+A signed-out visitor has one way in, the claim capsule. On a live market
+page the call to action is "Claim your @handle" (a member sees "Predict in
+Flow"), which opens the landing on that market with the capsule open. The
+page's own Yes / No bar is off in this build (`MARKET_DETAIL_DIRECT_TRADE_ENABLED`);
+when it is on, a signed-out Yes or No does the same and the call is kept with
+the landing's own calls. Invite links (`/i/<code>`, `/join/<code>`) and league
+links (`/league/<code>`) open the capsule too, and the invite, the league and
+any referral code are kept on the device for the claim and for the sign-up
+that follows admission (`readPendingInvite`). A brand-new account that is
+still in onboarding goes to `/signup` instead. There is no Flow without an
+account: a signed-out visit to `/flow` is gated like any other app surface. On
+the legacy build, where sign-ups have moved to vici.app, invite and league
+links keep leading to `/signup`, whose
+moved screen carries the codes over.
 
 ### Handle waitlist: reserve a handle from the landing
 
@@ -834,52 +849,18 @@ token the browser keeps.
 vici.app is a new product and nobody from the public signs in yet. The API admits only the addresses on the team allowlist (the `TEAM_SIGNIN_EMAILS` server secret: exact addresses or whole `@domain`s): any other address gets the same neutral refusal as any closed sign-in (`beta_closed`), before a code is mailed or an account exists, with the email code, Google and Apple alike, and an existing session of an account with no team email reads as signed out. A team member signs in and uses the app and the admin as before. In production the gate cannot be left open by accident: without the secret nobody signs in. Decision record:
 [`specs/2026-11-27-feat-team-only-signin-api.md`](./spec-driven-development/specs/2026-11-27-feat-team-only-signin-api.md).
 
-### Legacy app: new accounts move to vici.app
+### The app: the team signs in at `/team`
 
-The legacy build (vici.market) no longer creates accounts. Every sign-up
-entry ("Create account" on the sign-in screen, invite and
-league links, `?ref=` share links) lands on `/signup`, which shows "VICI has
-moved to vici.app" with a link to the new app that keeps any invite or
-referral code, plus a "Sign in" link for existing accounts. A sign-in that
-resolves to an identity with no profile is signed straight back out and shown
-the same message; nothing is written for it. The satellite refuses to create
-a profile too (switchable, see the satellite patterns page). Existing
-accounts sign in and play exactly as before, and the "move your account"
-banner and Settings row stay hidden until the cutover switch
-(`CLAIM_HANDOFF_ENABLED`) is flipped. Until that flip, signed-in users see a
-dismissible notice instead: VICI is moving to vici.app, their account,
-predictions and VXP will be moved for them, keep playing here, and vici.market
-stays available until the end of September 2027. It has no move action and
-gives way to the "move your account" banner at cutover. The new app's own
-sign-up is unchanged.
+While vici.app is closed to the public, the app has no public way in. No page shows a "Sign in" or "Log in" link or button: not the landing's top bar or footer, not the app's desktop nav on a public market or legal page. `/signin`, `/signup` and every app surface (`/flow`, `/dash`, `/admin`, ...) send a visitor without a session to `/` (the markets board `/app` to the landing's Markets); the public pages are the landing, its Markets, market links (`/m/...`), challenge links (`/c/...`), the legal pages (`/info/...`) and the waitlist capsule. Signing out, and a signed-out tap on a market's save heart, land on `/` too. The team signs in at `/team`: the usual sign-in screen without the switch to sign-up, linked from no page, `noindex` and absent from the sitemap. It shows the reasons the API sends back from a Google or Apple sign-in (`?e=beta` the neutral refusal, `?e=state`, `?e=google`, `?e=apple` "Sign-in did not go through") and drops the marker from the address. A team member's first sign-in goes on to the `/signup` handle step as before, and a signed-in session reaches `/signin`, `/signup` or `/team` only to be sent on to Flow. The path is not the protection: the API refuses everyone outside the team. Spec: [`specs/2026-11-27-feat-team-only-signin-app.md`](./spec-driven-development/specs/2026-11-27-feat-team-only-signin-app.md).
 
-At the cutover the legacy build is replaced by its shut-down form: every
-vici.market route shows "Meet the new VICI on vici.app" (the site has shut
-down, vici.app is a brand new VICI) and sends the visitor to the vici.app
-landing, whatever page they opened, with a link as a fallback. Legacy
-accounts are not carried over. The satellite accepts no sign-in and no user
-write from then on. How and when:
-[`cutover.md`](../../.agents/workflows/cutover.md).
+### vici.market after the cutover
 
-### Handles: one rule
-
-Every handle picked or changed on vici.app (onboarding, the handle editor,
-the landing claim, the API) is lowercase `a` to `z` and `0` to `9`, 3 to 15
-characters. The field cleans the input as it is typed: capitals become
-lowercase, accents drop to the base letter, a few letters with no accent are
-spelled plainly (`ß` as `ss`, `ø` as `o`, `þ` as `th`), anything else
-disappears, and a line under the field says "Lowercase letters and numbers".
-
-A handle is "taken" when another account holds the same letters and digits
-once case, accents and `.` `_` `-` are ignored, so `antonio.ventilii` and a
-new `antonioventilii` can never coexist. The handles only VICI may use
-(`RESERVED_HANDLES`) are refused by the server too. An account that signs in
-without picking a handle gets its display name cleaned to the rule, or a
-Roman suggestion plus two digits (`seneca42`), never its account id.
-
-A handle that predates the rule keeps saving as long as it is left as it is.
-Tidying it to the rule (`José` to `jose`) is free: it does not use the one
-change every 30 days. vici.market (the satellite) keeps its own wider rule.
+vici.market, the retired legacy app, is closed for good: every address on
+vici.market and www.vici.market answers with a permanent redirect (301) to
+the vici.app landing, with no page of its own. Nothing moves across: vici.app
+starts with no legacy account. Its satellite is stopped and kept, with its
+snapshots, as the record of the legacy data. Its state and operations:
+[`retired-satellite.md`](../../.agents/workflows/retired-satellite.md).
 
 ### Onboarding: one screen, claim a handle and sign up
 
@@ -887,12 +868,12 @@ The new-user flow is a single screen (`Onboarding`, in
 `src/lib/components/onboarding/`): the user claims a handle (live
 availability check with a Roman-pool suggestion as the empty-field
 placeholder) and signs up with any enabled provider on one surface,
-anchored by the "1,500 VXP starter pack" reward chip. Team selection is
+anchored by the "1,500 VXP to start" reward chip. Team selection is
 deferred to the post-signup Profile, so the onboarding handoff always
 carries a `null` team/side; the first prediction now happens free in the
-app. The screen also links to `/signin` ("Already a member?") and offers a
-"Skip · preview first, sign up later" escape into the signed-out Flow
-preview. This is the only onboarding flow: there is no flag and no
+app. The screen also links to `/signin` ("Already have an account?"), and a
+signed-in new user can "Skip for now" into Flow, the handle still claimed.
+This is the only onboarding flow: there is no flag and no
 earlier variant to fall back to. A handle held on the waitlist, or pending
 behind another visitor's live code, reads as taken here like any other.
 
@@ -903,50 +884,6 @@ taxonomy: `onboarding_started` fires, `handle_checked` carries the
 refusal reason (`taken`, `reserved`, ...) in `label` when `ok` is false,
 and `onboarding_completed` still fires once via the drain
 with `ok` (team-picked) `false`.
-
-### Guest mode: preview Flow free, convert with a starter grant
-
-A visitor who takes the "Skip · preview first, sign up later" path out of
-onboarding becomes a **guest**: they reach Flow and predict immediately
-with no account, no balance, and no wall, and they keep previewing freely;
-there is no hard block at the second pick or ever. Guest picks are a
-throwaway, in-session preview: a guest pick never reaches the engine
-(`placeOrder` and the identity call are bypassed entirely), so free guest
-play can't move market prices. Each pick is recorded only as a client-side
-preview entry (`marketId` / `side` / `ts`, no amount) in `localStorage`,
-purely to power the conversion nudges.
-
-Conversion is driven by loss-aversion, not a gate: a soft sheet on the
-first pick and a remind sheet every fifth pick after offer to **create an
-account, claim the 1,500 VXP starter grant, and start predicting for
-real**, never to "save your pick". A standing inline pill on Flow opens
-the same ask whenever the guest has at least one pick. The remind nudge
-references the in-session count as social proof only ("you've made N
-predictions"), pluralised, and never implies those picks carry over. Every
-surface is dismissible and none blocks a card; the sheet waits until no
-menagerie reveal or Flow beat is on screen before it renders, the same
-collision gate the achievement host uses. The 1,500 VXP figure comes from
-the registration milestone grant, not a literal.
-
-On sign-up from the funnel the guest becomes a member through the **normal
-new-member path**: the existing `onProfileSetForVxpOnboarding` grant fires
-(no new mint, no retroactive call, no new economic action), the in-session
-preview picks are **discarded**, the portfolio starts empty, and the
-guest session and preview `localStorage` are cleared. The sign-up CTAs
-reuse the real provider stack (redirect-safe) labelled with the claimed
-guest handle, and the pre-auth handoff carries only the handle/identity,
-never picks or commits VXP. A "1,500 VXP added" toast confirms the grant.
-Because guest picks are client-only, a cleared browser simply loses the
-preview, which is harmless: nothing was ever a position. Analytics reuse
-existing names: a guest pick emits `position_taken` with
-`source: 'guest_flow'`, each conversion ask emits `onboarding_step` with
-`source: 'guest_flow'` and the surface as `label`, and conversion emits
-`signed_up` with `source: 'guest_convert'`. Conversion widens the
-new-account mint surface (a brand-new account can be created after a
-frictionless preview) but keeps it no wider than the existing grant; the
-anti-farm hardening tracked in #543 bounds that surface and is not changed
-here. Decision record:
-[`specs/2026-06-25-feat-guest-mode.md`](./spec-driven-development/specs/2026-06-25-feat-guest-mode.md).
 
 ### Onboarding: picks persist across every sign-in provider
 
@@ -1003,7 +940,7 @@ Decision record:
 
 ### Sign-in: one V3 visual family, Google + passkey-backed email
 
-The returning-user sign-in (`/signin` and every "sign in to continue"
+The returning-user sign-in (`/team` on vici.app, `/signin` on the legacy build, and every "sign in to continue"
 modal) shares the V3 onboarding visual system: brand pinned top, a
 `Welcome back.` hero (sans phrase + one serif-italic accent word, mirroring
 the sign-up `Claim your handle.` headline), the auth cluster directly
@@ -1048,7 +985,7 @@ the pre-paint standalone/iOS detection in `app.html` were already shipped;
 this layer adds only the install behaviour. Decision record:
 [`specs/2026-06-25-feat-pwa-install.md`](./spec-driven-development/specs/2026-06-25-feat-pwa-install.md).
 
-### Discoverability: search snippets & the guest Flow funnel
+### Discoverability: search snippets
 
 VICI is a static SPA, so its search presence is generated **at deploy
 time** (see [`frontend/seo.md`](./frontend/seo.md)). Search intent lands on
@@ -1064,18 +1001,18 @@ snapshot of the order book). The phrase "prediction market" appears **only**
 in this crawler-facing metadata (titles, descriptions, structured data),
 never in the rendered product UI, which continues to say "Social Markets".
 
-A signed-out visitor who lands on a **live** market page gets a **"Try Flow
-free"** CTA (predictions are placed in Flow, not on the detail page): it
-starts a free guest session and drops them into the Flow swipe deck with no
-account, the same guest preview the onboarding Skip path uses. Signed-in
-members see "Predict in Flow" instead. Decision record:
+A signed-out visitor who lands on a **live** market page gets "Claim your
+@handle", which opens the landing's claim capsule on that market (see the
+landing section above); signed-in members see "Make a call". Decision
+record:
 [`specs/2026-07-14-impr-seo-rich-snippets-topic-pages.md`](./spec-driven-development/specs/2026-07-14-impr-seo-rich-snippets-topic-pages.md).
 
 ### Market categories: three-layer taxonomy
 
-Markets are classified in three layers: a **macro** category (7: Politics,
-World, Economy, Crypto, Tech, Culture, Sports), a **micro** subcategory (127,
-each belonging to one macro, e.g. Crypto → Bitcoin, Sports → Soccer), and
+Markets are classified in three layers: a **macro** category (9: Politics,
+World, Economics, Crypto, Tech, Culture, Sport, Gaming, Art; the labels are the
+landing design's), a **micro** subcategory (130, each belonging to one macro,
+e.g. Crypto → Bitcoin, Sport → Soccer, Gaming → Esports), and
 optional free **tags** (event/entity level, e.g. `world-cup`, `bitcoin-etf`).
 A market carries one or more micros: the first is its **primary** (driving
 card accent, artwork, detail chip, and category stats); its macros are
@@ -1101,9 +1038,8 @@ preview, the Flow card front included, is the **net win** from `vxpNetWin` at
 the execution price, floored by `VXP_P_WIN_FLOOR` and shown as `<1` below one
 VXP; the market detail sheet's "If right" figure is that net win, not the gross
 return. Open positions at any earlier size stay as they are. The client refuses
-a size outside the set on both builds; the web2 API also refuses one, and an
-order whose notional disagrees with its declared size, with
-`invalid_call_size`. On the web3 build nothing on-chain bounds the size yet
-(see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
+a size outside the set; the API also refuses one, and an order whose notional
+disagrees with its declared size, with `invalid_call_size`. Nothing on-chain
+bounds the size yet (see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
 Decision record:
 [`specs/2026-11-26-impr-vxp-call-size-range.md`](./spec-driven-development/specs/2026-11-26-impr-vxp-call-size-range.md).

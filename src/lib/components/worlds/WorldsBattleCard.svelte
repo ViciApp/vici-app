@@ -34,10 +34,9 @@
 	 * roster's detail surface with the chosen scope so the deep link
 	 * lands on the same ranking the viewer was looking at.
 	 *
-	 * Accuracy basis note: the satellite does not yet write a WC-tagged
-	 * sub-bucket, so the `wc` scope ranks by lifetime accuracy and the
-	 * `month` scope by monthly accuracy: the same basis the Worlds
-	 * detail surface uses.
+	 * Accuracy basis note: the API serves no WC-tagged sub-bucket, so
+	 * the `wc` scope ranks by lifetime accuracy and the `month` scope by
+	 * monthly accuracy: the same basis the Worlds detail surface uses.
 	 */
 	interface Props {
 		kind: AffiliationKind;
@@ -163,17 +162,17 @@
 	aria-label={t({ locale: $localeStore, key: eyebrowKey })}
 >
 	<header class="battles-section-head">
-		<span class="battles-eyebrow allcaps">
+		<span class="battles-eyebrow small-label">
 			{t({ locale: $localeStore, key: eyebrowKey })}
 		</span>
 		{#if nonNullish(myAffiliationIdentifier)}
 			{#if isCountry}
-				<span class="battles-section-head-meta num allcaps">
+				<span class="battles-section-head-meta num small-label">
 					{#if myOption}<CountryFlag class="battles-section-flag" countryCode={myOption.id} />{/if}
-					{myName.toUpperCase()}
+					{myName}
 				</span>
 			{:else}
-				<span class="battles-section-head-meta num allcaps">
+				<span class="battles-section-head-meta num small-label">
 					{t({ locale: $localeStore, key: 'battles.your_school', params: { name: myName } })}
 				</span>
 			{/if}
@@ -328,7 +327,7 @@
 			</p>
 		{/if}
 
-		<span class="battles-see-all allcaps">
+		<span class="battles-see-all small-label">
 			{t({ locale: $localeStore, key: 'battles.see_full_standings' })}
 		</span>
 	</div>
@@ -374,13 +373,11 @@
 	.battles-eyebrow {
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.16em;
 		color: var(--text-muted);
 	}
 
 	.battles-section-head-meta {
 		font-size: var(--t-10);
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 
@@ -430,10 +427,8 @@
 		gap: 0.25rem;
 		padding: 0.15rem 0.4rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		border-radius: var(--r-4, 0.25rem);
 	}
 
@@ -662,10 +657,8 @@
 		display: block;
 		margin-top: 0.55rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		color: var(--laurel);
 	}
 </style>

@@ -323,18 +323,14 @@
 
 	.confirm-eyebrow {
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
 	.confirm-balance {
 		font-family: var(--font-data);
-		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
+		font-size: var(--t-11);
 		color: var(--text-muted);
 	}
 

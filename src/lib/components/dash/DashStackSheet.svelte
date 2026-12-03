@@ -52,7 +52,7 @@
 
 	// Native share over the viewer's canonical `/i/{code}` referral link, with a
 	// clipboard-copy + "copied" fallback. Fetched lazily once the sheet opens so a
-	// closed sheet never pings the satellite; mirrors the Arena invite hero so the
+	// closed sheet never pings the API; mirrors the Arena invite hero so the
 	// two surfaces share one link and one copy.
 	let inviteCode = $state<string | undefined>(undefined);
 	let copied = $state(false);

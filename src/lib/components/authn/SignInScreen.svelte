@@ -2,6 +2,7 @@
 	import { nonNullish } from '@dfinity/utils';
 	import { onMount } from 'svelte';
 	import SignInProviderStack from '#lib/components/authn/SignInProviderStack.svelte';
+	import Logo from '#lib/components/layout/Logo.svelte';
 	import { PENDING_ONBOARDING_STORAGE_KEY } from '#lib/constants/profile.constants.ts';
 	import { AppPath, PublicPath } from '#lib/constants/routes.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -21,10 +22,14 @@
 		// every authenticated session; routes calling this from a layout
 		// can pass a different post-auth target.
 		onSuccess?: () => void;
+		// Off where accounts are not open to everyone: the footer's switch to
+		// the other mode is not shown.
+		canSwitch?: boolean;
 	}
 
 	const {
 		mode = 'signin',
+		canSwitch = true,
 		onSuccess = () => {
 			void goto(resolveAppPath(AppPath.Flow));
 		}
@@ -110,9 +115,7 @@
 	<div class="signin-card">
 		<div class="signin-cluster">
 			<div class="signin-head">
-				<span class="signin-wordmark" aria-label="VICI">
-					<span class="signin-wordmark-letters">VICI</span>
-				</span>
+				<Logo plain size="md" />
 				{#if nonNullish(eyebrowKey)}
 					<p class="signin-eyebrow">{t({ locale: $localeStore, key: eyebrowKey })}</p>
 				{/if}
@@ -122,15 +125,17 @@
 				<p class="signin-sub">{t({ locale: $localeStore, key: subcopyKey })}</p>
 			</div>
 
-			<SignInProviderStack {mode} {onSuccess} />
+			<SignInProviderStack {onSuccess} />
 		</div>
 
-		<div class="signin-foot">
-			<span class="mute">{t({ locale: $localeStore, key: footerPromptKey })}</span>
-			<button class="signin-link" onclick={handleSwitch} type="button">
-				{t({ locale: $localeStore, key: footerCtaKey })}
-			</button>
-		</div>
+		{#if canSwitch}
+			<div class="signin-foot">
+				<span class="mute">{t({ locale: $localeStore, key: footerPromptKey })}</span>
+				<button class="signin-link" onclick={handleSwitch} type="button">
+					{t({ locale: $localeStore, key: footerCtaKey })}
+				</button>
+			</div>
+		{/if}
 	</div>
 
 	<div class="signin-legal">

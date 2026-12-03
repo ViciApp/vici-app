@@ -1,5 +1,5 @@
 import type { ActivityType } from '#lib/enums/social.ts';
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 
 export interface Activity {
 	type: ActivityType;
@@ -27,28 +27,10 @@ export interface ActivityReaction {
 }
 
 /**
- * Upper bound on the denormalized `activityTitle` an `activity_reactions` doc may carry: enforced
- * by `assertSetActivityReaction` so a liker can't bloat the doc with an oversized title.
- */
-export const ACTIVITY_REACTION_TITLE_MAX_LENGTH = 500;
-
-/**
- * Per-activity like-count rollup doc (collection `activity_reaction_counts`), keyed by the activity
- * doc key (`${author}#${timestamp}#${type}` = a reaction's `activityKey`). Maintained server-side by
- * the reaction hooks, so a like count is an O(1) read instead of a tally of the reaction page.
- * `count` is floored at 0.
- */
-export interface ActivityReactionCount {
-	activityKey: string;
-	count: number;
-	updatedAtMs: number;
-}
-
-/**
- * Per-participant resolved-result row (collection `resolved_results`), one per `(owner, market)`
- * resolved call, keyed `${owner}#${marketId}`. Written server-side at resolution time by the
- * satellite hook from the clearing settlement plan (controllers-write), so a user cannot forge it.
- * Read friend-scoped by the digest consumer over an owner-prefix scan.
+ * Per-participant resolved-result row (the API's `resolved_results` table), one per
+ * `(owner, market)` resolved call. Written by the API at resolution time from the clearing
+ * settlement plan, never from a client, so a user cannot forge it. The API serves it only to the
+ * owner's active friends, for the digest consumer.
  *
  * `netVxp` is the participant's realized net cashflow in `USD_DECIMALS` base units, signed (negative
  * for a loss); `outcome` mirrors its sign. `side` is the market outcome the participant held (the

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
-	import type { PrincipalText } from '@junobuild/schema';
+	import type { PrincipalText } from '@dfinity/zod-schemas';
 	import { onMount } from 'svelte';
 	import Avatar from '#lib/components/profile/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -18,7 +18,7 @@
 	 * VXP bonus is involved: the only outcome is adding the inviter as a friend.
 	 *
 	 * Two CTAs:
-	 *   - **Add as friend** → calls `claimReferralFriendship` on the satellite (parent owns the
+	 *   - **Add as friend** → calls `claimReferralFriendship` on the API (parent owns the
 	 *     handler so the page can drive the loading state + route on success).
 	 *   - **Skip** → bail back home; no friendship written.
 	 */
@@ -60,7 +60,7 @@
 
 <section class="invite-sheet">
 	<header class="invite-sheet-head">
-		<span class="invite-sheet-eyebrow allcaps">
+		<span class="invite-sheet-eyebrow small-label">
 			{t({ locale: $localeStore, key: 'invite.sheet.eyebrow' })}
 		</span>
 		<div class="invite-sheet-identity">
@@ -139,7 +139,6 @@
 
 	.invite-sheet-eyebrow {
 		font-size: 10.5px;
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 		font-weight: 700;
 	}

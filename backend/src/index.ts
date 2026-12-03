@@ -10,14 +10,16 @@ import { isDbUnavailable, query } from './db/client';
 import { env } from './env';
 import { logger } from './lib/logger';
 import { refuseUnsafeRequest, type NonJsonRoute } from './lib/same-origin';
+import { getLandingBody, landingLocales } from './markets/landing';
+import { DEFAULT_LOCALE } from './markets/locales';
 import { accountRoutes } from './routes/account';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { battlesRoutes } from './routes/battles';
 import { challengesRoutes } from './routes/challenges';
-import { claimRoutes } from './routes/claim';
 import { engineRoutes } from './routes/engine';
 import { eventsRoutes } from './routes/events';
+import { landingRoutes } from './routes/landing';
 import { leaderboardRoutes } from './routes/leaderboard';
 import { leaguesRoutes } from './routes/leagues';
 import { marketsRoutes } from './routes/markets';
@@ -190,13 +192,13 @@ export const app = new Elysia({ serve: { maxRequestBodySize: MAX_REQUEST_BODY_BY
 		return { error: refusal };
 	})
 	.use(authRoutes)
-	.use(claimRoutes)
 	.use(walletRoutes)
 	.use(engineRoutes)
 	.use(profilesRoutes)
 	.use(leaderboardRoutes)
 	.use(socialRoutes)
 	.use(marketsRoutes)
+	.use(landingRoutes)
 	.use(eventsRoutes)
 	.use(vxpRoutes)
 	.use(leaguesRoutes)
@@ -245,6 +247,14 @@ if (import.meta.main) {
 	selfExitArmed = true;
 	app.listen(env.port);
 	logger.info(`vici backend listening on :${env.port}`);
+
+	// The landing's read is held in memory and only refreshed behind a served
+	// value, so the one cold build (several seconds of engine reads) would fall
+	// on the first visitor after every deploy. Build it now instead, for the
+	// default English page; other languages build on their first visit.
+	getLandingBody(landingLocales(DEFAULT_LOCALE)).catch((err: unknown) =>
+		logger.warn('landing warm-up failed, the first visit builds it:', err)
+	);
 
 	// Env is the source of truth for which custody assets are live; re-applied
 	// at boot so a config change lands with the deploy. Non-fatal on failure

@@ -8,3 +8,6 @@ CHANGELOG.md
 # Claude Code agent worktrees (full repo checkouts) and local settings
 .claude/worktrees/
 .claude/settings.local.json
+
+# Written by npm run build:coming-soon.
+build-coming-soon/

@@ -70,6 +70,10 @@ export const idlFactory = ({ IDL }) => {
 	const TradeError = IDL.Variant({
 		SelfTradingNotAllowed: IDL.Null,
 		OrderNotFound: IDL.Text,
+		PriceExceedsSettlementCap: IDL.Record({
+			cap_usd: IDL.Nat,
+			price_usd: IDL.Nat
+		}),
 		SeriesNotStarted: IDL.Record({
 			start_ns: IDL.Nat64,
 			series_id: IDL.Text
@@ -89,6 +93,7 @@ export const idlFactory = ({ IDL }) => {
 			required: IDL.Nat
 		}),
 		NotOrderCreator: IDL.Null,
+		AccountUnderReassignment: IDL.Record({ user: IDL.Principal }),
 		SeriesNotFound: IDL.Text,
 		SeriesAlreadySettled: IDL.Text,
 		NotAuthorizedToTrade: IDL.Null,
@@ -97,6 +102,61 @@ export const idlFactory = ({ IDL }) => {
 	const AcceptPositionTransferResult = IDL.Variant({
 		Ok: IDL.Bool,
 		Err: TradeError
+	});
+	const AdminCancelLimitOrdersParams = IDL.Record({
+		owner: IDL.Principal,
+		series_id: IDL.Opt(IDL.Text)
+	});
+	const AdminCancelLimitOrdersError = IDL.Variant({
+		AnonymousOwner: IDL.Null,
+		AccountUnderReassignment: IDL.Record({ user: IDL.Principal }),
+		Common: CommonError
+	});
+	const AdminCancelLimitOrdersResult = IDL.Variant({
+		Ok: IDL.Nat64,
+		Err: AdminCancelLimitOrdersError
+	});
+	const ReassignAccountParams = IDL.Record({
+		old_owner: IDL.Principal,
+		reassignment_id: IDL.Text,
+		new_owner: IDL.Principal
+	});
+	const AssetError = IDL.Variant({
+		TransferError: IDL.Text,
+		InsufficientBalance: IDL.Record({
+			balance: IDL.Nat,
+			required: IDL.Nat
+		}),
+		MathOverflow: IDL.Null,
+		InvalidAssetId: IDL.Text,
+		CallError: IDL.Record({
+			method: IDL.Text,
+			code: IDL.Int32,
+			message: IDL.Text
+		}),
+		InvalidAssetForHandler: IDL.Null,
+		UnsupportedAsset: IDL.Null
+	});
+	const ReassignAccountError = IDL.Variant({
+		AccountNotFound: IDL.Null,
+		TargetAccountNotEmpty: IDL.Null,
+		CustodyTransferFailed: IDL.Record({
+			error: AssetError,
+			asset_id: IDL.Text
+		}),
+		ReassignmentIdReused: IDL.Null,
+		PendingPositionTransfersExist: IDL.Null,
+		InFlightPlansExist: IDL.Null,
+		UnsupportedCustodyAsset: IDL.Record({ asset_id: IDL.Text }),
+		AnonymousOwner: IDL.Null,
+		ReassignmentInProgress: IDL.Null,
+		OpenOrdersExist: IDL.Null,
+		SameOwner: IDL.Null,
+		Common: CommonError
+	});
+	const ReassignAccountResult = IDL.Variant({
+		Ok: IDL.Null,
+		Err: ReassignAccountError
 	});
 	const AggregateLeanParams = IDL.Record({
 		series_id: IDL.Text,
@@ -155,29 +215,14 @@ export const idlFactory = ({ IDL }) => {
 		asset_id: IDL.Text,
 		amount: IDL.Nat
 	});
-	const AssetError = IDL.Variant({
-		TransferError: IDL.Text,
-		InsufficientBalance: IDL.Record({
-			balance: IDL.Nat,
-			required: IDL.Nat
-		}),
-		MathOverflow: IDL.Null,
-		InvalidAssetId: IDL.Text,
-		CallError: IDL.Record({
-			method: IDL.Text,
-			code: IDL.Int32,
-			message: IDL.Text
-		}),
-		InvalidAssetForHandler: IDL.Null,
-		UnsupportedAsset: IDL.Null
-	});
 	const DepositCollateralError = IDL.Variant({
 		DomainNotAllowed: IDL.Record({
 			domain: BalanceDomain,
 			asset_id: IDL.Text
 		}),
 		MathOverflow: IDL.Null,
-		Asset: AssetError
+		Asset: AssetError,
+		AccountUnderReassignment: IDL.Record({ user: IDL.Principal })
 	});
 	const DepositCollateralResult = IDL.Variant({
 		Ok: IDL.Null,
@@ -386,6 +431,7 @@ export const idlFactory = ({ IDL }) => {
 	const ListOrdersParams = IDL.Record({ series_id: IDL.Opt(IDL.Text) });
 	const PayoffType = IDL.Variant({
 		Put: IDL.Null,
+		Linear: IDL.Null,
 		Binary: IDL.Null,
 		Call: IDL.Null,
 		Categorical: IDL.Null
@@ -437,6 +483,7 @@ export const idlFactory = ({ IDL }) => {
 		banner_url: IDL.Opt(IDL.Text),
 		start_ns: IDL.Opt(IDL.Nat64),
 		series_id: IDL.Text,
+		settlement_cap: IDL.Opt(Price),
 		underlying: IDL.Text,
 		locale: IDL.Opt(IDL.Text),
 		description: Description,
@@ -640,7 +687,8 @@ export const idlFactory = ({ IDL }) => {
 			asset_id: IDL.Text
 		}),
 		MathOverflow: IDL.Null,
-		Asset: AssetError
+		Asset: AssetError,
+		AccountUnderReassignment: IDL.Record({ user: IDL.Principal })
 	});
 	const WithdrawCollateralResult = IDL.Variant({
 		Ok: IDL.Null,
@@ -659,6 +707,7 @@ export const idlFactory = ({ IDL }) => {
 	});
 	const WithdrawFundError = IDL.Variant({
 		TransferFailed: IDL.Text,
+		InsuranceFundLocked: IDL.Null,
 		InsufficientFunds: IDL.Null,
 		Common: CommonError
 	});
@@ -669,6 +718,12 @@ export const idlFactory = ({ IDL }) => {
 
 	return IDL.Service({
 		accept_position_transfer: IDL.Func([PositionProof], [AcceptPositionTransferResult], []),
+		admin_cancel_limit_orders: IDL.Func(
+			[AdminCancelLimitOrdersParams],
+			[AdminCancelLimitOrdersResult],
+			[]
+		),
+		admin_reassign_account: IDL.Func([ReassignAccountParams], [ReassignAccountResult], []),
 		aggregate_lean: IDL.Func([AggregateLeanParams], [AggregateLean], ['query']),
 		aggregate_settlement_accuracy: IDL.Func(
 			[AggregateSettlementAccuracyParams],

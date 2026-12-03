@@ -6,13 +6,12 @@
 	import LandingDeckCard from '#lib/components/landing/LandingDeckCard.svelte';
 	import LandingDeckLines from '#lib/components/landing/LandingDeckLines.svelte';
 	import {
+		LANDING_DECK_ATTRACT_AFTER_COVER_MS,
 		LANDING_DECK_ATTRACT_DROP_PX,
 		LANDING_DECK_ATTRACT_RESUME_MS,
 		LANDING_DECK_ATTRACT_START_MS,
-		LANDING_DECK_CALLS_TO_DONE,
+		LANDING_DECK_CARDS_TO_DONE,
 		LANDING_DECK_CLAIM_DELAY_MS,
-		LANDING_DECK_CLIP_REST_PX,
-		LANDING_DECK_CLIP_WAKE_MS,
 		LANDING_DECK_EXIT_MS,
 		LANDING_DECK_NUDGE_EVERY_MS,
 		LANDING_DECK_NUDGE_IDLE_MS,
@@ -22,32 +21,38 @@
 		LANDING_DECK_SERIES,
 		LANDING_DECK_STATUS_MS
 	} from '#lib/constants/landing.constants.ts';
-	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { LandingDeckFeed } from '#lib/stores/landing-deck-feed.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
-	import { hydrate as hydrateMarketTranslations } from '#lib/stores/market-translations.store.ts';
 	import type { LandingDeckCall, LandingDeckSide } from '#lib/types/landing.ts';
 	import { haptic } from '#lib/utils/haptics.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import {
 		LandingDeckCardMotion,
+		LandingDeckClipRest,
 		type DeckExit,
 		type DeckPointerRelease
 	} from '#lib/utils/landing-deck-motion.utils.ts';
 	import { LandingDeckTable, type DeckItem } from '#lib/utils/landing-deck-table.utils.ts';
 	import {
 		deckAttractAmplitude,
+		deckShortcut,
 		deckSidePercent,
 		deckUnderFrame,
 		landingDeckSeries,
+		type DeckShortcut,
 		type DeckViewport
 	} from '#lib/utils/landing-deck.utils.ts';
-	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
 	import { prefersReducedMotion } from '#lib/utils/reduced-motion.utils.ts';
+	import { prefersSavedData } from '#lib/utils/save-data.utils.ts';
 
 	interface Props {
 		/** First visit: introduce the gesture before handing the card over. */
 		attract?: boolean;
+		/**
+		 * Something lies over the deck (the title cover). The introduction, or a
+		 * returning visitor's hint, waits until it lifts; the film plays on.
+		 */
+		held?: boolean;
 		/**
 		 * The deck is the view in front. When another view covers it, pass
 		 * `false`: the clip rests and the keyboard shortcuts stand down.
@@ -65,7 +70,9 @@
 		 * and `[data-landing-deck-art]` children and `[data-landing-deck-veil]`
 		 * is the shade over it; every other child is the card's text.
 		 */
-		ondone?: (last: { seriesId: string }) => void;
+		ondone?: (last: { seriesId: string; exit: DeckExit }) => void;
+		/** "Challenge a friend" on a card's back, for that card's series; no row without it. */
+		onchallenge?: (seriesId: string) => void;
 		/** The claim, offered once the deck is complete. Without it no claim is shown. */
 		onclaim?: () => void;
 		/** The visitor's first input while the introduction is showing. */
@@ -85,10 +92,12 @@
 
 	const {
 		attract = true,
+		held = false,
 		active = true,
 		backChart,
 		oncall = () => {},
 		ondone,
+		onchallenge,
 		onclaim,
 		onengage = () => {},
 		onempty = () => {},
@@ -115,6 +124,9 @@
 	let items = $state.raw<readonly DeckItem[]>([]);
 	let started = $state(false);
 	let calls = $state.raw<LandingDeckCall[]>([]);
+	let passes = $state(0);
+	// Cards called or passed: both count towards the move into Markets.
+	const dealt = $derived(calls.length + passes);
 	let hint = $state(false);
 	let status = $state<string>();
 	let hand = $state<ComponentProps<typeof LandingDeckCard>['hand']>();
@@ -128,7 +140,13 @@
 	let demoTimers: ReturnType<typeof setTimeout>[] = [];
 	let statusTimer: ReturnType<typeof setTimeout> | undefined;
 	let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
-	let wakeTimer: ReturnType<typeof setTimeout> | undefined;
+	// What follows the deal, run once nothing lies over the deck.
+	let onUncover: (() => void) | undefined;
+	// Read once: a deck mounted under the cover times its introduction from the
+	// cover, even when the cover lifts before the first card is up.
+	const attract_ms = untrack(() => held)
+		? LANDING_DECK_ATTRACT_AFTER_COVER_MS
+		: LANDING_DECK_ATTRACT_START_MS;
 
 	const table = new LandingDeckTable({
 		onchange: (next) => (items = next),
@@ -279,17 +297,12 @@
 		armNudge();
 	};
 
-	const start = (): void => {
-		if (!table.deal({ cards: feed.cards, enterFrom: deckUnderFrame(underProgress).transform })) {
-			return;
-		}
-
-		started = true;
-		setUnderProgress(0);
-
+	// What follows the deal: the introduction after `attract_ms`, or, for a
+	// returning visitor, a short hint and the idle nudge.
+	const begin = (): void => {
 		if (introduce && !reducedMotion) {
 			demo = true;
-			later({ run: rock, ms: LANDING_DECK_ATTRACT_START_MS });
+			later({ run: rock, ms: attract_ms });
 
 			return;
 		}
@@ -310,6 +323,17 @@
 		armNudge();
 	};
 
+	const start = (): void => {
+		if (!table.deal({ cards: feed.cards, enterFrom: deckUnderFrame(underProgress).transform })) {
+			return;
+		}
+
+		started = true;
+		setUnderProgress(0);
+
+		onUncover = begin;
+	};
+
 	const leave = ({
 		exit,
 		velocity,
@@ -326,6 +350,7 @@
 		}
 
 		item.motion.exit({ exit, velocity, fly: !handover });
+		clipRest.restThroughExit();
 		promote(item);
 
 		if (handover) {
@@ -337,11 +362,27 @@
 		return item;
 	};
 
+	// The deck's last card is dealt with: hand over to the page, or offer the claim.
+	const finish = ({ seriesId, exit }: { seriesId: string; exit: DeckExit }): boolean => {
+		if (nonNullish(ondone)) {
+			hint = false;
+			status = undefined;
+			ondone({ seriesId, exit });
+
+			return true;
+		}
+
+		if (nonNullish(onclaim)) {
+			setTimeout(onclaim, LANDING_DECK_CLAIM_DELAY_MS);
+		}
+
+		return false;
+	};
+
 	const call = ({ side, velocity }: { side: LandingDeckSide; velocity?: number }): void => {
 		const card = feed.card(topItem()?.seriesId ?? '');
-		const completes = calls.length === LANDING_DECK_CALLS_TO_DONE - 1;
-		const handover = completes && nonNullish(ondone);
-		const item = leave({ exit: side, velocity, handover });
+		const completes = dealt === LANDING_DECK_CARDS_TO_DONE - 1;
+		const item = leave({ exit: side, velocity, handover: completes && nonNullish(ondone) });
 
 		if (isNullish(item) || isNullish(card)) {
 			return;
@@ -358,38 +399,30 @@
 		clearTimeout(nudgeTimer);
 		oncall(made);
 
-		if (handover) {
-			hint = false;
-			status = undefined;
-			ondone?.({ seriesId: made.seriesId });
+		// No line after a call: the next card is already up, and a line would
+		// read as if it were about that card.
+		hint = false;
+		status = undefined;
 
-			return;
-		}
-
-		say(
-			t({
-				locale: $localeStore,
-				key: side === 'yes' ? 'landing.deck.called_yes' : 'landing.deck.called_no',
-				params: {
-					size: VXP_DEFAULT_CALL_SIZE,
-					amount: formatWholeVxpMagnitude(side === 'yes' ? card.yesEarns : card.noEarns)
-				}
-			})
-		);
-
-		// With no next view to move to, the claim itself is the next step.
-		if (completes && nonNullish(onclaim)) {
-			setTimeout(onclaim, LANDING_DECK_CLAIM_DELAY_MS);
+		if (completes) {
+			finish({ seriesId: made.seriesId, exit: side });
 		}
 	};
 
 	const pass = (velocity?: number): void => {
-		if (isNullish(leave({ exit: 'pass', velocity }))) {
+		const completes = dealt === LANDING_DECK_CARDS_TO_DONE - 1;
+		const item = leave({ exit: 'pass', velocity });
+
+		if (isNullish(item)) {
 			return;
 		}
 
-		say(t({ locale: $localeStore, key: 'landing.deck.passed' }));
+		passes += 1;
 		haptic('soft-tick');
+
+		if (!completes || !finish({ seriesId: item.seriesId, exit: 'pass' })) {
+			say(t({ locale: $localeStore, key: 'landing.deck.passed' }));
+		}
 	};
 
 	const flip = (): void => {
@@ -416,68 +449,40 @@
 		}
 	};
 
-	const KEY_ACTIONS: Record<string, () => void> = {
-		ArrowRight: () => call({ side: 'yes' }),
-		ArrowLeft: () => call({ side: 'no' }),
-		p: () => pass(),
-		P: () => pass(),
-		ArrowUp: flip,
-		ArrowDown: flip,
-		' ': flip
+	const SHORTCUTS: Record<DeckShortcut, () => void> = {
+		yes: () => call({ side: 'yes' }),
+		no: () => call({ side: 'no' }),
+		pass: () => pass(),
+		flip
 	};
 
 	const onkeydown = (event: KeyboardEvent): void => {
-		const action = KEY_ACTIONS[event.key];
-		const target = event.target instanceof Element ? event.target : undefined;
-		const typing = nonNullish(target?.closest('input, textarea, select, [contenteditable]'));
-		const modified = event.altKey || event.ctrlKey || event.metaKey;
+		const shortcut = deckShortcut(event);
 
-		if (isNullish(action) || !active || !started || typing || modified || event.defaultPrevented) {
+		if (isNullish(shortcut) || !active || !started) {
 			return;
 		}
 
-		// Space on a focused control presses that control.
-		if (event.key === ' ' && nonNullish(target?.closest('button, a'))) {
-			return;
-		}
-
-		if (action === flip) {
+		if (shortcut === 'flip') {
 			event.preventDefault();
 		}
 
 		takeover();
-		action();
+		SHORTCUTS[shortcut]();
 	};
 
-	const wakeClip = (): void => {
-		clearTimeout(wakeTimer);
-		wakeTimer = setTimeout(() => {
-			const motion = topItem()?.motion;
-
-			if (
-				nonNullish(motion) &&
-				(motion.face.held || Math.abs(motion.x) >= LANDING_DECK_CLIP_REST_PX)
-			) {
-				wakeClip();
-
-				return;
-			}
-
-			clipResting = false;
-		}, LANDING_DECK_CLIP_WAKE_MS);
-	};
-
-	// A press anywhere rests the clip: decoding it must not cost the drag a frame.
-	const restClip = (): void => {
-		clearTimeout(wakeTimer);
-		clipResting = true;
-	};
+	// A press anywhere rests the clip.
+	const clipRest = new LandingDeckClipRest({
+		motion: () => topItem()?.motion,
+		leaving: () => items.some(({ place }) => place === 'out'),
+		onchange: (resting) => (clipResting = resting)
+	});
 
 	const onvisibilitychange = (): void => {
 		if (document.hidden) {
-			restClip();
+			clipRest.rest();
 		} else {
-			wakeClip();
+			clipRest.wake();
 		}
 
 		if (!demo) {
@@ -494,21 +499,17 @@
 	};
 
 	onMount(() => {
-		const { connection } = navigator as Navigator & {
-			connection?: { saveData?: boolean; effectiveType?: string };
-		};
-		const constrained = connection?.saveData === true || /2g/.test(connection?.effectiveType ?? '');
-		clipAllowed = !reducedMotion && !constrained;
+		clipAllowed = !reducedMotion && !prefersSavedData();
 
 		setUnderProgress(0);
-		void hydrateMarketTranslations(series.map(({ seriesId }) => seriesId));
 
 		const stopFeed = feed.start();
 
 		return () => {
 			stopFeed();
 			clearDemoTimers();
-			[statusTimer, nudgeTimer, wakeTimer].forEach(clearTimeout);
+			[statusTimer, nudgeTimer].forEach(clearTimeout);
+			clipRest.stop();
 		};
 	});
 
@@ -527,6 +528,13 @@
 	});
 
 	$effect(() => {
+		if (started && !held) {
+			untrack(() => onUncover?.());
+			onUncover = undefined;
+		}
+	});
+
+	$effect(() => {
 		const { cards } = feed;
 
 		// The table is read and rewritten untracked: only the feed reruns this.
@@ -538,22 +546,28 @@
 
 <svelte:window {onkeydown} bind:innerWidth bind:innerHeight />
 <svelte:document
-	onpointercancelcapture={wakeClip}
-	onpointerdowncapture={restClip}
-	onpointerupcapture={wakeClip}
+	onpointercancelcapture={clipRest.wake}
+	onpointerdowncapture={clipRest.rest}
+	onpointerupcapture={clipRest.wake}
 	{onvisibilitychange}
 />
 
 <section
 	class="landing-deck"
 	aria-label={t({ locale: $localeStore, key: 'landing.deck.region_aria' })}
-	inert={!active}
+	inert={!active || held}
 >
 	<div bind:this={stage} class="stage">
 		{#if !started && (!feed.ready || feed.cards.length > 0)}
 			<!-- The film is up before the first price is: the first card's
-			     still stands in until its series has loaded. -->
-			<LandingDeckArt entry={series[0]} preload priority {viewport} />
+			     footage stands in, playing, until its series has loaded. -->
+			<LandingDeckArt
+				clip={clipAllowed}
+				entry={series[0]}
+				playing={active && !clipResting}
+				priority
+				{viewport}
+			/>
 		{/if}
 		{#each items as item (item.key)}
 			{@const card = feed.card(item.seriesId)}
@@ -566,6 +580,7 @@
 					first={item.first}
 					hand={item.place === 'top' ? hand : undefined}
 					motion={item.motion}
+					onchallenge={nonNullish(onchallenge) ? () => onchallenge(item.seriesId) : undefined}
 					onpress={takeover}
 					onprogress={setUnderProgress}
 					{onrelease}
@@ -581,13 +596,14 @@
 
 	{#if started}
 		<LandingDeckLines
-			claim={nonNullish(onclaim) && calls.length >= LANDING_DECK_CALLS_TO_DONE}
+			claim={nonNullish(onclaim) && dealt >= LANDING_DECK_CARDS_TO_DONE}
 			{hint}
 			{onclaim}
 			{status}
 		/>
 		<LandingDeckBar
 			calls={calls.length}
+			{dealt}
 			oncall={(side) => {
 				takeover();
 				call({ side });
@@ -602,7 +618,7 @@
 
 <style lang="postcss">
 	.landing-deck {
-		--deck-ease: cubic-bezier(0.23, 1, 0.32, 1);
+		--deck-ease: var(--lp-out);
 		--deck-pad: clamp(16px, 3vw, 32px);
 
 		position: fixed;

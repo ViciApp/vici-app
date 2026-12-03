@@ -30,6 +30,7 @@
 		compareAffiliationByMonth,
 		formatAccuracyPercent
 	} from '#lib/utils/affiliation-stats.utils.ts';
+	import { formatMonthName } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { previousMonthAnchor } from '#lib/utils/month-anchor.utils.ts';
 	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
@@ -54,10 +55,10 @@
 	 *     `is-you` row pins to the bottom.
 	 *
 	 * Note: the per-affiliation `wins/totalCalls` accuracy we project here is
-	 * the all-time bucket: the satellite sums the current roster's real
-	 * lifetime record, so the "WC" scope ranks by the members' actual history.
-	 * The "month" scope ranks by the current-month window the rolling stats
-	 * doc accrues.
+	 * the all-time bucket: the API sums the current roster's real lifetime
+	 * record, so the "WC" scope ranks by the members' actual history. The
+	 * "month" scope ranks by the members' settled calls over the current
+	 * month.
 	 */
 
 	const PODIUM_SIZE = 3;
@@ -248,11 +249,7 @@
 		void goto(detailPath(id));
 	};
 
-	const currentMonthName = $derived.by(() => {
-		const fmt = new Intl.DateTimeFormat($localeStore, { month: 'long' });
-
-		return fmt.format(new Date());
-	});
+	const currentMonthName = $derived(formatMonthName({ locale: $localeStore }));
 
 	const eventDaysLeft = $derived($daysToFinal);
 </script>
@@ -262,7 +259,6 @@
 
 	{#if podiumClaim}
 		<WorldsPodiumClaim
-			awardsCreated={podiumClaim.awardsCreated}
 			monthAnchor={podiumClaim.monthAnchor}
 			onDismiss={() => (podiumClaim = null)}
 		/>
@@ -456,11 +452,11 @@
 			{#if sortedForScope.length > TOP_N}
 				<button class="worlds-see-all" onclick={() => (expanded = !expanded)} type="button">
 					{#if expanded}
-						{t({ locale: $localeStore, key: 'worlds.show_top' })}
+						{t({ locale: $localeStore, key: 'worlds.show_top', params: { count: TOP_N } })}
 					{:else}
 						{t({
 							locale: $localeStore,
-							key: 'worlds.see_all',
+							key: 'worlds.battle.see_all_schools',
 							params: { count: sortedForScope.length }
 						})}
 					{/if}
@@ -583,10 +579,8 @@
 		gap: 0.3rem;
 		padding: 0.18rem 0.45rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		border-radius: var(--r-4, 0.25rem);
 	}
 
@@ -647,8 +641,6 @@
 		margin-bottom: 0.75rem;
 		font-size: var(--t-10);
 		color: var(--text-muted);
-		letter-spacing: 0.06em;
-		text-transform: none;
 	}
 
 	.worlds-podium {
@@ -907,10 +899,8 @@
 		padding: 0.85rem 1rem;
 		font: inherit;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		text-align: center;
 		color: var(--laurel);
 		background: transparent;

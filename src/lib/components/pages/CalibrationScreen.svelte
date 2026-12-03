@@ -31,7 +31,7 @@
 	 * Calibration practice: a recovery surface for a depleted user.
 	 *
 	 * The user reads a finalised Vici binary market with its outcome
-	 * hidden and calls YES / NO. The call is sent to the satellite, which
+	 * hidden and calls YES / NO. The call is sent to the API, which
 	 * re-derives the winning side from the clearing settlement and is the
 	 * sole authority on correctness: the client never decides whether the
 	 * call was right. A correct call mints the fixed
@@ -513,8 +513,6 @@
 		text-align: center;
 		font-family: var(--font-data);
 		font-size: 11px;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 		color: var(--yes);
 		background: color-mix(in srgb, var(--yes) 12%, transparent);
 		border: 1px solid color-mix(in srgb, var(--yes) 30%, transparent);

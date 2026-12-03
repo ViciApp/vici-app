@@ -5,6 +5,11 @@ export const ZERO = BigInt(0);
  * across the callers that share this instance. */
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The largest value a Postgres `int` column holds; a sum that could pass it
- * is clamped here instead of failing the write that carries it. */
-export const PG_INT_MAX = 2_147_483_647;
+/** The longest address SMTP delivers (RFC 5321 path limit less the angle
+ * brackets); a longer one cannot be a real mailbox. */
+export const EMAIL_MAX_LENGTH = 254;
+
+/** Longest series id any surface takes: registry ids are 64-character SHA-256
+ * hex, and the cap leaves headroom without letting a caller send an arbitrary
+ * string. */
+export const MARKET_SERIES_ID_MAX_LENGTH = 128;

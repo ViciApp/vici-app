@@ -3,8 +3,9 @@
 // unit tests use (setEngineActorProvider / setVxpLedgerProvider). They serve
 // the fixture catalog and keep the funding path honest:
 //
-//   - public reads answer from fixtures.ts (live markets, one settled market,
-//     the VXP collateral asset, empty trade tapes and leaderboards);
+//   - public reads answer from fixtures.ts (the catalog, with the books,
+//     candles and traded volumes of fake-market-prices.ts; one settled
+//     market, the VXP collateral asset, empty trade tapes and leaderboards);
 //   - the ledgers hold real balances and allowances in memory (zero until
 //     fundFakeAccount): an approval costs one fee, and clearing's deposit pulls
 //     through icrc2_transfer_from, which costs another and fails without an
@@ -32,6 +33,13 @@ import type { EngineActorProvider, IcrcLedgerActor } from '../src/engine/actors'
 import { env } from '../src/env';
 import { ZERO } from '../src/lib/constants';
 import type { VxpLedger, VxpLedgerProvider } from '../src/vxp/payout';
+import {
+	FAKE_ORDERS,
+	FAKE_USD_DECIMALS,
+	fakePriceHistory,
+	fakeTradedVolumes,
+	nowNs
+} from './fake-market-prices';
 import {
 	E2E_ALL_SERIES,
 	E2E_CREATOR_PRINCIPAL,
@@ -68,7 +76,7 @@ const toSeries = (fixture: E2eSeries): RegistryDid.Series => ({
 	payout_unit: { Fiat: { Usd: null } },
 	expiry_ns: nsFromIso(fixture.expiry),
 	banner_url: toNullable(),
-	start_ns: toNullable(),
+	start_ns: toNullable(nonNullish(fixture.startsAt) ? nsFromIso(fixture.startsAt) : undefined),
 	series_id: fixture.seriesId,
 	underlying: fixture.seriesId,
 	locale: toNullable('en'),
@@ -81,13 +89,19 @@ const toSeries = (fixture: E2eSeries): RegistryDid.Series => ({
 	price_precision: 8,
 	balance_domain: VICI_XP,
 	oracle_source: E2E_ORACLE_ID,
-	forked_from: toNullable()
+	forked_from: toNullable(),
+	settlement_cap: toNullable()
 });
 
 const ALL_SERIES = E2E_ALL_SERIES.map(toSeries);
 
-const isTradeableNow = (series: RegistryDid.Series): boolean =>
-	series.expiry_ns > BigInt(Date.now()) * NS_PER_MS;
+/** Released and not yet expired, by the registry's own rule. */
+const isTradeableNow = (series: RegistryDid.Series): boolean => {
+	const now = nowNs();
+	const start = fromNullable(series.start_ns);
+
+	return (isNullish(start) || start <= now) && series.expiry_ns > now;
+};
 
 const onePage = (items: RegistryDid.Series[]): RegistryDid.SeriesPage => ({
 	items,
@@ -257,12 +271,12 @@ const transferFrom = ({
 	});
 	const allowance = allowances.get(key);
 	const required = amount + FAKE_LEDGER_FEE;
-	const nowNs = BigInt(Date.now()) * NS_PER_MS;
+	const now = nowNs();
 
 	if (
 		isNullish(allowance) ||
 		allowance.amount < required ||
-		(nonNullish(allowance.expiresAtNs) && allowance.expiresAtNs < nowNs)
+		(nonNullish(allowance.expiresAtNs) && allowance.expiresAtNs < now)
 	) {
 		return `InsufficientAllowance: ${required} required`;
 	}
@@ -356,7 +370,8 @@ const accountState = ({
 
 /** Executed fills per engine principal, written by the E2E server's
  * `POST /__e2e/fill`: the trade history a challenge link is issued from and
- * answered with. Nothing else in the stack trades. */
+ * answered with, and the positions the app reads. Nothing else in the stack
+ * trades. */
 const fills = new Map<string, ClearingDid.Event[]>();
 
 let nextFillId = 1;
@@ -388,6 +403,25 @@ export const recordE2eFill = ({
 	fills.set(owner, [...(fills.get(owner) ?? []), event]);
 };
 
+/** Net binary positions per series, from the account's fills. */
+const positionsOf = (owner: Principal): ClearingDid.Position[] => {
+	const net = new Map<string, bigint>();
+
+	for (const { series_id, qty } of fills.get(owner.toText()) ?? []) {
+		net.set(series_id, (net.get(series_id) ?? ZERO) + qty);
+	}
+
+	return [...net]
+		.filter(([, qty]) => qty !== ZERO)
+		.map(([series_id, net_qty]) => ({
+			series_id,
+			net_qty,
+			outcome_id: toNullable(),
+			user: owner,
+			reserved_margin_usd: ZERO
+		}));
+};
+
 const accountMethods = (caller: Principal): Partial<Record<keyof ClearingService, unknown>> => {
 	const read = (domain: ClearingDid.BalanceDomain): ClearingDid.GetAccountStateResult => {
 		const held = collateral.get(caller.toText());
@@ -400,7 +434,10 @@ const accountMethods = (caller: Principal): Partial<Record<keyof ClearingService
 		get_account_state: ({ domain }: ClearingDid.GetAccountStateParams) =>
 			Promise.resolve(read(fromNullable(domain) ?? { Settlement: null })),
 		get_account_state_query: () => Promise.resolve(read({ Settlement: null })),
-		get_trade_history: () => Promise.resolve(fills.get(caller.toText()) ?? [])
+		get_trade_history: () => Promise.resolve(fills.get(caller.toText()) ?? []),
+		get_positions: () => Promise.resolve(positionsOf(caller)),
+		get_orders: () =>
+			Promise.resolve(FAKE_ORDERS.filter(({ creator }) => creator.toText() === caller.toText()))
 	};
 };
 
@@ -433,15 +470,24 @@ const clearingMethods: Partial<Record<keyof ClearingService, unknown>> = {
 	get_settlement_plan: () => Promise.resolve(toNullable()),
 	list_settled_series: () =>
 		Promise.resolve({ items: [E2E_SETTLED_SERIES.seriesId], next_cursor: toNullable() }),
-	get_series_price_history: () => Promise.resolve({ candles: [] }),
+	get_series_price_history: (params: ClearingDid.GetSeriesPriceHistoryParams) =>
+		Promise.resolve(fakePriceHistory(params)),
 	list_series_trade_history: () => Promise.resolve({ items: [], next_cursor: toNullable() }),
-	list_series_traded_volumes: () => Promise.resolve([]),
+	list_series_traded_volumes: (params: ClearingDid.ListSeriesTradedVolumesParams) =>
+		Promise.resolve(fakeTradedVolumes(params)),
+	get_usd_decimals: () => Promise.resolve(FAKE_USD_DECIMALS),
 	list_leaderboard: () => Promise.resolve({ items: [], total: ZERO, next_cursor: toNullable() }),
 	aggregate_settlement_accuracy: () => Promise.resolve([]),
-	get_positions: () => Promise.resolve([]),
 	get_position: () => Promise.resolve(toNullable()),
-	get_orders: () => Promise.resolve([]),
-	list_orders: () => Promise.resolve([]),
+	list_orders: ({ series_id }: ClearingDid.ListOrdersParams) => {
+		const seriesId = fromNullable(series_id);
+
+		return Promise.resolve(
+			isNullish(seriesId)
+				? FAKE_ORDERS
+				: FAKE_ORDERS.filter((order) => order.series_id === seriesId)
+		);
+	},
 	get_trade_history: () => Promise.resolve([])
 };
 

@@ -1,0 +1,59 @@
+import { enMessages } from '../src/lib/constants/messages/en';
+import { AppPage } from './pages/app.page';
+import { LandingPage } from './pages/landing.page';
+import { expect, test } from './support/fixtures';
+
+/**
+ * Sign-in is team-only: the landing offers no way in, and the team signs in
+ * at the unlinked `/team`. That the public sign-in addresses and every app
+ * surface send a signed-out visitor to the landing is pinned with the other
+ * links in `landing-links.spec.ts`.
+ */
+
+const SIGN_IN_PATHS = ['/signin', '/signup', '/team'];
+
+test.describe('team-only sign-in, signed out', () => {
+	for (const path of ['/', '/?view=markets']) {
+		test(`the landing at ${path} links to no sign-in`, async ({ page }) => {
+			const landing = new LandingPage(page);
+
+			await landing.skipCover();
+			await page.goto(path);
+			await landing.waitForLanding();
+
+			for (const signInPath of SIGN_IN_PATHS) {
+				await expect(
+					page.locator(`a[href="${signInPath}"], a[href^="${signInPath}?"]`)
+				).toHaveCount(0);
+			}
+
+			await expect(page.getByRole('link', { name: enMessages['nav.signin'] })).toHaveCount(0);
+			await expect(page.getByRole('button', { name: enMessages['nav.signin'] })).toHaveCount(0);
+		});
+	}
+
+	test('/team is the sign-in screen, kept out of search', async ({ page }) => {
+		const app = new AppPage(page);
+
+		await app.openSignIn();
+
+		await expect(app.emailInput).toBeVisible();
+		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+	});
+
+	test('/team?e=beta shows the refusal and drops the marker', async ({ page }) => {
+		const app = new AppPage(page);
+
+		await app.openSignIn('?e=beta');
+
+		await expect(app.betaClosedMessage).toBeVisible();
+		await expect(page).toHaveURL(/\/team$/);
+	});
+
+	test('/team?e=google says the sign-in did not complete', async ({ page }) => {
+		await new AppPage(page).openSignIn('?e=google');
+
+		await expect(page.getByText(enMessages['signin.oauth_failed'])).toBeVisible();
+		await expect(page).toHaveURL(/\/team$/);
+	});
+});

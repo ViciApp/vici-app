@@ -20,15 +20,14 @@
 	};
 
 	const sizes: Record<NonNullable<Props['size']>, string> = {
-		xs: 'px-1.5 py-0.5 text-[9px]',
-		sm: 'px-2 py-0.5 text-[10px]',
+		xs: 'px-1.5 py-0.5 text-[11px]',
+		sm: 'px-2 py-0.5 text-[11px]',
 		md: 'px-2.5 py-1 text-xs'
 	};
 </script>
 
 <span
-	style="letter-spacing: 0.08em;"
-	class="shadow-inset-hi inline-flex shrink-0 items-center gap-1 rounded-full border text-center leading-none font-bold uppercase transition-colors {variants[
+	class="shadow-inset-hi inline-flex shrink-0 items-center gap-1 rounded-full border text-center leading-none font-bold transition-colors {variants[
 		variant
 	]} {sizes[size]}"
 	{title}

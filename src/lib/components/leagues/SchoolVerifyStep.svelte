@@ -31,7 +31,7 @@
 <div class="affil-picker-summary">
 	<span class="affil-picker-glyph" aria-hidden="true">{target.glyph}</span>
 	<span class="affil-picker-summary-body">
-		<span class="affil-picker-summary-eyebrow num allcaps">
+		<span class="affil-picker-summary-eyebrow num small-label">
 			{tr('worlds.picker.school.verify_eyebrow')}
 		</span>
 		<span class="affil-picker-summary-name">{target.name}</span>
@@ -44,7 +44,7 @@
 	})}
 </p>
 
-<label class="affil-picker-input-label num allcaps" for="sp-verify-email">
+<label class="affil-picker-input-label num small-label" for="sp-verify-email">
 	{tr('worlds.picker.school.email_label')}
 </label>
 <input
@@ -115,7 +115,6 @@
 
 	.affil-picker-summary-eyebrow {
 		font-size: var(--t-10);
-		letter-spacing: 0.12em;
 		color: var(--text-muted);
 	}
 
@@ -137,7 +136,6 @@
 
 	.affil-picker-input-label {
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 	}
 

@@ -167,7 +167,7 @@
 	 * friend principals (the league members who are friends of the
 	 * viewer). Shared by the membership cards (which derive the overlap
 	 * from the full roster) and the recommendation cards (where the
-	 * satellite already returns the overlap directly).
+	 * API already returns the overlap directly).
 	 */
 	const friendOverlapFromPrincipals = (
 		overlap: string[]
@@ -378,7 +378,7 @@
 	{:else}
 		{#if founded.length > 0}
 			<section class="leagues-section">
-				<h2 class="leagues-eyebrow allcaps">
+				<h2 class="leagues-eyebrow small-label">
 					{t({ locale: $localeStore, key: 'leagues.eyebrow.founded' })}
 				</h2>
 				<ul class="leagues-list">
@@ -402,7 +402,7 @@
 
 		{#if joined.length > 0}
 			<section class="leagues-section">
-				<h2 class="leagues-eyebrow allcaps">
+				<h2 class="leagues-eyebrow small-label">
 					{t({ locale: $localeStore, key: 'leagues.eyebrow.joined' })}
 				</h2>
 				<ul class="leagues-list">
@@ -426,7 +426,7 @@
 		<!-- Start or join: secondary actions, deliberately lighter than the
 		     league cards above so the leagues you're in stay the focus. -->
 		<section class="leagues-section">
-			<h2 class="leagues-eyebrow allcaps">
+			<h2 class="leagues-eyebrow small-label">
 				{t({ locale: $localeStore, key: 'leagues.eyebrow.start_or_join' })}
 			</h2>
 			<div class="leagues-cta-grid">
@@ -451,7 +451,7 @@
 
 		{#if recommendations.length > 0}
 			<section class="leagues-section">
-				<h2 class="leagues-eyebrow allcaps">
+				<h2 class="leagues-eyebrow small-label">
 					{t({ locale: $localeStore, key: 'leagues.eyebrow.friends_in' })}
 				</h2>
 				<ul class="leagues-list">
@@ -510,7 +510,6 @@
 		margin: 0;
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 

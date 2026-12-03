@@ -10,7 +10,7 @@ import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
 import { app } from '../src/index';
 import { proposeBattle } from '../src/leagues/battles';
-import { locateLeagueImage, uploadLeagueImage } from '../src/leagues/images';
+import { LEAGUE_IMAGE_SIZE_PX, locateLeagueImage, uploadLeagueImage } from '../src/leagues/images';
 import { createLeague, deleteLeague } from '../src/leagues/leagues';
 import { createTestUser, ensureMigrated } from './helpers/auth';
 import { dbAvailable } from './helpers/setup';
@@ -25,7 +25,12 @@ const uniqueLeagueId = (): string => `reuse-${randomBytes(6).toString('hex')}`;
 
 const samplePng = (): Promise<Buffer> =>
 	sharp({
-		create: { width: 300, height: 300, channels: 3, background: { r: 200, g: 40, b: 40 } }
+		create: {
+			width: LEAGUE_IMAGE_SIZE_PX,
+			height: LEAGUE_IMAGE_SIZE_PX,
+			channels: 3,
+			background: { r: 200, g: 40, b: 40 }
+		}
 	})
 		.png()
 		.toBuffer();

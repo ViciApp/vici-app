@@ -1,4 +1,5 @@
 import {
+	LANDING_DECK_CARDS_TO_DONE,
 	LANDING_DECK_DEFAULT_WIDE_FOCUS,
 	LANDING_DECK_FLIP_3D_MAX_WIDTH,
 	LANDING_DECK_MEDIA,
@@ -77,6 +78,77 @@ export const deckCommitThreshold = (width: number): number => Math.min(width * 0
 export const deckPassThreshold = (height: number): number => Math.min(height * 0.3, 260);
 
 const deckPassStampTravel = (height: number): number => Math.min(height * 0.22, 180);
+
+/** The bar's counter, as a catalog key and its params. */
+export type DeckProgress =
+	| { key: 'landing.deck.progress'; params: { current: number; total: number } }
+	| {
+			key: 'landing.deck.progress_done' | 'landing.deck.progress_done_one';
+			params: { count: number };
+	  }
+	| { key: 'landing.deck.progress_none' };
+
+/**
+ * The bar's counter: the card in hand out of the deck's three, counting
+ * passes too, then the calls made once all three are dealt with.
+ */
+export const deckProgress = ({ dealt, calls }: { dealt: number; calls: number }): DeckProgress => {
+	if (dealt < LANDING_DECK_CARDS_TO_DONE) {
+		return {
+			key: 'landing.deck.progress',
+			params: { current: dealt + 1, total: LANDING_DECK_CARDS_TO_DONE }
+		};
+	}
+
+	if (calls === 0) {
+		return { key: 'landing.deck.progress_none' };
+	}
+
+	return {
+		key: calls === 1 ? 'landing.deck.progress_done_one' : 'landing.deck.progress_done',
+		params: { count: calls }
+	};
+};
+
+/** What a key press can do on the deck. */
+export type DeckShortcut = 'yes' | 'no' | 'pass' | 'flip';
+
+const DECK_SHORTCUT_KEYS: Readonly<Record<string, DeckShortcut>> = {
+	ArrowRight: 'yes',
+	ArrowLeft: 'no',
+	p: 'pass',
+	P: 'pass',
+	ArrowUp: 'flip',
+	ArrowDown: 'flip',
+	' ': 'flip'
+};
+
+const isElement = (target: EventTarget | null): target is Element =>
+	nonNullish(target) && 'closest' in target;
+
+/**
+ * The deck action a key press asks for, if any. None while the visitor
+ * types, with a modifier held, for an event already handled, or for Space on
+ * a focused control (Space presses that control).
+ */
+export const deckShortcut = (
+	event: Pick<
+		KeyboardEvent,
+		'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'defaultPrevented' | 'target'
+	>
+): DeckShortcut | undefined => {
+	const shortcut = DECK_SHORTCUT_KEYS[event.key];
+	const target = isElement(event.target) ? event.target : undefined;
+	const typing = nonNullish(target?.closest('input, textarea, select, [contenteditable]'));
+	const modified = event.altKey || event.ctrlKey || event.metaKey;
+	const pressesControl = event.key === ' ' && nonNullish(target?.closest('button, a'));
+
+	if (typing || modified || event.defaultPrevented || pressesControl) {
+		return;
+	}
+
+	return shortcut;
+};
 
 /** How far the attract demo rocks the card: always past the stamp threshold. */
 export const deckAttractAmplitude = (width: number): number =>
@@ -282,22 +354,18 @@ export const deckSparkline = (history: readonly number[]): DeckSparkline | undef
 };
 
 /**
- * The card for a loaded series, or `undefined` when it cannot be shown
- * honestly: no market, not a Yes/No market, not open, not released yet
- * (the same start gate as every other feed surface), or no crowd price yet.
+ * The whole-percent Yes price of a market the deck can show as a card, or
+ * `undefined` when it cannot be shown honestly: no market, not a Yes/No
+ * market, not open, not released yet (the same start gate as every other
+ * feed surface), or no crowd price yet.
  */
-export const toLandingDeckCard = ({
-	entry,
+const deckCardYesPercent = ({
 	market,
-	history,
 	now
 }: {
-	entry: LandingDeckSeries;
 	market: Market | undefined;
-	history?: LandingDeckCard['history'];
-	/** Client clock (ms) the release start is read against. */
 	now: number;
-}): LandingDeckCard | undefined => {
+}): number | undefined => {
 	if (
 		isNullish(market) ||
 		market.payoffType !== 'Binary' ||
@@ -310,7 +378,27 @@ export const toLandingDeckCard = ({
 
 	const yesPercent = Math.round(market.yesProbability * 100);
 
-	if (!Number.isFinite(yesPercent) || yesPercent < 0 || yesPercent > 100) {
+	return Number.isFinite(yesPercent) && yesPercent >= 0 && yesPercent <= 100
+		? yesPercent
+		: undefined;
+};
+
+/** The card for a loaded series, or `undefined` when the deck cannot show it (see `deckCardYesPercent`). */
+export const toLandingDeckCard = ({
+	entry,
+	market,
+	history,
+	now
+}: {
+	entry: LandingDeckSeries;
+	market: Market | undefined;
+	history?: LandingDeckCard['history'];
+	/** Client clock (ms) the release start is read against. */
+	now: number;
+}): LandingDeckCard | undefined => {
+	const yesPercent = deckCardYesPercent({ market, now });
+
+	if (isNullish(market) || isNullish(yesPercent)) {
 		return;
 	}
 
@@ -376,6 +464,28 @@ export const deckFilmCut = ({
 	};
 };
 
+/** Whether the series is one of the deck's curated ones (it may still have no card, see `hasDeckCard`). */
+export const isDeckSeries = ({
+	seriesId,
+	curated = LANDING_DECK_SERIES
+}: {
+	seriesId: string | undefined;
+	curated?: readonly LandingDeckSeries[];
+}): boolean => curated.some((entry) => entry.seriesId === seriesId);
+
+/** Whether the deck shows a card for this loaded market now: a curated series that passes the card's gates. */
+export const hasDeckCard = ({
+	market,
+	now,
+	curated = LANDING_DECK_SERIES
+}: {
+	market: Market;
+	/** Client clock (ms) the release start is read against. */
+	now: number;
+	curated?: readonly LandingDeckSeries[];
+}): boolean =>
+	isDeckSeries({ seriesId: market.id, curated }) && nonNullish(deckCardYesPercent({ market, now }));
+
 /**
  * The still of a series the deck shows as a film card, in the cut `viewport`
  * shows, or `undefined` for any other series. For the surfaces beside the
@@ -399,4 +509,27 @@ export const curatedDeckStill = ({
 	const { cut, focus } = deckFilmCut({ entry, viewport });
 
 	return { cut, focus };
+};
+
+/**
+ * Whether a market has a picture of its own to show large (a banner or a
+ * wallpaper): its cover, or the still of the film card the deck shows for
+ * it. Generated artwork does not count.
+ */
+export const hasLandingPicture = ({
+	seriesId,
+	coverUrl,
+	curated = LANDING_DECK_SERIES
+}: {
+	seriesId: string;
+	coverUrl?: string;
+	curated?: readonly LandingDeckSeries[];
+}): boolean => {
+	if (nonNullish(coverUrl)) {
+		return true;
+	}
+
+	const entry = curated.find((candidate) => candidate.seriesId === seriesId);
+
+	return nonNullish(entry) && hasDeckFilm(entry);
 };

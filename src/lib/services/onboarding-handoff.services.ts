@@ -10,8 +10,7 @@ import { joinLeagueByInvite } from '#lib/services/leagues.services.ts';
 import {
 	applyOnboardingPicks,
 	checkNicknameAvailability,
-	saveMyEmail,
-	wasBootstrappedThisSession
+	saveMyEmail
 } from '#lib/services/profile.services.ts';
 import { claimReferralFriendship, redeemReferralCode } from '#lib/services/referral.services.ts';
 import { notificationsStore } from '#lib/stores/notification.store.ts';
@@ -76,17 +75,16 @@ const isOnboardingProvider = (value: unknown): value is OnboardingProvider =>
 	typeof value === 'string' && (ONBOARDING_PROVIDERS as readonly string[]).includes(value);
 
 /**
- * Substrings of the satellite's deterministic referral rejections (bad code, already redeemed,
+ * Substrings of the API's deterministic referral rejections (bad code, already redeemed,
  * self-referral, …). These are terminal, retrying can't change the outcome, so a match resolves
- * the slot rather than re-stashing it. Anything NOT in this set (a thrown agent / replica error)
- * is treated as transient and kept for a bounded retry.
+ * the slot rather than re-stashing it. Anything NOT in this set (a transport failure or a server
+ * fault) is treated as transient and kept for a bounded retry.
  */
 const TERMINAL_REFERRAL_REASONS = [
 	'Invalid referral code',
 	'already redeemed',
 	'Unknown referral code',
 	'cannot redeem your own',
-	'cannot use your own',
 	'Create your profile'
 ];
 
@@ -267,8 +265,8 @@ const resolvePendingReferral = async ({
 
 		// Signup-window grace period elapsed (clicked the invite, took >24h to finish
 		// signing up). The VXP bonus is forfeited, but we still want the friendship to
-		// land: otherwise the click attribution was wasted. The satellite is idempotent
-		// if a relation already exists.
+		// land: otherwise the click attribution was wasted. The API's friendship claim is
+		// idempotent if a relation already exists.
 		if (reason === REFERRAL_EXISTING_USER_REASON) {
 			try {
 				await claimReferralFriendship({ code });
@@ -341,9 +339,9 @@ const terminalLeagueReason = (
 
 /**
  * Post-signin auto-join of the pre-auth league invite (stashed by `/league/[code]` when the
- * user was signed-out). Idempotent: "already a member" is a silent no-op.
+ * user was signed-out). Idempotent: the API join returns an existing membership unchanged.
  *
- * @returns `true` when the invite is resolved (joined, already a member) or has terminally
+ * @returns `true` when the invite is resolved (joined, or already a member) or has terminally
  *   failed (malformed / unknown code): the caller should clear the slot. `false` when the call
  *   failed transiently (network / replica) and the caller should keep the code for a bounded
  *   retry, so a blip during the drain doesn't silently drop the join.
@@ -375,11 +373,6 @@ const joinPendingLeagueIfAny = async ({
 		return true;
 	} catch (err: unknown) {
 		const message = err instanceof Error ? err.message : '';
-
-		// Already a member is a no-op success, nothing to surface.
-		if (message === 'Already a member of this league.') {
-			return true;
-		}
 
 		// Deterministic rejection: retrying can't help, so tell the user which kind it was
 		// (the invitee otherwise lands in the app believing they joined).
@@ -422,42 +415,6 @@ const joinPendingLeagueIfAny = async ({
  */
 export const hasPendingOnboarding = (): boolean =>
 	browser && nonNullish(localStorage.getItem(PENDING_ONBOARDING_STORAGE_KEY));
-
-/**
- * Cheap synchronous peek at the stashed sign-in provider
- * (`SignInProviderStack` merges it into the pending payload before the
- * provider runs). Lets an auth-success emitter (e.g. the guest-convert
- * `signed_up`) attach the bounded provider dimension without threading a
- * callback argument through the sheet stack. Reads the raw payload rather
- * than {@link parsePendingOnboarding} so a bare `{ provider }` stash (no
- * actionable picks) still resolves. Best-effort: `undefined` outside the
- * browser, on storage failure, or when nothing valid is stashed.
- */
-export const pendingOnboardingProvider = (): OnboardingProvider | undefined => {
-	if (!browser) {
-		return;
-	}
-
-	try {
-		const raw = localStorage.getItem(PENDING_ONBOARDING_STORAGE_KEY);
-
-		if (isNullish(raw)) {
-			return;
-		}
-
-		const parsed: unknown = JSON.parse(raw);
-
-		if (typeof parsed !== 'object' || isNullish(parsed) || !('provider' in parsed)) {
-			return;
-		}
-
-		const { provider } = parsed;
-
-		return isOnboardingProvider(provider) ? provider : undefined;
-	} catch {
-		// Storage unavailable / malformed stash: the dimension is simply absent.
-	}
-};
 
 /**
  * Settles the pre-auth storage slot once the referral and league side-flows have run. Clears it
@@ -541,7 +498,7 @@ const settlePendingSlot = ({
  *
  * @param locale the active app locale, for the best-effort side-flow toasts emitted here.
  * @param profile the hydrated profile snapshot (`$userStore.profile`).
- * @param profileExisted whether the satellite already held a profile at sign-in time
+ * @param profileExisted whether the API already held a profile at sign-in time
  *        (`$userStore.profileExisted`).
  */
 export const drainPendingOnboarding = async ({
@@ -571,7 +528,7 @@ export const drainPendingOnboarding = async ({
 		return { kind: 'noop' };
 	}
 
-	// Returning user: the satellite already had a profile for this
+	// Returning user: the API already had a profile for this
 	// principal at sign-in time. The pending onboarding (picked
 	// pre-auth, while signed-out) belongs to a different intent;
 	// silently overwriting their saved nickname / interests / email
@@ -579,17 +536,14 @@ export const drainPendingOnboarding = async ({
 	//
 	// A stashed `referralCode` is the one piece of the payload that
 	// *is* still actionable for a returning user: a genuine returning
-	// user can't redeem the VXP bonus (the satellite's signup-window
+	// user can't redeem the VXP bonus (the API's signup-window
 	// check rejects them, falling back to a friendship-only claim), but
 	// they still land in the inviter's friends list. We await the
 	// resolve below so the slot is settled correctly: re-armed for a
 	// bounded retry on a transient failure rather than silently dropped.
-	// `profileExisted` alone is racy: a second `onAuthStateChange` pass during a
-	// fresh sign-in re-reads the doc this session just bootstrapped and reports
-	// it as pre-existing, which would route a brand-new user here and drop their
-	// picks. Trust the deterministic session capture: only a principal whose
-	// doc predates this session is a genuine returning user.
-	const isReturningUser = profileExisted && !wasBootstrappedThisSession(profile.owner);
+	// The app-shell hydration reports `profileExisted` once per session, from
+	// the stored profile row the API returned.
+	const isReturningUser = profileExisted;
 
 	if (isReturningUser) {
 		// A stashed league invite is still actionable for a returning user: join is
@@ -631,10 +585,7 @@ export const drainPendingOnboarding = async ({
 		let handleCollision = false;
 
 		if (nonNullish(pending.handle)) {
-			const probe = await checkNicknameAvailability({
-				nickname: pending.handle,
-				principal: profile.owner
-			});
+			const probe = await checkNicknameAvailability({ nickname: pending.handle });
 
 			if (probe.available) {
 				setHandle = true;
@@ -643,11 +594,10 @@ export const drainPendingOnboarding = async ({
 			}
 		}
 
-		// Field-level patch (NOT a full-snapshot write): `calculateAndSyncStats` writes this same
-		// doc concurrently on the finishing login, so a stale full snapshot would lose the
-		// optimistic-version race and throw: silently dropping these picks. A handle claimed in
-		// the TOCTOU window after the probe is dropped here (the rest still persists), reported via
-		// `handleApplied`.
+		// Field-level patch (NOT a full-snapshot write): another profile writer can land
+		// on the same doc during this drain, and a stale full snapshot would revert it. A
+		// handle claimed in the TOCTOU window after the probe is dropped (the rest still
+		// persists), reported via `handleApplied`.
 		const { profile: nextProfile, handleApplied } = await applyOnboardingPicks({
 			principal: profile.owner,
 			handle: pending.handle,
@@ -678,7 +628,7 @@ export const drainPendingOnboarding = async ({
 			}
 		}
 
-		// Redeem after the profile is in place so the satellite assertion (which requires an
+		// Redeem after the profile is in place so the API's redeem check (which requires an
 		// existing profile) passes. Await both side-flows so the slot is only cleared once each
 		// has terminally resolved: a transient failure re-arms that code for a bounded retry
 		// instead of silently dropping the friendship + bonus or the league join. Redeeming

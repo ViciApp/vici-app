@@ -2,22 +2,18 @@
  * Monthly tournament.
  *
  * `TournamentPage` presents a single-elimination league bracket with
- * per-match accuracy. We model the structure as two collections:
- *
- *  - **`TOURNAMENTS`**: one doc per monthly tournament. Doc key is
- *    the month anchor (`YYYY-MM`) so a single draw per month is
- *    enforced by the datastore (re-running the draw collides on key).
- *  - **`TOURNAMENT_MATCHES`**: one doc per (tournament, round,
- *    match-index). Keyed `${tournamentId}/${round}/${index}` so the
- *    bracket reads as a single prefix scan.
+ * per-match accuracy. The API (`backend/src/tournaments/tournaments.ts`)
+ * keeps one `tournaments` row per month, keyed by the month anchor
+ * (`YYYY-MM`) so a re-run of the draw collides, and one
+ * `tournament_matches` row per (tournament, round, match index).
  *
  * Rules:
  *
  *  - Entry criterion: the top `TOURNAMENT_BRACKET_SIZE` leagues by
  *    members who settled at least one call in the calendar month
  *    before the draw (an account that never plays does not lift a
- *    league). The draw scans LEAGUE_MEMBERS, counts those members per
- *    leagueId, sorts desc (leagueId asc on a tie), takes the first
+ *    league). The draw counts those members per league, sorts desc
+ *    (league id asc on a tie) and takes the first
  *    `TOURNAMENT_BRACKET_SIZE`.
  *  - Round windows: one `TOURNAMENT_ROUND_DURATION_DAYS` window per
  *    round (Round 1 → Final).
@@ -37,7 +33,7 @@
  */
 
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 
 /**
  * Standard 16-league single-elimination has four rounds, in the
@@ -61,8 +57,7 @@ export type TriggerTournamentDrawRefusalReason = (typeof TOURNAMENT_DRAW_REFUSAL
 
 /**
  * Bracket size is fixed at 16: every tournament uses the same shape,
- * so a constant keeps the assert tight and the bracket layout
- * predictable.
+ * so the bracket layout stays predictable.
  */
 export const TOURNAMENT_BRACKET_SIZE = 16;
 
@@ -157,21 +152,6 @@ export interface TournamentMatchDoc {
 }
 
 /**
- * Canonical key builder for `tournament_matches`. The assert checks
- * that the embedded `tournamentId / round / index` agree with the
- * key: same drift-protection as `vxpAwardKey`.
- */
-export const tournamentMatchKey = ({
-	tournamentId,
-	round,
-	index
-}: {
-	tournamentId: string;
-	round: TournamentRound;
-	index: number;
-}): string => `${tournamentId}/${round}/${index}`;
-
-/**
  * UTC ms timestamp of the first day of the month containing `ms`.
  */
 export const monthStartMs = (ms: number): number => {
@@ -180,23 +160,6 @@ export const monthStartMs = (ms: number): number => {
 	d.setUTCHours(0, 0, 0, 0);
 
 	return d.getTime();
-};
-
-/**
- * Compute the number of matches in a round. Single-elimination
- * halves at every step: 8 → 4 → 2 → 1.
- */
-export const matchCountForRound = (round: TournamentRound): number => {
-	switch (round) {
-		case 'r1':
-			return 8;
-		case 'quarter':
-			return 4;
-		case 'semifinal':
-			return 2;
-		case 'final':
-			return 1;
-	}
 };
 
 /**
@@ -218,5 +181,5 @@ export const roundWindow = ({
 };
 
 // Re-export `PrincipalText` so consumers don't need to import from
-// `@junobuild/schema` directly.
+// `@dfinity/zod-schemas` directly.
 export type { PrincipalText };

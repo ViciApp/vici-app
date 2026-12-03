@@ -4,13 +4,16 @@ import {
 	callableMarkets,
 	compareBySoonest,
 	groupBySettlement,
+	LANDING_SEARCH_SCROLL_START,
+	landingPriceHistory,
 	matchesSearchQuery,
+	nextLandingSearchScroll,
 	normalizeSearchText,
 	pickMovers,
 	pickTrendingMarket,
 	settleGroupOf,
 	sidePercents,
-	sparklinePolyline
+	type LandingSearchScroll
 } from '#lib/utils/landing-markets.utils.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -216,24 +219,96 @@ describe('landing-markets.utils', () => {
 			);
 		});
 	});
+});
 
-	describe('sparklinePolyline', () => {
-		it('spans the box with 2px of room top and bottom', () => {
-			assert.equal(
-				sparklinePolyline({ values: [10, 20, 30], width: 72, height: 22 }),
-				'0.0,20.0 36.0,11.0 72.0,2.0'
-			);
-		});
+describe('landingPriceHistory', () => {
+	const HOUR_NS = 3_600_000_000_000n;
+	const DAY_NS = 24n * HOUR_NS;
+	const END_NS = 1_800_000_000_000_000_000n;
+	const START_NS = END_NS - 7n * DAY_NS;
 
-		it('keeps a near-flat line near-flat', () => {
-			assert.equal(
-				sparklinePolyline({ values: [50, 51], width: 72, height: 22 }),
-				'0.0,20.0 72.0,11.0'
-			);
-		});
+	const candle = ({ hoursAgo, cents }: { hoursAgo: bigint; cents: bigint }) => {
+		const price = {
+			timestamp: [] as [],
+			oracle_id: [] as [],
+			decimal: { value: cents, decimals: 2 }
+		};
 
-		it('draws nothing from fewer than two points', () => {
-			assert.equal(sparklinePolyline({ values: [50], width: 72, height: 22 }), '');
-		});
+		return {
+			bucket_start_ns: END_NS - hoursAgo * HOUR_NS,
+			open: price,
+			high: price,
+			low: price,
+			close: price,
+			volume: 1n,
+			trade_count: 1n
+		};
+	};
+
+	const history = {
+		startNs: START_NS,
+		endNs: END_NS,
+		candles: {
+			s1: [
+				candle({ hoursAgo: 72n, cents: 40n }),
+				candle({ hoursAgo: 12n, cents: 55n }),
+				candle({ hoursAgo: 6n, cents: 60n })
+			]
+		}
+	};
+
+	it('gives the whole week for the week, placed on the week', () => {
+		const week = landingPriceHistory({ history, seriesId: 's1', period: '7d' });
+
+		assert.deepEqual(week.yes, [40, 55, 60]);
+		assert.equal(week.windowEndMs - week.windowStartMs, 7 * 86_400_000);
+		assert.ok(Math.abs((week.xs[0] ?? 0) - (7 * 24 - 72) / (7 * 24)) < 1e-9);
+	});
+
+	it('keeps only the last day for the day, placed on that day', () => {
+		const day = landingPriceHistory({ history, seriesId: 's1', period: '1d' });
+
+		assert.deepEqual(day.yes, [55, 60]);
+		assert.equal(day.windowEndMs - day.windowStartMs, 86_400_000);
+		assert.deepEqual(day.xs, [0.5, 0.75]);
+	});
+
+	it('gives an empty line to a series that did not trade', () => {
+		const quiet = landingPriceHistory({ history, seriesId: 'quiet', period: '1d' });
+
+		assert.deepEqual(quiet.yes, []);
+		assert.deepEqual(quiet.xs, []);
+	});
+});
+
+describe('nextLandingSearchScroll', () => {
+	const scroll = ({
+		ys,
+		pinned = false
+	}: {
+		ys: number[];
+		pinned?: boolean;
+	}): LandingSearchScroll =>
+		ys.reduce(
+			(state, y) => nextLandingSearchScroll({ state, y, pinned }),
+			LANDING_SEARCH_SCROLL_START
+		);
+
+	it('hides the bar once the list has gone down far enough in one go', () => {
+		assert.equal(scroll({ ys: [30, 50] }).hidden, false);
+		assert.equal(scroll({ ys: [30, 50, 60] }).hidden, true);
+	});
+
+	it('brings it back on a short scroll up', () => {
+		assert.equal(scroll({ ys: [30, 100, 200, 195] }).hidden, true);
+		assert.equal(scroll({ ys: [30, 100, 200, 190] }).hidden, false);
+	});
+
+	it('always shows it near the top of the list', () => {
+		assert.equal(scroll({ ys: [30, 100, 200, 30] }).hidden, false);
+	});
+
+	it('keeps it while pinned (wide screen, focused or holding text)', () => {
+		assert.equal(scroll({ ys: [30, 100, 200, 400], pinned: true }).hidden, false);
 	});
 });

@@ -6,8 +6,7 @@ export const PREFERENCES_STORAGE_KEY = 'vici.preferences.v1';
  * The stored preferences of a profile that never wrote any: the profile schema
  * fills every missing leaf from here, and the never-written profile shell
  * carries it whole. A factory, so no caller shares (and can mutate) another's
- * arrays and objects. The satellite bundles this module through the schema, so
- * it stays free of value imports.
+ * arrays and objects.
  *
  * - `defaultAmount` `'0'` means "no stored call size": Flow then keeps its own
  *   starting amount.

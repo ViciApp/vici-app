@@ -35,7 +35,7 @@
 
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import type { PrincipalText } from '@junobuild/schema';
+	import type { PrincipalText } from '@dfinity/zod-schemas';
 	import { untrack } from 'svelte';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { lookupWorldsAffiliation } from '#lib/constants/worlds-affiliations.constants.ts';
@@ -748,9 +748,7 @@
 	.ar-live-ctx {
 		display: block;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
+		font-size: var(--t-11);
 		color: var(--text-muted);
 		white-space: nowrap;
 		overflow: hidden;
@@ -836,8 +834,6 @@
 	.ar-live-rank-pre {
 		font-size: 22px;
 		font-weight: 700;
-		letter-spacing: 0.01em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		margin-right: 9px;
 	}

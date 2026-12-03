@@ -18,7 +18,7 @@
 	} from '#lib/services/account.services.ts';
 	import { track } from '#lib/services/analytics.services.ts';
 	import { listLeagueMembers, listMyLeagues } from '#lib/services/leagues.services.ts';
-	import { cancelLimitOrder, getUserOrders } from '#lib/services/order.services.ts';
+	import { getUserOrders } from '#lib/services/order.services.ts';
 	import { getPositions } from '#lib/services/position.services.ts';
 	import { loadProfilesByPrincipals } from '#lib/services/profile.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -40,8 +40,8 @@
 	 * `deleting` beat is folded into `confirm`'s spinner: there is no
 	 * separate sheet for the in-flight moment. Owned non-empty leagues
 	 * must be resolved (transferred or disbanded) before the confirm
-	 * step unlocks; open orders are cancelled FE-side first because the
-	 * satellite can't reach the clearing engine.
+	 * step unlocks; the API's account delete cancels the open orders once
+	 * it commits, so closing the tab cannot leave one open.
 	 */
 	interface Props {
 		isOpen: boolean;
@@ -301,7 +301,7 @@
 			return;
 		}
 
-		// The wrapper resolves (doesn't throw) on a satellite refusal
+		// The wrapper resolves (doesn't throw) on an API refusal
 		// (`no_profile` / already soft-deleted). Surface it instead of
 		// signing the user out as if the pause succeeded.
 		if (!result.ok) {
@@ -322,11 +322,11 @@
 	};
 
 	/**
-	 * The delete sequence. Cancel every open order against the clearing
-	 * engine first (the satellite cannot), abort if any cancel fails,
-	 * then call `deleteMyAccount`. Map the structured refusal reasons to
-	 * inline copy; on `owns_non_empty_league` bounce back to the leagues
-	 * step so the user can resolve them. On success advance to `gone`.
+	 * The delete sequence. Call `deleteMyAccount`, which also cancels every
+	 * open order once the soft-delete commits. Map the structured
+	 * refusal reasons to inline copy; on `owns_non_empty_league` bounce
+	 * back to the leagues step so the user can resolve them. On success
+	 * advance to `gone`.
 	 */
 	const runDelete = async () => {
 		if (!handleMatches || inFlight) {
@@ -338,12 +338,10 @@
 		errorKey = null;
 		errorParams = undefined;
 
-		// Call `deleteMyAccount` FIRST. The satellite applies league resolution
-		// + the owner-leagues guard BEFORE the soft-delete, so a refusal
+		// The API applies league resolution + the owner-leagues guard BEFORE
+		// the soft-delete and cancels open orders only AFTER it, so a refusal
 		// (`owns_non_empty_league` / `league_resolution_failed`) leaves the
-		// account fully intact. We must not cancel the user's open orders
-		// until the delete has actually committed; otherwise a transient
-		// refusal would irreversibly wipe orders without deleting anything.
+		// account and its orders fully intact.
 		let result: Awaited<ReturnType<typeof deleteMyAccount>>;
 
 		try {
@@ -387,18 +385,6 @@
 			inFlight = false;
 
 			return;
-		}
-
-		// Soft-delete committed. Now cancel open orders FE-side (the satellite
-		// can't reach the clearing engine). A cancel failure here can't undo
-		// the delete; the account is recoverable for 30 days and any open
-		// trades settle at expiry regardless, so we still proceed to `gone`.
-		try {
-			for (const order of openOrders) {
-				await cancelLimitOrder(order.order_id);
-			}
-		} catch (err: unknown) {
-			console.error('DeleteAccountFlow: order cancel after delete failed', err);
 		}
 
 		step = 'gone';
@@ -1187,8 +1173,6 @@
 	.del-league-meta {
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1250,8 +1234,6 @@
 
 	.del-league-select-label {
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1351,8 +1333,6 @@
 	.del-confirm-label {
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1412,8 +1392,6 @@
 		margin: 0;
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -1479,8 +1457,6 @@
 		margin-bottom: 0.5rem;
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: 0.2em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

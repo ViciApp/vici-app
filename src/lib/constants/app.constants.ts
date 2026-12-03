@@ -1,15 +1,8 @@
-import type { RegistryDid } from '#declarations';
-import { DAY_IN_MS, WEEK_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
-import { isDev } from '#lib/env/app.env.ts';
-import { toNullable, type Nullable } from '@dfinity/utils';
-
-export const REPLICA_HOST = isDev() ? window.location.origin : 'https://icp-api.io';
+import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 
 // eslint-disable-next-line no-restricted-syntax -- This is the definition
 export const ZERO = 0n;
 
-export const PAYOFF_TYPE: RegistryDid.PayoffType = { Binary: null };
-export const STRIKE: Nullable<RegistryDid.Price> = toNullable();
 export const PRICE_DECIMALS = 2;
 /**
  * Must match `icdc-core` `shared::constants::USD_DECIMALS` (margin / equity use this scale).
@@ -18,24 +11,19 @@ export const USD_DECIMALS = 4;
 
 export const VICI_ORACLE_V1 = 'VICI_ORACLE_V1';
 
-/**
- * Maximum length of a series' resolution clause (`Resolution.clause`). Mirrors
- * the `icdc-core` registry bound; a clause beyond this is rejected with
- * `ResolutionClauseTooLong`. Used to validate the admin form and to cap the
- * clause sent in `add_series` / `fork_series`.
- */
-export const RESOLUTION_CLAUSE_MAX_LENGTH = 1024;
-
 /** Placeholder for an absent / not-yet-served value in the UI: an en dash,
  * which code standard rule 14 allows on its own (it bans only the em dash). */
 export const EMPTY_VALUE = '–';
 
 /**
- * Retention horizon for the `resolved_results` collection, in milliseconds.
+ * Retention horizon for the `resolved_results` table, in milliseconds.
  *
  * The friend-readable results feed accrues one row per participant of every
- * resolved market and would grow unbounded without a cap, so the satellite's
- * controllers-only cleanup prunes rows whose `resolvedAtMs` is older than this.
+ * resolved market and would grow unbounded without a cap, so the API's
+ * `prune-resolved-results` worker job deletes rows whose `resolvedAtMs` is
+ * older than this, and the feed read skips them meanwhile. The API keeps its
+ * own copy (`backend/src/social/resolved-results.ts`), pinned equal by the
+ * shared-drift suite.
  * The horizon must not be shorter than the digest's active `StandingsWindow`
  * (the longest bounded window the consumer reads is `'month'`); it is sized at
  * 45 days (a calendar month plus a ~2-week grace margin) so a row stays
@@ -52,23 +40,8 @@ export const RESOLVED_RESULTS_RETENTION_MS = 45 * DAY_IN_MS;
  */
 export const ACCOUNT_RECOVERY_WINDOW_MS = 30 * DAY_IN_MS;
 
-export const II_MAX_TIME_TO_LIVE_NS = WEEK_IN_NANOSECONDS;
-
-export const WALLET_PAGINATION = 10n;
-
 /** Rows per page on the `/dash/transactions` history table. */
 export const TRANSACTION_HISTORY_PAGE_SIZE = 10;
-
-/**
- * Ledger-walk bounds for the transaction-history page. The page needs the
- * user's full VXP ledger trail to label bonuses and compute running
- * balances, so it pages the ICRC index to exhaustion; these cap a
- * pathological account at `PAGE_SIZE × MAX_PAGES` transactions, after which
- * the page renders a "history starts here" footer instead of fanning out
- * unbounded query calls.
- */
-export const TRANSACTION_HISTORY_LEDGER_PAGE_SIZE = 100n;
-export const TRANSACTION_HISTORY_MAX_LEDGER_PAGES = 20;
 
 /**
  * Default auto-dismiss duration for global toasts (`notificationsStore`).

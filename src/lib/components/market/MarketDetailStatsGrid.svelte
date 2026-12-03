@@ -175,10 +175,8 @@
 
 	.market-stats-eyebrow {
 		color: var(--text-muted);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-stats-value-row {

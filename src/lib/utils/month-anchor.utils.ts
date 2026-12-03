@@ -4,8 +4,8 @@ export const MONTH_ANCHOR_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 /**
  * The UTC `YYYY-MM` anchor of the month containing `ms`: the key of every
  * monthly doc (affiliation stats, user monthly stats, tournaments). UTC so
- * the satellite, which runs on IC time, and every browser agree on the
- * month around a rollover.
+ * the API (whose `monthAnchorFromMs` is UTC too) and every browser agree on
+ * the month around a rollover, whatever their time zone.
  */
 export const monthAnchorFromMs = (ms: number): string => {
 	const d = new Date(ms);

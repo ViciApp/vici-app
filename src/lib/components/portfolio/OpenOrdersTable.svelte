@@ -62,9 +62,7 @@
 	const rowCategoryLabel = (marketId: MarketId): string | null => {
 		const micro = primaryMicro($marketTags[marketId] ?? []);
 
-		return nonNullish(micro)
-			? categoryLabel({ category: micro, variant: 'short', locale: $localeStore })
-			: null;
+		return nonNullish(micro) ? categoryLabel({ category: micro, locale: $localeStore }) : null;
 	};
 
 	const handleCancel = async ({
@@ -224,10 +222,8 @@
 		align-items: center;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 9.5px;
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		border-radius: var(--r-4);
@@ -254,10 +250,8 @@
 		align-items: center;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 9.5px;
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		border-radius: var(--r-4);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		color: var(--text-muted);
@@ -282,18 +276,14 @@
 
 	.portfolio-row-prob {
 		font-size: var(--text-eyebrow, 11px);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
 	:global(.portfolio-row-cancel) {
 		flex: 0 0 auto;
 		padding: 0.25rem 0.625rem;
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: var(--tracking-wide);
-		text-transform: uppercase;
 		color: var(--no);
 		background: var(--no-wash);
 		border-radius: 0.5rem;

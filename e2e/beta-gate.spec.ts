@@ -1,0 +1,40 @@
+import { E2E_ADMIN_EMAIL } from '../backend/e2e/fixtures';
+import { AppPage, uniqueEmail } from './pages/app.page';
+import { expect, test } from './support/fixtures';
+
+/**
+ * The beta access gate as an operator drives it (the admin settings API) and
+ * as a visitor meets it (the sign-in screen). The `admin` fixture clears the
+ * gate on teardown, so every other spec runs with it open.
+ */
+test.describe('beta access gate', () => {
+	test('the allowlist-only gate refuses an unknown email with the beta message', async ({
+		page,
+		admin
+	}) => {
+		const app = new AppPage(page);
+
+		await admin.setBetaGate({ enabled: true, emails: [E2E_ADMIN_EMAIL] });
+
+		await app.openSignIn();
+		await app.requestCode(uniqueEmail('closed'));
+
+		await expect(app.betaClosedMessage).toBeVisible();
+		// Refused before any code is issued: the screen never advances.
+		await expect(app.codeInput).toBeHidden();
+	});
+
+	test('allowNewUsers admits a new email', async ({ page, admin, backend }) => {
+		const app = new AppPage(page);
+
+		await admin.setBetaGate({ enabled: true, emails: [E2E_ADMIN_EMAIL], allowNewUsers: true });
+
+		// A new person gets a code and a session, and is asked for a handle.
+		const newcomer = uniqueEmail('newcomer');
+
+		await app.openSignIn();
+		await app.requestCode(newcomer);
+		await app.enterCode({ email: newcomer, backend });
+		await app.waitForNewAccountHandleStep();
+	});
+});

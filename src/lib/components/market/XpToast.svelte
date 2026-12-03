@@ -10,14 +10,14 @@
 	 * so the pop confirms the act, "CALLED YES · {amount} IN PLAY", light
 	 * and celebratory, never implying a payout. A genuine milestone /
 	 * streak bonus (real VXP grant) rides along as a trailing chip. Fires
-	 * on every committed YES / NO swipe; renders nothing for SKIP.
+	 * on every committed YES / NO swipe; renders nothing for PASS.
 	 *
 	 * Positioned at the deck top, anchored to the exit edge (`is-yes` →
 	 * right, `is-no` → left) so it trails the gesture. Non-blocking;
 	 * self-dismisses ~1.5 s after mount via the `xp-toast-pop` envelope.
 	 */
 	interface Props {
-		side: CallSide | 'SKIP';
+		side: CallSide | 'PASS';
 		amount?: number;
 		bonus?: number;
 		onDone?: () => void;
@@ -39,7 +39,7 @@
 		}
 	});
 
-	const visible = $derived(side !== 'SKIP' && amount > 0);
+	const visible = $derived(side !== 'PASS' && amount > 0);
 
 	const sideClass = $derived(side === 'YES' ? 'is-yes' : 'is-no');
 	const sideLabel = $derived(

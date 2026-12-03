@@ -1,5 +1,9 @@
 import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
-import { formatPriceMove24h, priceMove24h } from '#lib/utils/market-price-move.utils.ts';
+import {
+	formatPriceMove,
+	formatPriceMove24h,
+	priceMove24h
+} from '#lib/utils/market-price-move.utils.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -54,10 +58,18 @@ describe('market-price-move.utils', () => {
 		});
 	});
 
+	describe('formatPriceMove', () => {
+		it('signs the move in points', () => {
+			assert.equal(formatPriceMove({ move: 4, locale: 'en' }), '+4');
+			assert.equal(formatPriceMove({ move: -3, locale: 'en' }), '\u22123');
+			assert.equal(formatPriceMove({ move: 0, locale: 'en' }), '0');
+		});
+	});
+
 	describe('formatPriceMove24h', () => {
 		it('signs the move and names the 24h window', () => {
 			assert.equal(formatPriceMove24h({ move: 4, locale: 'en' }), '+4 in 24h');
-			assert.equal(formatPriceMove24h({ move: -3, locale: 'en' }), '-3 in 24h');
+			assert.equal(formatPriceMove24h({ move: -3, locale: 'en' }), '\u22123 in 24h');
 			assert.equal(formatPriceMove24h({ move: 0, locale: 'en' }), '0 in 24h');
 		});
 	});

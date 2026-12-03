@@ -6,18 +6,17 @@ import { MINUTE_IN_MS } from '#lib/constants/time.constants.ts';
  * The "add your own university" pass: submit a school + school email,
  * receive a 6-digit code, verify membership. When `true`, the picker
  * exposes the add-your-own CTAs, founder badges, and the empty-state
- * "add" hero, and the submit/verify round-trips call the satellite
- * `submitSchool` / `verifySchoolCode` endpoints (which mail the code via
- * the `vici-courier` relay). When `false`, only the directory browse +
+ * "add" hero, and the submit/verify round-trips call the API's
+ * `/api/v1/school/submit` / `/verify` routes (which mail the code through
+ * the API's transactional email). When `false`, only the directory browse +
  * fuzzy search + status badges + the always-reachable "use it
  * unverified" path ship.
  *
- * Prerequisites for `true` to actually work in an environment: the
- * satellite functions for that environment must be the build that
- * includes `submitSchool` / `verifySchoolCode`, AND a controller must
- * have set the `app_config/school_relay` doc; otherwise submit fails
- * server-side (gated by the relay config). Confirm both before
- * deploying the frontend with this on.
+ * Prerequisite for `true` to actually work in an environment: an admin
+ * must have set the API's `school_verification` app setting to
+ * `{ "enabled": true }` (`backend/src/school/verification.ts`); otherwise
+ * submit is refused server-side. Confirm it before deploying the frontend
+ * with this on.
  */
 export const SCHOOL_PASS2_ENABLED = true;
 
@@ -47,12 +46,3 @@ export const SCHOOL_CODE_MAX_ATTEMPTS = 5;
  * against being used as a spam relay.
  */
 export const SCHOOL_VERIFY_DAILY_CAP = 5;
-
-/**
- * Longest school name a verification may carry: the name becomes the
- * submission's and a new school's registry name, and its slug the school id.
- */
-export const SCHOOL_NAME_MAX_LENGTH = 128;
-
-/** A verification's country is an ISO-3166 alpha-2 code. */
-export const SCHOOL_COUNTRY_CODE_LENGTH = 2;

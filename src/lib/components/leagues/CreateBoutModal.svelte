@@ -2,6 +2,7 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { Search, X } from '@lucide/svelte/icons';
 	import BottomSheet from '#lib/components/ui/BottomSheet.svelte';
+	import { macroLabelKey } from '#lib/constants/market-taxonomy.constants.ts';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { track } from '#lib/services/analytics.services.ts';
@@ -34,9 +35,9 @@
 	 * unambiguous):
 	 *
 	 *  1. Pick your league; only the leagues the caller owns or admins
-	 *     can send a challenge (the satellite assert hard-rejects everyone
-	 *     else). Auto-skipped when the caller owns/admins exactly one league
-	 *     or when `fromLeagueId` pins the challenger; the empty state routes
+	 *     can send a challenge (the API rejects everyone else).
+	 *     Auto-skipped when the caller owns/admins exactly one league or
+	 *     when `fromLeagueId` pins the challenger; the empty state routes
 	 *     to Leagues when they have none.
 	 *  2. Opponent; a searchable list of challengeable leagues
 	 *     (`listChallengeableLeagues`): public leagues plus the caller's
@@ -46,11 +47,11 @@
 	 *  4. Amount: an optional VXP amount (0–500); 0 means pride only.
 	 *  5. Trash-talk: an optional short message (brevity rewarded).
 	 *  6. Duration: 7 / 14 / 30 days, mapped to the kickoff → settle
-	 *     window the satellite stores.
+	 *     window the API stores.
 	 *
 	 * Wraps the same `proposeBattle` service the league-detail Challenge
-	 * action uses, so the satellite contract is identical regardless of
-	 * entry point.
+	 * action uses, so the API contract is identical regardless of entry
+	 * point.
 	 */
 	interface Props {
 		isOpen: boolean;
@@ -73,8 +74,8 @@
 	// narrowings the design highlights, labelled via the macro catalog.
 	const SCOPE_OPTIONS: readonly { value: BattleScope; key: MessageKey }[] = [
 		{ value: 'all', key: 'battles.create.scope_all' },
-		{ value: 'sports', key: 'market.macro.sports' },
-		{ value: 'economy', key: 'market.macro.economy' }
+		{ value: 'sport', key: macroLabelKey('sport') },
+		{ value: 'economics', key: macroLabelKey('economics') }
 	];
 
 	// Start as 'loading' so the first open shows the spinner immediately
@@ -315,7 +316,7 @@
 				<!-- Step 1 · Your league (the challenger side) -->
 				{#if ownedLeagues.length > 1 && !isPinned}
 					<fieldset class="create-bout-field">
-						<legend class="allcaps create-bout-label">
+						<legend class="small-label create-bout-label">
 							{t({ locale: $localeStore, key: 'battles.create.label_your_league' })}
 						</legend>
 						<div class="create-bout-league-row">
@@ -338,7 +339,7 @@
 						 they look for their league in the opponent list (where it is
 						 correctly excluded, since a league can't challenge itself). -->
 					<div class="create-bout-field">
-						<span class="allcaps create-bout-label">
+						<span class="small-label create-bout-label">
 							{t({ locale: $localeStore, key: 'battles.create.label_your_league' })}
 						</span>
 						<div class="create-bout-resolved">
@@ -352,7 +353,7 @@
 				{#if fromLeague}
 					<!-- Step 2 · Opponent (searchable challengeable-league picker) -->
 					<div class="create-bout-field">
-						<span class="allcaps create-bout-label">
+						<span class="small-label create-bout-label">
 							{t({ locale: $localeStore, key: 'battles.create.label_opponent' })}
 						</span>
 
@@ -401,7 +402,7 @@
 											>
 												<span class="create-bout-opponent-name">{league.name}</span>
 												{#if !isLeaguePubliclyListed(league)}
-													<span class="allcaps create-bout-opponent-tag">
+													<span class="small-label create-bout-opponent-tag">
 														{t({ locale: $localeStore, key: 'battles.create.opponent_private' })}
 													</span>
 												{/if}
@@ -413,7 +414,7 @@
 						{:else}
 							<div class="create-bout-resolved">
 								<div class="create-bout-resolved-text">
-									<span class="allcaps create-bout-resolved-eyebrow">
+									<span class="small-label create-bout-resolved-eyebrow">
 										{t({ locale: $localeStore, key: 'leagues.battle.propose.opponent_resolved' })}
 									</span>
 									<span class="create-bout-resolved-name">{opponent.name}</span>
@@ -428,7 +429,7 @@
 					{#if opponent}
 						<!-- Step 3 · Scope -->
 						<fieldset class="create-bout-field">
-							<legend class="allcaps create-bout-label">
+							<legend class="small-label create-bout-label">
 								{t({ locale: $localeStore, key: 'battles.create.label_scope' })}
 							</legend>
 							<div class="create-bout-duration-row">
@@ -449,7 +450,7 @@
 						<!-- Step 4 · Amount (optional) -->
 						<div class="create-bout-field">
 							<div class="create-bout-amount-head">
-								<span class="allcaps create-bout-label">
+								<span class="small-label create-bout-label">
 									{t({ locale: $localeStore, key: 'battles.create.label_amount' })}
 								</span>
 								<span class="num create-bout-amount-value">
@@ -476,7 +477,7 @@
 
 						<!-- Step 5 · Trash-talk (optional) -->
 						<div class="create-bout-field">
-							<label class="allcaps create-bout-label" for="create-bout-trash-talk">
+							<label class="small-label create-bout-label" for="create-bout-trash-talk">
 								{t({ locale: $localeStore, key: 'battles.create.label_trash_talk' })}
 							</label>
 							<input
@@ -499,7 +500,7 @@
 
 						<!-- Step 6 · Duration -->
 						<fieldset class="create-bout-field">
-							<legend class="allcaps create-bout-label">
+							<legend class="small-label create-bout-label">
 								{t({ locale: $localeStore, key: 'battles.create.label_duration' })}
 							</legend>
 							<div class="create-bout-duration-row">
@@ -724,7 +725,6 @@
 		flex-shrink: 0;
 		font-size: var(--t-10);
 		color: var(--text-muted);
-		letter-spacing: var(--tracking-allcaps);
 	}
 
 	.create-bout-amount-head {
@@ -774,7 +774,6 @@
 	.create-bout-resolved-eyebrow {
 		font-size: var(--t-10);
 		color: var(--text-muted);
-		letter-spacing: var(--tracking-allcaps);
 	}
 
 	.create-bout-resolved-name {

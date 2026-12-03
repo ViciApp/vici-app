@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
+
 	interface Props {
 		/**
 		 * `arriving` fades the hand in, `pressing` sets it down on the card,
@@ -28,6 +30,7 @@
 	class:pressing={phase === 'pressing'}
 	class:still={phase === 'still'}
 	aria-hidden="true"
+	data-tid={TestId.LandingDeckHand}
 >
 	<svg fill="none" height="64" viewBox="0 0 64 64" width="64">
 		<circle class="touch" cx="27" cy="17" r="13" stroke-width="1.5" />
@@ -54,8 +57,8 @@
 		pointer-events: none;
 		transform: translateY(10px) scale(1.12);
 		transition:
-			opacity 260ms var(--deck-ease),
-			transform 320ms var(--deck-ease);
+			opacity 240ms var(--deck-ease),
+			transform 240ms var(--deck-ease);
 	}
 
 	.hand.entered {

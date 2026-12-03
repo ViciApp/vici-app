@@ -9,6 +9,7 @@
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { tx } from '../db/client';
+import { cachedByInput, PUBLIC_READ_TTL_MS } from '../engine/cache';
 import { settledTotals } from '../engine/clearing';
 import { seriesIdsForTag } from '../markets/tag-index';
 import {
@@ -19,10 +20,10 @@ import {
 	getBattle,
 	shapeBattle,
 	type Battle,
+	type BattleScope,
 	type BattleWinner
 } from './battles';
 import { getLeagueMember, leagueMemberPrincipals } from './members';
-import type { BattleScope } from './stats';
 
 /** The series allow-list for a scope: undefined = every series counts; a tag
  * scope reads its index bucket, and an empty bucket scores the battle as a
@@ -169,7 +170,7 @@ export const resolveBattleFromSettlements = async ({
 			 where id = $1
 			 returning id, kind, side_a, side_b, proposer_user_id, state,
 			   kickoff_ms::text, settle_ms::text, scope, amount, trash_talk,
-			   respond_by_ms::text, responded_at_ms::text, baseline_a, baseline_b,
+			   respond_by_ms::text, responded_at_ms::text,
 			   score_a, score_b, calls_a, calls_b, winner, resolved_at_ms::text`,
 			[battleId, scoreA, scoreB, callsA, callsB, winner, nowMs]
 		);
@@ -217,9 +218,12 @@ export const readBattleLiveScore = async ({
 		return;
 	}
 
-	const { scoreA, scoreB, callsA, callsB, winner } = await computeScoreline({
-		battle,
-		toMs: nowMs
+	// Every member of either side reads the same standings, so one clearing
+	// read per battle serves them all for the public read window.
+	const { scoreA, scoreB, callsA, callsB, winner } = await cachedByInput({
+		key: `battle-live:${battle.id}`,
+		ttlMs: PUBLIC_READ_TTL_MS,
+		load: async () => await computeScoreline({ battle, toMs: nowMs })
 	});
 
 	return { scoreA, scoreB, callsA, callsB, leader: winner };

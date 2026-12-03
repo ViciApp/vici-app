@@ -62,10 +62,8 @@
 		box-shadow: var(--shadow-card);
 	}
 	.streak-break-sub {
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--text-muted);
 		opacity: 0.56;
 	}

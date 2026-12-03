@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import LandingMarketsDetail from '#lib/components/landing/LandingMarketsDetail.svelte';
+	import LandingLiveList from '#lib/components/landing/LandingLiveList.svelte';
+	import LandingLiveRail from '#lib/components/landing/LandingLiveRail.svelte';
 	import LandingMarketsLead from '#lib/components/landing/LandingMarketsLead.svelte';
 	import LandingMarketsMovers from '#lib/components/landing/LandingMarketsMovers.svelte';
 	import LandingMarketsRow from '#lib/components/landing/LandingMarketsRow.svelte';
 	import type { LandingMarketsLayout } from '#lib/constants/landing-markets.constants.ts';
+	import { getLandingLiveRooms } from '#lib/stores/landing-live-rooms.svelte.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
@@ -12,10 +14,12 @@
 	import type { SettleGroup } from '#lib/utils/landing-markets.utils.ts';
 
 	/**
-	 * The Markets board under the filters. Front page: the lead, "Moving now"
-	 * and the list in sections by when markets settle, a row opening in place.
-	 * Table: a compact lead and one list soonest first, a row opening the side
-	 * panel. While filtering, one list of every match.
+	 * The Markets board under the filters; with the Live chip on, the live
+	 * events only (`LandingLiveList`). Both layouts open on the lead
+	 * ("Trending") and "Moving now". Front page: then the list in sections by
+	 * when markets settle. Table: a compact lead, then one list soonest first.
+	 * The lead, a tile or a row opens its market in the detail panel. While
+	 * filtering, one list of every match.
 	 */
 	interface Props {
 		layout: LandingMarketsLayout;
@@ -27,15 +31,14 @@
 		sections: { group?: SettleGroup; markets: Market[] }[];
 		filtering: boolean;
 		loading: boolean;
+		/** On a phone the loading lead is where a card floating in lands; on wider layouts its shape differs from the artwork, so it is not a target. */
+		phone?: boolean;
 		nowMs: number;
-		size: number;
 		selectedId?: string;
-		/** Id of the table's side panel. */
-		panelId: string;
+		/** Id of the detail panel a market opens in, while it is on the page. */
+		panelId?: string;
 		uid: string;
 		onselect: (market: Market) => void;
-		onpick: (market: Market) => void;
-		onsizechange: (size: number) => void;
 	}
 
 	const {
@@ -46,15 +49,24 @@
 		sections,
 		filtering,
 		loading,
+		phone = false,
 		nowMs,
-		size,
 		selectedId,
 		panelId,
 		uid,
-		onselect,
-		onpick,
-		onsizechange
+		onselect: selectMarket
 	}: Props = $props();
+
+	// The live events: "Live now" between Trending and Moving now, those of
+	// the category; hidden while a search is typed.
+	const live = getLandingLiveRooms();
+	const liveShown = $derived(nonNullish(live) && !live.searching);
+
+	// A market picked takes the detail container from an open live room.
+	const onselect = (market: Market): void => {
+		live?.close();
+		selectMarket(market);
+	};
 
 	const table = $derived(layout === 'table');
 	const empty = $derived(sections.every(({ markets }) => markets.length === 0));
@@ -74,8 +86,21 @@
 		});
 </script>
 
-{#if loading}
-	<div class="lmb-skeleton is-lead" aria-busy="true"></div>
+{#snippet liveRail()}
+	{#if liveShown && nonNullish(live)}
+		<LandingLiveRail category={live.category} headingId="{uid}-live" rooms={live} />
+	{/if}
+{/snippet}
+
+{#if liveShown && live?.only === true}
+	<LandingLiveList rooms={live} {uid} />
+{:else if loading}
+	<!-- On a phone, a card floating in before the list has loaded lands on the lead's place. -->
+	<div
+		class="lmb-skeleton is-lead"
+		aria-busy="true"
+		data-landing-markets-lead-art={phone ? '' : undefined}
+	></div>
 	{#each [0, 1, 2, 3, 4] as row (row)}
 		<div class="lmb-skeleton" aria-hidden="true"></div>
 	{/each}
@@ -85,24 +110,31 @@
 			<h2 id="{uid}-trending" class="lmb-heading">
 				{t({ locale: $localeStore, key: 'markets.section.trending' })}
 			</h2>
-			{#if table}
-				<LandingMarketsLead
-					compact
-					detailId={panelId}
-					market={lead}
-					{nowMs}
-					onselect={() => onselect(lead)}
-					selected={selectedId === lead.id}
-					{size}
+			<LandingMarketsLead
+				compact={table}
+				detailId={panelId}
+				market={lead}
+				{nowMs}
+				onselect={() => onselect(lead)}
+				selected={selectedId === lead.id}
+				{view}
+			/>
+			{@render liveRail()}
+			{#if movers.length > 0}
+				<LandingMarketsMovers
+					controls={panelId}
+					headingId="{uid}-movers"
+					{movers}
+					{onselect}
+					{selectedId}
 					{view}
 				/>
-			{:else}
-				<LandingMarketsLead market={lead} {nowMs} {size} {view} />
-				{#if movers.length > 0}
-					<LandingMarketsMovers headingId="{uid}-movers" {movers} {onpick} {view} />
-				{/if}
 			{/if}
 		</section>
+	{/if}
+
+	{#if isNullish(lead)}
+		{@render liveRail()}
 	{/if}
 
 	{#if !empty}
@@ -122,22 +154,15 @@
 				>
 					{#each section.markets as market, index (market.id)}
 						<LandingMarketsRow
-							controls={table ? panelId : `${uid}-x-${market.id}`}
+							controls={panelId}
 							index={offset + index}
 							{market}
 							{nowMs}
 							onselect={() => onselect(market)}
 							selected={selectedId === market.id}
-							{size}
 							{table}
 							{view}
-						>
-							{#snippet expansion()}
-								{#if !table}
-									<LandingMarketsDetail inRow {market} {nowMs} {onsizechange} {size} {view} />
-								{/if}
-							{/snippet}
-						</LandingMarketsRow>
+						/>
 					{/each}
 				</ul>
 			{/each}
@@ -160,7 +185,7 @@
 
 	.lmb-heading {
 		margin: 0 0 -6px;
-		font: 700 18px/1 var(--font-headline, var(--font-display));
+		font: 700 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.02em;
 	}
 
@@ -181,19 +206,19 @@
 	.lmb-none {
 		margin: 0;
 		padding: 28px 12px;
-		font: 500 15px/1.4 var(--font-display);
+		font: 400 15px/1.4 var(--font-display);
 		color: var(--lm-quiet);
 	}
 
 	.lmb-skeleton {
 		height: 64px;
-		border-radius: 18px;
+		border-radius: 20px;
 		background: var(--lm-pane-a);
 		opacity: 0.6;
 	}
 
 	.lmb-skeleton.is-lead {
 		height: 220px;
-		border-radius: 24px;
+		border-radius: 20px;
 	}
 </style>

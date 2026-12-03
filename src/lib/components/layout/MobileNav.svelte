@@ -375,10 +375,8 @@
 		color: var(--fg-faint, var(--text-muted));
 		cursor: pointer;
 		font-family: var(--font-data);
-		font-size: 9px;
+		font-size: var(--t-11);
 		font-weight: 500;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 		transition:
 			color 180ms var(--ease-vici, ease),
 			transform 100ms var(--ease-vici, ease);

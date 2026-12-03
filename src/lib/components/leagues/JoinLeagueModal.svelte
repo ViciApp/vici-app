@@ -169,8 +169,6 @@
 			// generic message for anything else (raw error logged below).
 			if (message === 'No league found for that invite code.') {
 				submitError = 'leagues.join.error_not_found';
-			} else if (message === 'Already a member of this league.') {
-				submitError = 'leagues.join.error_already_member';
 			} else if (message === JOIN_LEAGUE_ERRORS.rate_limited) {
 				submitError = 'leagues.join.error_rate_limited';
 			} else {
@@ -207,14 +205,14 @@
 		{#if pasteHint}
 			<button class="league-paste-hint" onclick={usePasteHint} type="button">
 				<span class="code acc">{pasteHint}</span>
-				<span class="mute allcaps">
+				<span class="mute small-label">
 					{t({ locale: $localeStore, key: 'leagues.join.paste_hint' })}
 				</span>
 			</button>
 		{/if}
 
 		<label class="league-field">
-			<span class="league-field-label allcaps">
+			<span class="league-field-label small-label">
 				{t({ locale: $localeStore, key: 'leagues.join.label_code' })}
 			</span>
 			<input

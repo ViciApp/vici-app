@@ -2,12 +2,10 @@
 	import { nonNullish } from '@dfinity/utils';
 	import { onMount, type Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import ClaimBanner from '#lib/components/claim/ClaimBanner.svelte';
-	import MoveNoticeBanner from '#lib/components/claim/MoveNoticeBanner.svelte';
-	import GuestSaveHost from '#lib/components/guest/GuestSaveHost.svelte';
 	import DesktopAppNav from '#lib/components/layout/DesktopAppNav.svelte';
 	import MobileNav from '#lib/components/layout/MobileNav.svelte';
 	import Loaders from '#lib/components/loaders/Loaders.svelte';
+	import ChallengeShareHost from '#lib/components/market/ChallengeShareHost.svelte';
 	import MenagerieCelebrationHost from '#lib/components/menagerie/MenagerieCelebrationHost.svelte';
 	import SurfaceTipHost from '#lib/components/onboarding/SurfaceTipHost.svelte';
 	import AccountReturnGate from '#lib/components/settings/AccountReturnGate.svelte';
@@ -17,9 +15,7 @@
 	import { PENDING_ONBOARDING_STORAGE_KEY } from '#lib/constants/profile.constants.ts';
 	import { AppPath, PublicPath } from '#lib/constants/routes.constants.ts';
 	import { TestId } from '#lib/constants/test-ids.constants.ts';
-	import { guestMode } from '#lib/derived/guest.derived.ts';
 	import { authBusy, userSignedIn, userSignedOutResolved } from '#lib/derived/user.derived.ts';
-	import { installE2eResetHook } from '#lib/dev/e2e-reset.ts';
 	import {
 		drainPendingOnboarding,
 		hasPendingOnboarding
@@ -73,10 +69,6 @@
 		// browser-only (see `a2hs.store`).
 		initA2hs();
 
-		// Dev-only: expose the e2e profile-reset hook so the onboarding spec can
-		// escape the shared dev mock identity. No-op in production.
-		installE2eResetHook();
-
 		return () => {
 			delete document.documentElement.dataset.app;
 		};
@@ -101,18 +93,8 @@
 	// public route alongside the markets exemption above.
 	const isPublicInfoRoute = $derived(page.url.pathname.startsWith('/info/'));
 
-	// Guest preview surface: an active guest session (the onboarding Skip path)
-	// may reach Flow to predict freely with no account. Scoped to Flow: that is
-	// all the preview funnel needs, and it keeps a plain signed-out visitor (no
-	// guest session) bounced to /signin everywhere as before. A guest never has
-	// a real principal, so every auth-requiring path past Flow stays gated.
-	const isGuestAllowedRoute = $derived(
-		$guestMode && page.url.pathname.startsWith(resolveAppPath(AppPath.Flow))
-	);
-
-	// Auth-hydration window. After a provider resolves (notably the
-	// Internet Identity multi-account path), `goto(Flow)` can mount this
-	// shell while `onAuthStateChange` is still hydrating the profile:
+	// Auth-hydration window. After a provider resolves, `goto(Flow)` can
+	// mount this shell while `Authn` is still hydrating the profile:
 	// `authBusy` is true, or the session is present but `profile` hasn't
 	// landed yet. In that window neither redirect effect below should fire
 	// (they'd bounce mid-hydration) and the shell must not paint an empty
@@ -129,7 +111,7 @@
 	// Auth gate: every (app) route requires a session. We only
 	// redirect once `userSignedOutResolved` is true, i.e. after the
 	// initial auth handshake has completed. Reacting to `authBusy`
-	// directly would bounce users to /signin during a normal page
+	// directly would bounce users out during a normal page
 	// load. See `docs/ai/frontend/design.md` §8.1.
 	//
 	// Belt-and-braces: also require `!$userSignedIn` so a transient
@@ -143,7 +125,7 @@
 			return;
 		}
 
-		if (isPublicMarketsRoute || isPublicInfoRoute || isGuestAllowedRoute) {
+		if (isPublicMarketsRoute || isPublicInfoRoute) {
 			return;
 		}
 
@@ -161,14 +143,16 @@
 
 		// The markets board (`/app`) has a public counterpart, the landing's
 		// Markets view: a signed-out visitor goes there, the query string
-		// riding along. Every other surface needs an account, so `/signin`.
+		// riding along. Every other surface needs an account, and there is no
+		// public way in to one (the team signs in at the unlinked `/team`), so
+		// the landing.
 		if (page.url.pathname === resolveAppPath(AppPath.Home)) {
 			void goto(signedOutMarketsHref(page.url.search), { replace: true });
 
 			return;
 		}
 
-		void goto(resolve(PublicPath.SignIn), { replace: true });
+		void goto(resolve(PublicPath.Landing), { replace: true });
 	});
 
 	// Post-signin onboarding handoff. The drain logic (parse the pre-auth
@@ -244,7 +228,7 @@
 	// Beat 3 swaps the provider stack for a Finish button). We gate on
 	// `!profileExisted` so returning users whose legacy profiles default
 	// `onboardingCompleted` to `false` are NOT re-prompted; their
-	// existing satellite-side profile wins.
+	// existing profile wins.
 	$effect(() => {
 		if (
 			!browser ||
@@ -294,18 +278,6 @@
 		a fake-mobile phone bezel.
 	-->
 	<DesktopAppNav />
-
-	<!--
-		Legacy-build-only migration banners for signed-in users: an informational
-		"VICI is moving" notice until the cutover switch, then the claim banner
-		that invites them to carry their account over. The claim service gates
-		both on the same switch so at most one renders, and neither on the web2
-		build.
-	-->
-	{#if $userSignedIn}
-		<MoveNoticeBanner />
-		<ClaimBanner />
-	{/if}
 
 	<main class="screen-scroll">
 		{#if authResolving}
@@ -384,12 +356,11 @@
 	<NotifToastHost />
 
 	<!--
-		Guest conversion funnel. For a signed-out guest previewing Flow it
-		mounts the standing "start for real" inline CTA and the soft / remind
-		save sheet, gated so they never stack on a menagerie reveal or a Flow
-		beat. Inert (renders nothing) for members and plain signed-out visitors.
+		The challenge share sheet, opened by "Challenge a friend" on a Flow
+		card back or a market detail page. Hosted here because a Flow card's
+		transform would trap a sheet rendered inside it.
 	-->
-	<GuestSaveHost />
+	<ChallengeShareHost />
 
 	<!--
 		Recovery-on-return gate. Self-hides when the profile is active, so

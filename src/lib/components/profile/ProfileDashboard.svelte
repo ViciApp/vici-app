@@ -16,11 +16,11 @@
 	import { SCHOOL_PASS2_ENABLED } from '#lib/constants/school-picker.constants.ts';
 	import { lookupWorldsAffiliation } from '#lib/constants/worlds-affiliations.constants.ts';
 	import { myMenagerieLoading, myMenagerieRows } from '#lib/derived/menagerie.derived.ts';
+	import { myUserStats } from '#lib/derived/user-stats.derived.ts';
 	import { userIsAdmin } from '#lib/derived/user.derived.ts';
 	import { loadMyMenagerieSignals } from '#lib/services/menagerie.services.ts';
 	import { isHandleChange, upsertProfile } from '#lib/services/profile.services.ts';
 	import { getMyReferralCode } from '#lib/services/referral.services.ts';
-	import { loadMyUserStats } from '#lib/services/user-stats.services.ts';
 	import { myAffiliationsStore, refreshMyAffiliations } from '#lib/stores/affiliations.store.ts';
 	import { myAvatarParts } from '#lib/stores/avatar.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -30,7 +30,6 @@
 	import { userStore } from '#lib/stores/user.store.ts';
 	import type { AffiliationKind } from '#lib/types/affiliation.ts';
 	import type { UserProfile } from '#lib/types/profile.ts';
-	import type { UserStatsDoc } from '#lib/types/user-stats.ts';
 	import { affiliationChipStyle } from '#lib/utils/affiliation-chip.utils.ts';
 	import { countryDisplayName } from '#lib/utils/affiliation-name.utils.ts';
 	import { writeToClipboard } from '#lib/utils/clipboard.utils.ts';
@@ -258,7 +257,7 @@
 
 	/* User-stats: drives the Oracle insight's latest-settled record line. */
 
-	let userStats = $state<UserStatsDoc | undefined>(undefined);
+	const userStats = $derived(isOwnProfile ? $myUserStats : undefined);
 
 	const recentSettlements = $derived(userStats?.recentSettlements ?? []);
 
@@ -396,8 +395,8 @@
 	/* Oracle weekly insight: the latest settled call as a record line --- */
 
 	// The newest settled call in the recent window: drives the Oracle's
-	// record card: a win reads "You called it: '{q}?'", a loss reads "The
-	// market went the other way: '{q}?'". `recentSettlements` is newest-first,
+	// record card: a win reads "Called it. '{q}?'", a loss reads "This
+	// call went the other way. '{q}?'". `recentSettlements` is newest-first,
 	// so the head is the latest resolution. The market title (the question) is
 	// resolved live from the shared `displayMarkets` map so it shows the
 	// reader's locale; it falls back to the market id only when the market
@@ -481,23 +480,15 @@
 			return;
 		}
 
-		void (async () => {
-			try {
-				userStats = await loadMyUserStats(profile.owner);
-			} catch (err) {
-				console.error('ProfileDashboard: failed to load user_stats', err);
-			}
-		})();
-
 		// Hydrate the Menagerie's live signals (global standings + referral count)
 		// into the shared store the rail derives from. Best-effort: each leg
 		// settles independently and leaves its trophy at baseline on failure.
 		void loadMyMenagerieSignals();
 
 		// Fetch the viewer's referral code so the hero's "Invite Friends" CTA can
-		// build the canonical `/join/{code}` share URL. The code is assigned by the
-		// satellite profile hook on first profile create (backfilled on the next
-		// save for older accounts), if it's missing the CTA simply hides.
+		// build the canonical `/join/{code}` share URL. The API assigns the code on
+		// first read, so older accounts get one too; if it can't be resolved the
+		// CTA simply hides.
 		void (async () => {
 			try {
 				inviteCode = await getMyReferralCode();
@@ -689,11 +680,11 @@
 					{:else if slot.status === 'unverified'}
 						<!-- Unverified Alma Mater. When membership-email verification
 						     is live ({@link SCHOOL_PASS2_ENABLED}), surface an
-						     actionable "Verify your school →" footnote; the slot is
+						     actionable "Verify your school" footnote; the slot is
 						     a button, so tapping it opens the picker straight on this
 						     school's verify step (see `handleSlotClick`). When the flow
 						     is gated off, fall back to a subtle, non-actionable
-						     "verification: coming soon" hint (a bare "Unverified" pill
+						     "you can verify it soon" hint (a bare "Unverified" pill
 						     on every Alma Mater would read as a defect). Either way it
 						     flows in-line as a footnote, too long for the top-right
 						     pill slot used by the verified / pending badges. -->
@@ -791,7 +782,6 @@
 		lastChangeMs={profile.handleLastChangeMs}
 		onClose={() => (handleEditOpen = false)}
 		onSaved={(handle) => void handleSavedHandle(handle)}
-		owner={profile.owner}
 	/>
 {/if}
 
@@ -906,9 +896,7 @@
 		backdrop-filter: blur(8px);
 		color: #f2ecdc;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
+		font-size: var(--t-11);
 	}
 
 	/* Top scrim keeps the floating controls legible over any backdrop. */
@@ -1022,9 +1010,7 @@
 	.profile-hero-credibility {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
+		font-size: var(--t-11);
 		white-space: nowrap;
 	}
 
@@ -1042,8 +1028,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-12);
 		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		white-space: nowrap;
 		cursor: pointer;
 		transition: border-color var(--d-hover, 140ms) var(--ease-vici, ease);
@@ -1111,17 +1095,14 @@
 	.profile-affiliations-eyebrow {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.profile-affiliations-count {
 		color: var(--text-muted);
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 	}
 
 	.profile-affiliations-grid {
@@ -1211,10 +1192,8 @@
 	.affil-slot-label {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: 0.6rem;
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.affil-slot-value {
@@ -1258,11 +1237,10 @@
 		border-radius: var(--r-pill);
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.08em;
 		white-space: nowrap;
 	}
 
-	/* "Verification: coming soon" hint. Deliberately quiet and
+	/* "You can verify it soon." hint. Deliberately quiet and
 	   theme-adaptive (neutral muted text, no chrome) so it
 	   reads as a passive promise rather than the actionable / attention-
 	   seeking pill the verified (gold) and pending (amber) states use.
@@ -1314,8 +1292,6 @@
 		font-family: var(--font-data);
 		font-size: 0.65rem;
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		cursor: pointer;
 	}
 
@@ -1365,7 +1341,6 @@
 		color: var(--color-primary);
 		font-family: var(--font-data);
 		font-size: var(--t-10);
-		letter-spacing: 0.06em;
 	}
 
 	.profile-menagerie-concept.is-locked {
@@ -1407,9 +1382,7 @@
 		background: var(--bg-popover);
 		color: var(--text-base);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
+		font-size: var(--t-11);
 		box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 		transform: translateX(-50%);
 		animation: profile-toast-rise var(--d-state, 200ms) ease-out both;

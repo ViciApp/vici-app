@@ -6,10 +6,14 @@
 	import LandingDeckCardFront from '#lib/components/landing/LandingDeckCardFront.svelte';
 	import LandingDeckHand from '#lib/components/landing/LandingDeckHand.svelte';
 	import LandingDeckStamps from '#lib/components/landing/LandingDeckStamps.svelte';
+	import { LANDING_EASE_OUT } from '#lib/constants/landing-page.constants.ts';
+	import { LANDING_DECK_CLIP_WARM_TIMEOUT_MS } from '#lib/constants/landing.constants.ts';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketDisplay } from '#lib/stores/market-translations.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
+	import { onIdleOutsideGesture } from '#lib/utils/async.utils.ts';
 	import type {
 		DeckCardFace,
 		DeckPointerRelease,
@@ -32,7 +36,7 @@
 		reducedMotion: boolean;
 		/** Transform the card rises from when it becomes the top card. */
 		enterFrom?: string;
-		/** The first card of the visit: it settles in and its prices count up. */
+		/** The first card of the visit: it settles in. */
 		first?: boolean;
 		/** Whether the footage may be a clip at all (off for data saver and reduced motion). */
 		clip?: boolean;
@@ -41,6 +45,8 @@
 		/** Reduced-motion introduction: both stamps shown at once, nothing moves. */
 		posed?: boolean;
 		backChart?: Snippet<[{ seriesId: string }]>;
+		/** "Challenge a friend" on the back; the row is left out without it. */
+		onchallenge?: () => void;
 		onpress?: () => void;
 		onrelease?: (release: DeckPointerRelease) => void;
 		/** How far the card is toward a stamp, 0 to 1, on every frame it is the top card. */
@@ -60,22 +66,36 @@
 		hand,
 		posed = false,
 		backChart,
+		onchallenge,
 		onpress = () => {},
 		onrelease = () => {},
 		onprogress = () => {}
 	}: Props = $props();
 
 	const PROMOTE_MS = 280;
-	const PROMOTE_EASING = 'cubic-bezier(.23,1,.32,1)';
-	const COUNT_UP_MS = 520;
 	const POSED_STAMP_OPACITY = 0.9;
 
 	let element = $state<HTMLDivElement>();
 	let face = $state<DeckCardFace>(untrack(() => motion.face));
 	let arm = $state<DeckArm>();
 	let settledIn = $state(false);
-	let counting = $state(false);
 	let pointerId: number | undefined;
+
+	// The card underneath loads its clip, paused, once the page is idle: when
+	// it comes up the film is already there and plays at once, as the top card's
+	// does. Never while a finger is down: a swipe carries no video work.
+	let clipWarm = $state(false);
+
+	$effect(() => {
+		if (!clip || place !== 'under' || clipWarm) {
+			return;
+		}
+
+		return onIdleOutsideGesture({
+			run: () => (clipWarm = true),
+			timeout_ms: LANDING_DECK_CLIP_WARM_TIMEOUT_MS
+		});
+	});
 
 	const display = $derived($marketDisplay(card.market));
 
@@ -142,7 +162,7 @@
 			if (!reducedMotion && nonNullish(enterFrom)) {
 				node.animate([{ transform: enterFrom }, { transform: 'translate3d(0,0,0) scale(1)' }], {
 					duration: PROMOTE_MS,
-					easing: PROMOTE_EASING
+					easing: LANDING_EASE_OUT
 				});
 			}
 
@@ -150,10 +170,8 @@
 				return;
 			}
 
-			counting = !reducedMotion;
 			// Two frames: the zoomed-in start has to paint before it can ease out.
 			requestAnimationFrame(() => requestAnimationFrame(() => (settledIn = true)));
-			setTimeout(() => (counting = false), COUNT_UP_MS + 80);
 		});
 	});
 
@@ -239,6 +257,7 @@
 	class:is-under={place === 'under'}
 	aria-hidden={place !== 'top'}
 	data-landing-deck-card={card.entry.seriesId}
+	data-tid={place === 'top' ? TestId.LandingDeckCard : undefined}
 	inert={place !== 'top'}
 	onpointercancel={onpointerup}
 	{onpointerdown}
@@ -247,7 +266,7 @@
 	role="presentation"
 >
 	<LandingDeckArt
-		clip={clip && place !== 'under'}
+		clip={clip && (place !== 'under' || clipWarm)}
 		entry={card.entry}
 		playing={playing && place === 'top'}
 		priority={first}
@@ -258,7 +277,6 @@
 
 	<LandingDeckCardFront
 		{card}
-		countUp_ms={counting ? COUNT_UP_MS : undefined}
 		covered={face.back}
 		{moveLabel}
 		onflip={() => motion.toggleFlip()}
@@ -269,12 +287,11 @@
 	<LandingDeckCardBack
 		{backChart}
 		{card}
-		{moveLabel}
+		{onchallenge}
 		onflip={() => motion.toggleFlip()}
 		resolution={display.resolution}
 		shown={face.back && place === 'top'}
 		title={display.title}
-		trend={moveTrend}
 	/>
 
 	<LandingDeckStamps {hit} noEarns={card.noEarns} yesEarns={card.yesEarns} />
@@ -340,7 +357,7 @@
 	.shade {
 		background: var(--film-bg);
 		opacity: 0;
-		transition: opacity 260ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	.is-under .shade {
@@ -361,7 +378,7 @@
 		/* Nothing is thrown: a called card fades where it stands. */
 		.is-out {
 			opacity: 0;
-			transition: opacity 200ms ease;
+			transition: opacity 240ms ease;
 		}
 	}
 </style>

@@ -63,7 +63,7 @@
 			</span>
 		</button>
 
-		<button class="flow-action flow-action-skip" onclick={() => onAction('SKIP')}>
+		<button class="flow-action flow-action-pass" onclick={() => onAction('PASS')}>
 			<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 				<path
 					d="M5 12l7-7 7 7M5 19l7-7 7 7"
@@ -176,7 +176,6 @@
 	.flow-amount-unit {
 		font-size: var(--t-10);
 		font-weight: 900;
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 
@@ -218,7 +217,7 @@
 		color: var(--no);
 		box-shadow: 0 10px 24px var(--no-wash);
 	}
-	.flow-action-skip {
+	.flow-action-pass {
 		width: 2.75rem;
 		height: 2.75rem;
 		border: 3px solid var(--border-strong);
@@ -238,11 +237,9 @@
 		display: none;
 		align-items: center;
 		gap: 8px;
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.14em;
 		color: var(--text-muted);
-		text-transform: uppercase;
 		margin-top: 0.25rem;
 	}
 	.flow-kbd kbd {

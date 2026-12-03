@@ -1,24 +1,24 @@
 /**
  * Social cohorts: league membership.
  *
- * One doc per `(league, member)` pair. The doc key is
- * `${leagueId}/${memberPrincipal}` so:
+ * One row per `(league, member)` pair in the API's `league_members`
+ * table, keyed by both, so:
  *
- *   - listing a league's members is a prefix scan on `leagueId/`
- *   - the upper bound on memberships per league is the collection
- *     scan cost, not a fan-out array embedded in `LeagueDoc`
- *   - duplicate joins by the same principal collide naturally
+ *   - listing a league's members is a lookup on `leagueId`
+ *   - the upper bound on memberships per league is the table scan
+ *     cost, not a fan-out array embedded in `LeagueDoc`
+ *   - duplicate joins by the same user collide naturally
  *
- * Role transitions (`member ↔ admin`, owner transfer) are gated by
- * the satellite assert: only the league owner can promote.
+ * Role transitions (`member ↔ admin`, owner transfer) are owner-only:
+ * the API rejects a promotion by anyone else.
  */
 
 export type LeagueMemberRole = 'owner' | 'admin' | 'member';
 
 export interface LeagueMemberDoc {
-	/** Parent league id (matches the prefix in the doc key). */
+	/** Parent league id. */
 	leagueId: string;
-	/** Member principal (text form). Matches the suffix in the doc key. */
+	/** Member principal (text form). */
 	member: string;
 	/** Join timestamp in ms since epoch. Immutable after creation. */
 	joinedAtMs: number;
@@ -28,22 +28,8 @@ export interface LeagueMemberDoc {
 }
 
 /**
- * Canonical key builder: keep all `league_members` writes in
- * lockstep with what the satellite assert expects. `${leagueId}/`
- * is intentionally chosen as the separator so the prefix scan for
- * "members of league X" is a single juno listDocs filter.
- */
-export const leagueMemberKey = ({
-	leagueId,
-	memberPrincipal
-}: {
-	leagueId: string;
-	memberPrincipal: string;
-}): string => `${leagueId}/${memberPrincipal}`;
-
-/**
- * Roles known to the surface. Defensive validation in the
- * assert uses this set; future role additions land here first.
+ * Roles known to the surface; the API validates writes against its own
+ * copy in `backend/src/leagues/members.ts`.
  */
 export const LEAGUE_MEMBER_ROLES: ReadonlySet<LeagueMemberRole> = new Set<LeagueMemberRole>([
 	'owner',

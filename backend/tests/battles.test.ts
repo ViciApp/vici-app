@@ -1,7 +1,7 @@
 // Battle state machine: proposal gates, the per-transition authorisation,
 // window discipline on the league accept, decline/expire terminals, duel
-// accept-then-kickoff, manual duel resolution with the derived winner, the
-// baseline-less restart path, and the proposed-only retract.
+// accept-then-kickoff, manual duel resolution with the derived winner, and
+// the proposed-only retract.
 
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
@@ -23,7 +23,6 @@ import {
 	listMyBattles,
 	proposeBattle,
 	resolveDuel,
-	restartBattle,
 	retractBattle
 } from '../src/leagues/battles';
 import { createLeague } from '../src/leagues/leagues';
@@ -47,25 +46,6 @@ const seedLeague = async (
 	});
 
 	return { ownerId, leagueId: league.id, inviteCode: league.inviteCode };
-};
-
-const setLeagueStats = async ({
-	leagueId,
-	totalCalls,
-	wins
-}: {
-	leagueId: string;
-	totalCalls: number;
-	wins: number;
-}): Promise<void> => {
-	await query(
-		`insert into league_stats (league_id, total_calls, wins, updated_at_ms)
-		 values ($1, $2, $3, $4)
-		 on conflict (league_id) do update set
-		   total_calls = excluded.total_calls, wins = excluded.wins,
-		   updated_at_ms = excluded.updated_at_ms`,
-		[leagueId, totalCalls, wins, Date.now()]
-	);
 };
 
 describe.if(dbAvailable)('battle proposal', () => {
@@ -92,7 +72,6 @@ describe.if(dbAvailable)('battle proposal', () => {
 
 		expect(battle.state).toBe('proposed');
 		expect(battle.respondByMs).toBe(nowMs + BATTLE_RESPOND_BY_MS);
-		expect(battle.baselineA).toBeUndefined();
 		expect(battle.winner).toBeUndefined();
 	});
 
@@ -241,11 +220,8 @@ describe.if(dbAvailable)('league accept, decline and expire', () => {
 		return { battleId: battle.id, a, b, nowMs };
 	};
 
-	test('sideB owner accept fuses the kickoff: window from now, duration preserved, baselines stamped', async () => {
-		const { battleId, a, b, nowMs } = await seedProposal();
-
-		await setLeagueStats({ leagueId: a.leagueId, totalCalls: 40, wins: 30 });
-		await setLeagueStats({ leagueId: b.leagueId, totalCalls: 10, wins: 5 });
+	test('sideB owner accept fuses the kickoff: window from now, duration preserved', async () => {
+		const { battleId, b, nowMs } = await seedProposal();
 
 		const acceptMs = nowMs + 60_000;
 		const accepted = await acceptLeagueBattle({ battleId, callerId: b.ownerId, nowMs: acceptMs });
@@ -254,8 +230,6 @@ describe.if(dbAvailable)('league accept, decline and expire', () => {
 		expect(accepted.kickoffMs).toBe(acceptMs);
 		expect(accepted.settleMs).toBe(acceptMs + 2 * DAY_MS);
 		expect(accepted.respondedAtMs).toBe(acceptMs);
-		expect(accepted.baselineA).toEqual({ calls: 40, wins: 30 });
-		expect(accepted.baselineB).toEqual({ calls: 10, wins: 5 });
 	});
 
 	test('a non-sideB user cannot accept; a sideB admin can', async () => {
@@ -347,7 +321,6 @@ describe.if(dbAvailable)('duel lifecycle', () => {
 		});
 
 		expect(inFlight.state).toBe('in_flight');
-		expect(inFlight.baselineA).toBeUndefined();
 
 		expect(
 			resolveDuel({
@@ -377,40 +350,9 @@ describe.if(dbAvailable)('duel lifecycle', () => {
 	});
 });
 
-describe.if(dbAvailable)('restart and retract', () => {
+describe.if(dbAvailable)('retract', () => {
 	beforeAll(async () => {
 		await ensureMigrated();
-	});
-
-	test('a baseline-less in-flight league battle restarts its window with fresh baselines', async () => {
-		const a = await seedLeague();
-		const b = await seedLeague();
-		const nowMs = Date.now();
-
-		// An imported row that went in flight without a kickoff snapshot.
-		const battleId = uniqueId('bt');
-
-		await query(
-			`insert into battles (id, kind, side_a, side_b, proposer_user_id, state, kickoff_ms, settle_ms)
-			 values ($1, 'league', $2, $3, $4, 'in_flight', $5, $6)`,
-			[battleId, a.leagueId, b.leagueId, a.ownerId, nowMs - 2 * DAY_MS, nowMs + DAY_MS]
-		);
-
-		await setLeagueStats({ leagueId: a.leagueId, totalCalls: 7, wins: 3 });
-
-		const stranger = await createTestUser();
-
-		expect(restartBattle({ battleId, callerId: stranger })).rejects.toThrow('member');
-
-		const restartMs = nowMs + 1000;
-		const restarted = await restartBattle({ battleId, callerId: a.ownerId, nowMs: restartMs });
-
-		expect(restarted.kickoffMs).toBe(restartMs);
-		expect(restarted.settleMs).toBe(restartMs + 3 * DAY_MS);
-		expect(restarted.baselineA).toEqual({ calls: 7, wins: 3 });
-
-		// Once baselines exist the restart path closes.
-		expect(restartBattle({ battleId, callerId: a.ownerId })).rejects.toThrow('lacks baselines');
 	});
 
 	test('retract is proposer-only and proposed-only', async () => {

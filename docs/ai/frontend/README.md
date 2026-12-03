@@ -31,7 +31,7 @@ What is specific to Vici:
       no emoji, imperative on buttons) and any new colour / type / glyph
       is sourced from the tokens in [`brand.md`](./brand.md). See
       [voice & tone](./brand.md#2-voice--tone) and
-      [no emoji ever](./brand.md#23-no-emoji-ever).
+      [no emoji ever](./brand.md#24-no-emoji-ever).
 - [ ] **Meta-update:** if I introduced a new pattern / shared component /
       shared type / workflow, I updated `docs/ai/**` in the same PR
       ([meta-update rule](../governance.md#meta-update-rule)).
@@ -52,13 +52,12 @@ Non-obvious points the codebase will not tell you:
   `#lib/constants/app.constants` and bare `return;`.
 - Pure-logic specs run on Node's built-in runner (`npm test`); there is no
   component-test runner yet. [`testing.md`](./testing.md) is the contract.
-- The crawler-facing surface (sitemap + per-market meta pages) is generated
-  at deploy time, not at runtime; see [`seo.md`](./seo.md) before touching
-  `src/app.html` head tags, `robots.txt`, or the hosting `predeploy` chain.
-- A build-time backend seam (`VITE_BACKEND`) can route migrated domains to
-  the repo's HTTP API; the default is unchanged current behavior. Read
-  [`web2-backend-mode.md`](./web2-backend-mode.md) before adding any
-  `isWeb2Backend()` branch.
+- The crawler-facing head is the static shell's, filled at image build time,
+  not at runtime; see [`seo.md`](./seo.md) before touching `src/app.html`
+  head tags, `robots.txt`, or the shell head step in `Dockerfile.web`.
+- The one backend is the repo's HTTP API (`backend/`); the browser holds no
+  signing identity. Read [`api-client.md`](./api-client.md)
+  before adding an API call.
 
 ## What "good" looks like in this repo
 

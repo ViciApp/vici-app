@@ -7,6 +7,7 @@
 	import type { InfoDoc } from '#lib/types/info-doc.ts';
 	import { mailtoHref } from '#lib/utils/email.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { infoDocTitle } from '#lib/utils/info-doc.utils.ts';
 	import { goBack, resolveAppPath } from '#lib/utils/nav.utils.ts';
 
 	/**
@@ -32,9 +33,7 @@
 
 	// Resolve the document title once for the header + `<title>`:
 	// literal for legal docs, keyed (localized) for help docs.
-	const title = $derived(
-		'title' in doc ? doc.title : t({ locale: $localeStore, key: doc.titleKey })
-	);
+	const title = $derived(infoDocTitle({ doc, locale: $localeStore }));
 
 	// Eyebrow line: literal for legal docs, keyed for help docs.
 	const eyebrow = $derived(
@@ -65,7 +64,7 @@
 	</header>
 
 	<div class="info-body">
-		<div class="info-eyebrow allcaps">{eyebrow}</div>
+		<div class="info-eyebrow small-label">{eyebrow}</div>
 
 		<article class="info-article">
 			{#each doc.blocks as block, i (i)}
@@ -181,7 +180,6 @@
 		margin: 0.75rem 0 1rem;
 		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.16em;
 		color: var(--color-primary);
 	}
 

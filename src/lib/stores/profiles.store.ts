@@ -1,10 +1,10 @@
 import type { UserProfile } from '#lib/types/profile.ts';
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 import { writable } from 'svelte/store';
 
 /**
  * Cache of `principal → UserProfile` shared across every surface that needs
- * to render a counterpart's name/avatar without re-hitting the satellite:
+ * to render a counterpart's name/avatar without re-hitting the API:
  * friends list, inbox, activity feed, market recent trades, market
  * discussion. Populated incrementally by `loadProfilesByPrincipals` (see
  * `profile.services.ts`): callers pass the principals they're about to

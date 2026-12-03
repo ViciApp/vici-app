@@ -1,27 +1,27 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import type { Snippet } from 'svelte';
-	import { VXP_DEFAULT_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
+	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
+	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
+	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import type { DeckTrend } from '#lib/utils/landing-deck.utils.ts';
-	import { formatSettlesOn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
-	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
 
 	interface Props {
 		card: LandingDeckCard;
 		/** Question and settlement clause in the reader's language. */
 		title: string;
 		resolution: string;
-		/** The 24-hour move, already worded; absent when nothing traded in it. */
-		moveLabel?: string;
-		trend?: DeckTrend;
 		/** The back is the face showing: it is exposed to assistive tech and its controls take focus. */
 		shown?: boolean;
 		backChart?: Snippet<[{ seriesId: string }]>;
+		/** "Challenge a friend", beside the share button; left out without it. */
+		onchallenge?: () => void;
 		onflip?: () => void;
 	}
 
@@ -29,16 +29,16 @@
 		card,
 		title,
 		resolution,
-		moveLabel,
-		trend = 'flat',
 		shown = false,
 		backChart,
+		onchallenge,
 		onflip = () => {}
 	}: Props = $props();
 
 	const settlesLabel = $derived.by(() => {
-		const settles = formatSettlesOn({
+		const settles = formatSettlesCountdown({
 			expiryMs: Number(card.market.expiryDate),
+			nowMs: $minuteTick_ms,
 			locale: $localeStore
 		});
 
@@ -52,7 +52,6 @@
 			params: {
 				category: categoryLabel({
 					category: card.entry.category,
-					variant: 'full',
 					locale: $localeStore
 				}),
 				settles
@@ -72,9 +71,6 @@
 				<span class="says">{t({ locale: $localeStore, key: 'landing.deck.back.crowd_says' })}</span>
 				<b>{formatProbability(card.yesPercent / 100)}</b>
 				<span>{t({ locale: $localeStore, key: 'outcome.yes' })}</span>
-				{#if nonNullish(moveLabel)}
-					<em class={trend}>{moveLabel}</em>
-				{/if}
 			</p>
 			{#if nonNullish(backChart)}
 				<!-- A press inside the chart reads the chart: the card neither
@@ -85,17 +81,20 @@
 			{/if}
 		</div>
 		<div class="facts">
-			<p class="returns">
-				{t({
-					locale: $localeStore,
-					key: 'landing.deck.back.returns',
-					params: {
-						size: VXP_DEFAULT_CALL_SIZE,
-						yes: formatWholeVxpMagnitude(card.yesEarns),
-						no: formatWholeVxpMagnitude(card.noEarns)
-					}
-				})}
-			</p>
+			<!-- One band, as in the Markets detail: who called it on the left, challenge one friend or
+			     share the question anywhere on the right. -->
+			<div class="soc">
+				<span class="soc-who">
+					<LandingFriendsLine seriesId={card.entry.seriesId} variant="back" />
+				</span>
+				<!-- A press here challenges or shares: the card neither drags nor flips. -->
+				<div class="soc-act" data-landing-deck-no-gesture>
+					{#if nonNullish(onchallenge)}
+						<LandingChallengeButton onclick={onchallenge} short />
+					{/if}
+					<LandingMarketsShare market={card.market} {title} />
+				</div>
+			</div>
 			<dl>
 				<div>
 					<dt>{t({ locale: $localeStore, key: 'landing.deck.back.rule' })}</dt>
@@ -134,11 +133,10 @@
 		align-items: end;
 		padding: calc(72px + env(safe-area-inset-top, 0px)) var(--deck-pad)
 			calc(138px + env(safe-area-inset-bottom, 0px));
-		background: color-mix(in srgb, var(--film-bg) 72%, transparent);
-		backdrop-filter: blur(22px) saturate(120%);
+		background: color-mix(in srgb, var(--film-bg) 94%, transparent);
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 280ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	.in {
@@ -150,7 +148,7 @@
 		min-height: 0;
 		max-height: 100%;
 		transform: translateY(10px);
-		transition: transform 420ms var(--deck-ease);
+		transition: transform 480ms var(--deck-ease);
 	}
 
 	:global(.landing-deck-card.is-back) .back {
@@ -163,13 +161,12 @@
 
 	:global(.landing-deck-card.is-out) .back {
 		opacity: 0;
-		transition: opacity 180ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	/* 3D turn: the back is a solid face on the far side of the card. */
 	:global(.landing-deck-card.is-flip3d) .back {
 		background: var(--film-back);
-		backdrop-filter: none;
 		transform: rotateY(180deg);
 		transition: none;
 	}
@@ -193,7 +190,7 @@
 	.cat {
 		display: block;
 		margin-bottom: 14px;
-		color: var(--film-accent);
+		color: var(--film-fg);
 		font: 600 15px/1 var(--font-display);
 	}
 
@@ -219,7 +216,7 @@
 	}
 
 	.price span {
-		font: 500 15px/1.2 var(--font-display);
+		font: 400 15px/1.2 var(--font-display);
 		opacity: 0.75;
 	}
 
@@ -227,40 +224,92 @@
 		flex-basis: 100%;
 	}
 
-	.price em {
-		margin-left: auto;
-		font: 700 14px/1.2 var(--font-display);
-		font-style: normal;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.price em.up {
-		color: var(--film-yes);
-	}
-
-	.price em.down {
-		color: var(--film-no);
-	}
-
 	/* The chart gives up height first, so the back always clears the top bar. */
 	.in .chart {
 		position: relative;
-		flex: 0 1 clamp(96px, 20vh, 170px);
-		min-height: 64px;
-		margin-right: 6px;
+		flex: 0 1 clamp(150px, 27vh, 220px);
+		min-height: 88px;
 	}
 
 	:global(.landing-deck-card.is-back) .chart {
 		pointer-events: auto;
 	}
 
-	.returns {
-		margin: 0;
-		padding: 12px 14px;
-		border-radius: 12px;
+	.soc {
+		display: flex;
+		gap: 12px;
+		align-items: center;
+		justify-content: space-between;
+		min-width: 0;
+		padding-top: 14px;
+		border-top: 1px solid color-mix(in srgb, var(--film-fg) 20%, transparent);
+	}
+
+	.soc-who {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.soc-act {
+		display: flex;
+		flex: none;
+		gap: 10px;
+		align-items: center;
+	}
+
+	:global(.landing-deck-card.is-back) .soc-act {
+		pointer-events: auto;
+	}
+
+	/* The pair shares one height. */
+	.soc-act :global(.landing-challenge) {
+		height: 40px;
+		min-height: 40px;
+		border-radius: 999px;
+	}
+
+	.soc-act :global(.lmsh) {
+		position: relative;
+		top: auto;
+		right: auto;
+		width: 40px;
+		height: 40px;
 		background: color-mix(in srgb, var(--film-fg) 8%, transparent);
-		font: 500 15px/1.4 var(--font-display);
-		font-variant-numeric: tabular-nums;
+		color: var(--film-fg);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.soc-act :global(.lmsh:not(.is-copied):hover) {
+			background: color-mix(in srgb, var(--film-fg) 16%, transparent);
+		}
+	}
+
+	/* "Link copied" opens above the share button, inside the column. */
+	.soc-act :global(.lmsh-label) {
+		top: auto;
+		right: 0;
+		bottom: calc(100% + 8px);
+		max-width: min(70vw, 260px);
+		transform: translateY(4px);
+	}
+
+	.soc-act :global(.lmsh.is-said .lmsh-label) {
+		transform: none;
+	}
+
+	/* A column under about 350px: the challenge shows its icon only (its name stays for screen
+	   readers), so the friends line is never cut. */
+	@media (max-width: 399px), (min-width: 901px) and (max-width: 1040px) {
+		.soc-act :global(.landing-challenge) {
+			justify-content: center;
+			width: 40px;
+			padding: 0;
+			gap: 0;
+			font-size: 0;
+		}
 	}
 
 	dl {
@@ -274,13 +323,13 @@
 
 	dt {
 		margin-bottom: 4px;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		opacity: 0.6;
 	}
 
 	dd {
 		margin: 0;
-		font: 500 14px/1.35 var(--font-display);
+		font: 400 15px/1.35 var(--font-display);
 	}
 
 	.flip {
@@ -289,7 +338,7 @@
 		border: 0;
 		background: none;
 		color: inherit;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		opacity: 0.55;
 		cursor: inherit;
 	}
@@ -310,11 +359,38 @@
 		}
 	}
 
-	@media (max-height: 600px) {
+	/* A phone that is not tall: the source and the flip-back line go, so the
+	   chart keeps its height. */
+	@media (max-width: 900px) {
+		.in {
+			gap: 12px;
+		}
+	}
+
+	@media (max-width: 900px) and (max-height: 820px) {
+		dl > div + div,
+		.flip {
+			display: none;
+		}
+	}
+
+	@media (max-width: 900px) and (max-height: 700px) {
 		.in .chart {
-			flex-basis: 76px;
+			min-height: 72px;
+		}
+	}
+
+	@media (max-width: 900px) and (max-height: 600px) {
+		.in {
+			gap: 9px;
 		}
 
+		.in .chart {
+			flex-basis: 118px;
+		}
+	}
+
+	@media (max-height: 600px) {
 		.price b {
 			font-size: 36px;
 		}
@@ -325,7 +401,7 @@
 	}
 
 	/* An unfolded phone or a tablet held upright: the column sits centred. */
-	@media (min-width: 560px) and (max-width: 899px) {
+	@media (min-width: 561px) and (max-width: 900px) {
 		.in {
 			justify-self: center;
 			max-width: 34em;
@@ -336,7 +412,7 @@
 
 	/* Wide screens: two columns that end on the same line. Left, the
 	   question, the price and the chart; right, the return and the rule. */
-	@media (min-width: 900px) {
+	@media (min-width: 901px) {
 		.back {
 			padding-right: clamp(32px, 6vw, 96px);
 			padding-left: clamp(32px, 6vw, 96px);
@@ -385,13 +461,8 @@
 		}
 
 		.in .chart {
-			flex: 0 1 clamp(170px, 36vh, 340px);
-			min-height: 90px;
-		}
-
-		.returns {
-			padding: 16px 18px;
-			font-size: 16px;
+			flex: 0 1 clamp(230px, 42vh, 400px);
+			min-height: 150px;
 		}
 
 		dl {
@@ -404,7 +475,7 @@
 		}
 	}
 
-	@media (min-width: 900px) and (max-height: 600px) {
+	@media (min-width: 901px) and (max-height: 600px) {
 		.flip {
 			display: none;
 		}
@@ -430,13 +501,6 @@
 		.back,
 		.in {
 			transition: none;
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.back {
-			background: color-mix(in srgb, var(--film-bg) 94%, transparent);
-			backdrop-filter: none;
 		}
 	}
 </style>

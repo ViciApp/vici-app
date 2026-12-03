@@ -2,8 +2,9 @@ import type { ClearingDid, RegistryDid } from '#declarations';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 import type { Market, MarketStatus, Outcome, TradingAccessUI } from '#lib/types/market.ts';
-import type { OrderBookLevel, OrderType } from '#lib/types/order.ts';
+import type { BookOrder, OrderBookLevel, OrderType } from '#lib/types/order.ts';
 import { decimalFixedValueToNumber } from '#lib/utils/format.utils.ts';
+import { marketCoverUrl } from '#lib/utils/market-cover.utils.ts';
 import { resolveMarketDisplayToken } from '#lib/utils/market-token.utils.ts';
 import { parseMarketId } from '#lib/validation/market.validation.ts';
 import { fromNullable, isNullish, nonNullish } from '@dfinity/utils';
@@ -52,7 +53,8 @@ export const mapMarketData = ({
 		balance_domain: balanceDomain,
 		trading_access: rawTradingAccess,
 		forked_from: forkedFromOpt,
-		engine_id: engineIdOpt
+		engine_id: engineIdOpt,
+		banner_url: bannerUrlOpt
 	} = series;
 
 	const token = resolveMarketDisplayToken({ balanceDomain, payoutUnit });
@@ -110,7 +112,8 @@ export const mapMarketData = ({
 		pricePrecision: Number(series.price_precision),
 		balanceDomain,
 		engineId: engineIdOpt?.[0],
-		forkedFrom: nonNullish(forkedFromOpt?.[0]) ? parseMarketId(forkedFromOpt[0]) : undefined
+		forkedFrom: nonNullish(forkedFromOpt?.[0]) ? parseMarketId(forkedFromOpt[0]) : undefined,
+		coverUrl: marketCoverUrl(fromNullable(bannerUrlOpt))
 	};
 };
 
@@ -270,7 +273,7 @@ export const calculateMarketStats = ({
 	orders,
 	outcome = 'YES'
 }: {
-	orders: ClearingDid.LimitOrder[];
+	orders: BookOrder[];
 	outcome?: string;
 }) => {
 	const isBinarySide = outcome === 'YES' || outcome === 'NO';

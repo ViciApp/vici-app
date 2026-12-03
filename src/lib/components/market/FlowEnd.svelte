@@ -376,7 +376,6 @@
 	.flow-end-eyebrow {
 		margin: 0.5rem 0 0;
 		color: var(--laurel);
-		letter-spacing: 0.24em;
 		opacity: 0;
 		animation: fe-rise 500ms ease 0.1s both;
 	}

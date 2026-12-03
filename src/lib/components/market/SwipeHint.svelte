@@ -9,7 +9,7 @@
 	/**
 	 * SwipeHint: bottom-of-deck affordance rail. Two chevron-pair sides
 	 * (NO ↔ YES) drift outward on a ~1.7 s ping cycle while the centre
-	 * dot pair calls out TAP / SKIP. Pure visual sugar; the actual
+	 * dot pair calls out TAP / PASS. Pure visual sugar; the actual
 	 * gestures are wired in `FlowCard`.
 	 */
 	let t0 = $state(0);
@@ -107,13 +107,6 @@
 	}
 	.swipe-hint-chevs :global(.swipe-hint-chev.yes:first-child) {
 		opacity: 0.6;
-	}
-
-	/* The rail names Yes / No / Pass in sentence case, so its eyebrows keep
-	   their size and weight but not the eyebrow's uppercase. */
-	.swipe-hint .eyebrow {
-		text-transform: none;
-		letter-spacing: 0.04em;
 	}
 
 	.swipe-hint-dot {

@@ -8,9 +8,9 @@
 //
 // Cache-scope safety: the ONLY things cached are (a) the immutable,
 // content-hashed Vite `build` assets and (b) the SPA shell HTML. We never cache
-// API / canister / satellite / auth / dynamic responses: those come back from
-// the IC uncertified inside the SW, and caching them would risk serving stale
-// or incorrect on-chain data. Anything that is not a same-origin build asset or
+// API / canister / auth / dynamic responses: they carry live per-user and
+// on-chain state, and caching them would risk serving stale or incorrect
+// data. Anything that is not a same-origin build asset or
 // a navigation passes straight through to the network, untouched.
 
 import { version } from '$app/env';
@@ -40,20 +40,12 @@ const SHELL_CACHE = 'vici-shell';
 // including the OAuth callback.
 const SHELL_KEY = toPathname('__app_shell');
 
+// No pre-cache at install: the worker installs on a visitor's first load,
+// and fetching every bundle of every route and locale then (over 300 files,
+// about 1 MB) competes with the page's own media and data reads. A bundle is
+// cached when a page first asks for it, by the build-asset handler below.
 self.addEventListener('install', (event) => {
-	event.waitUntil(
-		(async () => {
-			const cache = await caches.open(ASSET_CACHE);
-
-			// Best-effort pre-cache: a flaky gateway is the exact condition this
-			// worker exists for, so one asset failing to fetch at install must not
-			// abort the whole install (`addAll` is all-or-nothing). Misses are
-			// fetched on demand and cached by the build-asset handler.
-			await Promise.allSettled(build.map((asset) => cache.add(asset)));
-
-			await self.skipWaiting();
-		})()
-	);
+	event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {

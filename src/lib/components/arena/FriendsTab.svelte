@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import type { Doc } from '@junobuild/core';
 	import { Check, ChevronRight, Link2, Plus, Share2, Zap } from '@lucide/svelte/icons';
 	import { onMount, tick } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -47,6 +46,7 @@
 	import { myReferralsStore, refreshMyReferrals } from '#lib/stores/referrals.store.ts';
 	import { globalStandingsStore } from '#lib/stores/standings.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
+	import type { KeyedDoc } from '#lib/types/keyed-doc.ts';
 	import type { UserProfile } from '#lib/types/profile.ts';
 	import type { Relation } from '#lib/types/relation.ts';
 	import type { ResolvedResult } from '#lib/types/social.ts';
@@ -88,14 +88,13 @@
 	 *     Friends with no resolved prediction in the window are excluded;
 	 *     an empty graph renders quiet serif-italic copy.
 	 *  6. Global ranking link: viewer's leaderboard rank with chevron;
-	 *     rank-delta chip deferred until the satellite ships a
+	 *     rank-delta chip deferred until the API serves a
 	 *     historical-rank snapshot.
 	 *  7. Friend mini-profile bottom sheet: opens on row tap; surfaces
 	 *     stats + h2h accuracy delta + Remove.
-	 *  8. Add-by-handle bottom sheet: `@`-prefixed input. Today writes
-	 *     through to `sendFriendRequest` which expects a principal text;
-	 *     the visual handle prefix is the user-facing affordance until
-	 *     the satellite gains nickname-based lookup.
+	 *  8. Add-by-handle bottom sheet: `@`-prefixed input. Writes through
+	 *     to `sendFriendRequest`, which resolves the handle (or a raw
+	 *     account id) to an account through the API before sending.
 	 *
 	 * The component reuses the existing `friendsListStore` /
 	 * `friendRequestsStore` infrastructure rather than re-fetching, so the
@@ -156,9 +155,8 @@
 		}
 
 		// Fetch the viewer's referral code so the hero can render the canonical
-		// `{origin}/i/{code}` URL. The code is assigned by the satellite profile hook
-		// on first profile create; if missing today the next profile save backfills it
-		// (see `referral.services.ts`).
+		// `{origin}/i/{code}` URL. The API assigns the code on first read, so an
+		// account that predates referrals still gets one (see `referral.services.ts`).
 		void (async () => {
 			try {
 				const code = await getMyReferralCode();
@@ -208,7 +206,7 @@
 	// regardless of payout. The "joined" headline is a factual count, so it must not shrink to
 	// the paid subset once a cap is hit.
 	//
-	// The earned total is what the satellite armed on each credited row: a referrer side that left
+	// The earned total is what the API armed on each credited row: a referrer side that left
 	// `none` carries the tier of its place in the redemption order (see
 	// `referrerCreditedBaseUnits`), so it honours the diminishing curve and its hard cap.
 	const joinedCount = $derived(myReferrals.length);
@@ -217,7 +215,7 @@
 	);
 	const referralVxpEarnedLabel = $derived(formatVxpBalance({ value: referralVxpEarnedBaseUnits }));
 
-	// Rewarded-invites-left line mirrors the satellite's single cap: the lifetime hard cap
+	// Rewarded-invites-left line mirrors the API's single cap: the lifetime hard cap
 	// (`REFERRAL_MAX_PAID`) counts every redemption, in redemption order, whether or not that
 	// friend has made a first prediction yet.
 	const referralsRemaining = $derived(Math.max(0, REFERRAL_MAX_PAID - joinedCount));
@@ -296,11 +294,10 @@
 	// ── Friends ranked list ─────────────────────────────────────────
 	// Accuracy is sourced live from the clearing canister's all-time
 	// standings (`win_count / settled_count`), NOT from the profile doc:
-	// `profile.accuracy` is recomputed only when its owner signs in
-	// (`calculateAndSyncStats`), so a friend's cached figure goes stale the
-	// moment one of their predictions settles while they're away; the
-	// Leaderboard (live) and this tab (cached) would then disagree about
-	// the same predictor. The profile snapshot stays as the fallback while
+	// `profile.accuracy` is derived on each profile read, so the copy cached
+	// in `profilesStore` goes stale the moment one of their predictions
+	// settles after it was fetched; the Leaderboard (live) and this tab
+	// (cached) would then disagree about the same predictor. The profile snapshot stays as the fallback while
 	// the slice loads, on load failure, or for a friend beyond the fetched
 	// pages.
 	const allTimeAccuracyByOwner = $derived.by(() => {
@@ -473,7 +470,7 @@
 		}
 	});
 
-	const handleAccept = async (doc: Doc<Relation>) => {
+	const handleAccept = async (doc: KeyedDoc<Relation>) => {
 		processingKey = doc.key;
 
 		try {
@@ -495,7 +492,7 @@
 				type: 'success'
 			});
 		} catch (err: unknown) {
-			// Keep the satellite trap message (e.g. "Only the recipient can
+			// Keep the API's rejection message (e.g. "Only the recipient can
 			// accept") and the relation id so a future iOS report is
 			// diagnosable from the console, not just the generic toast.
 			console.error('Friend-request accept failed', { relationId: doc.key, error: err });
@@ -509,7 +506,7 @@
 		}
 	};
 
-	const handleReject = async (doc: Doc<Relation>) => {
+	const handleReject = async (doc: KeyedDoc<Relation>) => {
 		processingKey = doc.key;
 
 		try {
@@ -527,7 +524,7 @@
 		}
 	};
 
-	const handleCancelSent = async (doc: Doc<Relation>) => {
+	const handleCancelSent = async (doc: KeyedDoc<Relation>) => {
 		processingKey = doc.key;
 
 		try {
@@ -585,8 +582,8 @@
 
 		try {
 			// The Friends UI accepts either `@handle` (nickname) or a raw
-			// principal text; the service resolves a handle to a principal
-			// via `searchProfiles` before calling the satellite. Known
+			// principal text; the service resolves a handle to an account
+			// through the API's handle lookup before sending. Known
 			// non-success outcomes come back as typed statuses; resolution
 			// failures throw `not_found` / `self`, mapped in the catch.
 			const outcome = await sendFriendRequest({ target: trimmed, sender: userPrincipal });
@@ -640,9 +637,10 @@
 	// ── Global ranking link ─────────────────────────────────────────
 	// The viewer's own position on the global board, read from the same
 	// confidence-adjusted standings the Leaderboard renders (`ownGlobalStanding`
-	// → the all-time `globalStandingsRows` partition), NOT the satellite points
-	// ranking. The two surfaces must agree: a viewer below the qualify gate is
-	// `provisional` here exactly as they are there, never a phantom points #1.
+	// → the all-time `globalStandingsRows` partition), NOT a ranking of the
+	// profile `points`. The two surfaces must agree: a viewer below the qualify
+	// gate is `provisional` here exactly as they are there, never a phantom
+	// points #1.
 	// The 'all' slice is hydrated on mount above.
 	const ownStanding = ownGlobalStanding('all');
 
@@ -1342,8 +1340,8 @@
 						{t({ locale: $localeStore, key: 'arena.friends.global.unranked' })}
 					{/if}
 				</span>
-				<!-- Rank delta (↑/↓ N this week) deferred until the satellite
-				     ships a `previousRank` snapshot. -->
+				<!-- Rank delta (↑/↓ N this week) deferred until the API
+				     serves a `previousRank` snapshot. -->
 			</span>
 		</span>
 		<ChevronRight aria-hidden="true" size={18} strokeWidth={1.6} />
@@ -1490,10 +1488,8 @@
 		gap: 0.35rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.invite-bonus {
@@ -1528,10 +1524,8 @@
 		margin-left: 0.35rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.invite-proof {
@@ -1671,10 +1665,8 @@
 		gap: 0.5rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.section-count {
@@ -1699,10 +1691,8 @@
 		background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 		color: var(--color-primary);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		cursor: pointer;
 		transition:
 			background 140ms ease,
@@ -1994,10 +1984,8 @@
 	.feed-when {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	/* Signed net VXP: the row's headline figure, colored win (yes) / loss
@@ -2198,10 +2186,8 @@
 	.global-link-eyebrow {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.global-link-value {

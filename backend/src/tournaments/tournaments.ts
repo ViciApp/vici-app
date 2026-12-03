@@ -4,17 +4,13 @@
 // league id as the deterministic tie-break, resolved round by round from the
 // settled history of each league's members who joined by the draw over the
 // round window (7-day windows, 50-call forfeit floor; read from the clearing
-// canister like league battles, never from the member-writable league_stats),
+// canister like league battles, never from a member-written counter),
 // and paid out through the economy's idempotent prize grants.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
-import {
-	parsedPrincipal,
-	parsedSettlementPrincipalsByUser,
-	settlementPrincipalsByUser
-} from '../auth/identity';
+import { parsedSettlementPrincipalsByUser, settledTotalsByUser } from '../auth/identity';
 import { query, tx, type TxQuery } from '../db/client';
-import { settledTotals, settledTotalsByPrincipal } from '../engine/clearing';
+import { settledTotals } from '../engine/clearing';
 import { leagueMemberPrincipals } from '../leagues/members';
 import { logger } from '../lib/logger';
 import { DAY_IN_MS, MONTH_ANCHOR_RE, monthAnchorFromMs, monthStartMs } from '../lib/time';
@@ -224,19 +220,14 @@ const seedingActiveMembers = async (monthAnchor: string): Promise<string[]> => {
 	const rows = await query<{ member_user_id: string }>(
 		`select distinct m.member_user_id from league_members m join leagues l on l.id = m.league_id`
 	);
-	const principalsByUser = await settlementPrincipalsByUser(
-		rows.map(({ member_user_id }) => member_user_id)
-	);
 	const toMs = monthStartMs(monthAnchor);
-	const settled = await settledTotalsByPrincipal({
-		members: [...principalsByUser.values()].flat().map(parsedPrincipal).filter(nonNullish),
+	const settled = await settledTotalsByUser({
+		userIds: rows.map(({ member_user_id }) => member_user_id),
 		fromMs: monthStartMs(monthAnchorFromMs(toMs - 1)),
 		toMs
 	});
 
-	return [...principalsByUser]
-		.filter(([, principals]) => principals.some((text) => (settled.get(text)?.calls ?? 0) > 0))
-		.map(([userId]) => userId);
+	return [...settled].filter(([, { calls }]) => calls > 0).map(([userId]) => userId);
 };
 
 /**
@@ -411,8 +402,8 @@ interface WindowScore {
 const drawRosterCutoffMs = (drawnAtMs: number): number => drawnAtMs + 1;
 
 /** A league's accuracy in a round window, from its members' settled history
- * over [startMs, endMs): the source league battles are scored from, never the
- * member-writable league_stats. Only memberships joined by the draw count.
+ * over [startMs, endMs): the source league battles are scored from, never a
+ * member-written counter. Only memberships joined by the draw count.
  * Below the per-match floor the league forfeits. */
 const leagueWindowAccuracy = async ({
 	leagueId,

@@ -157,8 +157,8 @@
 	const emblem = $derived(league ? leagueEmblem(league) : '◆');
 
 	// A league owner or admin holds the same battle authority: initiate,
-	// accept, decline, expire. The satellite assert enforces the same
-	// owner-or-admin predicate, so these gates and the backend never drift.
+	// accept, decline, expire. The API enforces the same owner-or-admin
+	// predicate, so these gates and the backend never drift.
 	const isLeagueAdmin = $derived(myRole === 'owner' || myRole === 'admin');
 	const canSeeInvite = $derived(isLeagueAdmin);
 	const canLeave = $derived(myRole !== 'owner' && nonNullish(myRole));
@@ -626,10 +626,10 @@
 	});
 
 	// Meta line under a battle headline:
-	//   Proposed         → "Awaiting acceptance from {opponent}" /
-	//                       "{opponent} challenged your league".
+	//   Proposed         → "Waiting for {opponent} to accept" /
+	//                       "{opponent} challenged your league. Accept it below."
 	//   Accepted /
-	//   in-flight        → "Day {day} of {days} · accuracy face-off".
+	//   in-flight        → "Day {day} of {days}".
 	const metaLineOf = (battle: BattleDoc): string => {
 		if (battle.state === 'proposed') {
 			return t({
@@ -688,8 +688,8 @@
 		(battle.sideA === leagueId || battle.sideB === leagueId) &&
 		Date.now() >= battle.settleMs;
 
-	// Any member of this league can trigger the write: the satellite
-	// re-derives the scores, so the writer's identity can't skew them.
+	// Any member of this league can trigger the write: the API derives the
+	// scores itself, so the writer's identity can't skew them.
 	const canResolveBattle = (battle: BattleDoc): boolean =>
 		nonNullish(myRole) && isBattleFinalizing(battle);
 
@@ -771,8 +771,9 @@
 		}
 	};
 
-	// Lazily expire a stale proposal (Juno has no scheduler). Background
-	// sweep: failures stay silent rather than flashing the error banner.
+	// Lazily expire a stale proposal (no background job expires them).
+	// Background sweep: failures stay silent rather than flashing the error
+	// banner.
 	const handleExpireBattle = async (battle: BattleDoc) => {
 		if (nonNullish(actingBattleId)) {
 			return;
@@ -795,8 +796,8 @@
 		}
 	};
 
-	// Resolve in one tap: scores are each league's window accuracy,
-	// computed by the service and re-verified by the satellite assert.
+	// Resolve in one tap: scores are each league's window accuracy, which
+	// the API derives from settlement history.
 	const handleResolveBattle = async ({
 		battle,
 		source
@@ -841,10 +842,11 @@
 		}
 	};
 
-	// Lazy maintenance (Juno has no scheduler): a settled battle resolves
-	// the first time any member of either side opens the league, and stale
-	// proposals expire the first time an owner does. One write per pass:
-	// the effect re-runs after the refresh and picks up the next candidate.
+	// Lazy maintenance (no background job resolves or expires battles): a
+	// settled battle resolves the first time any member of either side opens
+	// the league, and stale proposals expire the first time an owner does.
+	// One write per pass: the effect re-runs after the refresh and picks up
+	// the next candidate.
 	$effect(() => {
 		if (isNullish(myRole) || nonNullish(actingBattleId)) {
 			return;
@@ -861,7 +863,7 @@
 			return;
 		}
 
-		// Expiry is owner-or-admin: the satellite gate for proposed->expired
+		// Expiry is owner-or-admin: the API gate for proposed->expired
 		// admits a side owner or admin, so a plain member's attempt would be
 		// rejected.
 		if (!isLeagueAdmin) {
@@ -977,8 +979,8 @@
 	});
 
 	// Owner-only promote/demote control in the member sheet. Shown for a
-	// member that is neither the owner nor the caller; the satellite assert
-	// re-enforces the owner gate, so this is a convenience guard. Promotion
+	// member that is neither the owner nor the caller; the API re-enforces
+	// the owner gate, so this is a convenience guard. Promotion
 	// only ever toggles member ↔ admin (the owner role is reserved for the
 	// owner principal).
 	let roleSaving = $state(false);
@@ -1208,7 +1210,7 @@
 					{/if}
 				</div>
 				<div class="league-detail-identity-body">
-					<span class="num allcaps league-detail-identity-eyebrow">
+					<span class="num small-label league-detail-identity-eyebrow">
 						{t({
 							locale: $localeStore,
 							key: 'leagues.detail.rank_eyebrow',
@@ -1267,7 +1269,7 @@
 								</span>
 							{/each}
 						</span>
-						<span class="num allcaps league-detail-overlap-count">
+						<span class="num small-label league-detail-overlap-count">
 							{t({
 								locale: $localeStore,
 								key:
@@ -1320,7 +1322,7 @@
 			<div class="league-detail-leaderboard">
 				<div class="league-detail-lb-tabs" role="tablist">
 					<button
-						class="league-detail-lb-tab allcaps"
+						class="league-detail-lb-tab small-label"
 						class:is-active={leaderboardTab === 'week'}
 						aria-selected={leaderboardTab === 'week'}
 						onclick={() => (leaderboardTab = 'week')}
@@ -1330,7 +1332,7 @@
 						{t({ locale: $localeStore, key: 'leagues.detail.lb_tab_week' })}
 					</button>
 					<button
-						class="league-detail-lb-tab allcaps"
+						class="league-detail-lb-tab small-label"
 						class:is-active={leaderboardTab === 'all'}
 						aria-selected={leaderboardTab === 'all'}
 						onclick={() => (leaderboardTab = 'all')}
@@ -1373,7 +1375,7 @@
 										<YouBadge size="xs" />
 									{/if}
 								</span>
-								<span class="league-detail-lb-streak num allcaps">
+								<span class="league-detail-lb-streak num small-label">
 									{t({
 										locale: $localeStore,
 										key: 'leagues.detail.lb_streak',
@@ -1412,7 +1414,7 @@
 							<LeagueRoleBadge role={youMember.role} />
 							<YouBadge size="xs" />
 						</span>
-						<span class="league-detail-lb-streak num allcaps">
+						<span class="league-detail-lb-streak num small-label">
 							{t({
 								locale: $localeStore,
 								key: 'leagues.detail.lb_streak',
@@ -1455,7 +1457,7 @@
 		{#snippet battleCard(battle: BattleDoc)}
 			<div class="league-detail-battle-card" data-state={battle.state}>
 				<div class="league-detail-battle-tags">
-					<span class="league-detail-battle-tag allcaps" data-state={battle.state}>
+					<span class="league-detail-battle-tag small-label" data-state={battle.state}>
 						{t({ locale: $localeStore, key: stateLabelKeyOf(battle) })}
 					</span>
 				</div>
@@ -1533,7 +1535,7 @@
 
 				{#if battle.state === 'in_flight' || battle.state === 'accepted'}
 					<button
-						class="league-detail-battle-view allcaps"
+						class="league-detail-battle-view small-label"
 						onclick={() => goToBattle(battle.id)}
 						type="button"
 					>
@@ -1624,7 +1626,7 @@
 								</span>
 								<span class="league-detail-activity-when num">{formatDate(row.ts)}</span>
 							</div>
-							<span class="league-detail-activity-state allcaps" data-state={row.state}>
+							<span class="league-detail-activity-state small-label" data-state={row.state}>
 								{t({ locale: $localeStore, key: row.stateKey })}
 							</span>
 						</li>
@@ -2030,7 +2032,6 @@
 
 	.league-detail-identity-eyebrow {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 
@@ -2111,7 +2112,6 @@
 
 	.league-detail-overlap-count {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 	}
 
@@ -2173,7 +2173,6 @@
 		z-index: 2;
 		font-size: 0.55rem;
 		font-weight: 700;
-		letter-spacing: 0.1em;
 		color: var(--accent);
 		opacity: 0.78;
 	}
@@ -2308,7 +2307,6 @@
 	.league-detail-section-side {
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
@@ -2335,7 +2333,6 @@
 
 	.league-detail-battle-tag {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		padding: 0.1rem 0.4rem;
 		border-radius: var(--r-pill);
 		color: var(--text-muted);
@@ -2423,7 +2420,6 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		font-weight: 700;
-		letter-spacing: 0.1em;
 		color: var(--laurel);
 		background: none;
 		border: none;
@@ -2526,7 +2522,6 @@
 		font: inherit;
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 		background: transparent;
 		border: 0;
@@ -2633,7 +2628,6 @@
 
 	.league-detail-lb-streak {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		color: var(--text-muted);
 		white-space: nowrap;
 	}
@@ -2869,7 +2863,6 @@
 	.league-detail-activity-state {
 		flex-shrink: 0;
 		font-size: 0.55rem;
-		letter-spacing: var(--tracking-allcaps);
 		padding: 0.1rem 0.4rem;
 		border-radius: var(--r-pill);
 		color: var(--text-muted);

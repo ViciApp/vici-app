@@ -1,59 +1,38 @@
-import { j, PrincipalTextSchema } from '@junobuild/schema';
+import { PrincipalTextSchema } from '@dfinity/zod-schemas';
+import * as z from 'zod';
 
 /**
- * Locale id on the wire. We stay as `j.string()` (not `j.enum([...])`) because
- * several registered locale ids contain a hyphen (e.g. `zh-Hans`) and the
- * Juno candid converter doesn't tolerate hyphens in enum variants. The
- * satellite service validates the value
- * against `SUPPORTED_LOCALES` from
+ * Locale id on the wire, a plain `z.string()`: the API owns the check and
+ * rejects, at write time, any id outside its registered locale list
+ * (`backend/src/markets/locales.ts`, kept equal to `REGISTERED_LOCALE_IDS` in
  * [src/lib/constants/locale.constants.ts](src/lib/constants/locale.constants.ts)
- * at write time.
+ * by the shared-drift test).
  */
-const AppLocaleSchema = j.string();
+const AppLocaleSchema = z.string();
 
 /**
  * Per-outcome translation entry. `id` is the on-chain outcome id and `title`
  * is the translated outcome title.
  */
-const OutcomeTranslationSchema = j.strictObject({
-	id: j.string(),
-	title: j.string()
+const OutcomeTranslationSchema = z.strictObject({
+	id: z.string(),
+	title: z.string()
 });
 
-export const MarketTranslationInputSchema = j.strictObject({
-	title: j.string(),
-	description: j.string(),
-	resolution: j.string(),
-	outcomes: j.array(OutcomeTranslationSchema).default([])
+export const MarketTranslationInputSchema = z.strictObject({
+	title: z.string(),
+	description: z.string(),
+	resolution: z.string(),
+	outcomes: z.array(OutcomeTranslationSchema).default([])
 });
 
-export const MarketTranslationSchema = j.strictObject({
-	seriesId: j.string(),
+export const MarketTranslationSchema = z.strictObject({
+	seriesId: z.string(),
 	locale: AppLocaleSchema,
-	title: j.string(),
-	description: j.string(),
-	resolution: j.string(),
-	outcomes: j.array(OutcomeTranslationSchema).default([]),
-	updatedAt: j.number(),
+	title: z.string(),
+	description: z.string(),
+	resolution: z.string(),
+	outcomes: z.array(OutcomeTranslationSchema).default([]),
+	updatedAt: z.number(),
 	updatedBy: PrincipalTextSchema
-});
-
-export const UpsertMarketTranslationArgsSchema = j.strictObject({
-	seriesId: j.string(),
-	locale: AppLocaleSchema,
-	data: MarketTranslationInputSchema
-});
-
-export const GetMarketTranslationArgsSchema = j.strictObject({
-	seriesId: j.string(),
-	locale: AppLocaleSchema
-});
-
-export const ListMarketTranslationsArgsSchema = j.strictObject({
-	seriesId: j.string()
-});
-
-export const ListMarketTranslationsForLocalesArgsSchema = j.strictObject({
-	seriesIds: j.array(j.string()),
-	locales: j.array(AppLocaleSchema)
 });

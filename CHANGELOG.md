@@ -1,5 +1,520 @@
 # Changelog
 
+## [1.8.87](https://github.com/ViciApp/vici-app/compare/v1.8.86...v1.8.87) (2026-12-03)
+
+
+### Tests
+
+* **e2e:** the deck's accessibility check waits out the returning hint ([#1990](https://github.com/ViciApp/vici-app/issues/1990)) ([5b36e4a](https://github.com/ViciApp/vici-app/commit/5b36e4aa7ec5d239300f75ac1423d01b1bf0461a))
+
+## [1.8.86](https://github.com/ViciApp/vici-app/compare/v1.8.85...v1.8.86) (2026-12-03)
+
+
+### Bug Fixes
+
+* **landing:** Markets stays put when a sheet opens ([#1987](https://github.com/ViciApp/vici-app/issues/1987)) ([b8813c0](https://github.com/ViciApp/vici-app/commit/b8813c0621780b616511538b854b9267e3cee756))
+
+
+### Performance Improvements
+
+* **backend:** build the engine reader's clearing and registry actors once ([#1983](https://github.com/ViciApp/vici-app/issues/1983)) ([560c199](https://github.com/ViciApp/vici-app/commit/560c1991e1d40fc7fc6d844df145274940fc8276))
+
+
+### Tests
+
+* **e2e:** an accessibility smoke over the landing on phone and desktop ([#1988](https://github.com/ViciApp/vici-app/issues/1988)) ([be2e299](https://github.com/ViciApp/vici-app/commit/be2e2996ff7bd35b0b5faf9c5305450d0f7ba976))
+
+
+### Continuous Integration
+
+* **e2e:** the landing frames run in E2E, retaken by the bot on the pull request ([#1984](https://github.com/ViciApp/vici-app/issues/1984)) ([a686906](https://github.com/ViciApp/vici-app/commit/a6869060ad7322974f6458e2bf87e14a7127fac3))
+
+## [1.8.85](https://github.com/ViciApp/vici-app/compare/v1.8.84...v1.8.85) (2026-12-03)
+
+
+### Features
+
+* **landing:** Create a market, a preview sheet from the Markets search ([#1951](https://github.com/ViciApp/vici-app/issues/1951)) ([e49d63d](https://github.com/ViciApp/vici-app/commit/e49d63d0b367ee59ac308665027d10392a092a6e))
+* **landing:** find a sample friend's calls with @ in the Markets search ([#1957](https://github.com/ViciApp/vici-app/issues/1957)) ([d7e6155](https://github.com/ViciApp/vici-app/commit/d7e61558c3ace749b452c1e4736aa1a02fc4af9f))
+* **landing:** sticky category bar, and a phone search bar that hides on scroll ([#1954](https://github.com/ViciApp/vici-app/issues/1954)) ([58360eb](https://github.com/ViciApp/vici-app/commit/58360eb34cba67d7c97951ef82a3747053aecbca))
+* **landing:** the market's picture as the detail header's wallpaper ([#1949](https://github.com/ViciApp/vici-app/issues/1949)) ([cfffa5e](https://github.com/ViciApp/vici-app/commit/cfffa5e13efe448d4543549e415d4a2cde5d02e7))
+* **landing:** Trending as a picture banner, larger mover thumbs and phone questions ([#1950](https://github.com/ViciApp/vici-app/issues/1950)) ([1a3c9a9](https://github.com/ViciApp/vici-app/commit/1a3c9a98b9b0ffe76192d476b164ecd1d59b377d))
+* **market:** a 1D range on the price chart, in place of the 24h line under the landing's detail chart ([#1976](https://github.com/ViciApp/vici-app/issues/1976)) ([41ddc13](https://github.com/ViciApp/vici-app/commit/41ddc13c5b36a427a884f445ae4b2eaa1fdf0f03))
+
+
+### Bug Fixes
+
+* **landing:** a landing sheet takes focus and keeps Escape to itself ([#1973](https://github.com/ViciApp/vici-app/issues/1973)) ([b3ab270](https://github.com/ViciApp/vici-app/commit/b3ab270fc9c6811f64fcb4d90930bf1dcb7c759f))
+* **landing:** a live room's share buttons are named by their labels ([#1977](https://github.com/ViciApp/vici-app/issues/1977)) ([0cc318a](https://github.com/ViciApp/vici-app/commit/0cc318a6ae012b65cf3f9d3ab3aed7cfba801ddb))
+* **landing:** keep a called market's line on the Trending banner on wide screens ([#1974](https://github.com/ViciApp/vici-app/issues/1974)) ([c8eeafd](https://github.com/ViciApp/vici-app/commit/c8eeafdcea6e869e2ed433a08d987e6fcb36094d))
+
+
+### Styles
+
+* **landing:** fixed type, corner and timing scales, solid bars and 44px taps ([#1948](https://github.com/ViciApp/vici-app/issues/1948)) ([74d4b60](https://github.com/ViciApp/vici-app/commit/74d4b603b1f9d64010190fc14c44bec2e96840c5))
+* **landing:** the card back's challenge and share take the shared tap area ([#1981](https://github.com/ViciApp/vici-app/issues/1981)) ([5a4205f](https://github.com/ViciApp/vici-app/commit/5a4205fe53149145adcb0ca08d2dc2e5a0c2a950))
+* **landing:** the live room's and the create sheet's small controls take the shared tap area ([#1975](https://github.com/ViciApp/vici-app/issues/1975)) ([f29f76e](https://github.com/ViciApp/vici-app/commit/f29f76ef4122c2d9c5dca1eecb264eb3421d4d76))
+* **landing:** the shared tap area reaches 44px in width as well as height ([#1978](https://github.com/ViciApp/vici-app/issues/1978)) ([3ddb7d3](https://github.com/ViciApp/vici-app/commit/3ddb7d38397a4d541026885fc2524ad3467b7cc8))
+
+
+### Tests
+
+* **e2e:** landing links lead with their card, footer sheets on both viewports ([#1972](https://github.com/ViciApp/vici-app/issues/1972)) ([5438615](https://github.com/ViciApp/vici-app/commit/5438615ca4e794cea56e82fca5b037dacbaaed87))
+* **e2e:** landing Markets and its detail on phone and desktop ([#1966](https://github.com/ViciApp/vici-app/issues/1966)) ([c99d653](https://github.com/ViciApp/vici-app/commit/c99d65394cbc79ee0387603ef4488b1f6d004bbe))
+* **e2e:** retake the landing visual baselines ([#1982](https://github.com/ViciApp/vici-app/issues/1982)) ([f2284dc](https://github.com/ViciApp/vici-app/commit/f2284dc89064f5096f4ca269c64b02ff9327d0ce))
+* **e2e:** team sign-in session and a signed-in app smoke ([#1971](https://github.com/ViciApp/vici-app/issues/1971)) ([e16abe5](https://github.com/ViciApp/vici-app/commit/e16abe5d92ea4655c708c25ca43213b8f67793b8))
+* **e2e:** the landing cover on phone and desktop ([#1969](https://github.com/ViciApp/vici-app/issues/1969)) ([e6fd7c0](https://github.com/ViciApp/vici-app/commit/e6fd7c061746e139217d5c03ae4a5b901bd24a9e))
+* **e2e:** the landing deck on phone and desktop ([#1968](https://github.com/ViciApp/vici-app/issues/1968)) ([855537e](https://github.com/ViciApp/vici-app/commit/855537e5636c317c2377953ae4412f74c6b05ce3))
+* **e2e:** the landing waitlist on phone and desktop ([#1965](https://github.com/ViciApp/vici-app/issues/1965)) ([18de343](https://github.com/ViciApp/vici-app/commit/18de34302c32329ef5ed39d6a36ab838caf44f6c))
+* **e2e:** the landing's language on phone and desktop ([#1979](https://github.com/ViciApp/vici-app/issues/1979)) ([6f20584](https://github.com/ViciApp/vici-app/commit/6f205845f092f35dbbbe45d10a61923f64677866))
+* **e2e:** the landing's live rooms on phone and desktop ([#1970](https://github.com/ViciApp/vici-app/issues/1970)) ([02c4147](https://github.com/ViciApp/vici-app/commit/02c4147f6e4f08e13e23224c5aeff51d038605e9))
+* **e2e:** Turnstile and expected-failure seams ([#1952](https://github.com/ViciApp/vici-app/issues/1952)) ([83abbb8](https://github.com/ViciApp/vici-app/commit/83abbb871f4cf4ee3ded056d4ca4b3369b938ffa))
+
+
+### Continuous Integration
+
+* **e2e:** a nightly visual frames job for the landing, outside the gate ([#1980](https://github.com/ViciApp/vici-app/issues/1980)) ([31c19c1](https://github.com/ViciApp/vici-app/commit/31c19c1bca7c1ed731237a108514af7016b94642))
+
+## [1.8.84](https://github.com/ViciApp/vici-app/compare/v1.8.83...v1.8.84) (2026-12-02)
+
+
+### Features
+
+* **landing:** dim the page under the bar while the handle capsule is open ([#1958](https://github.com/ViciApp/vici-app/issues/1958)) ([1003fbf](https://github.com/ViciApp/vici-app/commit/1003fbfdf9714cbea56ba9351153031cb6b7fb29))
+* **landing:** footage pinned at the top of the live room, with a hide video button ([#1946](https://github.com/ViciApp/vici-app/issues/1946)) ([2ddfeeb](https://github.com/ViciApp/vici-app/commit/2ddfeeb4ad2a09e513a59e0547debf96b1260211))
+* **landing:** one palette, one accent and a pink-red Live ([#1947](https://github.com/ViciApp/vici-app/issues/1947)) ([ab488ee](https://github.com/ViciApp/vici-app/commit/ab488eed698cad2796bf6639fb032537f1d6876e))
+* **landing:** the card back's friends, challenge and share in one band ([#1959](https://github.com/ViciApp/vici-app/issues/1959)) ([b835477](https://github.com/ViciApp/vici-app/commit/b83547745a1a39fb85b270977e9c15db0f4d4773))
+* **landing:** the cover holds on its call while the deck loads ([#1943](https://github.com/ViciApp/vici-app/issues/1943)) ([282e10f](https://github.com/ViciApp/vici-app/commit/282e10ffe16419e866f468984e1071896d44d88c))
+* **landing:** the Dune market is labelled Sponsored as an example ([#1953](https://github.com/ViciApp/vici-app/issues/1953)) ([c1b6742](https://github.com/ViciApp/vici-app/commit/c1b674223ad15a61de6776442d9d9773991c5000))
+
+
+### Bug Fixes
+
+* **e2e:** the fake engine serves the sponsored example market ([#1961](https://github.com/ViciApp/vici-app/issues/1961)) ([1ce235b](https://github.com/ViciApp/vici-app/commit/1ce235bb3139b1a6821b0cb193b324469930e54d))
+* **landing:** a failed first read keeps the deck on its film and retries ([#1942](https://github.com/ViciApp/vici-app/issues/1942)) ([1bf7723](https://github.com/ViciApp/vici-app/commit/1bf77236a1f6a05776d4f1b326c240bbbe582616))
+
+
+### Performance Improvements
+
+* **api:** rebuild the landing body each minute and its candles every five ([#1941](https://github.com/ViciApp/vici-app/issues/1941)) ([e93b3b3](https://github.com/ViciApp/vici-app/commit/e93b3b3b0953e9d6bc9a1f787f894aa00fc4345f))
+
+
+### Miscellaneous Chores
+
+* **npm-deps-dev:** bump cross-spawn from 7.0.6 to 7.1.2 ([#1960](https://github.com/ViciApp/vici-app/issues/1960)) ([547b8bb](https://github.com/ViciApp/vici-app/commit/547b8bbcfbf6ba33a84546f3799ba56b19ac0381))
+* **waitlist:** update the disposable-mail domains ([#1944](https://github.com/ViciApp/vici-app/issues/1944)) ([6c05fb0](https://github.com/ViciApp/vici-app/commit/6c05fb046c387823847430d933cd5a0e1c433ab3))
+
+
+### Tests
+
+* **e2e:** a priced catalog in the fake engine ([#1955](https://github.com/ViciApp/vici-app/issues/1955)) ([d3f5c6f](https://github.com/ViciApp/vici-app/commit/d3f5c6f25be47692bdb0851697d65bc17ed2e39e))
+* **e2e:** phone and desktop landing projects, run in parallel ([#1956](https://github.com/ViciApp/vici-app/issues/1956)) ([c626190](https://github.com/ViciApp/vici-app/commit/c626190a44adb7c588429e4999f553e30b5a8742))
+
+## [1.8.83](https://github.com/ViciApp/vici-app/compare/v1.8.82...v1.8.83) (2026-12-01)
+
+
+### Bug Fixes
+
+* **landing:** the next card's clip waits for the thrown card to leave ([#1939](https://github.com/ViciApp/vici-app/issues/1939)) ([a78ef23](https://github.com/ViciApp/vici-app/commit/a78ef239ed1cc24aab50de8aa82eae062d9cad81))
+* **landing:** the title cover keeps its last look until it is removed ([#1938](https://github.com/ViciApp/vici-app/issues/1938)) ([89d13e2](https://github.com/ViciApp/vici-app/commit/89d13e2d0803cd544e86149fe437accddd97b0c3))
+
+## [1.8.82](https://github.com/ViciApp/vici-app/compare/v1.8.81...v1.8.82) (2026-12-01)
+
+
+### Performance Improvements
+
+* **api:** build the landing read at boot, not on the first visit ([#1926](https://github.com/ViciApp/vici-app/issues/1926)) ([6d986ef](https://github.com/ViciApp/vici-app/commit/6d986ef8690ed40c99634bed302ae84059772dc7))
+
+
+### Miscellaneous Chores
+
+* **npm-deps-dev:** bump @sveltejs/vite-plugin-svelte from 7.3.1 to 7.3.2 ([#1929](https://github.com/ViciApp/vici-app/issues/1929)) ([ef1e2ce](https://github.com/ViciApp/vici-app/commit/ef1e2ced7fbed7bfce81a42cd8347500dbb00760))
+* **npm-deps-dev:** bump graceful-fs from 4.2.11 to 4.2.12 ([#1932](https://github.com/ViciApp/vici-app/issues/1932)) ([2a3cbc8](https://github.com/ViciApp/vici-app/commit/2a3cbc8d15e73326687594af3f71e426a42d38d7))
+* **npm-deps-dev:** bump svelte-check from 4.7.7 to 4.7.8 ([#1933](https://github.com/ViciApp/vici-app/issues/1933)) ([ae44215](https://github.com/ViciApp/vici-app/commit/ae442150997de4d20cb2a68e0645444775f6c5d3))
+* **npm-deps-dev:** bump typescript-eslint from 8.73.0 to 8.74.0 in the lint-kit group ([#1927](https://github.com/ViciApp/vici-app/issues/1927)) ([49fde1e](https://github.com/ViciApp/vici-app/commit/49fde1eee1732eb15c1728a2d8be9105dd5e151b))
+* **npm-deps:** bump @lucide/svelte from 1.77.0 to 1.79.0 ([#1934](https://github.com/ViciApp/vici-app/issues/1934)) ([175b94a](https://github.com/ViciApp/vici-app/commit/175b94ab0c7384b45558bb5d9a025f8d674ce85b))
+
+## [1.8.81](https://github.com/ViciApp/vici-app/compare/v1.8.80...v1.8.81) (2026-12-01)
+
+
+### Features
+
+* **api:** one cached read for the whole landing ([#1922](https://github.com/ViciApp/vici-app/issues/1922)) ([a09f655](https://github.com/ViciApp/vici-app/commit/a09f655553ce1bcc38a689c43ac158f03d275ee4))
+* **landing:** the title cover passes into the first card only once the deck is up ([#1924](https://github.com/ViciApp/vici-app/issues/1924)) ([6c76562](https://github.com/ViciApp/vici-app/commit/6c76562da20316beb6d2d12ed845c7d5a8c58a0d))
+
+
+### Bug Fixes
+
+* **landing:** the cover's deck wait caps at 7 s ([#1925](https://github.com/ViciApp/vici-app/issues/1925)) ([9126942](https://github.com/ViciApp/vici-app/commit/9126942e644790b02952aa435ae60ed5a685815e))
+
+
+### Performance Improvements
+
+* **landing:** deck price refreshes land only when no finger is down ([#1921](https://github.com/ViciApp/vici-app/issues/1921)) ([d295b30](https://github.com/ViciApp/vici-app/commit/d295b30d667bf9d53753dcec0a33e816e058b1f8))
+* **landing:** Markets paints after the open markets' volumes ([#1918](https://github.com/ViciApp/vici-app/issues/1918)) ([c3ee17d](https://github.com/ViciApp/vici-app/commit/c3ee17de4ffe62a4ee1cc0e6c11a87c391453231))
+* **landing:** Markets reads only the open markets and refreshes only while on screen ([#1920](https://github.com/ViciApp/vici-app/issues/1920)) ([bdd8b02](https://github.com/ViciApp/vici-app/commit/bdd8b02569c56f50f56923a6e6f5309c37c4972f))
+* **landing:** the deck and Markets read the landing's one endpoint ([#1923](https://github.com/ViciApp/vici-app/issues/1923)) ([a3518db](https://github.com/ViciApp/vici-app/commit/a3518db50560586f1773c8369bac5354ce233dbc))
+
+
+### Miscellaneous Chores
+
+* **icdc-core:** bump version to v0.1.9 ([#1912](https://github.com/ViciApp/vici-app/issues/1912)) ([15848ae](https://github.com/ViciApp/vici-app/commit/15848ae7d03fe773db32b0419df08803b7ed7f6a))
+
+## [1.8.80](https://github.com/ViciApp/vici-app/compare/v1.8.79...v1.8.80) (2026-11-30)
+
+
+### Bug Fixes
+
+* **landing:** the view switch floats the still and wakes the deck after the fade ([#1917](https://github.com/ViciApp/vici-app/issues/1917)) ([8eb0cb7](https://github.com/ViciApp/vici-app/commit/8eb0cb7b91aa8c6f61f70fa6b6faf996e8e449b1))
+
+
+### Performance Improvements
+
+* **landing:** mount Markets in the background, never inside a swipe ([#1913](https://github.com/ViciApp/vici-app/issues/1913)) ([e04f510](https://github.com/ViciApp/vici-app/commit/e04f510c6587f29973d90595425add8106015fa1))
+* **landing:** only the first screen of Markets rows animates in ([#1914](https://github.com/ViciApp/vici-app/issues/1914)) ([e5282af](https://github.com/ViciApp/vici-app/commit/e5282aff1f75e6f276ed45bdfc26c9ba287f2456))
+* **landing:** the card underneath loads its clip in the background ([#1915](https://github.com/ViciApp/vici-app/issues/1915)) ([63cd4e2](https://github.com/ViciApp/vici-app/commit/63cd4e239f5c18d89d89e2cac317165fc54911e3))
+
+## [1.8.79](https://github.com/ViciApp/vici-app/compare/v1.8.78...v1.8.79) (2026-11-30)
+
+
+### Bug Fixes
+
+* **landing:** real clubs and the game's name in the live rooms ([#1910](https://github.com/ViciApp/vici-app/issues/1910)) ([f46aa0e](https://github.com/ViciApp/vici-app/commit/f46aa0e2c8c63bd888bc0e48d8559ffa4cadb3ef))
+
+## [1.8.78](https://github.com/ViciApp/vici-app/compare/v1.8.77...v1.8.78) (2026-11-30)
+
+
+### Features
+
+* **api:** serve a series' order book over HTTP ([#1899](https://github.com/ViciApp/vici-app/issues/1899)) ([9228e4b](https://github.com/ViciApp/vici-app/commit/9228e4bd0d130aa199f79ba7ecf0badaf94e282e))
+
+
+### Bug Fixes
+
+* **landing:** deck and top bar match the design ([#1902](https://github.com/ViciApp/vici-app/issues/1902)) ([716af1f](https://github.com/ViciApp/vici-app/commit/716af1f995e0bdfa1b5d34c02023ddfd5d44042d))
+* **landing:** draw the board, stamps and claim in the landing palette ([#1903](https://github.com/ViciApp/vici-app/issues/1903)) ([689f5fa](https://github.com/ViciApp/vici-app/commit/689f5fae5bbc0adba862718e6731e4813611174b))
+* **landing:** live rooms match the design on phones and short windows ([#1906](https://github.com/ViciApp/vici-app/issues/1906)) ([c440607](https://github.com/ViciApp/vici-app/commit/c440607537b8eee7665b1a7dc4fb2a4548f9d6b2))
+* **landing:** Markets motion and details match the design ([#1904](https://github.com/ViciApp/vici-app/issues/1904)) ([0dd89b8](https://github.com/ViciApp/vici-app/commit/0dd89b8cc8fa1c6affc01b32487f32eca688e066))
+* **landing:** play the first card's clip under the title cover ([#1896](https://github.com/ViciApp/vici-app/issues/1896)) ([c0c47a1](https://github.com/ViciApp/vici-app/commit/c0c47a1a829a37802851e961a3d518b774c7fa66))
+* **landing:** sheets float, spring and drag like the design ([#1905](https://github.com/ViciApp/vici-app/issues/1905)) ([3be42fc](https://github.com/ViciApp/vici-app/commit/3be42fcad7092baece08f9e5622e9e5b0d0abd04))
+
+
+### Performance Improvements
+
+* **canisters:** share the agent while it is being created ([#1898](https://github.com/ViciApp/vici-app/issues/1898)) ([c5c4beb](https://github.com/ViciApp/vici-app/commit/c5c4beb8f6e262c2be7dfbddaeeddeabf973b7b7))
+* **landing:** draw the title cover from the first paint ([#1908](https://github.com/ViciApp/vici-app/issues/1908)) ([a4018f7](https://github.com/ViciApp/vici-app/commit/a4018f7295797a4e34ecccdb34821d13ce350833))
+* **landing:** open the landing without waiting for the session read ([#1894](https://github.com/ViciApp/vici-app/issues/1894)) ([285cec6](https://github.com/ViciApp/vici-app/commit/285cec6b4853b50a4ac49064dcd524c1bd0ce46d))
+* **landing:** read the deck's markets as queries only ([#1895](https://github.com/ViciApp/vici-app/issues/1895)) ([8aef847](https://github.com/ViciApp/vici-app/commit/8aef847e86a5537caa1f64a10effb9f564cfc948))
+* **markets:** read the order book from the API ([#1900](https://github.com/ViciApp/vici-app/issues/1900)) ([ec8a90d](https://github.com/ViciApp/vici-app/commit/ec8a90d3d9cda4854a292a45f014ae61332ef6cd))
+* **sw:** stop pre-caching every bundle on install ([#1897](https://github.com/ViciApp/vici-app/issues/1897)) ([e45654a](https://github.com/ViciApp/vici-app/commit/e45654a9d621e6aa935676969573f4a2e736dbe1))
+* **wallet:** read the VXP ledger fee from the API, drop the browser's IC agent ([#1901](https://github.com/ViciApp/vici-app/issues/1901)) ([1ff6d37](https://github.com/ViciApp/vici-app/commit/1ff6d372c2b4b1fecfa7991505cea397cdb8003c))
+
+## [1.8.77](https://github.com/ViciApp/vici-app/compare/v1.8.76...v1.8.77) (2026-11-30)
+
+
+### Bug Fixes
+
+* **i18n:** one prediction vocabulary in every catalog, guarded by check:i18n ([#1891](https://github.com/ViciApp/vici-app/issues/1891)) ([4d962d8](https://github.com/ViciApp/vici-app/commit/4d962d8eda557e6ed12c156f5d9ae3e28cb22d1d))
+
+
+### Documentation
+
+* **legal:** say where the data is stored since the move off Juno ([#1893](https://github.com/ViciApp/vici-app/issues/1893)) ([c076a16](https://github.com/ViciApp/vici-app/commit/c076a16b24ce27837f45b2ae14cfa32baef4daa7))
+
+
+### Miscellaneous Chores
+
+* **backend:** drop the stats columns and tables nothing reads ([#1890](https://github.com/ViciApp/vici-app/issues/1890)) ([bea82ae](https://github.com/ViciApp/vici-app/commit/bea82aea8bd49f01782d20c84dc05d78b8dacb35))
+
+## [1.8.76](https://github.com/ViciApp/vici-app/compare/v1.8.75...v1.8.76) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **backend:** `GET /api/v1/engine/series/:id/activity` no longer exists and answers 404. Its only caller was the app's market detail up to v1.8.69; from v1.8.70 the detail reads `POST /api/v1/engine/series/volumes` instead. A browser still running a v1.8.69 bundle gets the 404 and its detail leaves the activity figures out, as it already did on any failed read, so no caller has to migrate. A client that wants a market's activity reads `volume` and `trade_count` from `POST /api/v1/engine/series/volumes`.
+
+### Features
+
+* **profile:** derive points, level, achievements and standings on the server ([#1889](https://github.com/ViciApp/vici-app/issues/1889)) ([7f9c535](https://github.com/ViciApp/vici-app/commit/7f9c5359736a9c9e32801d928566a768b6f422a2))
+
+
+### Bug Fixes
+
+* **profile:** no made-up 100% accuracy before a call settles ([#1885](https://github.com/ViciApp/vici-app/issues/1885)) ([0445469](https://github.com/ViciApp/vici-app/commit/044546911107e97a2b1566a46f1c2b6bc0b2d013))
+
+
+### Code Refactoring
+
+* **backend:** drop the unused market activity read ([#1888](https://github.com/ViciApp/vici-app/issues/1888)) ([523c291](https://github.com/ViciApp/vici-app/commit/523c2916375d73424719383e89fe610691e0f9f6))
+* **backend:** stop reading the stats storage nothing writes ([#1887](https://github.com/ViciApp/vici-app/issues/1887)) ([4b5ba13](https://github.com/ViciApp/vici-app/commit/4b5ba13984d1e75c80e8a6c458d3c397fa590ff8))
+
+## [1.8.75](https://github.com/ViciApp/vici-app/compare/v1.8.74...v1.8.75) (2026-11-30)
+
+
+### Features
+
+* **market:** Give the gaming macro a gaming-other catch-all ([#1881](https://github.com/ViciApp/vici-app/issues/1881)) ([a69d2eb](https://github.com/ViciApp/vici-app/commit/a69d2ebd63e9f668ffcc848f656d1e8a090cc8ea))
+
+
+### Bug Fixes
+
+* **copy:** German settle timers in the short noun form ([#1880](https://github.com/ViciApp/vici-app/issues/1880)) ([1c33ad3](https://github.com/ViciApp/vici-app/commit/1c33ad36705edff7e5a563dcf4454478326d23e6))
+* **i18n:** complete pt-BR so nothing falls back to pt-PT ([#1882](https://github.com/ViciApp/vici-app/issues/1882)) ([6c86b0f](https://github.com/ViciApp/vici-app/commit/6c86b0f239629c10895c05bf129cd2aa70bb93ac))
+* **profile:** derive the performance figures and Dash stats from settled history ([#1883](https://github.com/ViciApp/vici-app/issues/1883)) ([41fb192](https://github.com/ViciApp/vici-app/commit/41fb1927ef8735a51d52aef70fa12ed34f52fb93))
+
+## [1.8.74](https://github.com/ViciApp/vici-app/compare/v1.8.73...v1.8.74) (2026-11-29)
+
+
+### Bug Fixes
+
+* **copy:** final v3 sweep, German Vorhersage, one word per locale ([#1879](https://github.com/ViciApp/vici-app/issues/1879)) ([56fa5c3](https://github.com/ViciApp/vici-app/commit/56fa5c382da786f49c371d27d16670a9146cae1f))
+* **copy:** flow, card and trade copy in the v3 voice ([#1871](https://github.com/ViciApp/vici-app/issues/1871)) ([95fde9f](https://github.com/ViciApp/vici-app/commit/95fde9f6778a94398a91ade267b733406a2d1e21))
+* **i18n:** catch-all micro labels follow their macro ([#1876](https://github.com/ViciApp/vici-app/issues/1876)) ([d625e20](https://github.com/ViciApp/vici-app/commit/d625e20b0fe3cac35e0c9e46ffdf830ed5ed6830))
+
+
+### Code Refactoring
+
+* **frontend:** drop the last exports the retired satellite left ([#1877](https://github.com/ViciApp/vici-app/issues/1877)) ([1ee8bc3](https://github.com/ViciApp/vici-app/commit/1ee8bc37e460b08a35d81b117a8b8b53fd2decbd))
+
+## [1.8.73](https://github.com/ViciApp/vici-app/compare/v1.8.72...v1.8.73) (2026-11-29)
+
+
+### Features
+
+* **landing:** taglines count the days left, worded as the landing design ([#1866](https://github.com/ViciApp/vici-app/issues/1866)) ([8e75131](https://github.com/ViciApp/vici-app/commit/8e7513147a42211fd0049894c4d348b85047ad45))
+* **market:** a market shows its cover picture from the registry banner ([#1861](https://github.com/ViciApp/vici-app/issues/1861)) ([710865e](https://github.com/ViciApp/vici-app/commit/710865e306d394fc3468f976b21bb1b1bbb370af))
+* **markets:** the landing's category labels across the app, with Gaming and Art ([#1863](https://github.com/ViciApp/vici-app/issues/1863)) ([d485766](https://github.com/ViciApp/vici-app/commit/d4857667c3f592a31e8b5b85d0647c0104a40580))
+
+
+### Bug Fixes
+
+* **backend:** account delete cancels open orders on the server ([#1862](https://github.com/ViciApp/vici-app/issues/1862)) ([f901c8e](https://github.com/ViciApp/vici-app/commit/f901c8e061af1530db67c226c28bfd6b72576475))
+* **backend:** leaderboard and rank reads honour the leaderboard opt-out ([#1858](https://github.com/ViciApp/vici-app/issues/1858)) ([5f740a0](https://github.com/ViciApp/vici-app/commit/5f740a0bcd9659758334ba20bba80aec8d613304))
+* **copy:** help, inbox and the rest in the v3 voice ([#1873](https://github.com/ViciApp/vici-app/issues/1873)) ([da819fc](https://github.com/ViciApp/vici-app/commit/da819fca317b5e7a5f4a7c5b8853985a1a69d239))
+* **copy:** leagues, battles, invites and challenges in the v3 voice ([#1874](https://github.com/ViciApp/vici-app/issues/1874)) ([4c65d1a](https://github.com/ViciApp/vici-app/commit/4c65d1aa44ee281cd75e6da8e74105f3c3c6a1f2))
+* **copy:** market in the v3 voice ([#1868](https://github.com/ViciApp/vici-app/issues/1868)) ([9f883e7](https://github.com/ViciApp/vici-app/commit/9f883e7bcd523e5ac4f974ae348e17afe8acc5c6))
+* **copy:** profile, achievements and menagerie in the v3 voice ([#1869](https://github.com/ViciApp/vici-app/issues/1869)) ([f21959c](https://github.com/ViciApp/vici-app/commit/f21959cc324403ee98d925600504cdbbcaf94fc8))
+* **copy:** settings and account in the v3 voice ([#1867](https://github.com/ViciApp/vici-app/issues/1867)) ([0d35e85](https://github.com/ViciApp/vici-app/commit/0d35e85be1c9772c3230ea9aa1b2f49f4b2e253e))
+* **copy:** wallet and onboarding in the v3 voice ([#1872](https://github.com/ViciApp/vici-app/issues/1872)) ([ddcf23f](https://github.com/ViciApp/vici-app/commit/ddcf23fa98195382fe44ff4a9235e7b3fc42eccc))
+* **copy:** worlds, arena, leaderboard and tournament in the v3 voice ([#1875](https://github.com/ViciApp/vici-app/issues/1875)) ([c3a716c](https://github.com/ViciApp/vici-app/commit/c3a716c880484d21edd68223c0dee6fbcb807054))
+* **portfolio:** show the viewer's global rank in the hero ([#1860](https://github.com/ViciApp/vici-app/issues/1860)) ([db01d4b](https://github.com/ViciApp/vici-app/commit/db01d4ba0e7f412dd3b92b6487d4c4ff44b99a4e))
+
+
+### Documentation
+
+* **brand:** the v3 voice for the whole app, Dash first ([#1864](https://github.com/ViciApp/vici-app/issues/1864)) ([e1e835b](https://github.com/ViciApp/vici-app/commit/e1e835bb0432a6884f5c1f9ecd8a06047012bd2d))
+
+
+### Code Refactoring
+
+* **frontend:** drop the types and helpers only the retired satellite read ([#1859](https://github.com/ViciApp/vici-app/issues/1859)) ([d6f386a](https://github.com/ViciApp/vici-app/commit/d6f386a4a2973ac4efd3fe2ef7a1fb5d2e37130c))
+* **market:** macro ids economics and sport, matching their labels ([#1870](https://github.com/ViciApp/vici-app/issues/1870)) ([1df6254](https://github.com/ViciApp/vici-app/commit/1df625442c3c69a8402b9ca010f25d0b389e600b))
+
+## [1.8.72](https://github.com/ViciApp/vici-app/compare/v1.8.71...v1.8.72) (2026-11-29)
+
+
+### Bug Fixes
+
+* **i18n:** category, Yes / No and Why now labels in the viewer's language ([#1856](https://github.com/ViciApp/vici-app/issues/1856)) ([5852432](https://github.com/ViciApp/vici-app/commit/585243291659863687d85fe938057822ba566a32))
+
+## [1.8.71](https://github.com/ViciApp/vici-app/compare/v1.8.70...v1.8.71) (2026-11-29)
+
+
+### Bug Fixes
+
+* **landing:** Challenge a friend chip keeps no hover tint after a tap ([#1852](https://github.com/ViciApp/vici-app/issues/1852)) ([25bc2df](https://github.com/ViciApp/vici-app/commit/25bc2dfb3bda97a02f9c9efc2a39173ea51c7f11))
+* **landing:** invented clubs and no game name in the live rooms ([#1851](https://github.com/ViciApp/vici-app/issues/1851)) ([b134b34](https://github.com/ViciApp/vici-app/commit/b134b3429c48aa1957408e3783fef95f16ec8d1f))
+* **share:** share card localized and in sentence case, small labels at 11px ([#1855](https://github.com/ViciApp/vici-app/issues/1855)) ([4b131ee](https://github.com/ViciApp/vici-app/commit/4b131ee3fc971f5c449707e16e880512c5e40a31))
+
+
+### Code Refactoring
+
+* **satellite:** drop what is left of the retired Juno satellite ([#1854](https://github.com/ViciApp/vici-app/issues/1854)) ([0811b6f](https://github.com/ViciApp/vici-app/commit/0811b6f37908e5acd829ad972e9f65d66175d4a2))
+
+## [1.8.70](https://github.com/ViciApp/vici-app/compare/v1.8.69...v1.8.70) (2026-11-29)
+
+
+### Features
+
+* **i18n:** start everyone in English, drop browser-language detection ([#1848](https://github.com/ViciApp/vici-app/issues/1848)) ([25cb8df](https://github.com/ViciApp/vici-app/commit/25cb8df7d6eb8f955fd9c966e633e16263d91f65))
+* **landing:** Challenge a friend in the Markets detail ([#1834](https://github.com/ViciApp/vici-app/issues/1834)) ([53a5e7a](https://github.com/ViciApp/vici-app/commit/53a5e7ab56baa58313728a19249f879bc51c6c6c))
+* **landing:** footer sheets for Contact, Terms and Privacy, docked at the bottom, contact on vici.app ([#1846](https://github.com/ViciApp/vici-app/issues/1846)) ([91f305e](https://github.com/ViciApp/vici-app/commit/91f305e32dee61df82e18f5665f61385dfa7e3d9))
+* **landing:** Live chip, Live now rail and upcoming events in Markets ([#1832](https://github.com/ViciApp/vici-app/issues/1832)) ([4940250](https://github.com/ViciApp/vici-app/commit/4940250124e9eb0937adfc920729d31be563e5b1))
+* **landing:** Moments, receipts, the squad table and the result card in the live room ([#1836](https://github.com/ViciApp/vici-app/issues/1836)) ([4748565](https://github.com/ViciApp/vici-app/commit/4748565354fa7c6906d1ff7856ae485289bb7000))
+* **landing:** sample friends with portraits on cards, rows, lead and detail ([#1816](https://github.com/ViciApp/vici-app/issues/1816)) ([f2e035e](https://github.com/ViciApp/vici-app/commit/f2e035ea42a91c7f425197a24016be5448028ca9))
+* **landing:** the esports live replay with sample footage ([#1837](https://github.com/ViciApp/vici-app/issues/1837)) ([228c5bc](https://github.com/ViciApp/vici-app/commit/228c5bc2d9cd9469110bf97f4c71fc1dfd9dc802))
+* **landing:** the live room in the Markets detail container, its graph and the expanded room ([#1835](https://github.com/ViciApp/vici-app/issues/1835)) ([fdb89b4](https://github.com/ViciApp/vici-app/commit/fdb89b434880f7309e0887c3289425a93dc89658))
+* **landing:** total volume and predictions in the market detail, hidden when untraded ([#1845](https://github.com/ViciApp/vici-app/issues/1845)) ([2613da9](https://github.com/ViciApp/vici-app/commit/2613da9bae7bec8655462baaf8514823ff58142b))
+* **web:** serve a coming-soon page at vici.app ([#1847](https://github.com/ViciApp/vici-app/issues/1847)) ([ccea490](https://github.com/ViciApp/vici-app/commit/ccea49052bc3e87571e418fe608ebcd06cd97a44))
+
+
+### Documentation
+
+* **retired-satellite:** note the kept custom domain and the ended cockpit feed ([#1843](https://github.com/ViciApp/vici-app/issues/1843)) ([17f4b0a](https://github.com/ViciApp/vici-app/commit/17f4b0a08ee3f875fbbbd85e22cb121e51b015df))
+* **retired-satellite:** record the stopped satellite and vici.market on Fly ([#1841](https://github.com/ViciApp/vici-app/issues/1841)) ([22e9d00](https://github.com/ViciApp/vici-app/commit/22e9d00be88dc505db9cf21e262e2e119c2e8654))
+
+
+### Miscellaneous Chores
+
+* **seo:** name vici.app as the shell's only origin ([#1842](https://github.com/ViciApp/vici-app/issues/1842)) ([899b234](https://github.com/ViciApp/vici-app/commit/899b2343ee76facf964431b0e11bb0696429807f))
+
+
+### Code Refactoring
+
+* **design:** small labels in sentence case, as landing v3 ([#1844](https://github.com/ViciApp/vici-app/issues/1844)) ([dee1f08](https://github.com/ViciApp/vici-app/commit/dee1f0844cb4f1ec6999701505b98cb1fd4e68da))
+
+
+### Continuous Integration
+
+* **deploy:** one deploy workflow, every release to staging.vici.app, vici.app by hand ([#1849](https://github.com/ViciApp/vici-app/issues/1849)) ([58b4c0d](https://github.com/ViciApp/vici-app/commit/58b4c0d9074f303dd3f9349b44f4a600b3b5cff2))
+
+## [1.8.69](https://github.com/ViciApp/vici-app/compare/v1.8.68...v1.8.69) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **flow:** the swipe up is PASS in code and analytics, not SKIP ([#1830](https://github.com/ViciApp/vici-app/issues/1830))
+
+### Features
+
+* **backend:** public read of a market's 24 hour volume and callers ([#1810](https://github.com/ViciApp/vici-app/issues/1810)) ([b7cc501](https://github.com/ViciApp/vici-app/commit/b7cc501b8ed157c345dad622e8e7ac449d4e6e99))
+* **challenge:** Challenge a friend action, share sheet and answer card ([#1776](https://github.com/ViciApp/vici-app/issues/1776)) ([6cf1ab1](https://github.com/ViciApp/vici-app/commit/6cf1ab1bd964fe98e856f2a776cd3aa61128fd60))
+* **landing:** activity line in the market detail: volume, 24 hours, callers ([#1815](https://github.com/ViciApp/vici-app/issues/1815)) ([581f931](https://github.com/ViciApp/vici-app/commit/581f9319b1325d374d60df90180ae5eef5d83c16))
+* **landing:** footer, How it works and Investors sheets, page meta ([#1825](https://github.com/ViciApp/vici-app/issues/1825)) ([97c22e4](https://github.com/ViciApp/vici-app/commit/97c22e44c868023c465a0c65b2e07698722446d4))
+* **landing:** one Markets detail container on every layout ([#1833](https://github.com/ViciApp/vici-app/issues/1833)) ([873232d](https://github.com/ViciApp/vici-app/commit/873232d3f6b024aaecc064aa0e0d307063e93ec1))
+* **landing:** open a first visit on the title cover ([#1826](https://github.com/ViciApp/vici-app/issues/1826)) ([896aea9](https://github.com/ViciApp/vici-app/commit/896aea962a2a0ecd2541401ed7d928a96740d6d8))
+* **landing:** passes lead into Markets and the deck's card back is trimmed ([#1831](https://github.com/ViciApp/vici-app/issues/1831)) ([911ced8](https://github.com/ViciApp/vici-app/commit/911ced8c4a11ee6eab863481fbfa909fcb8ccfb6))
+* **landing:** rework the Markets overview ([#1824](https://github.com/ViciApp/vici-app/issues/1824)) ([22c7904](https://github.com/ViciApp/vici-app/commit/22c7904ca9cfcf01a79a2ae10e0cf16094d576f8))
+* **landing:** scroll the Markets category bar when it overflows ([#1828](https://github.com/ViciApp/vici-app/issues/1828)) ([fb94545](https://github.com/ViciApp/vici-app/commit/fb945453ed3ac7228ec40e7ef12f3feb64e3755a))
+* **web:** redirect vici.market to the vici.app landing ([#1839](https://github.com/ViciApp/vici-app/issues/1839)) ([4f35b22](https://github.com/ViciApp/vici-app/commit/4f35b22a92c0fa42b1e62bcb76eb81e9bf58430f))
+
+
+### Bug Fixes
+
+* **market:** load a price chart's history once per series, not on every price refresh ([#1827](https://github.com/ViciApp/vici-app/issues/1827)) ([b64d9e0](https://github.com/ViciApp/vici-app/commit/b64d9e0e2f66052c1eb2c99e351b429bb67b1f08))
+* **words:** day-first English settle date, side words never in capitals, Dash rows fit a phone ([#1829](https://github.com/ViciApp/vici-app/issues/1829)) ([0f525e9](https://github.com/ViciApp/vici-app/commit/0f525e934b86c70bdd8d860b30159d2381c01b67))
+
+
+### Documentation
+
+* **ai:** mark the challenge links API, app action and landing specs implemented ([#1823](https://github.com/ViciApp/vici-app/issues/1823)) ([934d3bb](https://github.com/ViciApp/vici-app/commit/934d3bb75b51de7514c9e112bc6149a439857ce1))
+* **ai:** mark the challenge links preview spec implemented ([#1802](https://github.com/ViciApp/vici-app/issues/1802)) ([fe0b1ef](https://github.com/ViciApp/vici-app/commit/fe0b1ef5c49a4df5e4a6da06bfb55fedc0a5eb74))
+* **ai:** note the team gate in the waitlist admission spec ([#1805](https://github.com/ViciApp/vici-app/issues/1805)) ([881f05c](https://github.com/ViciApp/vici-app/commit/881f05c60df0d026d815f9d226d85eb7eb0abf87))
+* **retired-satellite:** record the sign-in lock, the final snapshot and the copy change ([#1808](https://github.com/ViciApp/vici-app/issues/1808)) ([2a3257f](https://github.com/ViciApp/vici-app/commit/2a3257f82fc534a21e4c30d3c87527cc8f27742a))
+
+
+### Miscellaneous Chores
+
+* **app:** remove the last Juno config and the cutover runbook ([#1807](https://github.com/ViciApp/vici-app/issues/1807)) ([e28822c](https://github.com/ViciApp/vici-app/commit/e28822c6bd0cb4ca7bffea54aaf6e24b21512798))
+* **backend:** drop the legacy migration tables and the provisional flag ([#1804](https://github.com/ViciApp/vici-app/issues/1804)) ([a51f593](https://github.com/ViciApp/vici-app/commit/a51f593ba0a4879f015444871793003804dd2708))
+* **npm-deps-dev:** bump @eslint-community/regexpp from 4.12.2 to 4.12.4 ([#1812](https://github.com/ViciApp/vici-app/issues/1812)) ([65c34e3](https://github.com/ViciApp/vici-app/commit/65c34e35787fc49d96f4ede805f9276cd8e65285))
+* **npm-deps-dev:** bump comment-parser from 1.4.8 to 1.4.11 ([#1818](https://github.com/ViciApp/vici-app/issues/1818)) ([9eeb8b3](https://github.com/ViciApp/vici-app/commit/9eeb8b364c160d63dfb957037b3ed55b28f72c3b))
+* **npm-deps-dev:** bump cookie from 2.0.1 to 2.0.2 ([#1821](https://github.com/ViciApp/vici-app/issues/1821)) ([56ee882](https://github.com/ViciApp/vici-app/commit/56ee88247cae8155023dccfc2be9443482f1001c))
+* **npm-deps-dev:** bump eslint-plugin-local-rules from 3.0.2 to 3.0.6 ([#1819](https://github.com/ViciApp/vici-app/issues/1819)) ([51f6318](https://github.com/ViciApp/vici-app/commit/51f6318c1ecc0d39408e7604c847fd1bd8990bf3))
+* **npm-deps-dev:** bump napi-postinstall from 0.3.7 to 0.3.8 ([#1814](https://github.com/ViciApp/vici-app/issues/1814)) ([0f5625e](https://github.com/ViciApp/vici-app/commit/0f5625ea92a94b2ca87c9c3f0685ea6ef09d70ae))
+* **npm-deps-dev:** bump source-map-js from 1.2.2 to 1.2.4 ([#1822](https://github.com/ViciApp/vici-app/issues/1822)) ([32f69fc](https://github.com/ViciApp/vici-app/commit/32f69fc9527c38ed20d51ff1a1f94036fc3ef4a2))
+* **npm-deps-dev:** bump tslib from 2.8.1 to 2.9.1 ([#1811](https://github.com/ViciApp/vici-app/issues/1811)) ([5d8288e](https://github.com/ViciApp/vici-app/commit/5d8288e1365f470a26136254256452012a0c7062))
+* **npm-deps-dev:** bump vite from 8.3.5 to 8.3.8 ([#1813](https://github.com/ViciApp/vici-app/issues/1813)) ([4d22707](https://github.com/ViciApp/vici-app/commit/4d22707dd856ee37a2567cc888faef77ce878c77))
+* **waitlist:** fill the disposable-mail domain list ([#1801](https://github.com/ViciApp/vici-app/issues/1801)) ([71b69a8](https://github.com/ViciApp/vici-app/commit/71b69a87f439a81d917331c6b10b1e2d3bdf5118))
+
+
+### Code Refactoring
+
+* **flow:** the swipe up is PASS in code and analytics, not SKIP ([#1830](https://github.com/ViciApp/vici-app/issues/1830)) ([f2dbc6d](https://github.com/ViciApp/vici-app/commit/f2dbc6d51fea322b2e90b66beb8153483dcd6964))
+
+
+### Tests
+
+* **e2e:** pin the market detail's unknown price and chart end states ([#1803](https://github.com/ViciApp/vici-app/issues/1803)) ([7ab06eb](https://github.com/ViciApp/vici-app/commit/7ab06ebd52200d5eb74f1b6646f7761cc9d743b6))
+
+
+### Continuous Integration
+
+* **fly-deploy:** read the Fly tokens from FLY_API_TOKEN_BACKEND and FLY_API_TOKEN_WEB ([#1838](https://github.com/ViciApp/vici-app/issues/1838)) ([bc61630](https://github.com/ViciApp/vici-app/commit/bc61630a1ff7948946cdd439c19ac77144d096fa))
+* **web-image:** report the required check as web-image-pass ([#1806](https://github.com/ViciApp/vici-app/issues/1806)) ([9e1499e](https://github.com/ViciApp/vici-app/commit/9e1499e507624c99a3f04bbfd05bfa0f4c1684db))
+
+## [1.8.68](https://github.com/ViciApp/vici-app/compare/v1.8.67...v1.8.68) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **auth:** `GET /api/v1/admin/legacy-adoption-conflicts` and the `legacy_account_pending` sign-in refusal (OAuth `/signin?e=legacy`) are removed.
+* **app:** drop the web2 qualifier now that there is one app ([#1771](https://github.com/ViciApp/vici-app/issues/1771))
+* **app:** remove the legacy satellite app ([#1767](https://github.com/ViciApp/vici-app/issues/1767))
+* **backend:** the `etl:*` and `cutover:*` backend package scripts are removed.
+
+### Features
+
+* **auth:** team-only sign-in in the app ([#1789](https://github.com/ViciApp/vici-app/issues/1789)) ([f94b42b](https://github.com/ViciApp/vici-app/commit/f94b42b44d06136bc85d800d4347dd3afd6b9000))
+* **auth:** team-only sign-in on the API ([#1787](https://github.com/ViciApp/vici-app/issues/1787)) ([0249980](https://github.com/ViciApp/vici-app/commit/0249980566dde25b64d15e778a3da4502e068128))
+* **brand:** render every DOM wordmark through Logo ([#1782](https://github.com/ViciApp/vici-app/issues/1782)) ([c1ff1ce](https://github.com/ViciApp/vici-app/commit/c1ff1ce267b8af93162f5402bf488c82b4a8e02a))
+* **brand:** set app headings in the headline face ([#1781](https://github.com/ViciApp/vici-app/issues/1781)) ([d6dcf6d](https://github.com/ViciApp/vici-app/commit/d6dcf6db1e28c4507f9a85d29d4ce83fc6d1824c))
+* **brand:** set figures in the text face with tabular figures ([#1780](https://github.com/ViciApp/vici-app/issues/1780)) ([98ac507](https://github.com/ViciApp/vici-app/commit/98ac50771f4fd7d6e9f997b69d5cd0ce5dd1a43a))
+* **copy:** Yes / No / Pass, 24h and Settles across the app ([#1777](https://github.com/ViciApp/vici-app/issues/1777)) ([ad6c436](https://github.com/ViciApp/vici-app/commit/ad6c436a3d13717a8662e10991a139a0dca4f1e5))
+* **cutover:** lock sign-in on the legacy satellite at shutdown ([#1785](https://github.com/ViciApp/vici-app/issues/1785)) ([e4a0f38](https://github.com/ViciApp/vici-app/commit/e4a0f38a6c5763a2b023997f26816c1f78d7cb63))
+* **landing:** one share link and the landing's Markets for signed-out visitors ([#1775](https://github.com/ViciApp/vici-app/issues/1775)) ([73bc246](https://github.com/ViciApp/vici-app/commit/73bc2464e2fba9c52867a480f97898046d979865))
+* **landing:** one signed-out funnel into the claim capsule, guest Flow retired ([#1783](https://github.com/ViciApp/vici-app/issues/1783)) ([569ad49](https://github.com/ViciApp/vici-app/commit/569ad494baf94556332821c27438180956d78701))
+* **landing:** open challenge links on the challenged market ([#1778](https://github.com/ViciApp/vici-app/issues/1778)) ([56ab744](https://github.com/ViciApp/vici-app/commit/56ab74482bafbb5d433091cfa293e70302189f80))
+* **market:** one price chart for the market detail page and the landing ([#1772](https://github.com/ViciApp/vici-app/issues/1772)) ([103bbad](https://github.com/ViciApp/vici-app/commit/103bbad4a4677659a9972314ae98d372e1f556e5))
+* **waitlist:** reserve a handle in one step from the landing ([#1790](https://github.com/ViciApp/vici-app/issues/1790)) ([7063b59](https://github.com/ViciApp/vici-app/commit/7063b597711282aea18d6ed09f832f080fb0f930))
+* **waitlist:** reserve a handle with a verified email ([#1779](https://github.com/ViciApp/vici-app/issues/1779)) ([417c64b](https://github.com/ViciApp/vici-app/commit/417c64bf8772e934767c087b0d341b599e8d5138))
+* **waitlist:** wire the landing capsule to the one-step waitlist ([#1774](https://github.com/ViciApp/vici-app/issues/1774)) ([14bc0e3](https://github.com/ViciApp/vici-app/commit/14bc0e32a8f91072fc79e6feb2485f24b7bb421a))
+* **web:** server-rendered link preview for challenge links ([#1773](https://github.com/ViciApp/vici-app/issues/1773)) ([f93e419](https://github.com/ViciApp/vici-app/commit/f93e419e04dc771c70b19da26a9465ca87f3a054))
+
+
+### Bug Fixes
+
+* **auth:** drop a web2 shell hydration the session has moved past ([#1676](https://github.com/ViciApp/vici-app/issues/1676)) ([9bbb587](https://github.com/ViciApp/vici-app/commit/9bbb587c2f0111a9f84c51d7df4e1511479c6707))
+* **auth:** sweep expired sessions and one-time codes ([#1687](https://github.com/ViciApp/vici-app/issues/1687)) ([6c8e948](https://github.com/ViciApp/vici-app/commit/6c8e948518447b83f079ae021b9c5748a58d6922))
+* **backend:** answer client input Postgres refuses with a 400, not a 500 ([#1682](https://github.com/ViciApp/vici-app/issues/1682)) ([440817f](https://github.com/ViciApp/vici-app/commit/440817f68cf63dcd6dee99eb77080e40988a8791))
+* **frontend:** claim handoff navigates the tab it pre-opens ([#1678](https://github.com/ViciApp/vici-app/issues/1678)) ([141509c](https://github.com/ViciApp/vici-app/commit/141509cb3198a4c3f4eb6ba3a4eb445190802091))
+* **leagues:** keep the league owner's member row as owner ([#1688](https://github.com/ViciApp/vici-app/issues/1688)) ([a378e34](https://github.com/ViciApp/vici-app/commit/a378e34588af4ef20148faf50700f38f93b7d0fa))
+* **leagues:** lock the league row before an owner check ([#1695](https://github.com/ViciApp/vici-app/issues/1695)) ([9db6648](https://github.com/ViciApp/vici-app/commit/9db66489990dc9023af77388f9500c5247a4cb07))
+* **leagues:** make the invite-code join idempotent under concurrent joins ([#1692](https://github.com/ViciApp/vici-app/issues/1692)) ([9a04a60](https://github.com/ViciApp/vici-app/commit/9a04a6064c26872fe39d30a6746b57ef06eb221b))
+* **legacy:** present vici.app as a new product on the shutdown screen ([#1784](https://github.com/ViciApp/vici-app/issues/1784)) ([52d6a67](https://github.com/ViciApp/vici-app/commit/52d6a674d8bf52c7a9e5612d9eaae31ba1e68c73))
+* **satellite:** purge a deleted account in bounded calls ([#1681](https://github.com/ViciApp/vici-app/issues/1681)) ([36b7784](https://github.com/ViciApp/vici-app/commit/36b7784356a2b905df72f478d306e76668b972a9))
+* **wallet:** read a clearing settlement as its signed net cashflow ([#1680](https://github.com/ViciApp/vici-app/issues/1680)) ([8eace36](https://github.com/ViciApp/vici-app/commit/8eace36732b22ff1dc07e0d3f153a7be377d8aa9))
+
+
+### Documentation
+
+* **ai:** link the icdc-core follow-up of the call-size spec ([#1768](https://github.com/ViciApp/vici-app/issues/1768)) ([a9c87a8](https://github.com/ViciApp/vici-app/commit/a9c87a803b9ad129ac667a88ba63f95039fc5f66))
+
+
+### Miscellaneous Chores
+
+* **backend-deps:** bump @icp-sdk/canisters from 4.0.0 to 4.1.0 in /backend ([#1751](https://github.com/ViciApp/vici-app/issues/1751)) ([533921d](https://github.com/ViciApp/vici-app/commit/533921d75382a33a5bad762302ddfa15af2efceb))
+* **backend:** remove the legacy user data migration scripts ([#1786](https://github.com/ViciApp/vici-app/issues/1786)) ([137f0b8](https://github.com/ViciApp/vici-app/commit/137f0b8a5e04887964440e78fb4bd392ba17ee19))
+* **npm-deps-dev:** bump @types/node from 26.6.5 to 26.6.6 ([#1791](https://github.com/ViciApp/vici-app/issues/1791)) ([23a5c5f](https://github.com/ViciApp/vici-app/commit/23a5c5f600b4799d1e65f2275bf1a4adff6e3728))
+* **npm-deps-dev:** bump enhanced-resolve from 5.24.5 to 5.27.0 ([#1795](https://github.com/ViciApp/vici-app/issues/1795)) ([55b1f79](https://github.com/ViciApp/vici-app/commit/55b1f7902f3b078ae899b1352553d72c5ab7eef9))
+* **npm-deps-dev:** bump postcss from 8.5.31 to 8.5.33 ([#1800](https://github.com/ViciApp/vici-app/issues/1800)) ([eb9fe18](https://github.com/ViciApp/vici-app/commit/eb9fe180d6f00c999bc3caf24699c8ac2068d381))
+* **npm-deps-dev:** bump postcss-selector-parser from 7.1.7 to 7.2.1 ([#1798](https://github.com/ViciApp/vici-app/issues/1798)) ([7819beb](https://github.com/ViciApp/vici-app/commit/7819beb5dd59e99b5525959050c487ab8f3944cc))
+* **npm-deps-dev:** bump prettier from 3.9.10 to 3.10.1 ([#1797](https://github.com/ViciApp/vici-app/issues/1797)) ([aae70f7](https://github.com/ViciApp/vici-app/commit/aae70f762f6e599e63c8d603ecf1477e364adbea))
+* **npm-deps-dev:** bump semver from 7.8.5 to 7.8.6 ([#1792](https://github.com/ViciApp/vici-app/issues/1792)) ([1cff1b9](https://github.com/ViciApp/vici-app/commit/1cff1b912df2442c8525ddfcef257f6357e9714e))
+* **npm-deps-dev:** bump svelte from 5.57.2 to 5.59.1 ([#1796](https://github.com/ViciApp/vici-app/issues/1796)) ([6d23e6c](https://github.com/ViciApp/vici-app/commit/6d23e6c17acc2f752c2bc185d4c69b775073ce0f))
+* **npm-deps-dev:** bump the lint-kit group across 1 directory with 3 updates ([#1749](https://github.com/ViciApp/vici-app/issues/1749)) ([b4bb481](https://github.com/ViciApp/vici-app/commit/b4bb481fb5efd136f523db268584ec96e39d274c))
+* **npm-deps-dev:** bump vitefu from 1.1.3 to 1.1.4 ([#1794](https://github.com/ViciApp/vici-app/issues/1794)) ([f62efd3](https://github.com/ViciApp/vici-app/commit/f62efd3a44f7a9a39f06a541beab8b075582da31))
+* **npm-deps:** bump @jridgewell/resolve-uri from 3.1.2 to 3.1.3 ([#1793](https://github.com/ViciApp/vici-app/issues/1793)) ([65ce0f0](https://github.com/ViciApp/vici-app/commit/65ce0f02e9512368d0e3f56227b496cb7635416d))
+* **npm-deps:** bump @types/estree from 1.0.9 to 1.0.11 ([#1799](https://github.com/ViciApp/vici-app/issues/1799)) ([7b1642a](https://github.com/ViciApp/vici-app/commit/7b1642a77085fc85872c4a8b914bbba58e28ca69))
+
+
+### Code Refactoring
+
+* **app:** drop the web2 qualifier now that there is one app ([#1771](https://github.com/ViciApp/vici-app/issues/1771)) ([5425daf](https://github.com/ViciApp/vici-app/commit/5425daf38fb0a291db90e9dffd67b61d91a8d460))
+* **app:** remove the legacy satellite app ([#1767](https://github.com/ViciApp/vici-app/issues/1767)) ([9082f32](https://github.com/ViciApp/vici-app/commit/9082f320fa62da9981585cfb8d1f1e42ed166815))
+* **auth:** remove legacy account adoption and the legacy sign-in hold ([#1788](https://github.com/ViciApp/vici-app/issues/1788)) ([c641d09](https://github.com/ViciApp/vici-app/commit/c641d094089ac5e88616c9f8fbd10a77bfdadce7))
+
+
+### Tests
+
+* **e2e:** wait for the markets board to load instead of an unbounded networkidle ([#1700](https://github.com/ViciApp/vici-app/issues/1700)) ([d57dbf3](https://github.com/ViciApp/vici-app/commit/d57dbf3f44219ee1a80d4432bad99c40b3acb337))
+* **satellite:** cover the tournament prize claim paths through the satellite host ([#1673](https://github.com/ViciApp/vici-app/issues/1673)) ([ed2fde4](https://github.com/ViciApp/vici-app/commit/ed2fde4f768d4e9b287d00b97a7a47db67fe6b2a))
+
+
+### Continuous Integration
+
+* **backend-deps:** repair the Dependabot lockfile without checking out the pull request ([#1671](https://github.com/ViciApp/vici-app/issues/1671)) ([e3a4d59](https://github.com/ViciApp/vici-app/commit/e3a4d59c8effee2a9864b647a97f1dbc398585a1))
+
 ## [1.8.67](https://github.com/ViciApp/vici-app/compare/v1.8.66...v1.8.67) (2026-11-27)
 
 

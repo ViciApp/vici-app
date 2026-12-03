@@ -7,14 +7,17 @@
 import { isNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import { forbidden, requireAdmin, requireUser, unauthenticated } from '../auth/guard';
+import { MARKET_SERIES_ID_MAX_LENGTH } from '../lib/constants';
 import type { StatusContext } from '../lib/http';
 import { CuratorForbiddenError, MarketValidationError } from '../markets/curator';
-import { getMarketMetadata, upsertMarketMetadata } from '../markets/metadata';
+import { LOCALE_ID_MAX_LENGTH, REGISTERED_LOCALE_IDS } from '../markets/locales';
+import { getMarketMetadata, listMarketMetadata, upsertMarketMetadata } from '../markets/metadata';
 import { getMarketTags, rebuildMarketTagIndex } from '../markets/tag-index';
 import {
 	getMarketTranslation,
 	listMarketTranslations,
 	listMarketTranslationsForLocales,
+	MAX_BULK_SERIES_IDS,
 	upsertMarketTranslation
 } from '../markets/translations';
 
@@ -80,11 +83,19 @@ export const marketsRoutes = new Elysia({ prefix: '/api/v1/markets' })
 		}),
 		{
 			body: t.Object({
-				seriesIds: t.Array(t.String()),
-				locales: t.Array(t.String())
+				seriesIds: t.Array(t.String({ maxLength: MARKET_SERIES_ID_MAX_LENGTH }), {
+					maxItems: MAX_BULK_SERIES_IDS
+				}),
+				locales: t.Array(t.String({ maxLength: LOCALE_ID_MAX_LENGTH }), {
+					maxItems: REGISTERED_LOCALE_IDS.length
+				})
 			})
 		}
 	)
+	// Bulk metadata read for the market surfaces (tags, suggested flag, Flow
+	// subtitle), public like the per-series read. Registered before the
+	// parameterized series routes for the same reason as /tags.
+	.get('/metadata', async () => ({ items: await listMarketMetadata() }))
 	// Metadata
 	.get('/:seriesId/metadata', async ({ params }) => ({
 		metadata: (await getMarketMetadata({ seriesId: params.seriesId })) ?? null

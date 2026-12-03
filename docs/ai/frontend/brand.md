@@ -42,34 +42,83 @@ both the interface and the figures. Restraint in everything else.
 
 ## 2. Voice & tone
 
-> Confident, terse, slightly classical. Treats the user as a competitor,
-> not a customer. Never apologises. Never explains twice. **Length is the
-> enemy of confidence.**
+> Plain, calm and sure. Every line says what happens, in a short full
+> sentence, to someone who plays. The landing (`landing.*` in the catalogs)
+> is the reference: every other surface reads like it.
 
-### 2.1 Four principles
+### 2.1 Rules
 
-1. **Direct & declarative.** Second person, present tense, no hedging.
-   _"You called it."_
-2. **Imperative for actions.** Buttons are commands, not invitations.
-   _"Predict." "Call it." "Lock in."_
-3. **Confident, not cocky.** Earns gravitas by being short. _"Locked in."_
-4. **Latin, sparingly.** A drop-cap of classical posture, never cute.
-   _"Veni." / "Vici."_
+1. **Say what happens.** A line names the thing and its effect, in the
+   present tense, second person. _"A wrong call loses what you put in."_
+   _"Calls are closed. Waiting for the result."_
+2. **Full, short sentences.** Anything that explains is one or two short
+   sentences with a full stop. One idea each. No fragments glued with `·`
+   or `:` ("Calibrating · your score…", "Your first call: Fri."). `·`
+   only separates data in a row: _"Settles 31 Dec · 12 calls"_,
+   _"Goal · Barcelona 2–1"_.
+3. **Labels and buttons are plain words.** Sentence case, no full stop.
+   A button starts with its verb: _"Make a call"_, _"Copy link"_,
+   _"Share result"_, _"Remind me"_, _"Back to Markets"_, _"Not now"_. A
+   heading or label names the thing: _"How it works"_, _"Best call"_,
+   _"Up next"_.
+4. **Everyday words.** Call, pick, price, the crowd, settles, VXP. No
+   inside words (calibrating, in flight, oracle, P&L, deck, stake ladder),
+   no hype, no exclamation marks, no capitals for emphasis, no emoji.
+   "Prediction", never "bet" ([AGENTS.md](../../../AGENTS.md) rule 5).
+5. **Numbers read as speech.** _"Settles 31 Dec"_, _"Starts in 40 min"_,
+   _"Closes in 2 h"_, _"The crowd says 38% Yes"_, _"Earns 90 VXP"_.
+6. **States say what is happening and what comes next.** An empty state
+   says what is missing and the one thing to do: _"You watched this one.
+   Call the next."_ A pause or error says the fact, then the way out:
+   _"Couldn’t check that. Try again."_ Never apologise, never blame.
+7. **Say it once.** A label does not repeat its heading, a sentence does
+   not repeat its number. Cut a line that adds nothing the screen does
+   not already show.
+8. **Every locale in its own words.** Translations keep the meaning and
+   the register (plain, short, tu-form where the language has one), not
+   the English word order. The core words have one translation each,
+   the one the landing uses; never a second word for the same thing. In
+   short labels (a row's meta, a card's timer) German uses the noun:
+   "Abrechnung heute", "Abrechnung in 12 Tagen".
+
+   | en          | it         | es          | fr         | de               | pt / pt-BR | zh-Hans |
+   | ----------- | ---------- | ----------- | ---------- | ---------------- | ---------- | ------- |
+   | call (noun) | previsione | predicción  | prédiction | Vorhersage       | previsão   | 预测    |
+   | settles     | si chiude  | se resuelve | se règle   | wird abgerechnet | se resolve | 结算    |
+   | accuracy    | precisione | precisión   | précision  | Genauigkeit      | precisão   | 准确率  |
+   | balance     | saldo      | saldo       | solde      | Guthaben         | saldo      | 余额    |
 
 ### 2.2 Calibration table
 
-| ✘ Don't                                  | ✓ Say                         |
-| ---------------------------------------- | ----------------------------- |
-| Click here to make your first prediction | Predict.                      |
-| Oops, looks like the market closed.      | Market closed. You missed it. |
-| Congratulations on your win!             | Called it. +240 VXP.          |
-| Your prediction has been submitted.      | Locked in.                    |
-| Great job!                               | _(say nothing; let XP speak)_ |
+| ✘ Don't                                                          | ✓ Say                                     |
+| ---------------------------------------------------------------- | ----------------------------------------- |
+| Calibrating · your score appears after your first calls resolve. | Your accuracy shows once a call settles.  |
+| Your call · in flight                                            | Waiting for the result                    |
+| Click here to make your first prediction                         | Make a call                               |
+| Oops, looks like the market closed.                              | Calls are closed. Waiting for the result. |
+| Congratulations on your win!                                     | Called it. +240 VXP.                      |
+| Your prediction has been submitted.                              | Locked in.                                |
+| CBF squad announcement (Source)                                  | Source: CBF, squad announcement           |
 
-Affirm, don't narrate. A line earns its place by adding something a
-number can't.
+### 2.3 Canonical strings
 
-### 2.3 No emoji, ever
+Kept word for word:
+
+- `Call it.` and `Have an opinion? Call it.`: the brand line and the
+  footer tagline.
+- `VICI, the social prediction market.`: the one-line description.
+- `Veni · Vidi · Vici`: colophon and share-card footer.
+- `Called it`: a call that settled on your side.
+- `Locked in.`: a call just placed.
+- `Calls paused.` and `Calls are closed. Waiting for the result.`: a
+  market that takes no calls.
+
+**Affiliation slot labels** (`profile.dashboard.affiliations.*`): the
+university slot reads **Alma Mater** in every locale; the country slot reads
+**Country** (#723). The picker uses the plain category nouns
+(`worlds.picker.*`: "University", "Country").
+
+### 2.4 No emoji, ever
 
 Quoting the source: _"No emoji, ever. Use a glyph (·, →, ↑, ↓) or a
 small icon. The brand carries weight by what it omits."_
@@ -112,28 +161,6 @@ Achievement emblems (`◎ ★ ⚡ ⌬ ⊿ ✦ ◐ ⧖ ⌘` in
 [`achievements.constants.ts`](../../../src/lib/constants/achievements.constants.ts))
 are part of the approved glyph set and stay.
 
-### 2.4 Copy snippets that are canonical
-
-These are brand-set strings: keep them word-for-word and don't
-"improve" them:
-
-- `Veni. Vidi. Vici.`: colophon, share footers, OG meta.
-- `Predict.`: primary CTA on cold surfaces.
-- `Earn the laurel.`: onboarding / push framing.
-- `The market doesn't know what you know.`: landing register.
-- `Locked in.`: post-commit confirmation.
-- `Called it. +N VXP.`: correct-resolution toast.
-- `Market closed. You missed it.`: closed-state empty.
-- `Nothing here. Yet.`: empty-deck companion line.
-- `Fresh start.`: streak-break banner (paired with the ended stage).
-- `Bold.`: Trickster opener when going against the crowd.
-
-**Affiliation slot labels** (`profile.dashboard.affiliations.*`): personal,
-possessive framing rather than dry category nouns: **Alma Mater** (university:
-the Latin-sparingly principle in action; kept Latin across locales), **Citizen**
-(country), **Residence** (city), **Workplace** (company). The picker still uses
-the plain category nouns (`worlds.picker.*`: "University", "Country").
-
 ---
 
 ## 3. Logo
@@ -142,6 +169,15 @@ The wordmark is **type-set**, not custom letterforms. It travels as
 text. In product, it ships as a `<span>`
 ([`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte)), not
 as artwork.
+
+- **Every wordmark in the DOM renders `<Logo>`**: the desktop nav, the
+  Flow top bar, sign-in, onboarding, the landing top bar and footer. A
+  surface that needs another size or the fixed reversed colour passes
+  `size` / `tone`; it never draws a second mark.
+- **The PNGs** (`static/branding/vici-wordmark-{black,parchment}.png`)
+  are for surfaces with no DOM font: share cards, OG images, email.
+- **The SVGs** next to them set the mark as a `<text>` element, so as an
+  `<img>` they render in a fallback face. Never use them that way.
 
 ### 3.1 Type-set spec
 
@@ -179,7 +215,11 @@ The wordmark + V monogram cover every surface VICI wears:
 5. **Product & landing · light**: primary wordmark on parchment.
 6. **Share / OG card**: 1.91:1, dark, with ticker.
 
-Min digital height: 24 px (wordmark) · 16 px (monogram). Min print:
+On screen the wordmark comes only in the size steps of
+[`Logo.svelte`](../../../src/lib/components/layout/Logo.svelte)
+(`xs` to `lg`), never below `xs`: the compact bars (Flow, onboarding)
+and the landing footer set it small, as the landing design does. Where
+even `xs` does not fit, use the V monogram (min 16 px). Min print:
 12 mm (wordmark) · 8 mm (monogram). Clear space = the height of the
 **I** stem on all four sides.
 
@@ -242,11 +282,13 @@ the canonical picker is
 ### 4.4 Extended palettes (in product, off-book)
 
 These extend the brand for surfaces the source book doesn't cover.
-Live in [`src/app.css`](../../../src/app.css):
+Live in [`src/app.css`](../../../src/app.css) unless noted:
 
-- **Category tags** (`--cat-macro`, `--cat-crypto`, …): used to tint
-  market category chips and FlowArt seeds. Not foundation; can be
-  retuned per category without touching brand.
+- **Category accents**: one color per taxonomy macro, in `MACRO_COLORS`
+  in [`market-taxonomy.constants.ts`](../../../src/lib/constants/market-taxonomy.constants.ts),
+  read through `macroColor` / `microColor` to tint market category chips
+  and the Flow card. Not foundation; can be retuned per category without
+  touching brand.
 - **Character accents** (`--char-vici`, `--char-oracle`, …): see §6.
 - **Generative artwork palettes** in
   [`flow-art.utils.ts`](../../../src/lib/utils/flow-art.utils.ts):
@@ -254,7 +296,7 @@ Live in [`src/app.css`](../../../src/app.css):
   accent in those palettes always resolves from `--laurel` /
   `--laurel-deep`.
 
-Third-party marks (Juno, Internet Computer, Google, Apple, sports
+Third-party marks (Internet Computer, Google, Apple, sports
 team colours) **keep their own brand colours** in every theme. Don't
 recolour them with VICI tokens.
 
@@ -301,7 +343,7 @@ sheet or a market:
 | Market title              | the Flow card question, the market detail title, a markets row | `var(--font-headline)` / the `font-headline` utility |
 | Landing headline          | landing cards, stamps and board titles                         | `var(--font-headline)`                               |
 
-What stays out: eyebrows and allcaps tags (UI), the serif roles of § 5.3
+What stays out: eyebrows and small labels (UI), the serif roles of § 5.3
 (an `<h1>` that carries `.serif-italic` or `.display` keeps the serif),
 body copy, people's names and figures (§ 5.1 data role). A heading
 element styled as an eyebrow keeps its class's face, because the base
@@ -331,8 +373,8 @@ rule sits in `@layer base` and any class that names a face wins.
 | Section        | Serif  | 64 / 44           | `.display` (size override) |
 | Pull-quote     | Serif  | 32 / 24           | `.serif-italic`            |
 | Body           | UI     | 16 / 12           | _Tailwind default_         |
-| Eyebrow        | UI     | 11 / 12, allcaps  | `.eyebrow`                 |
-| Allcaps tag    | UI     | 12, wide tracking | `.allcaps`                 |
+| Eyebrow        | UI     | 11 / 12, sentence | `.eyebrow`                 |
+| Small label    | UI     | 12, sentence      | `.small-label`             |
 | Body weights   | UI     | 400 → 700         | -                          |
 | Probability    | Data   | tabular           | `.num`                     |
 | Hero numeric   | Data   | 128 / 1           | `.display-num`             |
@@ -419,7 +461,7 @@ loop and the rest stay off-stage. Archivist is held in v2 reserve.
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | **VICI**                 | Your guide. First launch, daily check-in, level-ups. _"Welcome back. 12 markets close today."_                       | `--char-vici` (#B7B0E8)         | [`ViciChar.svelte`](../../../src/lib/components/characters/ViciChar.svelte)                                                                 |
 | **Oracle**               | Seer of outcomes. Resolution, weekly review, accuracy reports. _"You called it. The crowd was 18 h late."_           | `--char-oracle` (laurel)        | [`OracleChar.svelte`](../../../src/lib/components/characters/OracleChar.svelte)                                                             |
-| **Trickster**            | Loves the contrarian. Appears only when you predict against the crowd. _"Only 18% agree. Bold."_                     | `--char-trickster` (warm coral) | [`TricksterChar.svelte`](../../../src/lib/components/characters/TricksterChar.svelte)                                                       |
+| **Trickster**            | Loves the contrarian. Appears only when you predict against the crowd. _"Only 18% are on the other side."_           | `--char-trickster` (warm coral) | [`TricksterChar.svelte`](../../../src/lib/components/characters/TricksterChar.svelte)                                                       |
 | **Flame**                | Fuel of streaks. _"Twelve days. Don't break."_ Five stages: spark · ember · flame · blaze · inferno. **Never dark.** | `--char-flame`                  | [`FlameChar.svelte`](../../../src/lib/components/characters/FlameChar.svelte) + [`streak.utils.ts`](../../../src/lib/utils/streak.utils.ts) |
 | Archivist _(v2 reserve)_ | -                                                                                                                    | `--char-archivist`              | -                                                                                                                                           |
 

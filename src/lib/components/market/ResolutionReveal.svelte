@@ -176,14 +176,16 @@
 				{t({ locale: $localeStore, key: 'flow.reso.correct' })}
 			</span>
 			<span class="reso-dot">·</span>
-			<span class="loss"
-				><b>{data.losses}</b> {t({ locale: $localeStore, key: 'flow.reso.missed' })}</span
-			>
+			<span class="loss">
+				<b>{data.losses}</b>
+				{t({ locale: $localeStore, key: 'flow.reso.missed' })}
+			</span>
 			{#if data.neutrals > 0}
 				<span class="reso-dot">·</span>
-				<span class="neutral"
-					><b>{data.neutrals}</b> {t({ locale: $localeStore, key: 'flow.reso.neutral' })}</span
-				>
+				<span class="neutral">
+					<b>{data.neutrals}</b>
+					{t({ locale: $localeStore, key: 'flow.reso.neutral' })}
+				</span>
 			{/if}
 		</div>
 		<div class="reso-list">
@@ -196,7 +198,14 @@
 							? ' is-neutral'
 							: ''}"
 				>
-					<span class="reso-row-side {it.sideKey}">{it.side}</span>
+					<span class="reso-row-side {it.sideKey}">
+						{it.sideKey === 'hold'
+							? it.side
+							: t({
+									locale: $localeStore,
+									key: it.sideKey === 'yes' ? 'outcome.yes' : 'outcome.no'
+								})}
+					</span>
 					{#if titlesPending}
 						<span
 							class="reso-row-q-skeleton"

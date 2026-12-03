@@ -19,11 +19,7 @@ import {
 	shapeOwnProfile,
 	shapeProfile
 } from '../src/profiles/profile';
-import {
-	MAX_PROFILE_COUNTER,
-	MAX_PROFILE_POINTS,
-	upsertMyProfile
-} from '../src/profiles/profile-write';
+import { MAX_PROFILE_COUNTER, upsertMyProfile } from '../src/profiles/profile-write';
 import { createTestUser, ensureMigrated } from './helpers/auth';
 import { createTestProfile, uniqueNickname } from './helpers/profiles';
 import { dbAvailable } from './helpers/setup';
@@ -80,11 +76,11 @@ describe.if(dbAvailable)('integer counters', () => {
 	test('a fraction, a negative or a value past the ceiling is a validation error', async () => {
 		const { userId, profile } = await createTestProfile();
 		const cases: Record<string, unknown>[] = [
-			{ totalTrades: 1.5 },
-			{ streak: -1 },
-			{ level: 3_000_000_000 },
-			{ comebacks: MAX_PROFILE_COUNTER + 1 },
-			{ topDecileStreak: '7' }
+			{ dailyStreak: 1.5 },
+			{ longestStreak: -1 },
+			{ dailyStreak: 3_000_000_000 },
+			{ longestStreak: MAX_PROFILE_COUNTER + 1 },
+			{ dailyStreak: '7' }
 		];
 
 		for (const fields of cases) {
@@ -95,11 +91,10 @@ describe.if(dbAvailable)('integer counters', () => {
 
 		const accepted = await upsertMyProfile({
 			userId,
-			body: { nickname: profile.nickname, totalTrades: MAX_PROFILE_COUNTER, level: 4 }
+			body: { nickname: profile.nickname, dailyStreak: MAX_PROFILE_COUNTER }
 		});
 
-		expect(accepted.totalTrades).toBe(MAX_PROFILE_COUNTER);
-		expect(accepted.level).toBe(4);
+		expect(accepted.dailyStreak).toBe(MAX_PROFILE_COUNTER);
 	});
 
 	test('the profile route answers an out-of-range counter with a 400', async () => {
@@ -111,7 +106,7 @@ describe.if(dbAvailable)('integer counters', () => {
 					cookie: `vici_session=${await createSession(userId)}`,
 					'content-type': 'application/json'
 				},
-				body: JSON.stringify({ nickname: profile.nickname, totalTrades: 2_147_483_648 })
+				body: JSON.stringify({ nickname: profile.nickname, dailyStreak: 2_147_483_648 })
 			})
 		);
 
@@ -119,46 +114,12 @@ describe.if(dbAvailable)('integer counters', () => {
 	});
 });
 
-describe.if(dbAvailable)('ranked stats', () => {
+describe.if(dbAvailable)('server-derived fields', () => {
 	beforeAll(async () => {
 		await ensureMigrated();
 	});
 
-	test('points past the ceiling, a fraction or a negative is a validation error', async () => {
-		const { userId, profile } = await createTestProfile();
-		const cases: Record<string, unknown>[] = [
-			{ points: Number.MAX_VALUE },
-			{ points: MAX_PROFILE_POINTS + 1 },
-			{ points: 10.5 },
-			{ points: -1 },
-			{ winRate: 101 },
-			{ winRate: -0.1 },
-			{ accuracy: 1e9 },
-			{ accuracy: -5 }
-		];
-
-		for (const fields of cases) {
-			expect(
-				upsertMyProfile({ userId, body: { nickname: profile.nickname, ...fields } })
-			).rejects.toBeInstanceOf(ProfileValidationError);
-		}
-
-		const accepted = await upsertMyProfile({
-			userId,
-			body: {
-				nickname: profile.nickname,
-				points: MAX_PROFILE_POINTS,
-				winRate: 100,
-				accuracy: 62.5
-			}
-		});
-
-		expect(accepted.points).toBe(MAX_PROFILE_POINTS);
-		expect(accepted.winRate).toBe(100);
-		expect(accepted.accuracy).toBe(62.5);
-	});
-
-	test('a rejected points figure never reaches the leaderboard order', async () => {
+	test('points, level, achievements and standings a client sends are ignored, never stored', async () => {
 		const { userId, profile } = await createTestProfile();
 		const response = await app.handle(
 			new Request('http://localhost/api/v1/profiles/me', {
@@ -167,18 +128,37 @@ describe.if(dbAvailable)('ranked stats', () => {
 					cookie: `vici_session=${await createSession(userId)}`,
 					'content-type': 'application/json'
 				},
-				body: JSON.stringify({ nickname: profile.nickname, points: 1e300 })
+				body: JSON.stringify({
+					nickname: profile.nickname,
+					points: 1e300,
+					level: 99,
+					unlockedAchievements: ['oracle'],
+					topDecileStreak: 30,
+					lastTopDecileDay: '2026-01-01',
+					sharpestEyeBestTier: 'gold'
+				})
 			})
 		);
 
-		expect(response.status).toBe(400);
+		expect(response.status).toBe(200);
 
-		const [row] = await query<{ points: number }>(
-			`select points from profiles where user_id = $1`,
+		const [row] = await query<{
+			points: number;
+			unlocked_achievements: string[];
+			top_decile_streak: number;
+			sharpest_eye_best_tier: string | null;
+		}>(
+			`select points, unlocked_achievements, top_decile_streak, sharpest_eye_best_tier
+			 from profiles where user_id = $1`,
 			[userId]
 		);
 
-		expect(row?.points).toBe(0);
+		expect(row).toEqual({
+			points: 0,
+			unlocked_achievements: [],
+			top_decile_streak: 0,
+			sharpest_eye_best_tier: null
+		});
 	});
 });
 
@@ -231,6 +211,20 @@ describe.if(dbAvailable)('handle-change cooldown', () => {
 		});
 
 		expect(profile.nickname).toBe(renamed);
+	});
+
+	test('a fractional stamp is a validation error, on a first write and on a change', async () => {
+		const { userId } = await createTestProfile();
+		const firstWriter = await createTestUser();
+
+		for (const writer of [firstWriter, userId]) {
+			await expect(
+				upsertMyProfile({
+					userId: writer,
+					body: { nickname: uniqueNickname(), handleLastChangeMs: Date.now() + 0.5 }
+				})
+			).rejects.toBeInstanceOf(ProfileValidationError);
+		}
 	});
 
 	test('the stamp is immutable while the handle is unchanged', async () => {

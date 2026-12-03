@@ -1,31 +1,25 @@
 <script lang="ts">
-	import { LANDING_DECK_CALLS_TO_DONE } from '#lib/constants/landing.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckSide } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { deckProgress } from '#lib/utils/landing-deck.utils.ts';
 
 	interface Props {
 		/** Calls made so far in this visit. */
 		calls: number;
+		/** Cards dealt with (called or passed) so far in this visit. */
+		dealt: number;
 		disabled?: boolean;
 		oncall?: (side: LandingDeckSide) => void;
 		onpass?: () => void;
 	}
 
-	const { calls, disabled = false, oncall = () => {}, onpass = () => {} }: Props = $props();
+	const { calls, dealt, disabled = false, oncall = () => {}, onpass = () => {} }: Props = $props();
 
-	const progress = $derived(
-		calls < LANDING_DECK_CALLS_TO_DONE
-			? t({
-					locale: $localeStore,
-					key: 'landing.deck.progress',
-					params: { current: calls + 1, total: LANDING_DECK_CALLS_TO_DONE }
-				})
-			: t({ locale: $localeStore, key: 'landing.deck.progress_done', params: { count: calls } })
-	);
+	const progress = $derived(t({ locale: $localeStore, ...deckProgress({ dealt, calls }) }));
 </script>
 
-<div class="bar">
+<div class="bar" data-landing-cover-wait>
 	<button
 		class="call no"
 		aria-label={t({ locale: $localeStore, key: 'landing.deck.call_no_aria' })}
@@ -75,6 +69,9 @@
 	button {
 		border: 0;
 		cursor: pointer;
+		transition:
+			transform 120ms var(--deck-ease),
+			background 240ms ease;
 	}
 
 	.call {
@@ -84,12 +81,10 @@
 		box-shadow: inset 0 0 0 1.5px currentColor;
 		font: 700 17px/1 var(--font-headline, var(--font-display));
 		letter-spacing: -0.01em;
-		transition:
-			transform 140ms var(--deck-ease),
-			background 200ms ease;
 	}
 
-	.call:active {
+	.call:active,
+	.pass:active {
 		transform: scale(0.96);
 	}
 
@@ -119,7 +114,7 @@
 		padding: 0 18px;
 		background: none;
 		color: var(--film-fg);
-		font: 500 14px/1 var(--font-display);
+		font: 400 15px/1 var(--font-display);
 		opacity: 0.85;
 		text-decoration: underline;
 		text-decoration-color: color-mix(in srgb, var(--film-fg) 40%, transparent);
@@ -129,7 +124,7 @@
 
 	.progress {
 		padding: 0 4px;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		opacity: 0.75;
 		text-shadow: 0 1px 8px color-mix(in srgb, var(--film-bg) 70%, transparent);
@@ -138,11 +133,11 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.no:hover {
-			background: color-mix(in srgb, var(--film-no) 22%, transparent);
+			background: color-mix(in srgb, var(--film-no-deep) 22%, transparent);
 		}
 
 		.yes:hover {
-			background: color-mix(in srgb, var(--film-yes) 24%, transparent);
+			background: color-mix(in srgb, var(--film-yes-deep) 24%, transparent);
 		}
 
 		.pass:hover {
@@ -152,7 +147,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.call {
+		button {
 			transition: none;
 		}
 	}

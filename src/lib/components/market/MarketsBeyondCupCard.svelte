@@ -35,7 +35,7 @@
 	 * the monthly award's `MONTHLY_MIN_CALLS` is month-scoped, both wrong here).
 	 *
 	 * Locked categories = the taxonomy macro board. World Cup lives under the
-	 * `sports` macro with a `world-cup` free tag; the board's WC focus surfaces
+	 * `sport` macro with a `world-cup` free tag; the board's WC focus surfaces
 	 * only markets carrying that free tag, and this gate previews the full macro
 	 * board that unlocking opens.
 	 */
@@ -69,17 +69,16 @@
 	const accuracyPctRaw = $derived($userStore.profile?.accuracy ?? 0);
 	const settledCount = $derived($decisiveSettledCount);
 
-	// Headline percent and remaining points are both derived from the same raw
-	// value the lock state uses, so the headline can never read "75% / 0 to go"
-	// while still locked (74.6 → rounds to 75 but is below the 0.75 bar). The
-	// percent rounds DOWN so it never overshoots the unrounded comparison.
+	// The headline percent is derived from the same raw value the lock state
+	// uses, so it can never read 75% while still locked (74.6 rounds to 75 but
+	// is below the 0.75 bar). It rounds DOWN so it never overshoots the
+	// unrounded comparison.
 	const target = $derived(Math.round(UNLOCK_ACC * 100));
 	const pct = $derived(Math.floor(accuracyPctRaw));
 	const unlocked = $derived(
 		settledCount >= BEYOND_CUP_MIN_CALLS && accuracyPctRaw / 100 >= UNLOCK_ACC
 	);
 	const progress = $derived(Math.max(0, Math.min(1, accuracyPctRaw / 100 / UNLOCK_ACC)));
-	const remaining = $derived(Math.max(0, target - pct));
 
 	// Locked categories: the full macro board that unlocking opens.
 	const lockedCategories = $derived<MacroId[]>([...MACRO_IDS]);
@@ -161,7 +160,7 @@
 						{t({
 							locale: $localeStore,
 							key: 'markets.beyond.locked_copy',
-							params: { pct: target, remaining }
+							params: { pct: target }
 						})}
 					{/if}
 				</p>
@@ -169,7 +168,7 @@
 					{#each lockedCategories as category (category)}
 						<div class="beyond-tile row between">
 							<span class="beyond-tile-label t-body-sm fw-600" class:unlocked>
-								{categoryLabel({ category, variant: 'full', locale: $localeStore })}
+								{categoryLabel({ category, locale: $localeStore })}
 							</span>
 							<span class="beyond-tile-icon" aria-hidden="true">
 								{#if unlocked}
@@ -219,7 +218,6 @@
 
 	.beyond-eyebrow {
 		white-space: nowrap;
-		letter-spacing: 0.12em;
 		color: var(--fg-dim);
 	}
 

@@ -2,6 +2,8 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { History } from '@lucide/svelte/icons';
 	import { onMount, type Snippet } from 'svelte';
+	import type { ApiWalletAsset } from '#lib/api-client/client.ts';
+	import { SessionChangedError } from '#lib/api-client/session.ts';
 	import ScreenHeader from '#lib/components/layout/ScreenHeader.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
@@ -50,8 +52,11 @@
 		type PendingSend,
 		type SendIntent
 	} from '#lib/utils/send.utils.ts';
-	import { mergeWalletFeed, weeklyVxpDeltaBaseUnits } from '#lib/utils/transactions.utils.ts';
-	import type { Web2WalletAsset } from '#lib/web2/client.ts';
+	import {
+		isSettlementLoss,
+		mergeWalletFeed,
+		weeklyVxpDeltaBaseUnits
+	} from '#lib/utils/transactions.utils.ts';
 	import { goto } from '$app/navigation';
 
 	/**
@@ -150,8 +155,8 @@
 		})
 	);
 
-	// Weekly VXP delta over the unified feed: signed settlement / trade flows
-	// on VXP-denominated rows from the last 7 days (in base units).
+	// Weekly VXP delta over the unified feed: ledger flows plus realized
+	// settlement cashflow on VXP-denominated rows from the last 7 days (in base units).
 	const weeklyVxpDelta = $derived(weeklyVxpDeltaBaseUnits(filteredTransactions));
 
 	const weeklyDeltaDirection = $derived.by((): 'positive' | 'negative' | 'flat' => {
@@ -178,16 +183,15 @@
 		return `${sign}${formatVxpBalance({ value: abs, decimals: VXP_TOKEN.decimals })}`;
 	});
 
-	// The loader answers `undefined` on the default backend (no custody gate),
-	// so "still loading" needs its own flag.
-	let sendAssets = $state<Web2WalletAsset[] | undefined>();
+	// An empty catalog offers no token, so "still loading" needs its own flag.
+	let sendAssets = $state<ApiWalletAsset[]>([]);
 	let sendAssetsLoaded = $state(false);
 
 	const loadSendAssets = async () => {
 		try {
 			sendAssets = await loadSendableWalletAssets();
 		} catch (err: unknown) {
-			// Without the catalog every web2 send is refused, so offer none.
+			// Without the catalog every send is refused, so offer none.
 			console.error('Failed to load the send asset catalog:', err);
 			sendAssets = [];
 		} finally {
@@ -223,8 +227,6 @@
 		pendingSend = send;
 
 		try {
-			// The service resolves the transport (user-signed ICRC transfer, or a
-			// custodial withdrawal in web2 mode) and the auth that goes with it.
 			await sendToken({
 				token,
 				to: intent.to,
@@ -283,7 +285,9 @@
 				message:
 					e instanceof SendTokenError
 						? `${t({ locale: $localeStore, key: e.messageKey, params: e.params })}${nonNullish(e.detail) ? ` (${e.detail})` : ''}`
-						: (e as Error).message,
+						: e instanceof SessionChangedError
+							? t({ locale: $localeStore, key: 'wallet.send.session_changed' })
+							: (e as Error).message,
 				type: 'error'
 			});
 		} finally {
@@ -340,6 +344,10 @@
 	};
 
 	const recentRowDirection = (tx: Transaction): 'in' | 'out' | 'neutral' => {
+		if (isSettlementLoss(tx)) {
+			return 'out';
+		}
+
 		switch (tx.type) {
 			case 'Receive':
 			case 'Mint':
@@ -705,8 +713,6 @@
 
 	.wallet-activity-row-when {
 		font-size: var(--text-eyebrow, 11px);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

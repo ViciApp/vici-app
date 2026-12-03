@@ -22,6 +22,7 @@ import {
 } from '../../src/leagues/battles';
 import { LEAGUE_IMAGE_JPEG_QUALITY, LEAGUE_IMAGE_SIZE_PX } from '../../src/leagues/images';
 import {
+	LEAGUE_ACCENT_COLORS,
 	LEAGUE_DESCRIPTION_MAX_LENGTH,
 	LEAGUE_EMBLEMS,
 	LEAGUE_INVITE_CODE_ALPHABET,
@@ -32,6 +33,7 @@ import {
 	LEAGUE_NAME_MIN_LENGTH
 } from '../../src/leagues/leagues';
 import { DAY_IN_MS, HOUR_IN_MS, MINUTE_IN_MS, MONTH_ANCHOR_RE } from '../../src/lib/time';
+import { MAX_BULK_SERIES_IDS } from '../../src/markets/translations';
 import { DAILY_HARD_CAP } from '../../src/profiles/flow';
 import {
 	HANDLE_COOLDOWN_DAYS,
@@ -47,8 +49,14 @@ import {
 	NICKNAME_REFUSALS,
 	RESERVED_HANDLE_KEYS
 } from '../../src/profiles/nickname';
-import { MAX_PROFILE_POINTS } from '../../src/profiles/profile-write';
-import { MONTHLY_MIN_CALLS, USER_STATS_RECENT_LIMIT } from '../../src/profiles/stats';
+import {
+	COMEBACK_COLD_STREAK_LOSSES,
+	DERIVED_PROFILE_FIELDS,
+	MAGPIE_MIN_CATEGORY_ACCURACY,
+	MAGPIE_MIN_CATEGORY_CALLS,
+	USER_STATS_RECENT_LIMIT
+} from '../../src/profiles/settled-stats';
+import { MONTHLY_MIN_CALLS } from '../../src/profiles/stats';
 import {
 	SCHOOL_CODE_MAX_ATTEMPTS,
 	SCHOOL_CODE_TTL_MS,
@@ -107,6 +115,8 @@ const appSource = {
 	flowRewards: readRepoSource('src/lib/constants/flow-rewards.constants.ts'),
 	icdc: readRepoSource('src/lib/constants/icdc.constants.ts'),
 	league: readRepoSource('src/lib/types/league.ts'),
+	marketTranslations: readRepoSource('src/lib/stores/market-translations.store.ts'),
+	menagerie: readRepoSource('src/lib/constants/menagerie.constants.ts'),
 	monthAnchor: readRepoSource('src/lib/utils/month-anchor.utils.ts'),
 	monthlyStats: readRepoSource('src/lib/types/user-monthly-stats.ts'),
 	profile: readRepoSource('src/lib/constants/profile.constants.ts'),
@@ -181,8 +191,10 @@ describe('shared drift: waitlist', () => {
 		const app = await importRepoModule<{ WAITLIST_SOURCES: readonly string[] }>(
 			'src/lib/constants/waitlist.constants.ts'
 		);
-		const migration = readRepoSource('backend/src/db/migrations/0030_waitlist_reservations.sql');
-		const check = /source text not null check \(source in \(([^)]*)\)\)/.exec(migration)?.[1] ?? '';
+		const migration = readRepoSource('backend/src/db/migrations/0033_waitlist_link_source.sql');
+		const check =
+			/waitlist_reservations_source_check\s+check \(source in \(([^)]*)\)\)/.exec(migration)?.[1] ??
+			'';
 
 		const sources: string[] = [...WAITLIST_SOURCES];
 
@@ -194,7 +206,7 @@ describe('shared drift: waitlist', () => {
 describe('shared drift: profiles', () => {
 	test('nickname bounds, handle cooldown and points ceiling', () => {
 		expectPairs({
-			pairs: { MIN_NICKNAME_LENGTH, MAX_NICKNAME_LENGTH, HANDLE_COOLDOWN_DAYS, MAX_PROFILE_POINTS },
+			pairs: { MIN_NICKNAME_LENGTH, MAX_NICKNAME_LENGTH, HANDLE_COOLDOWN_DAYS },
 			read: (constName) => extractIntConst({ source: appSource.profile, constName })
 		});
 	});
@@ -284,6 +296,27 @@ describe('shared drift: profiles', () => {
 			read: (constName) => extractDecimalConst({ source: appSource.monthlyStats, constName })
 		});
 	});
+
+	test('the profile fields the server derives', () => {
+		const fields: string[] = [...DERIVED_PROFILE_FIELDS];
+
+		expect(fields).toEqual(
+			quotedStrings(
+				extractBlock({ source: appSource.profile, marker: 'export const DERIVED_PROFILE_FIELDS' })
+			)
+		);
+	});
+
+	test('trophy thresholds the settled figures are counted against', () => {
+		expectPairs({
+			pairs: {
+				COMEBACK_COLD_STREAK_LOSSES,
+				MAGPIE_MIN_CATEGORY_CALLS,
+				MAGPIE_MIN_CATEGORY_ACCURACY
+			},
+			read: (constName) => extractDecimalConst({ source: appSource.menagerie, constName })
+		});
+	});
 });
 
 describe('shared drift: leagues and battles', () => {
@@ -317,6 +350,17 @@ describe('shared drift: leagues and battles', () => {
 				extractBlock({ source: appSource.league, marker: 'export const LEAGUE_EMBLEMS' })
 			)
 		);
+	});
+
+	test('league accent palette', () => {
+		const palette = extractBlock({
+			source: appSource.league,
+			marker: 'export const LEAGUE_ACCENT_COLORS'
+		});
+		const appColors = [...palette.matchAll(/value:\s*'([^']*)'/g)].map(([, value]) => value ?? '');
+		const colors: string[] = [...LEAGUE_ACCENT_COLORS];
+
+		expect(colors).toEqual(appColors);
 	});
 
 	test('league cover size and JPEG quality', () => {
@@ -515,6 +559,14 @@ describe('shared drift: challenge links', () => {
 
 		expect(CHALLENGE_ID_REGEX.source).toBe(appRegex.source);
 		expect(CHALLENGE_ID_REGEX.flags).toBe(appRegex.flags);
+	});
+});
+
+describe('shared drift: markets', () => {
+	test('the bulk translation read takes the chunk the app sends', () => {
+		expect(MAX_BULK_SERIES_IDS).toBe(
+			extractIntConst({ source: appSource.marketTranslations, constName: 'BULK_SERIES_ID_LIMIT' })
+		);
 	});
 });
 

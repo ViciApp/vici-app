@@ -1,6 +1,6 @@
 // Tournament match scoring: each side is scored from its members' settled
-// history over the round window, read from the clearing canister, never from
-// the member-writable league_stats; a settlement outside the window and a
+// history over the round window, read from the clearing canister; a league
+// with nothing settled in it forfeits; a settlement outside the window and a
 // member who joined after the draw do not count, and a linked principal that
 // does not parse never stops a round.
 
@@ -127,21 +127,13 @@ describe.if(dbAvailable)('tournament match scoring', () => {
 		settled = undefined;
 	});
 
-	test('a league scores from settled history, never its own league_stats', async () => {
+	test('a league scores from settled history; one with nothing settled forfeits', async () => {
 		const { monthAnchor, startMs } = uniqueMonth();
 		const r1 = roundWindow({ tournamentMonthStartMs: startMs, round: 'r1' });
 		const honest = await seedLeague();
-		const forger = await seedLeague();
+		const idle = await seedLeague();
 
-		await seedRoundOne({ monthAnchor, startMs, from: honest.leagueId, to: forger.leagueId });
-
-		// The forger's members write it a perfect window; only the honest
-		// league has calls that settled in it.
-		await query(
-			`insert into league_stats (league_id, total_calls, wins, updated_at_ms)
-			 values ($1, 100000, 100000, $2)`,
-			[forger.leagueId, Date.now()]
-		);
+		await seedRoundOne({ monthAnchor, startMs, from: honest.leagueId, to: idle.leagueId });
 		settled?.settle({
 			userId: honest.ownerId,
 			atMs: r1.startMs + DAY_IN_MS,

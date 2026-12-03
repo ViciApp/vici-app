@@ -1,5 +1,6 @@
+import type { ClearingDid } from '#declarations';
 import type { MarketId, Outcome } from '#lib/types/market.ts';
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 
 export type OrderType = 'LIMIT' | 'MARKET';
 
@@ -30,3 +31,7 @@ export interface OrderBookLevel {
 	totalQty: bigint;
 	orderCount: number;
 }
+
+/** What pricing a market reads from a resting order: the public landing read
+ * carries only these, without the owner, ids or margin. */
+export type BookOrder = Pick<ClearingDid.LimitOrder, 'side' | 'outcome_id' | 'price' | 'qty'>;

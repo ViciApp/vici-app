@@ -1,6 +1,6 @@
 import type { RegistryDid } from '#declarations';
 import { VICI_ENGINE_ID } from '#lib/constants/icdc.constants.ts';
-import { getMarketsLite } from '#lib/services/market.services.ts';
+import { fetchMarketsLite } from '#lib/services/market.services.ts';
 import { getSettledSeriesIds } from '#lib/services/resolution.services.ts';
 import type { CalibrationCard } from '#lib/types/calibration.ts';
 import type { Market } from '#lib/types/market.ts';
@@ -19,7 +19,7 @@ import type { Market } from '#lib/types/market.ts';
  * `list_settled_series` (scoped to the ViciXp domain) rather than from the
  * activity-log-derived `status`: clearing is the single source of truth for
  * resolution, so a series is in the deck only if it is in that settled set.
- * The market view-models still come from {@link getMarketsLite} (titles, engine,
+ * The market view-models still come from {@link fetchMarketsLite} (titles, engine,
  * payoff shape, and the activity-derived outcome label used only to drop
  * un-scoreable cards below): the deck never reads order-book prices, so the
  * lite fetch avoids a catalog-wide book fan-out.
@@ -46,13 +46,9 @@ export const getCalibrationDeck = async (): Promise<CalibrationCard[]> => {
 	// The reward pays in VXP, so scope the deck to the ViciXp domain.
 	const domain: RegistryDid.BalanceDomain = { ViciXp: null };
 
-	// Both inputs must share a certification level: `getMarketsLite` forces
-	// `certified: true`, so the settled set must too. Mixing a certified
-	// catalog with an uncertified settled set can transiently drop a
-	// recently-settled series, wrongly flipping its eligibility.
 	const [markets, settledIds] = await Promise.all([
-		getMarketsLite(domain),
-		getSettledSeriesIds({ certified: true, balanceDomain: domain })
+		fetchMarketsLite({ domain }),
+		getSettledSeriesIds()
 	]);
 
 	return markets

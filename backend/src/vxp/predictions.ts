@@ -1,6 +1,6 @@
 // The economy's prediction count: the caller's executed fills as the engine
 // records them. Trade activities are client posts, so they only signal that a
-// count may have moved; the number itself comes from the engine, where a web2
+// count may have moved; the number itself comes from the engine, where an
 // account's custodial principal can only trade through the API's session-gated
 // order routes.
 
@@ -14,15 +14,31 @@ import type { CallSide } from './calibration';
 const isExecutedFill = ({ event_type, qty }: ClearingDid.Event): boolean =>
 	'Executed' in event_type && qty !== ZERO;
 
-/** Distinct executed trades in a trade history, on either side. Keyed by
- * event id so a self-matched trade (two rows, one event) counts once. */
+/**
+ * The executed fills of a history that count as the caller's predictions. A
+ * self-matched trade (the caller on both sides, so both rows of one event id
+ * sit in the caller's own history) is left out: it moves no position and
+ * takes no risk, and it prints at whatever price the caller chose.
+ */
+const predictionFills = (events: readonly ClearingDid.Event[]): ClearingDid.Event[] => {
+	const fills = events.filter(isExecutedFill);
+	const rowsPerEvent = new Map<bigint, number>();
+
+	for (const { event_id } of fills) {
+		rowsPerEvent.set(event_id, (rowsPerEvent.get(event_id) ?? 0) + 1);
+	}
+
+	return fills.filter(({ event_id }) => rowsPerEvent.get(event_id) === 1);
+};
+
+/** Distinct executed trades in a trade history, on either side. */
 export const executedPredictionCount = (events: readonly ClearingDid.Event[]): number =>
-	new Set(events.filter(isExecutedFill).map(({ event_id }) => event_id)).size;
+	predictionFills(events).length;
 
 /** The UTC days, by the engine's fill timestamp, on which the history holds
  * an executed fill. */
 export const executedFillDays = (events: readonly ClearingDid.Event[]): string[] => [
-	...new Set(events.filter(isExecutedFill).map(({ timestamp }) => dayKeyFromMs(nsToMs(timestamp))))
+	...new Set(predictionFills(events).map(({ timestamp }) => dayKeyFromMs(nsToMs(timestamp))))
 ];
 
 export const countExecutedPredictions = async ({ userId }: { userId: string }): Promise<number> =>
@@ -65,19 +81,8 @@ export const heldBinaryPosition = ({
 	events: readonly ClearingDid.Event[];
 	seriesId: string;
 }): HeldBinaryPosition | undefined => {
-	const fills = events.filter((event) => isExecutedFill(event) && event.series_id === seriesId);
-
-	// A self-matched trade (both rows of one event id) moves no position but
-	// prints at whatever price the caller chose, so it could drag the average
-	// anywhere at no cost.
-	const rowsPerEvent = new Map<bigint, number>();
-
-	for (const { event_id } of fills) {
-		rowsPerEvent.set(event_id, (rowsPerEvent.get(event_id) ?? 0) + 1);
-	}
-
-	const ordered = fills
-		.filter(({ event_id }) => rowsPerEvent.get(event_id) === 1)
+	const ordered = predictionFills(events)
+		.filter(({ series_id }) => series_id === seriesId)
 		.sort((a, b) => Number(a.timestamp - b.timestamp) || Number(a.event_id - b.event_id));
 
 	let held: (HeldBinaryPosition & { qty: number }) | undefined;

@@ -43,8 +43,9 @@ const rawBySeriesId = new Map<string, MarketTranslation[]>();
 // fetches genuinely-new `(seriesId, locale)` pairs.
 const fetchedLocalesBySeriesId = new Map<string, Set<string>>();
 
-// Must stay ≤ the satellite query's `MAX_BULK_SERIES_IDS` cap. `hydrate`
-// chunks the visible set to this bound so a larger page isn't truncated.
+// Must stay ≤ the API's `MAX_BULK_SERIES_IDS` cap
+// (`backend/src/markets/translations.ts`). `hydrate` chunks the visible set
+// to this bound so a larger page isn't truncated.
 const BULK_SERIES_ID_LIMIT = 200;
 
 const candidateLocales = (locale: AppLocale): AppLocale[] => [...localeFallbackChain(locale)];
@@ -58,6 +59,69 @@ const reResolve = (locale: AppLocale): void => {
 		return map;
 	});
 };
+
+const markFetched = ({
+	seriesIds,
+	locales
+}: {
+	seriesIds: string[];
+	locales: readonly string[];
+}): void => {
+	for (const seriesId of seriesIds) {
+		const seen = fetchedLocalesBySeriesId.get(seriesId) ?? new Set<string>();
+
+		for (const candidate of locales) {
+			seen.add(candidate);
+		}
+
+		fetchedLocalesBySeriesId.set(seriesId, seen);
+	}
+};
+
+const storeDocs = ({
+	seriesIds,
+	docs
+}: {
+	seriesIds: string[];
+	docs: MarketTranslation[];
+}): void => {
+	for (const doc of docs) {
+		const existing = rawBySeriesId.get(doc.seriesId) ?? [];
+		const next = existing.filter((entry) => entry.locale !== doc.locale);
+		next.push(doc);
+		rawBySeriesId.set(doc.seriesId, next);
+	}
+
+	// Series with no returned doc still need an entry so the overlay reads
+	// `undefined` (rather than re-fetching forever): seed an empty list.
+	for (const seriesId of seriesIds) {
+		if (!rawBySeriesId.has(seriesId)) {
+			rawBySeriesId.set(seriesId, []);
+		}
+	}
+};
+
+/**
+ * Takes translations another read already brought (the landing's one read)
+ * for `seriesIds` in `locales`, so a later {@link hydrate} of those ids in
+ * that language asks for nothing.
+ */
+export const seed = ({
+	seriesIds,
+	locales,
+	docs
+}: {
+	seriesIds: string[];
+	locales: readonly string[];
+	docs: MarketTranslation[];
+}): void => {
+	markFetched({ seriesIds, locales });
+	storeDocs({ seriesIds, docs });
+	reResolve(get(localeStore));
+};
+
+/** The locales a translation read asks for: the active one and its fallbacks. */
+export const translationLocales = (): AppLocale[] => candidateLocales(get(localeStore));
 
 /**
  * Fetch + resolve translations for the visible series ids. Idempotent per
@@ -83,21 +147,13 @@ export const hydrate = async (seriesIds: string[]): Promise<void> => {
 		return;
 	}
 
-	for (const seriesId of pending) {
-		const seen = fetchedLocalesBySeriesId.get(seriesId) ?? new Set<string>();
-
-		for (const candidate of locales) {
-			seen.add(candidate);
-		}
-
-		fetchedLocalesBySeriesId.set(seriesId, seen);
-	}
+	markFetched({ seriesIds: pending, locales });
 
 	try {
-		// The satellite query caps `seriesIds` per call (`MAX_BULK_SERIES_IDS`);
-		// chunk to that bound so a visible set larger than the cap isn't silently
-		// truncated, which would seed the dropped ids with empty lists and pin
-		// them as "fetched" with no translation forever.
+		// The API caps `seriesIds` per call (`MAX_BULK_SERIES_IDS`) and drops the
+		// rest; chunk to that bound so a visible set larger than the cap isn't
+		// silently truncated, which would seed the dropped ids with empty lists
+		// and pin them as "fetched" with no translation forever.
 		const batches: string[][] = [];
 
 		for (let i = 0; i < pending.length; i += BULK_SERIES_ID_LIMIT) {
@@ -110,21 +166,7 @@ export const hydrate = async (seriesIds: string[]): Promise<void> => {
 			)
 		).flat();
 
-		for (const doc of docs) {
-			const existing = rawBySeriesId.get(doc.seriesId) ?? [];
-			const next = existing.filter((entry) => entry.locale !== doc.locale);
-			next.push(doc);
-			rawBySeriesId.set(doc.seriesId, next);
-		}
-
-		// Series with no returned doc still need an entry so the overlay reads
-		// `undefined` (rather than re-fetching forever): seed an empty list.
-		for (const seriesId of pending) {
-			if (!rawBySeriesId.has(seriesId)) {
-				rawBySeriesId.set(seriesId, []);
-			}
-		}
-
+		storeDocs({ seriesIds: pending, docs });
 		reResolve(get(localeStore));
 	} catch {
 		// Fail open: drop the optimistic "fetched" marks for the pending ids so

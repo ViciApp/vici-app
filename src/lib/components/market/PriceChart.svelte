@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import { untrack } from 'svelte';
 	import PriceChartPlot from '#lib/components/market/PriceChartPlot.svelte';
 	import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 	import { loadMarketPriceCandles } from '#lib/services/trade.services.ts';
@@ -21,7 +22,7 @@
 	/**
 	 * The price chart for one series: loads its real, market-wide history
 	 * (the anonymous / public engine read) and renders `PriceChartPlot`,
-	 * with the 1W / 1M / All window buttons when `ranges` is on. The one
+	 * with the 1D / 1W / 1M / All window buttons when `ranges` is on. The one
 	 * chart of the app: the market detail page, the landing's Markets
 	 * detail and, through its `backChart` slot, the landing deck's card back.
 	 * A series with no trades yet draws a flat line at `livePercent`.
@@ -55,9 +56,14 @@
 		refreshKey = 0
 	}: Props = $props();
 
-	type Range = Extract<PriceHistoryPeriod, '7d' | '30d' | 'all'>;
+	type Range = PriceHistoryPeriod;
 
 	const RANGES: { range: Range; shortKey: MessageKey; labelKey: MessageKey }[] = [
+		{
+			range: '1d',
+			shortKey: 'market.chart.range_short.day',
+			labelKey: 'market.chart.range.day'
+		},
 		{
 			range: '7d',
 			shortKey: 'market.chart.range_short.week',
@@ -95,15 +101,21 @@
 	// same series and window (a refresh) can resolve after a newer one.
 	let loadGeneration = 0;
 
+	// A host passes `market.id`, which reads its whole market again on every
+	// price refresh; the load follows the id's value, so it runs once per
+	// series and window, not once per refresh.
+	const loadSeriesId = $derived(seriesId);
+
 	$effect(() => {
 		// A refresh reloads the same window; the line stays up until it lands.
 		void refreshKey;
-		const requested = { seriesId, range };
+		const requested = { seriesId: loadSeriesId, range };
 		const { startTimeNs, endTimeNs } = priceHistoryQueryWindow(requested.range);
 		const windowEndMs = Number(endTimeNs / MILLISECOND_IN_NANOSECONDS);
+		// When trading opened only dates a cold start; it never asks for a reload.
 		const coldStartMs = nonNullish(startTimeNs)
 			? Number(startTimeNs / MILLISECOND_IN_NANOSECONDS)
-			: openedAtMs;
+			: untrack(() => openedAtMs);
 
 		const generation = ++loadGeneration;
 		const isCurrent = (): boolean => generation === loadGeneration;
@@ -167,6 +179,9 @@
 			{markers}
 			rangeLabel={t({ locale: $localeStore, key: labelKey(current.range) })}
 			{series}
+			startLabel={current.range === '1d'
+				? t({ locale: $localeStore, key: 'market.chart.day_ago' })
+				: undefined}
 			{variant}
 			windowEndMs={current.windowEndMs}
 			windowStartMs={current.windowStartMs}
@@ -179,14 +194,17 @@
 						role="group"
 					>
 						{#each RANGES as entry (entry.range)}
+							<!-- The spelled-out window rides as hidden text, not an
+							     aria-label: a name must contain what the button shows. -->
 							<button
+								class="tap-area"
 								class:is-on={entry.range === range}
-								aria-label={t({ locale: $localeStore, key: entry.labelKey })}
 								aria-pressed={entry.range === range}
 								onclick={() => selectRange(entry.range)}
 								type="button"
 							>
 								{t({ locale: $localeStore, key: entry.shortKey })}
+								<span class="sr-only">{t({ locale: $localeStore, key: entry.labelKey })}</span>
 							</button>
 						{/each}
 					</div>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { Copy, Image as ImageIcon } from '@lucide/svelte/icons';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import IconFacebook from '#lib/components/icons/IconFacebook.svelte';
 	import IconInstagram from '#lib/components/icons/IconInstagram.svelte';
 	import IconSnapchat from '#lib/components/icons/IconSnapchat.svelte';
@@ -34,9 +34,9 @@
 	 * The headline is a slim card-image preview of the actual prediction,
 	 * rendered client-side to a 1080×1920 story PNG (`renderPredictionCard`)
 	 * and offered as the primary CTA. Two labelled rows of circular channel
-	 * tiles follow: POST TO STORY (image-only surfaces: Instagram, TikTok,
+	 * tiles follow: "Post to story" (image-only surfaces: Instagram, TikTok,
 	 * Snapchat, Facebook) routes through the OS share sheet
-	 * (`navigator.share({ files })`); OR SEND A LINK (WhatsApp, Telegram, X,
+	 * (`navigator.share({ files })`); "Or send a link" (WhatsApp, Telegram, X,
 	 * Copy) shares the referral URL. Desktop / no-file-share falls back to
 	 * saving the PNG and opening the target app. A referral hook sits at
 	 * the foot: its headline VXP figure reflects the sharer's *next*
@@ -90,7 +90,7 @@
 	);
 	const accuracy = $derived($userStore.profile?.accuracy);
 
-	// Referral code resolved from the satellite; the share URL carries it
+	// Referral code resolved from the API; the share URL carries it
 	// so a friend's signup is attributed to the sharer. Falls back to the
 	// handle until the code loads (or if it's unavailable), so the link is
 	// always shareable.
@@ -163,38 +163,52 @@
 	let preview = $state<string | undefined>(undefined);
 	let busy = $state(false);
 
-	// Render the preview once per market; the card is deterministic given
-	// the market + prior call, so a single render covers the popover's life.
-	onMount(() => {
+	// Render the preview once per market and again when the locale changes:
+	// every word on the card comes from the active catalog. Live price ticks
+	// don't re-render it (untracked), and a render the next one superseded is
+	// dropped.
+	$effect(() => {
+		const locale = $localeStore;
 		let alive = true;
 
-		void (async () => {
-			// The share card draws the YES percentage prominently; without a
-			// known probability we skip the preview entirely rather than render
-			// a fabricated 50%. Link-sharing stays available below.
-			if (isNullish(yesPct)) {
-				return;
-			}
-
-			try {
-				const result = await renderPredictionCard({
-					market: {
-						id: market.id,
-						question: shareTitle,
-						yesPercent: yesPct,
-						category: cardCategory
-					},
-					priorCall,
-					identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined }
-				});
-
-				if (alive && nonNullish(result)) {
-					preview = result.dataUrl;
+		untrack(() => {
+			void (async () => {
+				// The share card draws the Yes percentage prominently; without a
+				// known probability we skip the preview entirely rather than render
+				// a fabricated 50%. Link-sharing stays available below.
+				if (isNullish(yesPct)) {
+					return;
 				}
-			} catch {
-				// Preview is decorative: leave the placeholder on failure.
-			}
-		})();
+
+				try {
+					const result = await renderPredictionCard({
+						market: {
+							id: market.id,
+							question: shareTitle,
+							yesPercent: yesPct,
+							category: cardCategory
+						},
+						priorCall,
+						identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined },
+						locale
+					});
+
+					if (alive && nonNullish(result)) {
+						preview = result.dataUrl;
+					}
+				} catch {
+					// Preview is decorative: leave the placeholder on failure.
+				}
+			})();
+		});
+
+		return () => {
+			alive = false;
+		};
+	});
+
+	onMount(() => {
+		let alive = true;
 
 		void (async () => {
 			try {
@@ -213,13 +227,13 @@
 				const items = await listMyReferrals();
 
 				if (alive) {
-					// The satellite's tier counts every earlier redemption, whatever
+					// The API's tier counts every earlier redemption, whatever
 					// its payout state, so the next friend's place is the row count.
 					priorRedemptions = items.length;
 				}
 			} catch {
 				// Keep the optimistic top-tier figure on failure; the footer is a
-				// soft nudge, and the satellite is authoritative on the real payout.
+				// soft nudge, and the API is authoritative on the real payout.
 			}
 		})();
 
@@ -333,7 +347,8 @@
 					category: cardCategory
 				},
 				priorCall,
-				identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined }
+				identity: { handle, accuracy: nonNullish(accuracy) ? accuracy / 100 : undefined },
+				locale: $localeStore
 			});
 
 			if (isNullish(result)) {
@@ -604,10 +619,8 @@
 
 	.share-pop-eyebrow {
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -691,9 +704,7 @@
 		display: block;
 		margin-bottom: -4px;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		font-size: var(--t-11);
 		color: var(--fg-faint);
 	}
 

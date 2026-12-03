@@ -24,6 +24,7 @@ import { isNullish, nonNullish } from '@dfinity/utils';
 import { captureServerEvents, type ServerEventInput } from '../analytics/events';
 import { normalizeEmail } from '../auth/identity';
 import { query, tx, type TxQuery } from '../db/client';
+import { EMAIL_MAX_LENGTH } from '../lib/constants';
 import { constantTimeEqual, peppered, randomToken } from '../lib/crypto';
 import { sendEmail, type EmailMessage } from '../lib/email';
 import { logger } from '../lib/logger';
@@ -64,13 +65,10 @@ export const WAITLIST_RESERVE_TURNSTILE_ACTION = 'waitlist_reserve';
 
 /** The landing entry points that open the capsule (mirrored from
  * src/lib/constants/waitlist.constants.ts, and the `source` check of
- * migration 0030). */
-export const WAITLIST_SOURCES = ['nav', 'markets', 'footer', 'call'] as const;
+ * migration 0033). */
+export const WAITLIST_SOURCES = ['nav', 'markets', 'footer', 'call', 'link'] as const;
 
 export type WaitlistSource = (typeof WAITLIST_SOURCES)[number];
-
-/** RFC 5321's longest deliverable address. */
-export const MAX_WAITLIST_EMAIL_LENGTH = 254;
 
 export const MAX_PRIVACY_VERSION_LENGTH = 32;
 
@@ -190,12 +188,7 @@ export const parseWaitlistEmail = (raw: string): string => {
 	const email = normalizeEmail(raw);
 	const at = email.lastIndexOf('@');
 
-	if (
-		email === '' ||
-		at <= 0 ||
-		at === email.length - 1 ||
-		email.length > MAX_WAITLIST_EMAIL_LENGTH
-	) {
+	if (email === '' || at <= 0 || at === email.length - 1 || email.length > EMAIL_MAX_LENGTH) {
 		throw new WaitlistError('email_invalid');
 	}
 

@@ -129,8 +129,8 @@ export const setVxpTreasuryDisabled = (value: boolean | undefined): (() => void)
 };
 
 /**
- * Behavioural events on the pending-to-paid transition, mirroring the
- * satellite bridge: vxp_awarded (value = whole-VXP amount, label = award
+ * Behavioural events on the pending-to-paid transition: vxp_awarded
+ * (value = whole-VXP amount, label = award
  * type) exactly once per award, plus streak_milestone for streak awards
  * (step = the crossed day count from the award key). Best-effort: analytics
  * must never break a payout.
@@ -681,6 +681,29 @@ export const getAward = async ({
 
 	return nonNullish(rows[0]) ? shapeAward(rows[0]) : undefined;
 };
+
+/** Everything the treasury has really paid the account, in base units: the
+ * earned part of the profile's lifetime points. */
+export const paidAwardsBaseUnits = async ({ userId }: { userId: string }): Promise<bigint> => {
+	const [row] = await query<{ total: string }>(
+		`select coalesce(sum(amount_base_units), 0)::text as total from vxp_awards
+		 where user_id = $1 and status = 'paid'`,
+		[userId]
+	);
+
+	return BigInt(row?.total ?? '0');
+};
+
+/** The achievements already minted for the account, whatever their payout
+ * state: each was unlocked by the server's own evaluation. */
+export const mintedAchievementIds = async ({ userId }: { userId: string }): Promise<string[]> =>
+	(
+		await query<{ award_key: string }>(
+			`select award_key from vxp_awards
+			 where user_id = $1 and award_type = 'achievement' order by earned_at_ms`,
+			[userId]
+		)
+	).map(({ award_key }) => award_key);
 
 export interface ReconcileReport {
 	scanned: number;

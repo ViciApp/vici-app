@@ -13,14 +13,11 @@
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { MarketMetadata } from '#lib/types/market-metadata.ts';
-	import type {
-		CategoryAccuracySignal,
-		FollowedLeanSignal,
-		PriorCallSignal
-	} from '#lib/types/market-signals.ts';
+	import type { CategoryAccuracySignal, PriorCallSignal } from '#lib/types/market-signals.ts';
 	import type { MarketTranslation } from '#lib/types/market-translation.ts';
 	import type { FlowAction, Market } from '#lib/types/market.ts';
 	import { isViciXp } from '#lib/utils/balance-domain.utils.ts';
+	import { callSideLabel } from '#lib/utils/call-side.utils.ts';
 	import { resolveFlowArtCategory, type FlowArtCategory } from '#lib/utils/flow-art.utils.ts';
 	import {
 		consensusPercent,
@@ -30,6 +27,7 @@
 	import { haptic } from '#lib/utils/haptics.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
+	import { categoryLabel } from '#lib/utils/market-tags.utils.ts';
 	import { marketDisplayText } from '#lib/utils/market-translation.utils.ts';
 	import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
 	import {
@@ -72,7 +70,6 @@
 		metadata?: MarketMetadata;
 		categoryAcc?: CategoryAccuracySignal;
 		priorCall?: PriorCallSignal;
-		followedLean?: FollowedLeanSignal;
 		// Real, market-wide price history (0–100 YES series, oldest first)
 		// for the back-face sparkline. Absent until FlowMode resolves it for
 		// the focused card: the back face then draws a flat line at the live price.
@@ -90,8 +87,8 @@
 		// Guided mode: the onboarding first-call surface reuses this exact
 		// card so the in-product deck and the tutorial are pixel-identical.
 		// In guided mode the card never flips (tap is inert) and swipe-up
-		// SKIP is suppressed: the first call must commit a YES/NO, never
-		// open depth or skip. The footer hint switches to "SWIPE TO CALL".
+		// PASS is suppressed: the first call must commit a YES/NO, never
+		// open depth or pass. The footer hint switches to "SWIPE TO CALL".
 		guided?: boolean;
 		// Resolved metadata translation for this market in the active locale,
 		// or undefined when none exists (which gates the quick toggle). When
@@ -129,7 +126,6 @@
 		metadata,
 		categoryAcc,
 		priorCall,
-		followedLean,
 		points,
 		pointXs,
 		tradesToday,
@@ -154,7 +150,7 @@
 	// threshold of 100 px, settle delay of 220 ms after pointer-up
 	// before the trade fires, firm-tap haptic on commit.
 	const SWIPE_THRESHOLD = 100;
-	const SKIP_THRESHOLD = 110;
+	const PASS_THRESHOLD = 110;
 	const SETTLE_MS = 220;
 	const TAP_PX = 6;
 	// Front-card subtitle is a single italic accent line; clamp the
@@ -169,6 +165,7 @@
 		category ?? resolveFlowArtCategory({ tags: [], seed: market.id })
 	);
 	const catColor = $derived(tagColor(resolvedCategory));
+	const catLabel = $derived(categoryLabel({ category: resolvedCategory, locale: $localeStore }));
 
 	// Both faces are always rendered; a 3D `rotateY(180deg)` on the
 	// flipper element swaps which face is visible. `.flow-face` has
@@ -191,11 +188,11 @@
 	const rotation = $derived(dragX / 18);
 	const yesOpacity = $derived(Math.min(1, Math.max(0, dragX / 100)));
 	const noOpacity = $derived(Math.min(1, Math.max(0, -dragX / 100)));
-	const skipOpacity = $derived(Math.min(1, Math.max(0, -dragY / 90)));
+	const passOpacity = $derived(Math.min(1, Math.max(0, -dragY / 90)));
 
 	const overlayYes = $derived(committedAction === 'YES' ? 1 : yesOpacity);
 	const overlayNo = $derived(committedAction === 'NO' ? 1 : noOpacity);
-	const overlaySkip = $derived(committedAction === 'SKIP' ? 1 : skipOpacity);
+	const overlayPass = $derived(committedAction === 'PASS' ? 1 : passOpacity);
 
 	// Swipe overlays live on both faces but share one set of drag-driven
 	// opacities. Gate each face's overlays to whichever side is showing
@@ -205,7 +202,7 @@
 	const overlayDim = $derived(signedIn ? 1 : 0.5);
 	const frontOverlayYes = $derived(flipped ? 0 : overlayYes * overlayDim);
 	const frontOverlayNo = $derived(flipped ? 0 : overlayNo * overlayDim);
-	const frontOverlaySkip = $derived(flipped ? 0 : overlaySkip);
+	const frontOverlayPass = $derived(flipped ? 0 : overlayPass);
 	const backOverlayYes = $derived(flipped ? overlayYes * overlayDim : 0);
 	const backOverlayNo = $derived(flipped ? overlayNo * overlayDim : 0);
 
@@ -286,35 +283,6 @@
 		}
 	});
 
-	// Friends-followed-lean line: when the user is following predictors
-	// who've called this market, surface the YES/NO split. Falls back to
-	// the predictors-count + trades-today line.
-	const followedYes = $derived(followedLean?.yes);
-	const followedTotal = $derived(followedLean?.total);
-	const followedNo = $derived(
-		nonNullish(followedYes) && nonNullish(followedTotal)
-			? Math.max(0, followedTotal - followedYes)
-			: undefined
-	);
-	const followedLeanText = $derived.by(() => {
-		if (isNullish(followedYes) || isNullish(followedNo)) {
-			return '';
-		}
-
-		const friendLabel = t({
-			locale: $localeStore,
-			key: followedYes === 1 ? 'card.followed_friend_singular' : 'card.followed_friend_plural'
-		});
-
-		return t({
-			locale: $localeStore,
-			key: 'card.followed_lean_template',
-			params: {
-				yesLabel: `${followedYes} ${friendLabel}`,
-				noLabel: String(followedNo)
-			}
-		});
-	});
 	const predictorsCount = $derived(
 		market.outcomes?.reduce((acc, o) => acc + (o.totalPredictions ?? 0), 0) ?? 0
 	);
@@ -355,7 +323,7 @@
 
 	// Subtitle resolution order:
 	//   1. Explicit `subtitle` prop (parent override)
-	//   2. `metadata.subtitle` from the satellite (admin-curated)
+	//   2. `metadata.subtitle` from the API (admin-curated)
 	//   3. Curated WC-market lookup (`wc-market-subtitles.constants.ts`):
 	//      the tentpole markets the deck ships with
 	//   4. Description blurb; only when it differs from the settlement
@@ -510,10 +478,10 @@
 			return;
 		}
 
-		// Swipe-up SKIP takes priority when motion is clearly vertical,
+		// Swipe-up PASS takes priority when motion is clearly vertical,
 		// suppressed in guided mode so the first call can't be skipped.
-		if (!guided && dragY < -SKIP_THRESHOLD && Math.abs(dragX) < Math.abs(dragY) * 0.7) {
-			commitWithSettle({ side: 'SKIP', exitX: dragX, exitY: -700 });
+		if (!guided && dragY < -PASS_THRESHOLD && Math.abs(dragX) < Math.abs(dragY) * 0.7) {
+			commitWithSettle({ side: 'PASS', exitX: dragX, exitY: -700 });
 
 			return;
 		}
@@ -631,8 +599,8 @@
 				>
 					<div class="flow-head-row">
 						<div class="flow-head-tags">
-							<span style:color={catColor} class="flow-cat-tag allcaps">
-								{resolvedCategory}
+							<span style:color={catColor} class="flow-cat-tag small-label">
+								{catLabel}
 								{#if wcSuffixKey}
 									<span class="flow-cat-live">
 										· {t({ locale: $localeStore, key: wcSuffixKey })}
@@ -665,10 +633,7 @@
 							<span class="flow-whynow-dot" aria-hidden="true"></span>
 							{t({ locale: $localeStore, key: 'card.you_called_eyebrow' })}
 							<strong>
-								{t({
-									locale: $localeStore,
-									key: priorCall.side === 'YES' ? 'outcome.yes' : 'outcome.no'
-								})}
+								{callSideLabel({ side: priorCall.side, locale: $localeStore })}
 							</strong>
 							· {priorCall.when}
 						</p>
@@ -696,19 +661,14 @@
 				</header>
 
 				<div class="flow-body">
-					<!-- Friends social proof + live momentum. The avatar
-				     stack always renders (4 seeded decorative circles);
-				     the trailing text swaps between
-				       (a) `N friends YES · M NO`: followedLean
-				       (b) `K predicting · +D today`: predictors-count fallback,
-				           the `+D today` part only once the real trade count
-				           has loaded
-				       (c) empty: neither available -->
+					<!-- Social proof + live momentum. The avatar stack always
+				     renders (4 seeded decorative circles); the trailing text
+				     is `K predicting · +D today` (the `+D today` part only once
+				     the real trade count has loaded), or empty when no one
+				     has predicted yet. -->
 					<div class="flow-social num">
 						<SeededAvatarStack borderColor="var(--bg-popover)" size={18} />
-						{#if nonNullish(followedTotal) && followedTotal > 0 && followedLeanText.length > 0}
-							<span class="flow-followed-lean">{followedLeanText}</span>
-						{:else if predictorsCount > 0}
+						{#if predictorsCount > 0}
 							<span>
 								{t({
 									locale: $localeStore,
@@ -735,6 +695,7 @@
 						<MarketArtwork
 							bleed
 							category={resolvedCategory}
+							cover={market.coverUrl}
 							seed={market.id}
 							size={420}
 							state="neutral"
@@ -776,14 +737,14 @@
 										+{winNo}
 										<span class="flow-probs-payout-unit">{unitLabel}</span>
 									</span>
-									<span class="flow-probs-role allcaps">
+									<span class="flow-probs-role small-label">
 										{yesIsFav
 											? t({ locale: $localeStore, key: 'card.long_shot' })
 											: t({ locale: $localeStore, key: 'card.favorite' })}
 									</span>
 								</div>
 								<div class="flow-probs-action flow-probs-action-yes">
-									<span class="flow-probs-role allcaps">
+									<span class="flow-probs-role small-label">
 										{yesIsFav
 											? t({ locale: $localeStore, key: 'card.favorite' })
 											: t({ locale: $localeStore, key: 'card.long_shot' })}
@@ -819,8 +780,8 @@
 					{t({ locale: $localeStore, key: 'outcome.no' })}
 				</div>
 				<div
-					style:opacity={frontOverlaySkip}
-					class="flow-overlay flow-overlay-skip"
+					style:opacity={frontOverlayPass}
+					class="flow-overlay flow-overlay-pass"
 					aria-hidden="true"
 				>
 					{t({ locale: $localeStore, key: 'flow.action.pass' })}
@@ -848,7 +809,6 @@
 						{crowdSide}
 						displayResolution={display.resolution}
 						displayTitle={display.title}
-						{followedLean}
 						interactive={flipped}
 						{market}
 						{metadata}
@@ -1021,12 +981,10 @@
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		font-size: var(--text-micro);
 		font-weight: 700;
-		letter-spacing: 0.08em;
 	}
 
 	.flow-cat-live {
 		font-size: 9.5px;
-		letter-spacing: var(--tracking-allcaps);
 		opacity: 0.85;
 	}
 
@@ -1166,7 +1124,7 @@
 	}
 
 	/* Single-line row: a fixed-size avatar stack followed by the
-	   trailing predictor/followed-lean text. `min-width: 0` lets the
+	   trailing predictor-count text. `min-width: 0` lets the
 	   flex children shrink below their intrinsic width so a long
 	   trailing string truncates with an ellipsis (see `.flow-social
 	   > span`) instead of being chopped at the right edge by the
@@ -1188,8 +1146,7 @@
 		flex-shrink: 0;
 	}
 
-	/* Trailing text (predictors-count fallback or followed-lean
-	   line). Truncates with an ellipsis when the row runs out of
+	/* Trailing predictors-count text. Truncates with an ellipsis when the row runs out of
 	   width rather than overflowing the card body. */
 	.flow-social > span {
 		min-width: 0;
@@ -1198,9 +1155,6 @@
 		white-space: nowrap;
 	}
 
-	.flow-followed-lean {
-		font-weight: 600;
-	}
 	/* Edge-to-edge artwork frame: the FlowArtFrame's own rounded
 	   corners come off so the body of the card hosts the art with no
 	   side padding (`bleed` mode). The frame's height is fixed so the
@@ -1344,19 +1298,17 @@
 	.flow-probs-payout-unit {
 		font-size: 9.5px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
 		color: var(--text-muted);
 	}
 	.flow-probs-role {
 		font-size: 9px;
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
 		opacity: 0.75;
 	}
 
 	/* Swipe stamps that fade in with drag progress and read like a rubber
 	   stamp slammed onto the card. YES / NO are large and centered; the word
-	   fills the card face as the swipe commits, while SKIP stays a compact
+	   fills the card face as the swipe commits, while PASS stays a compact
 	   glassy box riding top-center. The stamp box (border + radius + tilt)
 	   carries the swipe intent. */
 	.flow-overlay {
@@ -1397,7 +1349,7 @@
 		color: var(--no);
 		transform: translate(-50%, -50%) rotate(8deg);
 	}
-	.flow-overlay-skip {
+	.flow-overlay-pass {
 		top: 18px;
 		left: 50%;
 		padding: 8px 12px;
@@ -1424,14 +1376,14 @@
 		z-index: 25;
 	}
 
-	/* Reduced motion: drop the SKIP stamp's pop + the transform easing. The
+	/* Reduced motion: drop the PASS stamp's pop + the transform easing. The
 	   centered YES / NO keep their tilt (it's the stamp's identity, not motion)
 	   and just fade in on drag opacity alone. */
 	@media (prefers-reduced-motion: reduce) {
 		.flow-overlay {
 			transition: opacity 80ms linear;
 		}
-		.flow-overlay-skip {
+		.flow-overlay-pass {
 			transform: translateX(-50%);
 		}
 	}

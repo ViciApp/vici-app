@@ -1,7 +1,7 @@
 import type { ClearingDid } from '#declarations';
 import type { MarketId } from '#lib/types/market.ts';
 import type { Token, TokenId } from '#lib/types/token.ts';
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 
 /**
  * Every VXP-relevant movement a user can see.
@@ -11,8 +11,8 @@ import type { PrincipalText } from '@junobuild/schema';
  *   (derived from ICRC transfers whose counterparty is the clearing canister).
  * - Clearing book activity: `OrderPlaced`, `OrderCancelled`, `Trade`,
  *   `Settlement`, `Liquidation` (derived from clearing `Event`s).
- * - Satellite-side payouts: `Reward` (currently sourced via the ICRC ledger;
- *   reserved here so satellite-driven payouts can be relabelled later).
+ * - Server-side payouts: `Reward` (currently sourced via the ICRC ledger;
+ *   reserved here so API-driven payouts can be relabelled later).
  */
 export type TransactionType =
 	| 'Send'
@@ -68,8 +68,7 @@ export interface Transaction {
 
 /**
  * Ledger balances keyed by token id, with the account they were read for
- * (the principal on the default backend, the user id in web2 mode). `owner`
- * is absent when nobody is signed in.
+ * (the session account id). `owner` is absent when nobody is signed in.
  */
 export interface LedgerBalancesRead {
 	owner?: string;

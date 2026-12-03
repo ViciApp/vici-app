@@ -5,8 +5,6 @@
 	import { ACCOUNT_RECOVERY_WINDOW_MS } from '#lib/constants/app.constants.ts';
 	import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
 	import { recoverMyAccount, resumeMyAccount } from '#lib/services/account.services.ts';
-	// The dual-mode sign-out: the Juno delegation drop on the default
-	// backend, the cookie-session revoke in web2 mode.
 	import { signOut } from '#lib/services/identity.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { notificationsStore } from '#lib/stores/notification.store.ts';
@@ -28,7 +26,7 @@
 	 * It is mounted once in the authenticated `(app)` layout. On a
 	 * successful recover / resume it clears the matching marker on
 	 * `$userStore.profile` so the gate self-dismisses without a reload;
-	 * the satellite has already cleared it server-side.
+	 * the API has already cleared it server-side.
 	 */
 
 	type Mode = 'deleted' | 'hibernated' | null;
@@ -84,7 +82,7 @@
 			const result = await recoverMyAccount();
 
 			if (!result.ok) {
-				// Window lapsed: the satellite hard-deleted the account in
+				// Window lapsed: the API hard-deleted the account in
 				// place. Show the expired panel, then drop auth to a clean
 				// signed-out state: there is nothing left to come back to.
 				expired = true;

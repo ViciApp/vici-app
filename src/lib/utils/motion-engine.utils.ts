@@ -261,8 +261,9 @@ const OT_RHYTHM: Record<number, OvertimeBeat> = {
 
 // Daily hard cap: the daily-ten / overtime cadence never schedules a
 // rhythm beat beyond this many calls in a single day. The constant lives
-// in a dependency-free constants module so the satellite can own it too;
-// re-exported here so the motion engine's existing importers are unchanged.
+// in `flow-rewards.constants.ts`, the module the API's copy is pinned to by
+// the shared-drift suite; re-exported here so the motion engine's existing
+// importers are unchanged.
 export { DAILY_HARD_CAP };
 
 // ── Beat payload, consumed by `MotionBeat.svelte`. Copy is carried as
@@ -317,7 +318,7 @@ interface MotionLifetime {
 	calls: number;
 	yes: number;
 	no: number;
-	skips: number;
+	passes: number;
 }
 
 interface MotionFlags {
@@ -344,7 +345,7 @@ interface MotionState {
 }
 
 const defaultState = (): MotionState => ({
-	lifetime: { calls: 0, yes: 0, no: 0, skips: 0 },
+	lifetime: { calls: 0, yes: 0, no: 0, passes: 0 },
 	flags: { firstYes: false, firstNo: false, firstContrarian: false, firstLeaderboard: false },
 	dayTier: 'NONE',
 	seen: {},
@@ -460,9 +461,9 @@ export const recordMotionSwipe = (input: MotionSwipeInput): MotionSwipeResult =>
 
 	const state = loadState();
 
-	// SKIP: skims past a market; no call placed, no beat, no streak progress.
-	if (side === 'SKIP') {
-		state.lifetime.skips += 1;
+	// PASS: skims past a market; no call placed, no beat, no streak progress.
+	if (side === 'PASS') {
+		state.lifetime.passes += 1;
 		saveState(state);
 
 		return { bonusXp: 0, beat: null };

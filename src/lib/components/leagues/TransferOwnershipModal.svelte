@@ -143,7 +143,7 @@
 							type="button"
 						>
 							<span class="league-transfer-row-handle">{memberHandle(candidate.member)}</span>
-							<span class="league-transfer-row-role allcaps">
+							<span class="league-transfer-row-role small-label">
 								{t({
 									locale: $localeStore,
 									key: candidate.role === 'admin' ? 'leagues.role.admin' : 'leagues.role.member'
@@ -245,7 +245,6 @@
 	.league-transfer-row-role {
 		font-size: var(--t-10);
 		color: var(--text-muted);
-		letter-spacing: var(--tracking-allcaps);
 	}
 
 	.league-transfer-empty {

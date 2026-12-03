@@ -1,0 +1,5 @@
+/* Footage plays at whatever frame a run reaches, and the landing's film fills
+   the screen behind everything: hidden, the poster or the page shows instead. */
+video {
+	visibility: hidden !important;
+}

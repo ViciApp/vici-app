@@ -50,7 +50,7 @@
 
 	// The selection rides the bounded `label` dimension (macro id, or
 	// `macro:micro` when drilled in): closed taxonomy vocab, no PII. The
-	// props schema is a closed set shared with the satellite, so `label`
+	// props schema is a closed set shared with the API, so `label`
 	// carries the category dimension rather than a dedicated field.
 	const selectMacro = (macro: MacroId | undefined): void => {
 		onSelectMacro(macro);
@@ -100,7 +100,7 @@
 				role="tab"
 				type="button"
 			>
-				{categoryLabel({ category: macro, variant: 'full', locale: $localeStore })}
+				{categoryLabel({ category: macro, locale: $localeStore })}
 			</button>
 		{/each}
 	</div>
@@ -132,7 +132,7 @@
 					role="tab"
 					type="button"
 				>
-					{categoryLabel({ category: micro, variant: 'full', locale: $localeStore })}
+					{categoryLabel({ category: micro, locale: $localeStore })}
 				</button>
 			{/each}
 		</div>

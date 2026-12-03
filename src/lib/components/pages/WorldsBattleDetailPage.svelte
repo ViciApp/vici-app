@@ -55,12 +55,12 @@
 	 *     they're playing for.
 	 *
 	 * Roster ordering is driven off `listAffiliationStats`. The all-time
-	 * (`wc`) totals reflect the current roster's real lifetime: the satellite
+	 * (`wc`) totals reflect the current roster's real lifetime: the API
 	 * sums each member's lifetime record, so an affiliation appears (and ranks
 	 * by its members' true history) as soon as that combined lifetime crosses
 	 * the ranking floor, even before anyone has traded since joining. The
-	 * `month` scope still ranks by the current-month window the rolling stats
-	 * doc accrues.
+	 * `month` scope ranks by the members' settled calls over the current
+	 * month.
 	 */
 	interface Props {
 		kind: AffiliationKind;
@@ -188,7 +188,7 @@
 <div class="worlds-battle">
 	<ScreenHeader
 		back={{
-			label: t({ locale: $localeStore, key: 'worlds.battle.back' }),
+			label: t({ locale: $localeStore, key: 'worlds.detail.back' }),
 			onBack: () => goBack(`${resolveAppPath(AppPath.Arena)}/worlds`)
 		}}
 		title={t({ locale: $localeStore, key: titleKey })}
@@ -217,7 +217,7 @@
 					<span class="worlds-tag is-monthly">
 						{t({
 							locale: $localeStore,
-							key: 'worlds.battle.tag_monthly',
+							key: 'worlds.scope.month',
 							params: { month: currentMonthName }
 						})}
 					</span>
@@ -274,7 +274,7 @@
 			>
 				{t({
 					locale: $localeStore,
-					key: 'worlds.battle.scope_month',
+					key: 'worlds.scope.month',
 					params: { month: currentMonthName }
 				})}
 			</button>
@@ -346,7 +346,11 @@
 			{#if sortedForScope.length > VISIBLE_PREVIEW}
 				<button class="worlds-battle-see-all" onclick={() => (expanded = !expanded)} type="button">
 					{#if expanded}
-						{t({ locale: $localeStore, key: 'worlds.battle.show_top' })}
+						{t({
+							locale: $localeStore,
+							key: 'worlds.show_top',
+							params: { count: VISIBLE_PREVIEW }
+						})}
 					{:else}
 						{t({
 							locale: $localeStore,
@@ -408,15 +412,19 @@
 			</h2>
 			<div class="worlds-battle-podium-grid">
 				<div class="worlds-battle-podium-rung is-gold">
-					<span class="allcaps">{t({ locale: $localeStore, key: 'worlds.podium.gold' })}</span>
+					<span class="small-label">{t({ locale: $localeStore, key: 'worlds.podium.gold' })}</span>
 					<span class="num">+{VXP_WORLDS_PODIUM.gold}</span>
 				</div>
 				<div class="worlds-battle-podium-rung is-silver">
-					<span class="allcaps">{t({ locale: $localeStore, key: 'worlds.podium.silver' })}</span>
+					<span class="small-label">
+						{t({ locale: $localeStore, key: 'worlds.podium.silver' })}
+					</span>
 					<span class="num">+{VXP_WORLDS_PODIUM.silver}</span>
 				</div>
 				<div class="worlds-battle-podium-rung is-bronze">
-					<span class="allcaps">{t({ locale: $localeStore, key: 'worlds.podium.bronze' })}</span>
+					<span class="small-label">
+						{t({ locale: $localeStore, key: 'worlds.podium.bronze' })}
+					</span>
 					<span class="num">+{VXP_WORLDS_PODIUM.bronze}</span>
 				</div>
 			</div>
@@ -484,10 +492,8 @@
 		gap: 0.3rem;
 		padding: 0.18rem 0.45rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		border-radius: var(--r-4, 0.25rem);
 	}
 
@@ -532,7 +538,6 @@
 	.worlds-battle-hero-meta {
 		margin: 0;
 		font-size: var(--t-10);
-		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
@@ -701,10 +706,8 @@
 		padding: 0.85rem 1rem;
 		font: inherit;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
 		text-align: center;
 		color: var(--laurel);
 		background: transparent;

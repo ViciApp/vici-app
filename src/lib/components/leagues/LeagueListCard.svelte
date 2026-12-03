@@ -484,10 +484,8 @@
 	}
 
 	.friend-overlap-text {
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		color: var(--text-muted);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 	}
 
 	.friend-overlap-handle {

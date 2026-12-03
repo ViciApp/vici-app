@@ -14,7 +14,7 @@ Every handle stored on vici.app satisfies the rule of R1. An account whose handl
 ## Context
 
 - **Where handles live.** Only in `profiles.nickname` (with `nickname_key`, and `handle_key` from R1). Every other table refers to the account by `user_id`. The API ranks, lists friends and renders the inbox by joining `profiles` at read time (`backend/src/profiles/leaderboard.ts`, `backend/src/profiles/profile.ts`, `src/lib/stores/inbox.store.ts`), so no server-side copy of a handle goes stale.
-- **Who is in `profiles` today.** Accounts created on vici.app, and one provisional `claim_pending` account per legacy principal written by the import (`backend/scripts/etl/transforms.ts`, `importProfiles`), adopted at first sign-in (`backend/src/auth/adoption.ts`). Soft-deleted and hibernated accounts keep their row and their handle (`deleted_at_ms`, `hibernated_at_ms`).
+- **Who is in `profiles` today.** Accounts created on vici.app. vici.app migrates no legacy account: the import and the adoption at first sign-in were removed, and migration `0034` dropped the `users.claim_pending` flag that marked provisional accounts. Soft-deleted and hibernated accounts keep their row and their handle (`deleted_at_ms`, `hibernated_at_ms`).
 - **Rows with a handle but no key.** When an imported handle folds to a key that is already held, the import keeps the text and stores an empty `nickname_key` (warning "imported without a reserved handle"). Two accounts then show the same handle. These rows are in scope.
 - **Handles that cannot survive cleaning.** The minimum was 2 characters and the maximum 16; the satellite assertion checks no maximum at all, and the legacy sign-in bootstrap seeded the raw principal (63 characters with hyphens) when the display name gave nothing usable. Handles written in non-Latin scripts were legal.
 - **Reserved handles** were only refused by the app (R1 moves the check to the API), so a stored `admin` or `Support` is possible.
@@ -100,7 +100,7 @@ The order matters: `a.b` typed by a friend must reach the account that was `a.b`
 
 ### 7. Telling people
 
-- **In the app.** `GET /api/v1/profiles/handle-rename` answers the caller's live row (`previousHandle`, `handle`, `reason`, `freeChangeAvailable`) or `204`; `POST /api/v1/profiles/handle-rename/seen` stamps `notice_seen_at`. A separate route, not a profile field: the profile schema (`src/lib/schema/profile.schema.ts`) is shared with the satellite, and a new field there would force a satellite rebuild for a web2-only notice. `HandleRenameNotice.svelte` (`src/lib/components/profile/`, a `BottomSheet`, web2 builds only) opens once after sign-in: "Your handle is now @antonioventilii. It was @antonio.ventilii. Handles are lowercase letters and numbers now.", with `Keep it` and `Change it` (opens `HandleEditor`, which reads `freeChangeAvailable` to stay enabled inside the cooldown window). Copy under `profile.handle.renamed.*` in every catalog.
+- **In the app.** `GET /api/v1/profiles/handle-rename` answers the caller's live row (`previousHandle`, `handle`, `reason`, `freeChangeAvailable`) or `204`; `POST /api/v1/profiles/handle-rename/seen` stamps `notice_seen_at`. A separate route, not a profile field: the profile schema (`src/lib/schema/profile.schema.ts`) is shared with the satellite, and a new field there would force a satellite rebuild for a notice only the API serves. `HandleRenameNotice.svelte` (`src/lib/components/profile/`, a `BottomSheet`) opens once after sign-in: "Your handle is now @antonioventilii. It was @antonio.ventilii. Handles are lowercase letters and numbers now.", with `Keep it` and `Change it` (opens `HandleEditor`, which reads `freeChangeAvailable` to stay enabled inside the cooldown window). Copy under `profile.handle.renamed.*` in every catalog.
 - **By email** (pending decision 9): `sendHandleRenamedEmail` in `backend/src/lib/email.ts`, previous and assigned handle, the reason in one sentence, a link to the app.
 - **Legacy accounts not yet moved** see the notice at their first sign-in on vici.app; R3 covers what vici.market says before that.
 
@@ -127,7 +127,6 @@ The order matters: `a.b` typed by a friend must reach the account that was `a.b`
 - The rule for new and changed handles: R1. The satellite, vici.market and the import: R3.
 - A public "formerly @x" line on profiles (pending decision 11 recommends against it).
 - Renaming accounts with an empty handle. They have nothing to clean; they pick a handle the next time they pass through the handle screen. They are counted in the report.
-- Merging duplicate accounts of one person (`legacy_adoption_conflicts`): unchanged.
 - Dropping `nickname_key`, `handle_key`, `handle_fold` and the grandfather clause: the cleanup chore after the cutover.
 
 ## Linked issues
@@ -157,7 +156,7 @@ No handle text, previous or assigned, is ever sent.
 2. `backend/src/profiles/handle-rename.ts`: `compliantHandleFor`, `planHandleRenames`, `planHash`, `applyHandleRenames`, `revertHandleRenames`; the advisory lock shared with `upsertMyProfile`.
 3. `backend/scripts/handles/rename-existing.ts` and the `handles:rename` script entry; a runbook section in `backend/README.md`.
 4. Write guard changes in `profile-write.ts`; routes in `backend/src/routes/profiles.ts`; admin search.
-5. App: client wrappers in `src/lib/web2/client.ts`, `resolveTargetUserId`, `AddFriendSheet.svelte`, `HandleRenameNotice.svelte`, `HandleEditor.svelte` (free change), i18n catalogs, analytics names.
+5. App: client wrappers in `src/lib/api-client/client.ts`, `resolveTargetUserId`, `AddFriendSheet.svelte`, `HandleRenameNotice.svelte`, `HandleEditor.svelte` (free change), i18n catalogs, analytics names.
 6. `sendHandleRenamedEmail`.
 7. Docs in the same PR: `PRODUCT.md` ("Handles: one rule" gains the rename, the notice, the free change; "Friends: adding" gains previous handles; "Privacy: what survives an account's deletion" notes the row is deleted with the account), `docs/ai/backend/reusability.md`, `docs/ai/frontend/reusability.md`.
 
@@ -167,7 +166,7 @@ No handle text, previous or assigned, is ever sent.
 - `backend/tests/handle-rename-apply.test.ts` (real Postgres, collision-free fixtures): dry run writes nothing; apply with a stale hash aborts; apply renames, keeps `handle_last_change_ms`, fills `handle_renames`; second apply is a no-op; revert restores and skips an account that changed since.
 - `backend/tests/profile-guards.test.ts`: a full-document write carrying the previous handle saves, the row still holds the assigned handle and its keys afterwards, and the response returns the assigned handle; the free change passes inside the window once and only once.
 - `backend/tests/profiles-by-handle.test.ts`: the three resolution steps and their order, hidden accounts stay hidden.
-- App: component spec for the notice; E2E (`e2e-web2`): a seeded renamed account signs in, reads the notice, changes handle inside the cooldown window; a friend adds them by the previous handle.
+- App: component spec for the notice; E2E (`e2e`): a seeded renamed account signs in, reads the notice, changes handle inside the cooldown window; a friend adds them by the previous handle.
 
 ## Rollout
 
@@ -209,9 +208,9 @@ Rollback at any point after step 4: `--revert` for the batch (R1 stays in place,
    ```sql
    -- Totals by kind.
    with p as (
-     select p.user_id, p.nickname, u.claim_pending,
+     select p.user_id, p.nickname,
             regexp_replace(lower(normalize(p.nickname, NFKD)), '[^a-z0-9]', '', 'g') as k
-     from profiles p join users u on u.id = p.user_id
+     from profiles p
    )
    select
      count(*)                                                              as profiles,
@@ -222,8 +221,7 @@ Rollback at any point after step 4: `--revert` for the batch (R1 stays in place,
      count(*) filter (where nickname ~ '[^\x01-\x7F]')                     as has_accent_or_other_script,
      count(*) filter (where nickname <> '' and char_length(k) < 2)         as nothing_left_after_cleaning,
      count(*) filter (where char_length(k) = 2)                            as two_characters,
-     count(*) filter (where char_length(k) > 15)                           as longer_than_15,
-     count(*) filter (where nickname <> '' and nickname !~ '^[a-z0-9]{3,15}$' and claim_pending) as outside_the_rule_legacy_not_moved
+     count(*) filter (where char_length(k) > 15)                           as longer_than_15
    from p;
 
    -- Lookalike groups: accounts that land on the same handle.
@@ -247,7 +245,7 @@ Rollback at any point after step 4: `--revert` for the batch (R1 stays in place,
          in ('admin','vici','root','support','help','mod','official','team','api','www');
    ```
 
-   After R1, replace the inline expression by `handle_key`. The `users.claim_pending` and `users.role` column names are the ones `backend/README.md` describes; check them against `0002_auth_identity.sql` when running.
+   After R1, replace the inline expression by `handle_key`. The `users.role` column name is the one `backend/README.md` describes; check it against `0002_auth_identity.sql` when running.
 
 2. **Is `profiles.created_at` trustworthy as "who was first"?** For imported rows it is the satellite document's creation time (`doc.createdAtNs`), falling back to the import time when missing. Count the rows where it equals the import run's time.
 3. **Can `backend/src/lib/email.ts` and the mail provider send a non-code message, in the recipient's language, within the privacy policy as written?** The policy text and the provider's sending category need a look before pending decision 9 is final.

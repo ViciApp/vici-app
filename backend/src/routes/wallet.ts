@@ -6,7 +6,7 @@ import { isNullish, nonNullish } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
 import { requireUser, unauthenticated } from '../auth/guard';
 import { getAdapter, isChain } from '../chains/registry';
-import { ChainDisabledError } from '../chains/types';
+import { ChainDisabledError, type ChainAdapter } from '../chains/types';
 import { executeWithdrawal } from '../chains/withdrawal-execution';
 import { ensureUserAccount, listUserAccounts } from '../custody/accounts';
 import { getAssetById, isWithdrawable, listEnabledAssets, type Asset } from '../custody/assets';
@@ -28,6 +28,10 @@ import { MINUTE_IN_MS } from '../lib/time';
 
 const chainUnavailable = (set: StatusContext): { error: string } =>
 	serviceUnavailable(set, 'chain_unavailable');
+
+/** A chain open for deposits may still refuse withdrawals: its own switch. */
+const acceptsWithdrawals = (adapter: ChainAdapter): boolean =>
+	adapter.enabled && adapter.withdrawalsEnabled;
 
 const shapeWithdrawal = (withdrawal: Withdrawal): Record<string, unknown> => ({
 	id: withdrawal.id,
@@ -69,6 +73,17 @@ const refusedWithdrawal = ({
 	}
 };
 
+/** Tabs share the session cookie: a sign-in in another tab moves it to another
+ * account while the request was built for the one on screen. A client that
+ * names no account is not checked. */
+const isForAnotherAccount = ({
+	userId,
+	expectedUserId
+}: {
+	userId: string;
+	expectedUserId: string | undefined;
+}): boolean => nonNullish(expectedUserId) && expectedUserId !== userId;
+
 /** The ic balances straight from the ledgers: awards land there with no ledger
  * entry and sweeps into clearing post none, so the internal books can neither
  * see these funds nor see them leave. Uncached on purpose: the sweep sizes its
@@ -100,29 +115,52 @@ const liveIcBalances = async (address: string): Promise<AssetBalanceRow[]> => {
 	return reads.filter(nonNullish);
 };
 
-/** For display only: a withdrawal reads its own fee when it is requested.
- * Cached because the catalog is a public read. Null for an asset that cannot
- * be withdrawn now, or whose fee could not be read. */
-const displayedWithdrawalFee = async (asset: Asset): Promise<string | null> => {
-	const adapter = getAdapter(asset.chain);
-
-	if (!adapter.enabled || !isWithdrawable(asset)) {
-		return null;
-	}
-
+/** The fee the asset's chain charges a transfer out, read once a minute per
+ * asset: on the IC it is the ledger's transfer fee, which both the withdrawal
+ * quote and the sweep's reserve show, so the two share one read. Null when
+ * the read fails. */
+const cachedChainFee = async ({
+	asset,
+	label
+}: {
+	asset: Asset;
+	label: string;
+}): Promise<string | null> => {
 	try {
 		const fee = await cached({
 			key: `withdrawal-fee:${asset.id}`,
 			ttlMs: MINUTE_IN_MS,
-			load: () => adapter.withdrawalFee({ asset })
+			load: () => getAdapter(asset.chain).withdrawalFee({ asset })
 		});
 
 		return fee.toString();
 	} catch (err: unknown) {
-		logger.error(`withdrawal fee read failed for ${asset.chain}:${asset.symbol}:`, err);
+		logger.error(`${label} fee read failed for ${asset.chain}:${asset.symbol}:`, err);
 
 		return null;
 	}
+};
+
+/** For display only: a withdrawal reads its own fee when it is requested.
+ * Cached because the catalog is a public read. Null for an asset that cannot
+ * be withdrawn now, or whose fee could not be read. */
+const displayedWithdrawalFee = async (asset: Asset): Promise<string | null> => {
+	if (!acceptsWithdrawals(getAdapter(asset.chain)) || !isWithdrawable(asset)) {
+		return null;
+	}
+
+	return await cachedChainFee({ asset, label: 'withdrawal' });
+};
+
+/** The ICRC transfer fee of an IC asset's ledger, for the app's VXP sweep,
+ * which leaves a reserve of it behind. Null for another chain, a disabled
+ * one, or a read that failed. */
+const icTransferFee = async (asset: Asset): Promise<string | null> => {
+	if (asset.chain !== 'ic' || !getAdapter(asset.chain).enabled) {
+		return null;
+	}
+
+	return await cachedChainFee({ asset, label: 'transfer' });
 };
 
 export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
@@ -137,8 +175,9 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 					symbol: asset.symbol,
 					decimals: asset.decimals,
 					chainEnabled: getAdapter(asset.chain).enabled,
-					withdrawable: isWithdrawable(asset),
-					withdrawalFee: await displayedWithdrawalFee(asset)
+					withdrawable: isWithdrawable(asset) && acceptsWithdrawals(getAdapter(asset.chain)),
+					withdrawalFee: await displayedWithdrawalFee(asset),
+					transferFee: await icTransferFee(asset)
 				}))
 			)
 		};
@@ -216,6 +255,12 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 				return unauthenticated(set);
 			}
 
+			if (isForAnotherAccount({ userId: user.id, expectedUserId: body.expectedUserId })) {
+				set.status = 409;
+
+				return { error: 'session_changed' };
+			}
+
 			// Assets are keyed by uuid: any other id names no asset, and would
 			// fail the uuid bind in the lookup as a 500.
 			const asset = UUID_RE.test(body.assetId) ? await getAssetById(body.assetId) : null;
@@ -226,7 +271,7 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 
 			const adapter = getAdapter(asset.chain);
 
-			if (!adapter.enabled) {
+			if (!acceptsWithdrawals(adapter)) {
 				return chainUnavailable(set);
 			}
 
@@ -309,7 +354,10 @@ export const walletRoutes = new Elysia({ prefix: '/api/v1/wallet' })
 				selfCustody: t.Optional(t.Boolean()),
 				/** Client-chosen, one per withdrawal the user asks for and resent on
 				 * every retry of it. Optional so older clients keep working. */
-				idempotencyKey: t.Optional(t.String({ minLength: 1, maxLength: 128 }))
+				idempotencyKey: t.Optional(t.String({ minLength: 1, maxLength: 128 })),
+				/** The account the client's screen shows. Optional so older clients
+				 * keep working. */
+				expectedUserId: t.Optional(t.String({ minLength: 1, maxLength: 128 }))
 			})
 		}
 	);

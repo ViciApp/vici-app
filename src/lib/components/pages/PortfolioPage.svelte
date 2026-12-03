@@ -27,6 +27,7 @@
 	import { vxpHoldingsTotal } from '#lib/derived/vxp-holdings.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { displayMarkets } from '#lib/stores/market-translations.store.ts';
+	import { myGlobalRankStore } from '#lib/stores/menagerie.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
 	import type { Position, ResolvedPosition } from '#lib/types/position.ts';
 	import { displayAccuracyPct } from '#lib/utils/accuracy.utils.ts';
@@ -67,8 +68,10 @@
 	 *   limit price + qty in place of the entry → current strip, plus
 	 *   an inline cancel button.
 	 *
-	 * Rank: not yet served by the satellite, rendered as `EMPTY_VALUE`
-	 * placeholder, mirroring the Dash page treatment.
+	 * Rank: the viewer's place on the global leaderboard, the same API
+	 * self-rank read behind the profile's "Top X%" line
+	 * (`myGlobalRankStore`); `EMPTY_VALUE` while it loads or when the
+	 * viewer is not ranked yet.
 	 */
 
 	const refreshing = $derived(
@@ -156,13 +159,13 @@
 		return `${sign}${abs.toFixed(0)} ${VXP_TOKEN.symbol}`;
 	});
 
-	// `profile.accuracy` is persisted as a 0..100 percentage (see
-	// `profile.services.ts` `calculateAndSyncStats`). Render directly:
+	// `profile.accuracy` is a 0..100 percentage the API derives from settled
+	// history (kept fresh by `LoaderMyStats`). Render directly:
 	// multiplying by 100 here gave 10000% for a fully-accurate user.
 	const accuracyValue = $derived($userStore.profile?.accuracy ?? 0);
 
-	// A user with no settled predictions yet shows an optimistic 100% rather
-	// than a misleading 0% (display-only; see `displayAccuracyPct`). This is
+	// A user with no settled predictions yet shows "–%", as the Dash does,
+	// rather than a misleading 0% (see `displayAccuracyPct`). This is
 	// always the viewer's own portfolio, so the `resolvedPositions`-derived
 	// count is the right gate.
 	const accuracyDisplay = $derived(
@@ -172,6 +175,16 @@
 			initialized: !$resolvedPositionsNotInitialized
 		})}%`
 	);
+
+	// The app layout's Menagerie host hydrates the store for the signed-in
+	// viewer, so the page reads it without a fetch of its own.
+	const rankDisplay = $derived.by((): string => {
+		const rank = $myGlobalRankStore?.rank;
+
+		return isNullish(rank)
+			? EMPTY_VALUE
+			: t({ locale: $localeStore, key: 'portfolio.stat.rank_value', params: { rank } });
+	});
 
 	// ── Active-call row helpers ──────────────────────────────────────
 
@@ -195,9 +208,7 @@
 	const rowCategoryLabel = (marketId: string): string | null => {
 		const micro = primaryMicro($marketTags[marketId] ?? []);
 
-		return nonNullish(micro)
-			? categoryLabel({ category: micro, variant: 'short', locale: $localeStore })
-			: null;
+		return nonNullish(micro) ? categoryLabel({ category: micro, locale: $localeStore }) : null;
 	};
 
 	/**
@@ -336,6 +347,7 @@
 
 	<PortfolioHero
 		{accuracyDisplay}
+		{rankDisplay}
 		{unrealizedPnlDirection}
 		{unrealizedPnlDisplay}
 		{vxpBalanceDisplay}
@@ -643,10 +655,8 @@
 		gap: 4px;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 10px;
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		border-radius: var(--r-4);
@@ -674,10 +684,8 @@
 		gap: 4px;
 		padding: 3px 7px;
 		font-family: var(--font-data);
-		font-size: 10px;
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		border-radius: var(--r-4);
 		background: color-mix(in srgb, var(--text-base) 6%, transparent);
 		color: var(--text-muted);
@@ -706,8 +714,6 @@
 
 	.portfolio-row-prob {
 		font-size: var(--text-eyebrow, 11px);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 
@@ -785,10 +791,8 @@
 
 	.portfolio-history-result {
 		font-family: var(--font-data);
-		font-size: 9.5px;
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 		color: var(--text-muted);
 	}
 

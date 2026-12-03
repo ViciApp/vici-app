@@ -1,8 +1,8 @@
 import type { ClearingDid } from '#declarations';
+import { ApiError } from '#lib/api-client/client.ts';
 import { USD_DECIMALS } from '#lib/constants/app.constants.ts';
 import { formatToken } from '#lib/utils/format.utils.ts';
 import type { MessageKey } from '#lib/utils/i18n.utils.ts';
-import { Web2ApiError } from '#lib/web2/client.ts';
 import { assertNever, isNullish, nonNullish } from '@dfinity/utils';
 
 /**
@@ -149,6 +149,16 @@ export const mapTradeError = (err: ClearingDid.TradeError): TradeErrorMessage =>
 		return { key: 'trade.error.not_authorized_to_trade' };
 	}
 
+	// Only a `Linear` series has a cap; the price the order named is out of range.
+	if ('PriceExceedsSettlementCap' in err) {
+		return { key: 'trade.error.common.invalid_input' };
+	}
+
+	// Transient: the account is mid-move to another principal, nothing the user can fix.
+	if ('AccountUnderReassignment' in err) {
+		return { key: 'trade.error.generic' };
+	}
+
 	if ('Common' in err) {
 		return mapCommonError(err.Common);
 	}
@@ -158,7 +168,7 @@ export const mapTradeError = (err: ClearingDid.TradeError): TradeErrorMessage =>
 
 /**
  * The HTTP API's order refusals, by the stable `code` of its error envelope.
- * Web2 mode never sees a `TradeError`: the API signs for the user and reduces
+ * The app never sees a `TradeError`: the API signs for the user and reduces
  * the variant to one of these, or refuses an order itself (`invalid_call_size`).
  * `backend/src/engine/order-rejections.ts` owns the codes; the shared-drift
  * suite pins the two lists together.
@@ -185,7 +195,7 @@ const ORDER_REJECTION_KEYS: Record<string, MessageKey> = {
  * user can act on from a failure it should not explain.
  */
 export const orderRejectionMessage = (error: unknown): TradeErrorMessage | undefined => {
-	if (!(error instanceof Web2ApiError) || error.status < 400 || error.status >= 500) {
+	if (!(error instanceof ApiError) || error.status < 400 || error.status >= 500) {
 		return;
 	}
 

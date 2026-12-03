@@ -1,4 +1,9 @@
 import {
+	ApiError,
+	checkNicknameAvailabilityPublic as checkNicknameAvailabilityPublicApi,
+	issueNicknameCheckProof
+} from '#lib/api-client/client.ts';
+import {
 	HUMAN_PROOF_RENEW_MARGIN_MS,
 	TURNSTILE_ACTION_HANDLE_CHECK
 } from '#lib/constants/turnstile.constants.ts';
@@ -13,12 +18,6 @@ import {
 } from '#lib/utils/handle-probe.utils.ts';
 import { handleFormatIssue, type HandleRefusal } from '#lib/utils/handle.utils.ts';
 import { createHumanProofCache } from '#lib/utils/human-proof-cache.utils.ts';
-import { isWeb2Backend } from '#lib/web2/backend-mode.ts';
-import {
-	checkNicknameAvailabilityPublic as checkNicknameAvailabilityPublicWeb2,
-	issueNicknameCheckProof,
-	Web2ApiError
-} from '#lib/web2/client.ts';
 import { nonNullish } from '@dfinity/utils';
 
 export type PublicHandleAvailability =
@@ -44,23 +43,23 @@ const proofs = createHumanProofCache({
 // later probe in this page answers with it rather than solving Turnstile and
 // asking for a proof again, which would also spend the visitor's proof quota
 // and turn the hint into a rate limit.
-let unconfiguredRefusal: Web2ApiError | undefined;
+let unconfiguredRefusal: ApiError | undefined;
 
 const isProofRefused = (err: unknown): boolean =>
-	err instanceof Web2ApiError && err.code === 'human_proof_required';
+	err instanceof ApiError && err.code === 'human_proof_required';
 
 /**
  * Whether a signed-out visitor can claim `handle`, for the sign-up surfaces
  * that probe as the visitor types. Format and reserved handles are answered
  * locally with the app's rules, so only a well-formed handle reaches the
- * network. In web2 mode the first probe solves one Turnstile check and trades
+ * network. The first probe solves one Turnstile check and trades
  * it for a short-lived proof that every later probe reuses; a proof the
  * server no longer accepts (expired, or the visitor's IP changed) is renewed
  * once and the probe retried. Pass `challengeHost` to place a challenge in the
  * page when Cloudflare asks the visitor to interact.
  *
  * Throws on a network failure, a refused bot check or a rate limit
- * ({@link Web2ApiError} `rate_limited`); the caller treats any throw as
+ * ({@link ApiError} `rate_limited`); the caller treats any throw as
  * "could not verify", like the signed-in probe. After the API answers
  * `turnstile_unconfigured`, every later call in the page throws that refusal
  * again without contacting Cloudflare or the API.
@@ -78,11 +77,6 @@ export const checkHandleAvailabilityPublic = async ({
 		return { available: false, reason: issue };
 	}
 
-	// The satellite's probe is an anonymous query already.
-	if (!isWeb2Backend()) {
-		return await checkNicknameAvailability({ nickname: handle });
-	}
-
 	if (nonNullish(unconfiguredRefusal)) {
 		throw unconfiguredRefusal;
 	}
@@ -90,7 +84,7 @@ export const checkHandleAvailabilityPublic = async ({
 	challengeHost = host;
 
 	const probe = async () =>
-		await checkNicknameAvailabilityPublicWeb2({ nickname: handle, proof: await proofs.get() });
+		await checkNicknameAvailabilityPublicApi({ nickname: handle, proof: await proofs.get() });
 
 	const probeRenewingProof = async () => {
 		try {
@@ -109,7 +103,7 @@ export const checkHandleAvailabilityPublic = async ({
 	try {
 		return await probeRenewingProof();
 	} catch (err: unknown) {
-		if (err instanceof Web2ApiError && latchesPublicProbe(err.code)) {
+		if (err instanceof ApiError && latchesPublicProbe(err.code)) {
 			unconfiguredRefusal = err;
 		}
 
@@ -119,9 +113,9 @@ export const checkHandleAvailabilityPublic = async ({
 
 /**
  * The live probe of a handle picker that serves both signed-in users and
- * visitors before sign-up. A signed-in user (and every caller on the default
- * backend) gets {@link checkNicknameAvailability}; a signed-out visitor in
- * web2 mode gets {@link checkHandleAvailabilityPublic}, whose proof is cached
+ * visitors before sign-up. A signed-in user gets
+ * {@link checkNicknameAvailability}; a signed-out visitor gets
+ * {@link checkHandleAvailabilityPublic}, whose proof is cached
  * across calls. Neither answer is the final word: whoever claims the handle
  * re-checks it with the session probe once signed in.
  *
@@ -133,11 +127,7 @@ export const checkHandleAvailability = async ({
 }: {
 	handle: string;
 }): Promise<PublicHandleAvailability> => {
-	const web2Backend = isWeb2Backend();
-	const route = handleProbeRoute({
-		web2Backend,
-		signedIn: web2Backend && (await isSignedIn())
-	});
+	const route = handleProbeRoute({ signedIn: await isSignedIn() });
 
 	return route === 'public'
 		? await checkHandleAvailabilityPublic({ handle })
@@ -146,4 +136,4 @@ export const checkHandleAvailability = async ({
 
 /** What a throw from {@link checkHandleAvailability} means to the picker. */
 export const handleProbeFailureOf = (err: unknown): HandleProbeFailure =>
-	handleProbeFailure(err instanceof Web2ApiError ? err.code : undefined);
+	handleProbeFailure(err instanceof ApiError ? err.code : undefined);

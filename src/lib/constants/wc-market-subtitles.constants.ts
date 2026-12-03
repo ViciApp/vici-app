@@ -4,7 +4,7 @@
  * question on the Flow front card: e.g. "Five-time champions ·
  * tournament favourite", "Neymar's fitness in doubt · squad locks
  * June 2". Keyed by the canonical market id used in `getFlowQueue` and
- * the satellite metadata (the same id scheme the artwork recipes use).
+ * the market metadata (the same id scheme the artwork recipes use).
  *
  * This map is one link in FlowCard's subtitle resolution order:
  * explicit prop → `MarketMetadata.subtitle` (admin-curated) → this

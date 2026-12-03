@@ -24,7 +24,7 @@
 		<span class="flow-foot-size-num">{callSize}</span>
 		<span class="flow-foot-size-unit">{unitLabel}</span>
 	</span>
-	<span class="flow-foot-hint allcaps">
+	<span class="flow-foot-hint small-label">
 		{t({ locale: $localeStore, key: hintKey })}
 	</span>
 </div>
@@ -43,7 +43,6 @@
 		padding-top: 4px;
 		font-size: var(--t-12);
 		color: var(--text-muted);
-		letter-spacing: 0.06em;
 	}
 	.flow-foot-size {
 		display: inline-flex;
@@ -52,7 +51,6 @@
 		font-family: var(--font-data);
 		font-size: var(--text-eyebrow);
 		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.06em;
 		color: var(--text-base);
 		background: var(--bg-popover);
 		border: 1px solid var(--border-strong);
@@ -62,7 +60,6 @@
 	}
 	.flow-foot-size-label {
 		color: var(--text-muted);
-		letter-spacing: 0.12em;
 	}
 	.flow-foot-size-num {
 		color: var(--text-base);
@@ -71,7 +68,6 @@
 		color: var(--text-muted);
 	}
 	.flow-foot-hint {
-		letter-spacing: 0.14em;
 		font-size: 11px;
 		opacity: 0.7;
 	}

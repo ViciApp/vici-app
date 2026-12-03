@@ -58,7 +58,7 @@
 	let actingBattleId = $state<string | null>(null);
 	// Provisional standings while the battle is in flight: null until the
 	// read returns, or for any battle that can't be scored live (duel,
-	// non-in_flight, legacy row missing baselines).
+	// non-in_flight).
 	let liveScore = $state<BattleLiveScore | null>(null);
 	// True only while the in-flight live-score read is in flight, so the
 	// face-off scores can pulse instead of sitting on a static "–" while the
@@ -285,7 +285,7 @@
 	};
 
 	// The side whose league the viewer belongs to (any role). Resolution is
-	// open to members, not just owners; the satellite re-derives the scores,
+	// open to members, not just owners; the API derives the scores itself,
 	// so the writer can't skew them. Duels carry no members, so they fall
 	// back to the principal-owned side.
 	const resolverSide = $derived.by((): string | undefined => {
@@ -304,9 +304,9 @@
 		return membershipByLeagueId.has(battle.sideB) ? battle.sideB : undefined;
 	});
 
-	// Resolution reads each side's accuracy from clearing settlement history,
-	// so it needs no kickoff baseline; a settled battle (legacy or not)
-	// resolves once a member of either side opens it past its settle time.
+	// Resolution reads each side's accuracy from clearing settlement history:
+	// a settled battle resolves once a member of either side opens it past
+	// its settle time.
 	const canResolve = $derived(
 		battle?.state === 'in_flight' && nonNullish(resolverSide) && Date.now() >= battle.settleMs
 	);
@@ -418,8 +418,8 @@
 	};
 
 	// Resolve the battle in one tap: scores are each league's window
-	// accuracy, computed by the service from `league_stats` and re-verified
-	// by the satellite assert: there is nothing for the user to enter.
+	// accuracy, which the API derives from settlement history: there is
+	// nothing for the user to enter.
 	const handleResolve = async (source: 'auto' | 'nudge') => {
 		const ourSide = resolverSide;
 
@@ -442,11 +442,11 @@
 		}
 	};
 
-	// Lazy auto-resolution: Juno has no scheduler, so a settled battle
-	// resolves the first time any member of either side opens it. The attempt
-	// counter guards against re-firing on every re-render while still letting
-	// a transient failure retry up to the cap; resolution is silent, so the
-	// page only ever shows a "finalizing" indicator, never a button.
+	// Lazy auto-resolution: no background job resolves battles, so a settled
+	// battle resolves the first time any member of either side opens it. The
+	// attempt counter guards against re-firing on every re-render while still
+	// letting a transient failure retry up to the cap; resolution is silent, so
+	// the page only ever shows a "finalizing" indicator, never a button.
 	$effect(() => {
 		if (
 			canResolve &&
@@ -493,11 +493,11 @@
 	{:else}
 		<section class="battle-detail-faceoff" data-state={battle.state}>
 			<header class="battle-detail-faceoff-head">
-				<span class="allcaps battle-detail-eyebrow" data-state={battle.state}>
+				<span class="small-label battle-detail-eyebrow" data-state={battle.state}>
 					{t({ locale: $localeStore, key: stateLabelKey(battle.state) })}
 				</span>
 				{#if battle.state === 'in_flight' && !isFinalizing}
-					<span class="num allcaps battle-detail-window">
+					<span class="num small-label battle-detail-window">
 						{t({
 							locale: $localeStore,
 							key: 'battle.detail.day_of',
@@ -505,11 +505,11 @@
 						})}
 					</span>
 				{:else if battle.state === 'proposed'}
-					<span class="num allcaps battle-detail-window">
+					<span class="num small-label battle-detail-window">
 						{t({ locale: $localeStore, key: 'battle.detail.awaiting_acceptance' })}
 					</span>
 				{:else}
-					<span class="num allcaps battle-detail-window">
+					<span class="num small-label battle-detail-window">
 						{formatDate(battle.kickoffMs)} → {formatDate(battle.settleMs)}
 					</span>
 				{/if}
@@ -548,13 +548,13 @@
 			</div>
 
 			{#if isLive}
-				<p class="allcaps battle-detail-live-note">
+				<p class="small-label battle-detail-live-note">
 					{t({ locale: $localeStore, key: 'battle.detail.live_provisional' })}
 				</p>
 			{/if}
 
 			{#if battle.state === 'resolved' && battle.winner === 'draw'}
-				<p class="allcaps battle-detail-winner">
+				<p class="small-label battle-detail-winner">
 					{(battle.callsA ?? 0) === 0 && (battle.callsB ?? 0) === 0
 						? t({ locale: $localeStore, key: 'leagues.battle.winner_void' })
 						: t({ locale: $localeStore, key: 'leagues.battle.winner_draw' })}
@@ -569,11 +569,11 @@
 		<section class="battle-detail-meta">
 			<div class="battle-detail-meta-row">
 				<span class="eyebrow">{t({ locale: $localeStore, key: 'battle.detail.kind_label' })}</span>
-				<span class="num allcaps">{battle.kind}</span>
+				<span class="num small-label">{battle.kind}</span>
 			</div>
 			<div class="battle-detail-meta-row">
 				<span class="eyebrow">{t({ locale: $localeStore, key: 'battle.detail.scope_label' })}</span>
-				<span class="num allcaps">
+				<span class="num small-label">
 					{battleScopeLabel({ scope: battle.scope, locale: $localeStore })}
 				</span>
 			</div>
@@ -741,7 +741,6 @@
 
 	.battle-detail-eyebrow {
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		padding: 0.1rem 0.5rem;
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--text-muted) 18%, transparent);
@@ -843,7 +842,6 @@
 	.battle-detail-winner {
 		margin: 0;
 		font-size: var(--t-11);
-		letter-spacing: var(--tracking-allcaps);
 		text-align: center;
 		color: var(--text-muted);
 	}
@@ -851,7 +849,6 @@
 	.battle-detail-live-note {
 		margin: 0;
 		font-size: var(--t-10);
-		letter-spacing: var(--tracking-allcaps);
 		text-align: center;
 		color: var(--laurel);
 	}

@@ -10,10 +10,6 @@ import type { AffiliationKind } from '#lib/types/affiliation.ts';
  * `soon` tier) gets native-language country names without a per-country
  * catalog entry to keep aligned across catalogs. University names are
  * proper nouns and render as-is.
- *
- * FE-only on purpose: the satellite shares the roster constants, and its
- * runtime must not be assumed to ship `Intl.DisplayNames`: keep this
- * module out of `src/satellite/**` imports.
  */
 
 // One `Intl.DisplayNames` per locale: construction is the expensive part,

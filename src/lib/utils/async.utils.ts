@@ -157,3 +157,96 @@ export const createLoadEpoch = (): LoadEpoch => {
 export const settleAll = async (tasks: readonly (() => Promise<unknown>)[]): Promise<void> => {
 	await Promise.allSettled(tasks.map(async (task) => await task()));
 };
+
+/**
+ * Run `run` once the main thread is idle, or after `timeout_ms` at the
+ * latest. Falls back to a plain timer where `requestIdleCallback` is missing
+ * (Safari). Returns a cancel function.
+ */
+export const onIdle = ({
+	run,
+	timeout_ms
+}: {
+	run: () => void;
+	timeout_ms: number;
+}): (() => void) => {
+	if (typeof requestIdleCallback === 'function') {
+		const handle = requestIdleCallback(run, { timeout: timeout_ms });
+
+		return () => cancelIdleCallback(handle);
+	}
+
+	const timer = setTimeout(run, Math.min(timeout_ms, 200));
+
+	return () => clearTimeout(timer);
+};
+
+// Pointers down anywhere on the page right now, for `onIdleOutsideGesture`.
+const heldPointers = new Set<number>();
+const waitingForRelease = new Set<() => void>();
+let listening = false;
+
+const listenForGestures = (): void => {
+	if (listening || typeof window === 'undefined') {
+		return;
+	}
+
+	listening = true;
+
+	const release = ({ pointerId }: PointerEvent): void => {
+		heldPointers.delete(pointerId);
+
+		if (heldPointers.size > 0) {
+			return;
+		}
+
+		const retries = [...waitingForRelease];
+		waitingForRelease.clear();
+		retries.forEach((retry) => retry());
+	};
+
+	const options = { capture: true, passive: true };
+	window.addEventListener('pointerdown', ({ pointerId }) => heldPointers.add(pointerId), options);
+	window.addEventListener('pointerup', release, options);
+	window.addEventListener('pointercancel', release, options);
+};
+
+/**
+ * Like `onIdle`, but never while a pointer is down: work that comes due
+ * mid-gesture (a swipe, a drag) waits for every pointer to lift and for the
+ * next idle moment. For background preparation that must stay off gestures.
+ * Returns a cancel function.
+ */
+export const onIdleOutsideGesture = ({
+	run,
+	timeout_ms
+}: {
+	run: () => void;
+	timeout_ms: number;
+}): (() => void) => {
+	listenForGestures();
+
+	let cancelIdle: (() => void) | undefined;
+
+	const attempt = (): void => {
+		cancelIdle = onIdle({
+			run: () => {
+				if (heldPointers.size > 0) {
+					waitingForRelease.add(attempt);
+
+					return;
+				}
+
+				run();
+			},
+			timeout_ms
+		});
+	};
+
+	attempt();
+
+	return () => {
+		cancelIdle?.();
+		waitingForRelease.delete(attempt);
+	};
+};

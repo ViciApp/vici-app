@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
-	import CountUp from '#lib/components/ui/CountUp.svelte';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
@@ -22,8 +22,6 @@
 		trend?: DeckTrend;
 		/** The front is covered by the back: hidden from assistive tech, out of the tab order. */
 		covered?: boolean;
-		/** Count the prices up from zero, for the first card of the visit. */
-		countUp_ms?: number;
 		onflip?: () => void;
 	}
 
@@ -33,13 +31,12 @@
 		moveLabel,
 		trend = 'flat',
 		covered = false,
-		countUp_ms,
 		onflip = () => {}
 	}: Props = $props();
 
 	const category = $derived(
 		nonNullish(card.entry.category)
-			? categoryLabel({ category: card.entry.category, variant: 'full', locale: $localeStore })
+			? categoryLabel({ category: card.entry.category, locale: $localeStore })
 			: undefined
 	);
 	const sparkline = $derived(
@@ -47,7 +44,7 @@
 	);
 </script>
 
-<div class="body" aria-hidden={covered} inert={covered}>
+<div class="body" aria-hidden={covered} data-landing-deck-text inert={covered}>
 	<div>
 		<span class="cat">
 			{category ?? ''}
@@ -75,6 +72,7 @@
 			{/if}
 		</span>
 		<h2 class="question">{title}</h2>
+		<LandingFriendsLine seriesId={card.entry.seriesId} variant="front" />
 		<!-- A pointer tap anywhere on the card already flips it and never
 		     reaches this button as a click of its own; `detail` is 0 only for
 		     a keyboard or assistive-tech activation, the one path that needs
@@ -94,13 +92,7 @@
 	<div class="prices">
 		{#each [{ side: 'no', percent: 100 - card.yesPercent }, { side: 'yes', percent: card.yesPercent }] as { side, percent } (side)}
 			<div class={side}>
-				<b>
-					{#if nonNullish(countUp_ms)}
-						<CountUp duration_ms={countUp_ms} to={percent} />%
-					{:else}
-						{formatProbability(percent / 100)}
-					{/if}
-				</b>
+				<b>{formatProbability(percent / 100)}</b>
 				<span>
 					{t({
 						locale: $localeStore,
@@ -123,8 +115,8 @@
 		gap: 24px;
 		align-items: end;
 		transition:
-			opacity 300ms var(--deck-ease),
-			transform 460ms var(--deck-ease);
+			opacity 240ms var(--deck-ease),
+			transform 480ms var(--deck-ease);
 	}
 
 	/* The text of a card underneath waits out of sight and rises in when the
@@ -137,12 +129,12 @@
 
 	:global(.landing-deck-card.is-out) .body {
 		opacity: 0;
-		transition: opacity 180ms var(--deck-ease);
+		transition: opacity 240ms var(--deck-ease);
 	}
 
 	:global(.landing-deck-card.is-back) .body {
 		opacity: 0;
-		transition: opacity 160ms var(--deck-ease);
+		transition: opacity 120ms var(--deck-ease);
 	}
 
 	:global(.landing-deck-card.is-flip3d) .body {
@@ -152,7 +144,7 @@
 	.cat {
 		display: block;
 		margin-bottom: 14px;
-		color: var(--film-accent);
+		color: var(--film-fg);
 		font: 600 15px/1 var(--font-display);
 	}
 
@@ -232,7 +224,7 @@
 		height: auto;
 		margin-top: 12px;
 		overflow: visible;
-		font: 500 13px/1 var(--font-display);
+		font: 400 13px/1 var(--font-display);
 		outline: 2px solid var(--film-fg);
 		outline-offset: 4px;
 		clip-path: none;
@@ -257,7 +249,7 @@
 	}
 
 	.prices span {
-		font: 600 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		opacity: 0.85;
 	}
 

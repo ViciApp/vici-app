@@ -6,7 +6,13 @@
 import { isNullish, nonNullish } from '@dfinity/utils';
 import type { AuthedUser } from '../auth/guard';
 import { query, tx } from '../db/client';
-import { assertCreatorOrAdmin, MarketValidationError } from './curator';
+import {
+	assertBoundedList,
+	assertBoundedText,
+	assertCreatorOrAdmin,
+	MARKET_LABEL_MAX_LENGTH,
+	MarketValidationError
+} from './curator';
 import { updateMarketTagIndex } from './tag-index';
 import { normalizeStoredTags } from './taxonomy';
 
@@ -58,6 +64,8 @@ const parseWhyNow = (value: unknown): MarketWhyNow | undefined => {
 		throw new MarketValidationError('whyNow must carry a known kind and a text.');
 	}
 
+	assertBoundedText({ value: text, field: 'whyNow text', max: MARKET_LABEL_MAX_LENGTH });
+
 	return { kind: kind as MarketWhyNow['kind'], text };
 };
 
@@ -83,6 +91,8 @@ const parseEvents = (value: unknown): MarketEvent[] => {
 			throw new MarketValidationError('events entries must carry day, label and dir.');
 		}
 
+		assertBoundedText({ value: label, field: 'events label', max: MARKET_LABEL_MAX_LENGTH });
+
 		return { day, label, dir: dir as MarketEvent['dir'] };
 	});
 };
@@ -94,6 +104,12 @@ const parseTags = (value: unknown): string[] => {
 
 	if (!Array.isArray(value) || value.some((tag) => typeof tag !== 'string')) {
 		throw new MarketValidationError('tags must be an array of strings.');
+	}
+
+	assertBoundedList({ value, field: 'tags' });
+
+	for (const tag of value as string[]) {
+		assertBoundedText({ value: tag, field: 'tags entry', max: MARKET_LABEL_MAX_LENGTH });
 	}
 
 	return value as string[];
@@ -133,6 +149,14 @@ export const getMarketMetadata = async ({
 	return isNullish(rows[0]) ? undefined : shapeMetadata(rows[0]);
 };
 
+/** Every stored metadata row, for the market surfaces that project tags and
+ * the suggested flag across the whole catalog in one read. */
+export const listMarketMetadata = async (): Promise<MarketMetadata[]> => {
+	const rows = await query<MetadataRow>(`select * from market_metadata order by series_id`);
+
+	return rows.map(shapeMetadata);
+};
+
 export const upsertMarketMetadata = async ({
 	user,
 	seriesId,
@@ -149,6 +173,10 @@ export const upsertMarketMetadata = async ({
 
 	if (nonNullish(subtitle) && typeof subtitle !== 'string') {
 		throw new MarketValidationError('subtitle must be a string.');
+	}
+
+	if (nonNullish(subtitle)) {
+		assertBoundedText({ value: subtitle, field: 'subtitle', max: MARKET_LABEL_MAX_LENGTH });
 	}
 
 	if (events.length > 2) {

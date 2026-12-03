@@ -3,9 +3,10 @@
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { displayMarkets } from '#lib/stores/market-translations.store.ts';
-	import type { Transaction, TransactionType } from '#lib/types/wallet.ts';
+	import type { Transaction } from '#lib/types/wallet.ts';
 	import { formatNanosecondsToDate, formatToken } from '#lib/utils/format.utils.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { isSettlementLoss } from '#lib/utils/transactions.utils.ts';
 
 	interface Props {
 		transactions: Transaction[];
@@ -18,8 +19,12 @@
 	 * credits, `neutral` is informational (orders/approvals) and stays
 	 * uncoloured so it doesn't visually compete with realized moves.
 	 */
-	const directionFor = (type: TransactionType): 'in' | 'out' | 'neutral' => {
-		switch (type) {
+	const directionFor = (tx: Transaction): 'in' | 'out' | 'neutral' => {
+		if (isSettlementLoss(tx)) {
+			return 'out';
+		}
+
+		switch (tx.type) {
 			case 'Receive':
 			case 'Mint':
 			case 'CollateralWithdraw':
@@ -54,9 +59,7 @@
 	{:else}
 		<table class="w-full text-left text-sm">
 			<thead>
-				<tr
-					class="border-border text-muted-foreground bg-foreground/5 border-b text-[10px] tracking-widest uppercase"
-				>
+				<tr class="border-border text-muted-foreground bg-foreground/5 border-b text-[11px]">
 					<th class="px-4 py-3 font-bold">
 						{t({ locale: $localeStore, key: 'wallet.history.col.date' })}
 					</th>
@@ -75,8 +78,9 @@
 				</tr>
 			</thead>
 			<tbody class="divide-border/50 divide-y">
-				{#each transactions as { id, timestamp, type, token, amount, marketId, counterparty, source } (`${id}-${token.symbol}`)}
-					{@const direction = directionFor(type)}
+				{#each transactions as tx (`${tx.id}-${tx.token.symbol}`)}
+					{@const { timestamp, type, token, amount, marketId, counterparty, source } = tx}
+					{@const direction = directionFor(tx)}
 
 					<tr class="hover:bg-foreground/5 transition-colors">
 						<td class="text-muted-foreground px-4 py-3">
@@ -92,14 +96,14 @@
 								{type}
 								{#if source === 'clearing'}
 									<span
-										class="border-border bg-foreground/5 text-muted-foreground rounded-md border px-1.5 py-0.5 text-[9px] font-black tracking-widest uppercase"
+										class="border-border bg-foreground/5 text-muted-foreground rounded-md border px-1.5 py-0.5 text-[11px] font-black"
 									>
 										{t({ locale: $localeStore, key: 'wallet.history.source.clearing' })}
 									</span>
 								{/if}
 							</span>
 						</td>
-						<td class="text-foreground px-4 py-3 uppercase">{token.symbol}</td>
+						<td class="text-foreground px-4 py-3">{token.symbol}</td>
 						<td class="text-foreground num px-4 py-3 font-bold">
 							{formatToken({ value: amount, unitName: token.decimals })}
 						</td>

@@ -21,11 +21,8 @@ export interface LeagueDoc {
 	/** Optional short editorial blurb shown on the league detail page. */
 	description?: string;
 	/**
-	 * Invite code ({@link LEAGUE_INVITE_CODE_REGEX}), the only way into the league. Never
-	 * stored on the public `leagues` doc: it lives in the controllers-only
-	 * `league_invites` collection ({@link LeagueInviteDoc}), and only the
-	 * league's own members receive it (`listMyLeagues`), which sets it on the
-	 * league they read.
+	 * Invite code ({@link LEAGUE_INVITE_CODE_REGEX}), the only way into the league. Only the
+	 * league's own members receive it (`listMyLeagues`), which sets it on the league they read.
 	 */
 	inviteCode?: string;
 	/** Owning principal (text form). Immutable after creation. */
@@ -64,60 +61,16 @@ export interface LeagueDoc {
 	 */
 	privacy?: LeaguePrivacy;
 	/**
-	 * Optional URL reference to an owner-uploaded cover image, stored in
-	 * Juno Storage (the {@link LEAGUE_IMAGES_COLLECTION} collection). When
+	 * Optional URL reference to an owner-uploaded cover image, stored by the
+	 * API. When
 	 * set, every league surface renders this image (cover-fit) in place of
 	 * the {@link leagueEmblem} glyph; clearing it falls back to the emblem.
-	 * Only the URL reference lives on the doc; the bytes live in Storage,
+	 * Only the URL reference lives on the doc; the bytes live in storage,
 	 * never a base64 data URL. Unlike the emblem, the owner can set, change,
 	 * or clear this after creation.
 	 */
 	imageUrl?: string;
 }
-
-/**
- * Juno Storage collection that holds owner-uploaded league cover images.
- * The bytes live here; the doc only carries the resolved download URL on
- * {@link LeagueDoc.imageUrl}. Kept in sync with `juno.config.ts` and the
- * `Collection` enum in `collections.constants.ts`.
- */
-export const LEAGUE_IMAGES_COLLECTION = 'league_images';
-
-/**
- * The one media type a league cover is stored as: the upload downscales
- * every picked image to a JPEG, and the satellite refuses any other type
- * (an HTML or SVG asset would be served from the app's own origin).
- */
-export const LEAGUE_IMAGE_CONTENT_TYPE = 'image/jpeg';
-
-const LEAGUE_IMAGE_EXTENSION = 'jpg';
-
-/**
- * The asset name of a league cover: `<leagueId>-<uploadedAtMs>.jpg`, so a
- * re-upload never collides with the cover it replaces.
- */
-export const leagueImageFileName = ({
-	leagueId,
-	uploadedAtMs
-}: {
-	leagueId: string;
-	uploadedAtMs: number;
-}): string => `${leagueId}-${uploadedAtMs}.${LEAGUE_IMAGE_EXTENSION}`;
-
-/** The Storage full path of a league cover named by {@link leagueImageFileName}. */
-export const leagueImageFullPath = (params: { leagueId: string; uploadedAtMs: number }): string =>
-	`/${LEAGUE_IMAGES_COLLECTION}/${leagueImageFileName(params)}`;
-
-const LEAGUE_IMAGE_FULL_PATH_REGEX = new RegExp(
-	`^/${LEAGUE_IMAGES_COLLECTION}/(.+)-\\d+\\.${LEAGUE_IMAGE_EXTENSION}$`
-);
-
-/**
- * The league a cover's Storage full path names, or `undefined` when the
- * path is not one {@link leagueImageFullPath} builds.
- */
-export const leagueIdFromImageFullPath = (fullPath: string): string | undefined =>
-	LEAGUE_IMAGE_FULL_PATH_REGEX.exec(fullPath)?.[1];
 
 /**
  * Edge length (px) of the square league cover we downscale to before
@@ -142,6 +95,20 @@ export const [LEAGUE_EMBLEM_DEFAULT] = LEAGUE_EMBLEMS;
  * variable: the tile gradients append an alpha suffix to it.
  */
 export const LEAGUE_ACCENT_FALLBACK = '#7e9b6a';
+
+/**
+ * Accent colours the owner picks from in the create sheet, stored verbatim
+ * on the league doc's `accentColor`. Hex literals for the same reason as
+ * {@link LEAGUE_ACCENT_FALLBACK}. The first entry is the default selection.
+ */
+export const LEAGUE_ACCENT_COLORS = [
+	{ id: 'laurel', value: '#e2b842' },
+	{ id: 'mint', value: '#4fd3a1' },
+	{ id: 'coral', value: '#ff6b6b' },
+	{ id: 'hold', value: '#6b9fff' },
+	{ id: 'violet', value: '#b49cff' },
+	{ id: 'parch', value: '#f2ecdc' }
+] as const;
 
 /**
  * Resolve the glyph to render for a league. Prefers the stored
@@ -176,35 +143,11 @@ export const LEAGUE_LEGACY_INVITE_CODE_LENGTH = 6;
  * Invite-code shape: {@link LEAGUE_INVITE_CODE_ALPHABET} characters, either
  * {@link LEAGUE_INVITE_CODE_LENGTH} long (every new league) or
  * {@link LEAGUE_LEGACY_INVITE_CODE_LENGTH} (a league founded before codes
- * grew, still joinable). The join flow expects exactly this pattern, so the
- * satellite enforces it on every write and lookup.
+ * grew, still joinable). The join flow expects exactly this pattern; the
+ * API's copy in `backend/src/leagues/leagues.ts` (pinned by the shared-drift
+ * suite) and the `leagues` table check hold every stored code to it.
  */
 export const LEAGUE_INVITE_CODE_REGEX = /^(?:[A-Z0-9]{10}|[A-Z0-9]{6})$/;
-
-/**
- * A league's invite code in the controllers-only `league_invites`
- * collection, keyed by the league id. The code is also the Juno doc's
- * description, which a join matches on to find the league.
- */
-export interface LeagueInviteDoc {
-	leagueId: string;
-	inviteCode: string;
-}
-
-/**
- * An account's missed invite codes in the controllers-only
- * `league_invite_attempts` collection, keyed by its principal: when each
- * lookup or join whose code opened no league happened, only those inside
- * the last hour.
- */
-export interface LeagueInviteAttemptsDoc {
-	missedAtMs: number[];
-}
-
-/** Why `createLeague` refused: another league already holds the invite code. */
-export const CREATE_LEAGUE_REFUSAL_REASONS = ['invite_code_taken'] as const;
-
-export type CreateLeagueRefusalReason = (typeof CREATE_LEAGUE_REFUSAL_REASONS)[number];
 
 /**
  * Why `lookupLeagueByInvite` refused: the caller has missed too many codes
@@ -213,17 +156,12 @@ export type CreateLeagueRefusalReason = (typeof CREATE_LEAGUE_REFUSAL_REASONS)[n
  */
 export const LOOKUP_LEAGUE_REFUSAL_REASONS = ['rate_limited'] as const;
 
-export type LookupLeagueRefusalReason = (typeof LOOKUP_LEAGUE_REFUSAL_REASONS)[number];
-
 /**
- * Why `joinLeagueByInvite` refused: no league holds the code, the caller is
- * already in it, or the caller has missed too many codes within the hour.
+ * Why `joinLeagueByInvite` refused: no league holds the code, or the caller
+ * has missed too many codes within the hour. A caller already in the league
+ * is no refusal: the API join returns the existing membership.
  */
-export const JOIN_LEAGUE_REFUSAL_REASONS = [
-	'not_found',
-	'already_member',
-	...LOOKUP_LEAGUE_REFUSAL_REASONS
-] as const;
+export const JOIN_LEAGUE_REFUSAL_REASONS = ['not_found', ...LOOKUP_LEAGUE_REFUSAL_REASONS] as const;
 
 export type JoinLeagueRefusalReason = (typeof JOIN_LEAGUE_REFUSAL_REASONS)[number];
 
@@ -297,12 +235,4 @@ export const leaguePrivacy = (league: LeaguePrivacyReadable): LeaguePrivacy => {
  * code only.
  */
 export const isLeaguePubliclyListed = (league: LeaguePrivacyReadable): boolean =>
-	leaguePrivacy(league) === LeaguePrivacy.OPEN;
-
-/**
- * Whether a league may be surfaced to a member's friends in the
- * friend-recommendations row. Only {@link LeaguePrivacy.OPEN} leagues
- * qualify; {@link LeaguePrivacy.PRIVATE} (hidden) is never recommended.
- */
-export const isLeagueRecommendableToFriends = (league: LeaguePrivacyReadable): boolean =>
 	leaguePrivacy(league) === LeaguePrivacy.OPEN;

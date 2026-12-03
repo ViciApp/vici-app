@@ -11,12 +11,14 @@ import {
 	deckDragX,
 	deckPassThreshold,
 	deckSeamStops,
+	deckShortcut,
 	deckSidePercent,
 	deckSparkline,
 	deckStampThreshold,
 	deckUnderFrame,
 	focusY,
 	hasDeckFilm,
+	hasLandingPicture,
 	isDeckFlip3d,
 	landingDeckSeries,
 	resolveDeckRelease,
@@ -30,7 +32,7 @@ const DESKTOP = { width: 1440, height: 900 };
 const STILL = { x: 0, y: 0 };
 const NOW_MS = 1_800_000_000_000;
 
-const ENTRY: LandingDeckSeries = { seriesId: 'series-1', media: 'btc', category: 'economy' };
+const ENTRY: LandingDeckSeries = { seriesId: 'series-1', media: 'btc', category: 'economics' };
 
 // Only the fields the deck reads; the rest of `Market` is irrelevant here.
 const market = (overrides: Partial<Market>): Market =>
@@ -60,6 +62,52 @@ describe('landing-deck.utils', () => {
 			for (const width of [360, 390, 466, 768, 1024, 1440, 1920]) {
 				assert.ok(deckAttractAmplitude(width) > deckStampThreshold(width), `width ${width}`);
 			}
+		});
+	});
+
+	describe('deckShortcut', () => {
+		const element = (matches: string[]): EventTarget =>
+			Object.assign(new EventTarget(), {
+				closest: (selector: string) => (matches.includes(selector) ? new EventTarget() : null)
+			});
+		const press = (
+			event: Partial<Parameters<typeof deckShortcut>[0]> & { key: string }
+		): ReturnType<typeof deckShortcut> =>
+			deckShortcut({
+				altKey: false,
+				ctrlKey: false,
+				metaKey: false,
+				defaultPrevented: false,
+				target: null,
+				...event
+			});
+
+		it('maps the arrows, P and Space', () => {
+			assert.equal(press({ key: 'ArrowRight' }), 'yes');
+			assert.equal(press({ key: 'ArrowLeft' }), 'no');
+			assert.equal(press({ key: 'p' }), 'pass');
+			assert.equal(press({ key: 'P' }), 'pass');
+			assert.equal(press({ key: 'ArrowUp' }), 'flip');
+			assert.equal(press({ key: 'ArrowDown' }), 'flip');
+			assert.equal(press({ key: ' ' }), 'flip');
+			assert.equal(press({ key: 'Enter' }), undefined);
+		});
+
+		it('stands down while typing, with a modifier or once handled', () => {
+			const field = element(['input, textarea, select, [contenteditable]']);
+
+			assert.equal(press({ key: 'ArrowRight', target: field }), undefined);
+			assert.equal(press({ key: 'ArrowRight', metaKey: true }), undefined);
+			assert.equal(press({ key: 'ArrowRight', ctrlKey: true }), undefined);
+			assert.equal(press({ key: 'ArrowRight', altKey: true }), undefined);
+			assert.equal(press({ key: 'ArrowRight', defaultPrevented: true }), undefined);
+		});
+
+		it('leaves Space to a focused control, but not the arrows', () => {
+			const button = element(['button, a']);
+
+			assert.equal(press({ key: ' ', target: button }), undefined);
+			assert.equal(press({ key: 'ArrowLeft', target: button }), 'no');
 		});
 	});
 
@@ -458,8 +506,8 @@ describe('landing-deck.utils', () => {
 	describe('landingDeckSeries', () => {
 		const curated: LandingDeckSeries[] = [
 			{ seriesId: 'a', media: 'gta', category: 'gaming' },
-			{ seriesId: 'b', media: 'btc', category: 'economy' },
-			{ seriesId: 'c', media: 'barca', category: 'sports' }
+			{ seriesId: 'b', media: 'btc', category: 'economics' },
+			{ seriesId: 'c', media: 'barca', category: 'sport' }
 		];
 		const ids = (leadSeriesId?: string): string[] =>
 			landingDeckSeries({ curated, leadSeriesId }).map(({ seriesId }) => seriesId);
@@ -524,5 +572,16 @@ describe('curatedDeckStill', () => {
 
 		assert.equal(curatedDeckStill({ seriesId: 'plain', viewport, curated }), undefined);
 		assert.equal(curatedDeckStill({ seriesId: 'other', viewport, curated }), undefined);
+	});
+});
+
+describe('hasLandingPicture', () => {
+	const curated: LandingDeckSeries[] = [{ seriesId: 'film', media: 'gta' }, { seriesId: 'plain' }];
+
+	it('counts a cover or a film card still, not a footage-less card or nothing', () => {
+		assert.equal(hasLandingPicture({ seriesId: 'x', coverUrl: '/c.webp', curated }), true);
+		assert.equal(hasLandingPicture({ seriesId: 'film', curated }), true);
+		assert.equal(hasLandingPicture({ seriesId: 'plain', curated }), false);
+		assert.equal(hasLandingPicture({ seriesId: 'other', curated }), false);
 	});
 });

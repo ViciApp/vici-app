@@ -1,9 +1,10 @@
 // Social feed: activities plus per-activity like reactions.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
-import { query, tx, type TxQuery } from '../db/client';
-import { UUID_RE } from '../lib/constants';
+import { query, refuseMissingReference, tx, type TxQuery } from '../db/client';
+import { MARKET_SERIES_ID_MAX_LENGTH, UUID_RE } from '../lib/constants';
 import { logger } from '../lib/logger';
+import { PUBLICLY_VISIBLE_PROFILE_SQL } from '../profiles/profile';
 import { fanOutResolvedResults } from './resolved-results';
 
 export const ACTIVITY_TYPES = [
@@ -29,10 +30,9 @@ export const ACTIVITY_TITLE_MAX_LENGTH = 500;
  * schema counts UTF-16 code units and one character can take two. */
 export const ACTIVITY_DETAILS_MAX_LENGTH = 2048;
 
-/** Upper bound on the market id an activity or a reaction carries. Registry
- * series ids are 64-character SHA-256 hex; the cap leaves headroom without
- * letting a caller store an arbitrary string. */
-export const ACTIVITY_MARKET_ID_MAX_LENGTH = 128;
+/** Upper bound on the market id an activity or a reaction carries: a series
+ * id, so it shares that bound. */
+export const ACTIVITY_MARKET_ID_MAX_LENGTH = MARKET_SERIES_ID_MAX_LENGTH;
 
 /** Upper bound on the denormalized activityTitle a reaction may carry, so a
  * liker cannot bloat the row the inbox card reads. It copies the activity
@@ -40,6 +40,20 @@ export const ACTIVITY_MARKET_ID_MAX_LENGTH = 128;
 export const ACTIVITY_REACTION_TITLE_MAX_LENGTH = ACTIVITY_TITLE_MAX_LENGTH;
 
 export class ActivityValidationError extends Error {}
+
+/** The author is the signed-in caller, so the foreign key an activity write
+ * can miss is the client-named target user: a client error, not a fault. */
+const refuseUnknownTarget = refuseMissingReference(
+	() => new ActivityValidationError('unknown_user')
+);
+
+/** Typed failure for a replayed activity key (same user, timestamp, type),
+ * so the route can answer it as a conflict rather than a fault. */
+export class ActivityExistsError extends Error {
+	constructor() {
+		super('Activity already exists.');
+	}
+}
 
 /** Typed failure for a reaction addressed at an activity that does not
  * exist, so the route can answer it as a 404 rather than a fault. */
@@ -170,13 +184,14 @@ export const createActivity = async ({
 	const rows = await query<ActivityRow>(
 		`insert into activities (key, user_id, type, target_user, market_id, title, details, timestamp_ms)
 		 values ($1, $2, $3, $4, $5, $6, $7, $8)
+		 on conflict (key) do nothing
 		 returning key, user_id, type, target_user, market_id, title, details, timestamp_ms::text`,
 		[key, userId, type, targetUser ?? null, marketId ?? null, title, details ?? null, timestamp]
-	);
+	).catch(refuseUnknownTarget);
 	const [row] = rows;
 
 	if (isNullish(row)) {
-		throw new Error('activity insert returned no row');
+		throw new ActivityExistsError();
 	}
 
 	const activity = shapeActivity(row);
@@ -192,8 +207,21 @@ export const createActivity = async ({
 	return activity;
 };
 
-/** Most-recent activities, ordered by insertion time, optionally filtered
- * to one type (the settlement-labels read). */
+/** The activity type that records a market's outcome. Only a settling role
+ * posts one, and the app's outcome labels read it, so it is a record of the
+ * market rather than of its author. */
+const SETTLEMENT_TYPE: ActivityType = 'settlement';
+
+/** Whether a public read may list an activity aliased `a`: its author's
+ * profile is publicly visible, the same filter as every public profile read,
+ * so a soft-deleted, hibernated or purged account's posts drop out with it.
+ * A settlement is listed whatever its author's profile. */
+const PUBLICLY_LISTED_ACTIVITY_SQL = `(a.type = '${SETTLEMENT_TYPE}' or exists (
+	select 1 from profiles p where p.user_id = a.user_id and ${PUBLICLY_VISIBLE_PROFILE_SQL}
+))`;
+
+/** Most-recent publicly listed activities, ordered by insertion time,
+ * optionally filtered to one type (the settlement-labels read). */
 export const listActivities = async ({
 	limit,
 	type
@@ -205,19 +233,35 @@ export const listActivities = async ({
 		return [];
 	}
 
-	const rows = nonNullish(type)
-		? await query<ActivityRow>(
-				`select key, user_id, type, target_user, market_id, title, details, timestamp_ms::text
-				 from activities where type = $1 order by created_at desc limit $2`,
-				[type, limit]
-			)
-		: await query<ActivityRow>(
-				`select key, user_id, type, target_user, market_id, title, details, timestamp_ms::text
-				 from activities order by created_at desc limit $1`,
-				[limit]
-			);
+	const rows = await query<ActivityRow>(
+		`select a.key, a.user_id, a.type, a.target_user, a.market_id, a.title, a.details,
+		        a.timestamp_ms::text
+		 from activities a
+		 where ${PUBLICLY_LISTED_ACTIVITY_SQL} and ($1::text is null or a.type = $1)
+		 order by a.created_at desc limit $2`,
+		[type ?? null, limit]
+	);
 
 	return rows.map(shapeActivity);
+};
+
+/** Removes every activity `userId` posted except the settlements, with the
+ * likes on them, inside the caller's transaction: the account's hard
+ * delete. */
+export const deleteActivitiesBy = async ({
+	userId,
+	q
+}: {
+	userId: string;
+	q: TxQuery;
+}): Promise<void> => {
+	const owned = `select key from activities where user_id = $1 and type <> $2`;
+
+	await q(`delete from activity_reactions where activity_key in (${owned})`, [
+		userId,
+		SETTLEMENT_TYPE
+	]);
+	await q(`delete from activities where user_id = $1 and type <> $2`, [userId, SETTLEMENT_TYPE]);
 };
 
 // Reactions
@@ -336,15 +380,22 @@ export const deleteReactionsBy = async ({
 	await q(`delete from activity_reactions where liker = $1`, [likerId]);
 };
 
-/** The most-recent reactions across all users, bounded. */
+/** The most-recent reactions across all users, bounded, on publicly listed
+ * activities and by likers whose profile is publicly visible. */
 export const listReactions = async ({ limit }: { limit: number }): Promise<ActivityReaction[]> => {
 	if (limit <= 0) {
 		return [];
 	}
 
 	const rows = await query<ReactionRow>(
-		`select activity_key, liker, timestamp_ms::text, activity_title, market_id
-		 from activity_reactions order by created_at desc limit $1`,
+		`select r.activity_key, r.liker, r.timestamp_ms::text, r.activity_title, r.market_id
+		 from activity_reactions r
+		 join activities a on a.key = r.activity_key
+		 where ${PUBLICLY_LISTED_ACTIVITY_SQL}
+		   and exists (
+		     select 1 from profiles p where p.user_id = r.liker and ${PUBLICLY_VISIBLE_PROFILE_SQL}
+		   )
+		 order by r.created_at desc limit $1`,
 		[limit]
 	);
 

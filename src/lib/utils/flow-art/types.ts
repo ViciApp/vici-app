@@ -7,7 +7,7 @@ import { MACRO_IDS, type MacroId } from '#lib/constants/market-taxonomy.constant
 import type { Theme } from '#lib/stores/theme.store.ts';
 
 /**
- * Public artwork category: the seven taxonomy macros plus the opt-in `wc`
+ * Public artwork category: the taxonomy macros plus the opt-in `wc`
  * tentpole editorial variant. `wc` is not a macro: it's the FIFA-themed
  * World-Cup composition preserved from the tentpole deck, resolved from a
  * `world-cup` free tag rather than derived from a micro.
@@ -17,21 +17,23 @@ export type FlowArtCategory = MacroId | 'wc';
 /**
  * Internal render bucket: the six bespoke generative visual languages. Each
  * macro maps onto exactly one bucket via {@link MACRO_ART_BUCKET}: macros
- * without a bespoke language (e.g. `world`, `economy`) share the closest
+ * without a bespoke language (e.g. `world`, `gaming`) share the closest
  * relative, so the renderer / palette tables stay keyed by these six plus
  * the separately-dispatched `wc`.
  */
-export type FlowArtBucket = 'macro' | 'crypto' | 'sports' | 'politics' | 'tech' | 'culture';
+export type FlowArtBucket = 'economics' | 'crypto' | 'sport' | 'politics' | 'tech' | 'culture';
 
 /** Macro → render bucket. `wc` is handled outside this map (editorial). */
 export const MACRO_ART_BUCKET: Record<MacroId, FlowArtBucket> = {
 	politics: 'politics',
 	world: 'politics',
-	economy: 'macro',
+	economics: 'economics',
 	crypto: 'crypto',
 	tech: 'tech',
 	culture: 'culture',
-	sports: 'sports'
+	sport: 'sport',
+	gaming: 'tech',
+	art: 'culture'
 };
 
 export type FlowArtState = 'neutral' | 'won' | 'lost';
@@ -41,7 +43,7 @@ export type FlowArtTheme = Theme;
 
 /**
  * Canonical category set used for random category assignment when a market
- * has no micro tags. The seven macros, in canonical order. `wc` is
+ * has no micro tags. Every macro, in canonical order. `wc` is
  * intentionally excluded: it's a tentpole-only language and must be opt-in
  * via a `world-cup` free tag (typically driven by the FeaturedEvent
  * abstraction).

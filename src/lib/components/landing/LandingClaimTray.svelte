@@ -10,11 +10,9 @@
 		line: LandingClaimLine;
 		step: LandingClaimStep;
 		statusId: string;
-		busy?: boolean;
-		onback?: () => void;
 	}
 
-	const { line, step, statusId, busy = false, onback = () => {} }: Props = $props();
+	const { line, step, statusId }: Props = $props();
 
 	const text = $derived(
 		'text' in line ? line.text : t({ locale: $localeStore, key: line.key, params: line.params })
@@ -44,10 +42,6 @@
 				{t({ locale: $localeStore, key: 'landing.claim.privacy' })}
 			</a>
 		</p>
-	{:else if step === 'code'}
-		<button class="lct-link lct-back" disabled={busy} onclick={onback} type="button">
-			{t({ locale: $localeStore, key: 'signin.otp.back' })}
-		</button>
 	{/if}
 </div>
 
@@ -57,13 +51,11 @@
 		max-width: 100%;
 		margin: 0;
 		padding: 8px 12px;
-		border-radius: 16px;
-		background: color-mix(in srgb, var(--ink-raised) 80%, transparent);
-		backdrop-filter: blur(34px) saturate(170%);
-		-webkit-backdrop-filter: blur(34px) saturate(170%);
+		border-radius: 12px;
+		background: var(--film-glass);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 14%, transparent);
 		color: color-mix(in srgb, var(--parchment) 80%, transparent);
-		font: 500 13px/1.35 var(--font-display);
+		font: 400 13px/1.35 var(--font-display);
 		text-wrap: pretty;
 	}
 
@@ -104,16 +96,6 @@
 		inset: -8px -4px;
 	}
 
-	.lct-back {
-		display: block;
-		margin-top: 4px;
-	}
-
-	.lct-back:disabled {
-		opacity: 0.5;
-		cursor: default;
-	}
-
 	.lct-link:focus-visible {
 		outline: 2px solid var(--parchment);
 		outline-offset: 2px;
@@ -122,15 +104,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.lct-link:hover {
-			color: var(--laurel);
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.lct {
-			background: var(--ink-raised);
-			backdrop-filter: none;
-			-webkit-backdrop-filter: none;
+			color: var(--landing-accent);
 		}
 	}
 </style>

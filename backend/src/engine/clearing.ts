@@ -18,9 +18,16 @@ import type { ClearingDid } from '../declarations';
 import { env } from '../env';
 import { ZERO } from '../lib/constants';
 import { userIcIdentity } from '../lib/keys';
-import { msToNs } from '../lib/time';
+import { DAY_IN_MS, HOUR_IN_MS, msToNs } from '../lib/time';
 import { readerClearing, userClearing, userLedger } from './actors';
-import { cached, getRetained, PUBLIC_READ_TTL_MS, retain } from './cache';
+import {
+	cached,
+	cachedByInput,
+	forgetPrefix,
+	getRetained,
+	PUBLIC_READ_TTL_MS,
+	retain
+} from './cache';
 import { orderRejectedError } from './order-rejections';
 import { expectOk } from './result';
 
@@ -295,6 +302,11 @@ export const getTradeHistory = async ({
 	return await actor.get_trade_history();
 };
 
+/** Cache keys of the books (`listSeriesOrders`). An order this process places,
+ * takes or cancels changes a book, so it drops them all: the trader's next
+ * read, and everyone's after, sees the order instead of a cached book. */
+const SERIES_ORDERS_KEY = 'clearing:orders:';
+
 export const submitLimitOrder = async ({
 	userId,
 	params
@@ -303,8 +315,11 @@ export const submitLimitOrder = async ({
 	params: ClearingDid.SubmitLimitOrderParams;
 }): Promise<boolean> => {
 	const actor = await userClearing(userId);
+	const placed = expectOrderOk(await actor.submit_limit_order(params), 'submit_limit_order');
 
-	return expectOrderOk(await actor.submit_limit_order(params), 'submit_limit_order');
+	forgetPrefix(SERIES_ORDERS_KEY);
+
+	return placed;
 };
 
 export const submitMarketOrder = async ({
@@ -315,8 +330,11 @@ export const submitMarketOrder = async ({
 	params: ClearingDid.SubmitMarketOrderParams;
 }): Promise<boolean> => {
 	const actor = await userClearing(userId);
+	const filled = expectOrderOk(await actor.submit_market_order(params), 'submit_market_order');
 
-	return expectOrderOk(await actor.submit_market_order(params), 'submit_market_order');
+	forgetPrefix(SERIES_ORDERS_KEY);
+
+	return filled;
 };
 
 export const cancelLimitOrder = async ({
@@ -327,8 +345,11 @@ export const cancelLimitOrder = async ({
 	params: ClearingDid.CancelLimitOrderParams;
 }): Promise<boolean> => {
 	const actor = await userClearing(userId);
+	const cancelled = expectOrderOk(await actor.cancel_limit_order(params), 'cancel_limit_order');
 
-	return expectOrderOk(await actor.cancel_limit_order(params), 'cancel_limit_order');
+	forgetPrefix(SERIES_ORDERS_KEY);
+
+	return cancelled;
 };
 
 // Public market-wide reads (engine reader identity, cached)
@@ -365,8 +386,8 @@ export const listSeriesOrders = async ({
 }): Promise<ClearingDid.LimitOrder[]> =>
 	fresh
 		? await loadSeriesOrders(seriesId)
-		: await cached({
-				key: `clearing:orders:${seriesId ?? '*'}`,
+		: await (isNullish(seriesId) ? cached : cachedByInput)({
+				key: `${SERIES_ORDERS_KEY}${seriesId ?? '*'}`,
 				ttlMs: PUBLIC_READ_TTL_MS,
 				load: () => loadSeriesOrders(seriesId)
 			});
@@ -507,7 +528,7 @@ export const getSettlementStatus = async (
 		return finalised;
 	}
 
-	const view = await cached({
+	const view = await cachedByInput({
 		key,
 		ttlMs: PUBLIC_READ_TTL_MS,
 		load: async () => {
@@ -544,7 +565,7 @@ export const listSettlementStatuses = async (
 		return views;
 	}
 
-	const statuses = await cached({
+	const statuses = await cachedByInput({
 		key: `clearing:settlements:${JSON.stringify(unread)}`,
 		ttlMs: PUBLIC_READ_TTL_MS,
 		load: async () => {
@@ -602,6 +623,13 @@ export const listSettledSeries = (
 		}
 	});
 
+/** Width of one candle, matching the engine's UTC-aligned buckets. */
+const candleWidthNs = (interval: ClearingDid.PriceHistoryInterval): bigint =>
+	msToNs('Hour' in interval ? HOUR_IN_MS : DAY_IN_MS);
+
+/** The lower bound moves back to the start of its candle, so every chart
+ * opened within one candle shares a key instead of each "now minus a period"
+ * taking an entry of its own. The first candle then covers its whole bucket. */
 export const getSeriesPriceHistory = ({
 	seriesId,
 	interval,
@@ -612,22 +640,26 @@ export const getSeriesPriceHistory = ({
 	interval: ClearingDid.PriceHistoryInterval;
 	startTimeNs?: bigint;
 	endTimeNs?: bigint;
-}): Promise<ClearingDid.SeriesPriceCandle[]> =>
-	cached({
-		key: `clearing:candles:${seriesId}:${JSON.stringify(interval)}:${startTimeNs ?? ''}:${endTimeNs ?? ''}`,
+}): Promise<ClearingDid.SeriesPriceCandle[]> => {
+	const widthNs = candleWidthNs(interval);
+	const candleStartNs = isNullish(startTimeNs) ? undefined : (startTimeNs / widthNs) * widthNs;
+
+	return cachedByInput({
+		key: `clearing:candles:${seriesId}:${JSON.stringify(interval)}:${candleStartNs ?? ''}:${endTimeNs ?? ''}`,
 		ttlMs: PUBLIC_READ_TTL_MS,
 		load: async () => {
 			const actor = await readerClearing();
 			const { candles } = await actor.get_series_price_history({
 				series_id: seriesId,
 				interval,
-				start_time: toNullable(startTimeNs),
+				start_time: toNullable(candleStartNs),
 				end_time: toNullable(endTimeNs)
 			});
 
 			return candles;
 		}
 	});
+};
 
 export const listSeriesTradeHistory = ({
 	seriesId,
@@ -638,7 +670,7 @@ export const listSeriesTradeHistory = ({
 	startAfter?: bigint;
 	limit?: bigint;
 }): Promise<ClearingDid.SeriesTradeHistoryPage> =>
-	cached({
+	cachedByInput({
 		key: `clearing:trades:${seriesId}:${startAfter ?? ''}:${limit ?? ''}`,
 		ttlMs: PUBLIC_READ_TTL_MS,
 		load: async () => {
@@ -652,13 +684,37 @@ export const listSeriesTradeHistory = ({
 		}
 	});
 
-export const listSeriesTradedVolumes = async (
-	seriesIds: string[]
-): Promise<ClearingDid.SeriesTradedVolume[]> => {
-	const actor = await readerClearing();
+const USD_DECIMALS_KEY = 'clearing:usd-decimals';
 
-	return await actor.list_series_traded_volumes({ series_ids: seriesIds });
+/** The decimals of clearing's USD base units, the scale its traded volumes
+ * are in. Fixed for the life of the canister, so read once. */
+export const getUsdDecimals = async (): Promise<number> => {
+	const known = getRetained<number>(USD_DECIMALS_KEY);
+
+	if (nonNullish(known)) {
+		return known;
+	}
+
+	const actor = await readerClearing();
+	const decimals = await actor.get_usd_decimals();
+
+	retain({ key: USD_DECIMALS_KEY, value: decimals });
+
+	return decimals;
 };
+
+export const listSeriesTradedVolumes = (
+	seriesIds: string[]
+): Promise<ClearingDid.SeriesTradedVolume[]> =>
+	cachedByInput({
+		key: `clearing:volumes:${JSON.stringify(seriesIds)}`,
+		ttlMs: PUBLIC_READ_TTL_MS,
+		load: async () => {
+			const actor = await readerClearing();
+
+			return await actor.list_series_traded_volumes({ series_ids: seriesIds });
+		}
+	});
 
 /** Drains the leaderboard cursor (bounded by maxPages), like the app. */
 export const listLeaderboard = async ({
@@ -702,4 +758,34 @@ export const listLeaderboard = async ({
 	}
 
 	return { items, total };
+};
+
+/** The deepest page a public standings read may ask for. */
+export const GLOBAL_LEADERBOARD_PAGE_LIMIT_MAX = 500;
+
+/** Pages one public standings read drains. */
+const GLOBAL_LEADERBOARD_MAX_PAGES = 5;
+
+/** The global standings of one window, read once at the deepest a public
+ * request may ask for and cached per window: a shallower request reads a
+ * prefix of the same ranking, so `pageLimit` never reaches the cache key. */
+export const listGlobalLeaderboard = async ({
+	window,
+	pageLimit
+}: {
+	window: ClearingDid.LeaderboardWindow;
+	pageLimit: number;
+}): Promise<{ items: ClearingDid.LeaderboardEntry[]; total: bigint }> => {
+	const { items, total } = await cached({
+		key: `clearing:leaderboard:${JSON.stringify(window)}`,
+		ttlMs: PUBLIC_READ_TTL_MS,
+		load: async () =>
+			await listLeaderboard({
+				window,
+				pageLimit: BigInt(GLOBAL_LEADERBOARD_PAGE_LIMIT_MAX),
+				maxPages: GLOBAL_LEADERBOARD_MAX_PAGES
+			})
+	});
+
+	return { items: items.slice(0, pageLimit * GLOBAL_LEADERBOARD_MAX_PAGES), total };
 };

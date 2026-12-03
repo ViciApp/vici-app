@@ -396,7 +396,7 @@
 				{activeDate.dom}
 				{activeDate.month}
 			</span>
-			<span class="flow-spark-event-lbl">· {activeEv.label.toUpperCase()}</span>
+			<span class="flow-spark-event-lbl">· {activeEv.label}</span>
 			<span class="flow-spark-event-dir" class:is-up={activeEv.dir === 'up'}>
 				{activeEv.dir === 'up' ? '↑' : '↓'}
 			</span>
@@ -470,9 +470,7 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0.25rem;
-		font-size: var(--t-10);
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: var(--t-11);
 		color: var(--text-base);
 		animation: flow-spark-event-in 220ms var(--ease-stage) both;
 	}

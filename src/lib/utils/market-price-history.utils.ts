@@ -48,6 +48,10 @@ const PERIOD_DAYS: Record<Exclude<PriceHistoryPeriod, 'all'>, bigint> = {
 	'30d': 30n
 };
 
+/** How far back a bounded chart period reaches, in ns. */
+export const priceHistoryPeriodNs = (period: Exclude<PriceHistoryPeriod, 'all'>): bigint =>
+	PERIOD_DAYS[period] * DAY_IN_NANOSECONDS;
+
 /**
  * Maps a chart period chip to the clearing query window: the bucket
  * resolution and the lower time bound (ns). Short windows use hourly
@@ -63,7 +67,7 @@ export const priceHistoryQueryWindow = (period: PriceHistoryPeriod): PriceHistor
 	}
 
 	const interval = period === '30d' ? DAY_INTERVAL : HOUR_INTERVAL;
-	const startTimeNs = endTimeNs - PERIOD_DAYS[period] * DAY_IN_NANOSECONDS;
+	const startTimeNs = endTimeNs - priceHistoryPeriodNs(period);
 
 	return { interval, startTimeNs, endTimeNs };
 };

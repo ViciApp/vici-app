@@ -1,4 +1,4 @@
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 
 /**
  * Per-category accuracy bucket. The Dash renders one of these per
@@ -46,9 +46,8 @@ export interface RecentSettlementSnapshot {
 }
 
 /**
- * Per-user dashboard cache. Stored under `USER_STATS` keyed by the
- * caller's principal. The FE writes this from `calculateAndSyncStats`
- * after re-aggregating the user's clearing history.
+ * The caller's Dash stats, derived by the API from their settled history on
+ * every read (`GET /profiles/me/stats`) and kept fresh by `LoaderMyStats`.
  *
  * `categoryStats` is keyed by market category (macro id); missing
  * categories render as "0 calls" on the Dash. `recentSettlements` is capped at
@@ -58,12 +57,14 @@ export interface UserStatsDoc {
 	owner: PrincipalText;
 	categoryStats: Record<string, CategoryStatsBucket>;
 	recentSettlements: RecentSettlementSnapshot[];
-	/** UTC ms timestamp of the last sync. Lets the FE show "as of …". */
+	/** UTC ms timestamp of the read the API computed it for. */
 	computedAtMs: number;
 }
 
 /**
  * Recent-settlements cap. 10 fits the Dash history tile comfortably
- * and keeps the doc payload tight (~600 bytes worst case).
+ * and keeps the payload tight (~600 bytes worst case). The API's copy
+ * (`backend/src/profiles/settled-stats.ts`) is pinned by the shared-drift
+ * suite.
  */
 export const USER_STATS_RECENT_LIMIT = 10;

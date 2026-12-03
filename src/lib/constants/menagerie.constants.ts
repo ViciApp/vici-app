@@ -15,8 +15,9 @@ import type { MessageKey } from '#lib/utils/i18n.utils.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Minimum run of consecutive settled losses that makes the next settled win
- * count as a comeback (the Honey Badger metric, recomputed from clearing
- * history in `calculateAndSyncStats`). One or two losses is everyday
+ * count as a comeback (the Honey Badger metric, which the API derives from
+ * settled history; its copy in `backend/src/profiles/settled-stats.ts` is
+ * pinned by the shared-drift suite). One or two losses is everyday
  * variance; three straight is a genuine cold streak worth celebrating the
  * recovery from. */
 export const COMEBACK_COLD_STREAK_LOSSES = 3;
@@ -250,8 +251,8 @@ export const MENAGERIE: MenagerieAnimal[] = [
 	},
 	{
 		// A "comeback" is a settled win that snaps a cold streak of at least
-		// `COMEBACK_COLD_STREAK_LOSSES` consecutive settled losses (see
-		// `calculateAndSyncStats`).
+		// `COMEBACK_COLD_STREAK_LOSSES` consecutive settled losses, counted by
+		// the API from settled history.
 		slug: 'badger',
 		nameKey: 'menagerie.badger.name',
 		oracleKey: 'menagerie.badger.oracle',

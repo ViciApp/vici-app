@@ -52,10 +52,9 @@
 	 *    school, unverified (blue founder) on memberless rows;
 	 *  - email-domain verification + add-your-own ("Pass 2"), gated by
 	 *    {@link SCHOOL_PASS2_ENABLED}. When on, the submit / verify
-	 *    round-trips call the satellite `submitSchool` / `verifySchoolCode`
-	 *    endpoints (which mail the 6-digit code via the `vici-courier`
-	 *    relay). The always-reachable "use it unverified" path stays
-	 *    regardless of the flag.
+	 *    round-trips call the API `submitSchool` / `verifySchoolCode`
+	 *    routes (the API mails the 6-digit code). The always-reachable
+	 *    "use it unverified" path stays regardless of the flag.
 	 *
 	 * Selection is a two-step gesture: tap a row to mark it, then tap
 	 * the CTA to commit. When the user already holds an affiliation of
@@ -835,7 +834,7 @@
 							<button class="affil-picker-cta" onclick={openAddConfirm} type="button">
 								{tr('worlds.picker.school.empty_add_cta', { name: query.trim() })}
 							</button>
-							<p class="affil-picker-empty-add-foot num allcaps">
+							<p class="affil-picker-empty-add-foot num small-label">
 								{tr('worlds.picker.school.verified_by_email')}
 							</p>
 						</li>
@@ -915,7 +914,7 @@
 									{/if}
 								</span>
 								{#if isJoined}
-									<span class="num allcaps affil-picker-joined">
+									<span class="num small-label affil-picker-joined">
 										{tr('worlds.picker.already_joined')}
 									</span>
 								{/if}
@@ -931,7 +930,7 @@
 									<span class="affil-picker-add-cta-title">
 										{tr('worlds.picker.school.add_cta_title')}
 									</span>
-									<span class="affil-picker-add-cta-sub num allcaps">
+									<span class="affil-picker-add-cta-sub num small-label">
 										{tr('worlds.picker.school.verified_by_email')}
 									</span>
 								</span>
@@ -1197,10 +1196,8 @@
 	.affil-picker-divider {
 		padding: 0.6rem 0.5rem 0.35rem;
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 600;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 		color: var(--laurel);
 	}
 
@@ -1303,7 +1300,6 @@
 		padding: 0.1rem 0.4rem;
 		font-size: var(--t-10);
 		font-weight: 600;
-		letter-spacing: 0.08em;
 		border-radius: var(--r-pill);
 		white-space: nowrap;
 	}
@@ -1361,7 +1357,6 @@
 	.affil-picker-empty-add-foot {
 		margin: 0;
 		font-size: var(--t-10);
-		letter-spacing: 0.1em;
 		color: var(--text-muted);
 	}
 

@@ -62,6 +62,9 @@ const uniqueOpenMonth = (): { monthAnchor: string; nowMs: number } => {
  * already own the anchors this run draws. */
 const clearTestMonths = async (): Promise<void> => {
 	await query(`delete from affiliation_stats where month_anchor >= $1`, [FIRST_TEST_MONTH_ANCHOR]);
+	await query(`delete from affiliation_month_freezes where month_anchor >= $1`, [
+		FIRST_TEST_MONTH_ANCHOR
+	]);
 };
 
 let settled: SettledHistoryStub | undefined;
@@ -77,14 +80,21 @@ afterEach(() => {
 	settled = undefined;
 });
 
-/** A member of `slug` with a profile and calls settled inside the month. */
+/** Long before every test month and the real clock, so these calls are in
+ * the lifetime window of any read and in no month window. */
+const EARLIER_SETTLEMENT_MS = Date.UTC(2001, 0, 15);
+
+/** A member of `slug` with a profile, calls settled inside the month and,
+ * optionally, calls settled long before it. The test months lie past the
+ * real clock, so a read at the real time counts only the earlier calls in
+ * its lifetime window. */
 const seedMember = async ({
 	slug,
 	monthAnchor,
 	monthCalls,
 	monthWins,
-	totalTrades = 0,
-	winRate = 0,
+	earlierCalls = 0,
+	earlierWins = 0,
 	worldsOptIn,
 	kind = 'university'
 }: {
@@ -92,8 +102,8 @@ const seedMember = async ({
 	monthAnchor: string;
 	monthCalls: number;
 	monthWins: number;
-	totalTrades?: number;
-	winRate?: number;
+	earlierCalls?: number;
+	earlierWins?: number;
 	worldsOptIn?: unknown;
 	kind?: AffiliationKind;
 }): Promise<string> => {
@@ -101,9 +111,9 @@ const seedMember = async ({
 	const preferences = isNullish(worldsOptIn) ? {} : { sharing: { worldsOptIn } };
 
 	await query(
-		`insert into profiles (user_id, nickname, nickname_key, total_trades, win_rate, preferences)
-		 values ($1, $2, $2, $3, $4, $5)`,
-		[userId, uniqueNickname(), totalTrades, winRate, JSON.stringify(preferences)]
+		`insert into profiles (user_id, nickname, nickname_key, preferences)
+		 values ($1, $2, $2, $3)`,
+		[userId, uniqueNickname(), JSON.stringify(preferences)]
 	);
 	settled?.settle({
 		userId,
@@ -111,6 +121,16 @@ const seedMember = async ({
 		calls: monthCalls,
 		wins: monthWins
 	});
+
+	if (earlierCalls > 0) {
+		settled?.settle({
+			userId,
+			atMs: EARLIER_SETTLEMENT_MS,
+			calls: earlierCalls,
+			wins: earlierWins
+		});
+	}
+
 	await setAffiliation({ userId, kind, affiliationIdentifier: slug });
 
 	return userId;
@@ -190,7 +210,63 @@ describe.if(dbAvailable)('monthly freeze', () => {
 
 		const result = await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs });
 
-		expect(result.frozen).toBe(0);
+		expect(result).toEqual({ frozen: 0, alreadyFrozen: false });
+	});
+
+	test('a month frozen with no podium stays frozen and is not read again', async () => {
+		const { monthAnchor, nowMs } = uniqueClosedMonth();
+		const slug = uniqueSlug();
+		const member = await seedMember({
+			slug,
+			monthAnchor,
+			monthCalls: MIN_CALLS_FOR_RANK - 1,
+			monthWins: 10
+		});
+
+		expect(await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs })).toEqual({
+			frozen: 0,
+			alreadyFrozen: false
+		});
+
+		const readsAtFreeze = settled?.reads();
+
+		settled?.settle({
+			userId: member,
+			atMs: monthStartMs(monthAnchor) + 2 * DAY_IN_MS,
+			calls: MIN_CALLS_FOR_RANK,
+			wins: MIN_CALLS_FOR_RANK
+		});
+
+		expect(await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs })).toEqual({
+			frozen: 0,
+			alreadyFrozen: true
+		});
+		expect(settled?.reads()).toBe(readsAtFreeze);
+		expect(await frozenMonthlyRanking({ kind: 'university', monthAnchor })).toEqual([]);
+	});
+
+	test('a month with snapshot rows and no marker counts as frozen', async () => {
+		const { monthAnchor, nowMs } = uniqueClosedMonth();
+		const slug = uniqueSlug();
+
+		await seedMember({ slug, monthAnchor, monthCalls: 400, monthWins: 400 });
+		await query(
+			`insert into affiliation_stats (kind, affiliation_identifier, month_anchor,
+			   total_calls, wins, month_total_calls, month_wins, updated_at_ms)
+			 values ('university', $1, $2, 60, 30, 60, 30, 0)`,
+			[uniqueSlug(), monthAnchor]
+		);
+
+		expect(await freezeMonthlySnapshots({ kind: 'university', monthAnchor, nowMs })).toEqual({
+			frozen: 0,
+			alreadyFrozen: true
+		});
+		expect(settled?.reads()).toBe(0);
+		expect(
+			(await frozenMonthlyRanking({ kind: 'university', monthAnchor })).some(
+				(r) => r.affiliationIdentifier === slug
+			)
+		).toBe(false);
 	});
 });
 
@@ -200,7 +276,7 @@ describe.if(dbAvailable)('recomputed windows and championships', () => {
 		await clearTestMonths();
 	});
 
-	test('lifetime window sums the roster profiles and honors the worlds opt-out', async () => {
+	test("lifetime window sums the roster's settled history and honors the worlds opt-out", async () => {
 		const { monthAnchor } = uniqueClosedMonth();
 		const slug = uniqueSlug();
 
@@ -209,22 +285,22 @@ describe.if(dbAvailable)('recomputed windows and championships', () => {
 			monthAnchor,
 			monthCalls: 10,
 			monthWins: 5,
-			totalTrades: 100,
-			winRate: 60
+			earlierCalls: 100,
+			earlierWins: 60
 		});
 		await seedMember({
 			slug,
 			monthAnchor,
 			monthCalls: 10,
 			monthWins: 5,
-			totalTrades: 500,
-			winRate: 90,
+			earlierCalls: 500,
+			earlierWins: 450,
 			worldsOptIn: false
 		});
 
 		const stats = await getAffiliationStats({ kind: 'university', affiliationIdentifier: slug });
 
-		// Only the opted-in member's lifetime counts: 100 trades, 60 wins.
+		// Only the opted-in member's lifetime counts: 100 settled calls, 60 wins.
 		expect(stats?.totalCalls).toBe(100);
 		expect(stats?.wins).toBe(60);
 	});
@@ -239,16 +315,16 @@ describe.if(dbAvailable)('recomputed windows and championships', () => {
 			monthAnchor,
 			monthCalls: 0,
 			monthWins: 0,
-			totalTrades: MIN_CALLS_FOR_RANK,
-			winRate: 80
+			earlierCalls: MIN_CALLS_FOR_RANK,
+			earlierWins: 40
 		});
 		await seedMember({
 			slug: unranked,
 			monthAnchor,
 			monthCalls: 0,
 			monthWins: 0,
-			totalTrades: MIN_CALLS_FOR_RANK - 1,
-			winRate: 100
+			earlierCalls: MIN_CALLS_FOR_RANK - 1,
+			earlierWins: MIN_CALLS_FOR_RANK - 1
 		});
 
 		const board = await listAffiliationStats({ kind: 'university' });
@@ -295,9 +371,7 @@ describe.if(dbAvailable)('the open month', () => {
 			slug,
 			monthAnchor,
 			monthCalls: MIN_CALLS_FOR_RANK,
-			monthWins: 40,
-			totalTrades: MIN_CALLS_FOR_RANK,
-			winRate: 80
+			monthWins: 40
 		});
 
 		await seedMember({ slug, monthAnchor, monthCalls: 30, monthWins: 30, worldsOptIn: false });
@@ -319,7 +393,7 @@ describe.if(dbAvailable)('the open month', () => {
 		expect(board.find((r) => r.affiliationIdentifier === slug)?.monthWins).toBe(40);
 	});
 
-	test('reads of the same open month share one clearing read', async () => {
+	test('reads of the same open month share one clearing read per window', async () => {
 		const { monthAnchor, nowMs } = uniqueOpenMonth();
 		const slug = uniqueSlug();
 
@@ -328,7 +402,8 @@ describe.if(dbAvailable)('the open month', () => {
 		await getAffiliationStats({ kind: 'university', affiliationIdentifier: slug, nowMs });
 		await listAffiliationStats({ kind: 'university', nowMs });
 
-		expect(settled?.reads()).toBe(1);
+		// One for the lifetime window, one for the month.
+		expect(settled?.reads()).toBe(2);
 	});
 });
 
@@ -356,8 +431,8 @@ describe.if(dbAvailable)('a stored opt-out that is not a boolean', () => {
 				monthAnchor,
 				monthCalls: MIN_CALLS_FOR_RANK,
 				monthWins: 40,
-				totalTrades: MIN_CALLS_FOR_RANK,
-				winRate: 80,
+				earlierCalls: MIN_CALLS_FOR_RANK,
+				earlierWins: 40,
 				worldsOptIn: 'x'
 			}),
 			await seedMember({
@@ -365,8 +440,8 @@ describe.if(dbAvailable)('a stored opt-out that is not a boolean', () => {
 				monthAnchor,
 				monthCalls: 10,
 				monthWins: 5,
-				totalTrades: 10,
-				winRate: 50,
+				earlierCalls: 10,
+				earlierWins: 5,
 				worldsOptIn: 2
 			})
 		];

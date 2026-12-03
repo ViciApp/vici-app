@@ -12,16 +12,7 @@ import {
 	COMEBACK_AWAY_DAYS,
 	COMEBACK_BALANCE_FLOOR_BASE_UNITS,
 	COMEBACK_RESTORE_TARGET_BASE_UNITS,
-	CONTRARIAN_PRICE_THRESHOLD,
-	CONTRARIAN_WIN_TARGET,
-	LEAGUE_FOUNDER_MIN_MEMBERS,
-	MARATHON_DAILY_STREAK_TARGET,
-	ON_FIRE_STREAK_TARGET,
-	ONBOARDING_M2_TRADE_COUNT,
-	ONBOARDING_M3_TRADE_COUNT,
 	ONBOARDING_MILESTONE_AMOUNTS,
-	ORACLE_ACCURACY_TARGET,
-	ORACLE_TRADES_TARGET,
 	parseVxp,
 	REFERRAL_MAX_PAID,
 	REFERRAL_VXP_BONUS_BASE_UNITS,
@@ -44,7 +35,6 @@ import {
 } from '../../src/vxp/constants';
 import {
 	extractBlock,
-	extractDecimalConst,
 	extractIntConst,
 	extractNumericRecord,
 	extractProductConst,
@@ -69,7 +59,7 @@ describe('shared drift: VXP award types', () => {
 
 	test('backend award types are the app union plus the onboarding starter', () => {
 		// The backend books the onboarding starter through the same awards
-		// table, while the satellite tracked it in a dedicated collection, so
+		// table, and the app never names it as an award type, so
 		// 'onboarding' is the single deliberate backend-only member.
 		const backend: string[] = [...VXP_AWARD_TYPES];
 
@@ -250,8 +240,6 @@ describe('shared drift: VXP amounts', () => {
 });
 
 describe('shared drift: server-evaluated award rules', () => {
-	const achievements = readRepoSource('src/lib/utils/achievements.utils.ts');
-
 	test('the streak forgiveness window matches the app streak engine', () => {
 		expect(STREAK_MAX_CONTINUING_DAY_DELTA).toBe(
 			extractIntConst({
@@ -261,65 +249,30 @@ describe('shared drift: server-evaluated award rules', () => {
 		);
 	});
 
-	test('achievement unlock thresholds match the app evaluator', () => {
+	test('the achievement accuracy gate matches the app Flow gate', () => {
 		expect(ACHIEVEMENT_ACCURACY_GATE_CALLS).toBe(
 			extractIntConst({
 				source: readRepoSource('src/lib/constants/flow-rewards.constants.ts'),
 				constName: 'ACCURACY_GATE_CALLS'
 			})
 		);
-
-		const thresholds: Record<string, number> = {
-			CONTRARIAN_PRICE_THRESHOLD,
-			CONTRARIAN_WIN_TARGET,
-			ON_FIRE_STREAK_TARGET,
-			ORACLE_ACCURACY_TARGET,
-			ORACLE_TRADES_TARGET,
-			MARATHON_DAILY_STREAK_TARGET,
-			LEAGUE_FOUNDER_MIN_MEMBERS
-		};
-
-		for (const [constName, backend] of Object.entries(thresholds)) {
-			expect({ constName, value: backend }).toEqual({
-				constName,
-				value: extractDecimalConst({ source: achievements, constName })
-			});
-		}
 	});
 });
 
 describe('shared drift: onboarding milestones', () => {
 	const onboarding = readRepoSource('src/lib/constants/vxp-onboarding.constants.ts');
 
-	test('milestone amounts match the app starter split', () => {
+	test('the app starter is the whole registration grant', () => {
 		const total = extractVxpBaseUnitsWhole({
 			source: onboarding,
 			constName: 'NEW_USER_VXP_TOTAL_BASE_UNITS'
 		});
 
-		// The whole starter lands at milestone 1, so the app writes it as the
-		// total itself rather than a second literal.
-		expect(onboarding).toMatch(/const MILESTONE_1_VXP = NEW_USER_VXP_TOTAL_BASE_UNITS;/);
-
-		const m1 = total;
-		const m2 = extractVxpBaseUnitsWhole({ source: onboarding, constName: 'MILESTONE_2_VXP' });
-
-		expect(ONBOARDING_MILESTONE_AMOUNTS.m1).toBe(parseVxp(m1));
-		expect(ONBOARDING_MILESTONE_AMOUNTS.m2).toBe(parseVxp(m2));
-		// The app computes m3 as the remainder so the three always sum to the
-		// starter total.
-		expect(ONBOARDING_MILESTONE_AMOUNTS.m3).toBe(parseVxp(total - m1 - m2));
-	});
-
-	test('m2/m3 trade-count gates match the satellite service', () => {
-		// The satellite keeps these thresholds inline in its eligibility rows
-		// rather than as named constants, so they are pinned where they live.
-		const satellite = readRepoSource('src/satellite/services/vxp-onboarding.services.ts');
-		const m2 = satellite.match(/mk:\s*'m2',\s*eligible:\s*tradeCount\s*>=\s*(\d+)/);
-		const m3 = satellite.match(/mk:\s*'m3',\s*eligible:\s*tradeCount\s*>=\s*(\d+)/);
-
-		expect(ONBOARDING_M2_TRADE_COUNT).toBe(Number(m2?.[1]));
-		expect(ONBOARDING_M3_TRADE_COUNT).toBe(Number(m3?.[1]));
+		// The app shows the starter as one figure, so the API must pay all of
+		// it at registration and nothing at the call-gated milestones.
+		expect(ONBOARDING_MILESTONE_AMOUNTS.m1).toBe(parseVxp(total));
+		expect(ONBOARDING_MILESTONE_AMOUNTS.m2).toBe(ZERO);
+		expect(ONBOARDING_MILESTONE_AMOUNTS.m3).toBe(ZERO);
 	});
 });
 

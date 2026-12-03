@@ -7,13 +7,13 @@ import { derived, get, writable, type Readable } from 'svelte/store';
 /**
  * Session-durable in-memory cache of the last avatar parts the user committed
  * from the editor. The profile doc is the cross-session persistence layer, but
- * its write can fail (offline, satellite rejection, sandboxed/IC asset host
- * with no reachable backend). Without a fallback, a failed persist would roll
- * the optimistic `userStore` write back and the user's freshly-picked face
- * would silently revert. This cache holds the committed picks for the rest of
- * the session so an edit never vanishes mid-session even when the persist
- * never lands. It is intentionally module-scoped (lives for the page session,
- * cleared on reload) and never written to disk.
+ * its write can fail (offline, an API rejection, no reachable API). Without a
+ * fallback, a failed persist would roll the optimistic `userStore` write back
+ * and the user's freshly-picked face would silently revert. This cache holds
+ * the committed picks for the rest of the session so an edit never vanishes
+ * mid-session even when the persist never lands. It is intentionally
+ * module-scoped (lives for the page session, cleared on reload) and never
+ * written to disk.
  *
  * Keyed to the committing account's `owner` (principal text) so it only ever
  * applies to the account that made the edit. Without the key, a sign-out /

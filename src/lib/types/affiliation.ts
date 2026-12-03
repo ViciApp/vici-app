@@ -7,24 +7,18 @@ import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
  * prevents users from chasing the Worlds leaderboard by hopping
  * between schools / nations mid-season.
  *
- * Distinct collection from `league_members` so the lock doesn't
- * leak into user-created leagues (those have free leave + kick).
+ * Distinct table from `league_members` so the lock doesn't leak into
+ * user-created leagues (those have free leave + kick).
  *
- * Doc key: `${memberPrincipal}/${kind}/${affiliationIdentifier}`
- * so a user can hold one university + one country row
- * simultaneously. A second write at the same `(member, kind)` after
- * the lock expires is a valid update (the user picks a new school);
- * during the lock window the delete-assert blocks the implicit
- * "leave-then-rejoin" path.
+ * A user holds one university + one country row simultaneously (the
+ * API's `affiliations` table is keyed by member + kind). Switching
+ * identifiers is a leave-then-join of that slot, so the API rejects
+ * it, like a plain leave, until the lock expires (`setAffiliation` /
+ * `removeAffiliation` in `backend/src/worlds/affiliations.ts`).
  *
- * Field naming note: `affiliationIdentifier` (not `affiliationId`).
- * Juno's `JsonData` derive macro auto-wraps `Option<NestedStruct>`
- * fields in a `#[serde(rename_all = "camelCase")]` mirror, but the
- * serde camelCase rename + something about the `Id` tail produced a
- * Candid type whose field name didn't round-trip back to the
- * snake_case wire: every `listMyAffiliations` call trapped with
- * `missing field 'affiliationId'`. Spelling it out as `*Identifier`
- * sidesteps the rename quirk.
+ * Field naming note: `affiliationIdentifier` (not `affiliationId`)
+ * matches the API's wire field and its `affiliation_identifier`
+ * column.
  */
 
 /** The Worlds slots: a user holds at most one affiliation of each kind. */
@@ -36,19 +30,17 @@ export const isAffiliationKind = (value: string): value is AffiliationKind =>
 	(AFFILIATION_KINDS as readonly string[]).includes(value);
 
 export interface AffiliationDoc {
-	/** Member principal text. Matches the prefix in the doc key. */
+	/** Member principal text. */
 	member: string;
-	/** Which slot. Part of the doc key so a user can hold one of each
-	 *  kind at once. */
+	/** Which slot. A user holds one of each kind at once. */
 	kind: AffiliationKind;
 	/** External identifier: university slug (`mit`, `usp`) or
 	 *  ISO-3166 alpha-2 country code. */
 	affiliationIdentifier: string;
 	/** Join timestamp (ms since epoch). Immutable. */
 	joinedAtMs: number;
-	/** Server-computed `joinedAtMs + AFFILIATION_LOCK_MS`. Defended
-	 *  by `assertSetAffiliation`. Used by `assertDeleteAffiliation`
-	 *  to reject early-leave attempts. */
+	/** Server-computed `joinedAtMs + AFFILIATION_LOCK_MS`, never client
+	 *  input. The API rejects an early leave or switch against it. */
 	lockedUntilMs: number;
 }
 
@@ -56,17 +48,3 @@ export interface AffiliationDoc {
  * Lock window: 90 days.
  */
 export const AFFILIATION_LOCK_MS = 90 * DAY_IN_MS;
-
-/**
- * Canonical key builder: keep all `affiliations` writes in lockstep
- * with what the satellite assert expects.
- */
-export const affiliationKey = ({
-	memberPrincipal,
-	kind,
-	affiliationIdentifier
-}: {
-	memberPrincipal: string;
-	kind: AffiliationKind;
-	affiliationIdentifier: string;
-}): string => `${memberPrincipal}/${kind}/${affiliationIdentifier}`;

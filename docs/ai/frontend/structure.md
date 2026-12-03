@@ -12,6 +12,7 @@ src/
 ├── app.d.ts                Ambient SvelteKit types
 ├── app.html                HTML shell
 ├── custom-events.d.ts      Ambient custom-event types for Svelte
+├── hooks.server.ts         Fills the HTML shell at render (the landing's title cover script)
 ├── landing.css             Unscoped shared primitives (`.flow-card`, `.btn`, `.tag`, …), imported by app.css
 │
 ├── routes/                 SvelteKit file-based routing, one folder per URL
@@ -30,8 +31,7 @@ src/
 ├── lib/                    Application code (cross-route)
 │   ├── components/         UI grouped by feature (see below)
 │   ├── services/           Side-effectful orchestration (`*.services.ts`)
-│   ├── api/                Wrappers around generated declarations (`*.api.ts`)
-│   ├── canisters/          IC actor factories (`*.canister.ts`)
+│   ├── canisters/          Engine error mapping (`clearing.errors.ts`)
 │   ├── stores/             Writable / readable Svelte stores (`*.store.ts`)
 │   ├── derived/            Derived stores (`*.derived.ts`)
 │   ├── schema/             Zod schemas (`*.schema.ts`)
@@ -40,19 +40,14 @@ src/
 │   ├── types/              TS interfaces / types
 │   ├── constants/          Static config / lookup tables / routes / canister IDs
 │   ├── utils/              Pure helpers: no I/O, no DOM
-│   ├── actors/             Generic actor helpers
 │   ├── actions/            Svelte `use:` actions (e.g. click-outside)
 │   ├── assets/             Bundled assets imported by code (flags/ behind COUNTRY_FLAGS)
-│   ├── dev/                Dev-build-only hooks (Playwright e2e reset, open sign-ups)
 │   ├── env/                Runtime env types
-│   └── web2/               HTTP-backend seam (approved, migration-scoped: mode
-│                           flag + typed /api/v1 client; grows one adapter per
-│                           swapped domain and is absorbed into api/ + services/
-│                           when the satellite is decommissioned; see
-│                           web2-backend-mode.md)
+│   └── api-client/         The HTTP API client: typed /api/v1 wrappers, the
+│                           candid wire mappers and the cookie-session store
+│                           (see api-client.md)
 │
-├── satellite/              Juno satellite (TS canister functions). See ../satellite/.
-├── service-worker/         Navigation-fallback worker for the OAuth callback (see its header)
+├── service-worker/         Navigation-fallback worker (see its header)
 ├── tests/                  Unit tests mirroring src/ (see testing.md)
 └── declarations/           Generated bindings (DO NOT hand-edit)
 ```
@@ -73,7 +68,6 @@ top-level group:
 - `claim/`: legacy-to-new-app migration banners.
 - `dash/`: Dashboard surfaces.
 - `dev/`: dev-build-only tooling (`TweaksPanel`).
-- `guest/`: signed-out guest conversion funnel.
 - `icons/`: bespoke icons not covered by `@lucide/svelte`.
 - `layout/`: app chrome (`ScreenHeader`, `DesktopAppNav`, `MobileNav`).
 - `landing/`: the signed-out landing's pieces (`LandingNav`, `LandingDeck`, `LandingMarkets`, `LandingFooter`, …).
@@ -108,8 +102,6 @@ so agents must.
 | `*.svelte`           | Component (PascalCase filename)                            | `FlowCard.svelte`, `SignInActions.svelte`      |
 | `*.svelte.ts`        | Module that uses Svelte 5 runes outside a component        | _(rare today; introduce as needed)_            |
 | `*.services.ts`      | Side-effectful module (calls APIs, mutates stores, toasts) | `market.services.ts`, `collateral.services.ts` |
-| `*.api.ts`           | Wrapper around a canister actor / generated declaration    | `clearing.api.ts`, `registry.api.ts`           |
-| `*.canister.ts`      | IC actor factory                                           | `clearing.canister.ts`                         |
 | `*.store.ts`         | Writable / readable Svelte store factory                   | `markets.store.ts`, `user.store.ts`            |
 | `*.derived.ts`       | Derived Svelte store                                       | `markets.derived.ts`                           |
 | `*.schema.ts`        | Zod schema                                                 | `profile.schema.ts`                            |
@@ -153,10 +145,29 @@ copy. The exception is when calling external libraries that already use
 the word "bet"; wrap the boundary so it doesn't leak into Vici code.
 
 The ban covers the whole betting lexicon in **every** locale, not just the
-word "bet": no "wager" / "stake" / "odds", no `Apuesta` / `Aposta` /
-`Mise` / `Posta` / `Einsatz` / `赌注` in user-visible copy. The single
-deliberate exception is the legal disclosure (`footer.disclosure`,
-"cannot be wagered" and its translations); never reword it.
+word "bet". The words that replace it, approved for the whole app:
+
+| Betting word              | Prediction word                                            |
+| ------------------------- | ---------------------------------------------------------- |
+| bet, wager                | call (make a call, predict)                                |
+| odds, quote               | chance ("55% chance"); price when it is the market price   |
+| stake (the amount)        | call size; as a verb, "uses N VXP"                         |
+| staked, at stake, in play | open ("in N open calls", "VXP in open calls")              |
+| payout, win (VXP)         | "earns N VXP if right"; a wrong call loses the VXP it used |
+
+Each locale reuses the word it already has for a call (`previsione`,
+`prédiction`, `Vorhersage`, `predicción`, `previsão`, `预测`). No
+multipliers. Winning a battle, a match or a round is not a payout and
+stays.
+
+`npm run check:i18n` rejects the lexicon in every catalog value:
+`BETTING_TERMS` in
+[`scripts/check-locale-catalogs.mjs`](../../../scripts/check-locale-catalogs.mjs)
+is the only list of the banned words, per locale, with the false
+positives it steps around (mail, "Mise à jour", `{placeholder}` names).
+Extend it there, never here. The legal texts in
+`legal-docs.constants.ts` name gambling to rule it out; they are not
+catalog copy, the check never reaches them, and they are never reworded.
 
 ### Imports: aliases only
 
@@ -173,15 +184,12 @@ one extensionless import: `package.json` maps it straight to
 | --------------- | ------------------ |
 | `#lib`          | `src/lib`          |
 | `#declarations` | `src/declarations` |
-| `#satellite`    | `src/satellite`    |
 | `#root`         | repo root          |
 
 ```ts
 import { localeStore } from '#lib/stores/locale.store.ts';
 import type { Market } from '#lib/types/market.ts';
-import { getPositions } from '#lib/api/clearing.api.ts';
 import { ZERO } from '#lib/constants/app.constants.ts';
-import { syncRoleToEngineOnSet } from '#satellite/services/engine-sync.services.ts';
 import { t } from '#lib/utils/i18n.utils.ts';
 import type { _SERVICE as ClearingService } from '#declarations/clearing/clearing.d.ts';
 ```
@@ -191,10 +199,6 @@ import type { _SERVICE as ClearingService } from '#declarations/clearing/clearin
 - Relative imports across folders (`../../...`) under `src/**` (eslint
   `local-rules/no-relative-imports`).
 - Hand-edits to `src/declarations/**` (regenerate via `npm run did`).
-- Hand-edits to `src/satellite/satellite.did` /
-  `src/satellite/satellite_extension.did` /
-  `src/satellite/api-schemas.ts` (regenerated by
-  `npm run juno:functions:build`).
 - `0n` literal: use `ZERO` from `#lib/constants/app.constants.ts` (eslint).
 - `return undefined;`: bare `return;` for early exits, or comment-explain
   in `catch` blocks (eslint).
@@ -237,9 +241,9 @@ import type { _SERVICE as ClearingService } from '#declarations/clearing/clearin
    `#lib/components/<feature>/<Name>.svelte`.
 4. **Is it a side-effectful operation?** → `*.services.ts` under
    `#lib/services/`.
-5. **Is it a thin wrapper around a canister actor?** → `*.api.ts` under
-   `#lib/api/`. Use the matching `#lib/canisters/*.canister.ts` for the
-   actor factory.
+5. **Is it a canister read?** → it belongs on the API, which serves every
+   engine and ledger read: add a route in `backend/` and a call in
+   `#lib/api-client/client.ts`. The browser holds no agent.
 6. **Is it a pure helper?** → `*.utils.ts` under `#lib/utils/`.
 7. **Is it a constant / enum / lookup table?** → `*.constants.ts` in
    `#lib/constants/`, or a TS enum in `#lib/enums/` if it's a closed set

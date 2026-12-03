@@ -88,8 +88,6 @@
 		color: var(--text-muted);
 		font-size: var(--t-12);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-metadata-events input,

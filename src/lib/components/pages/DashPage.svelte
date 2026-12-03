@@ -29,11 +29,10 @@
 	import DashStackCard from '#lib/components/dash/DashStackCard.svelte';
 	import DashStackSheet from '#lib/components/dash/DashStackSheet.svelte';
 	import ResolutionReveal from '#lib/components/market/ResolutionReveal.svelte';
-	import { USD_DECIMALS, ZERO } from '#lib/constants/app.constants.ts';
+	import { USD_DECIMALS } from '#lib/constants/app.constants.ts';
 	import { primaryMicro } from '#lib/constants/market-taxonomy.constants.ts';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
 	import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
-	import { balanceDomain } from '#lib/derived/balance-domain.derived.ts';
 	import { marketTags } from '#lib/derived/market-tags.derived.ts';
 	import { orders } from '#lib/derived/orders.derived.ts';
 	import { positions } from '#lib/derived/positions.derived.ts';
@@ -42,14 +41,14 @@
 		resolvedPositionsNotInitialized
 	} from '#lib/derived/resolved-positions.derived.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
+	import { myUserStats } from '#lib/derived/user-stats.derived.ts';
 	import {
 		vxpBacked,
 		vxpHoldingsNotInitialized,
 		vxpHoldingsTotal,
 		vxpSpendable
 	} from '#lib/derived/vxp-holdings.derived.ts';
-	import { getProfile, syncMyStats } from '#lib/services/profile.services.ts';
-	import { loadMyUserStats } from '#lib/services/user-stats.services.ts';
+	import { getProfile } from '#lib/services/profile.services.ts';
 	import { friendsListStore } from '#lib/stores/friends.store.ts';
 	import { markResolutionsSeen, maturedResolutions } from '#lib/stores/inbox.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -57,7 +56,6 @@
 	import { profilesStore } from '#lib/stores/profiles.store.ts';
 	import { userStore } from '#lib/stores/user.store.ts';
 	import type { CallSide, Market } from '#lib/types/market.ts';
-	import type { UserStatsDoc } from '#lib/types/user-stats.ts';
 	import {
 		decimalFixedValueToNumber,
 		formatRelativeAgoShort,
@@ -82,7 +80,7 @@
 	const accuracyPct = $derived(accuracyValue.toFixed(1));
 	const streak = $derived(profile?.dailyStreak ?? 0);
 
-	let userStats = $state<UserStatsDoc | undefined>(undefined);
+	const userStats = $derived($myUserStats);
 
 	// ─── Holdings (playground / VXP domain) ────────────────────────────
 	const holdingsDisplay = $derived(
@@ -110,7 +108,7 @@
 		const micro = primaryMicro($marketTags[market.id] ?? []);
 
 		return nonNullish(micro)
-			? categoryLabel({ category: micro, variant: 'full', locale: $localeStore })
+			? categoryLabel({ category: micro, locale: $localeStore })
 			: t({ locale: $localeStore, key: 'dash.build.category_fallback' });
 	};
 
@@ -339,44 +337,16 @@
 	const starterRows = $derived(openMarketsByVolume.slice(0, 3).map(toZeroRow));
 	const moreRows = $derived(openMarketsByVolume.slice(0, 2).map(toZeroRow));
 
-	// Day-1 calibrating caption: names when the soonest-expiring live position
-	// settles. The in-flight list itself is the full `openCalls` set below.
-	const firstCallEntry = $derived.by<{ market: Market } | undefined>(() => {
-		const [position] = [...activePositionsAll].sort((a, b) => {
-			const ma = marketById.get(a.marketId);
-			const mb = marketById.get(b.marketId);
-
-			return Number(ma?.expiryDate ?? ZERO) - Number(mb?.expiryDate ?? ZERO);
-		});
-		const market = position ? marketById.get(position.marketId) : undefined;
-
-		if (isNullish(position) || isNullish(market)) {
-			return;
-		}
-
-		return { market };
-	});
-	const firstCallTimer = $derived(
-		firstCallEntry ? timerOf(firstCallEntry.market) : (openCalls[0]?.timer ?? '')
-	);
-
 	onMount(async () => {
 		if (isNullish(profile)) {
 			return;
 		}
 
 		try {
-			await syncMyStats({ domain: $balanceDomain });
 			const profileDoc = await getProfile(profile.owner);
 			userStore.update((s) => ({ ...s, profile: profileDoc.data }));
 		} catch (err) {
-			console.error('DashPage: failed to recompute stats', err);
-		}
-
-		try {
-			userStats = await loadMyUserStats(profile.owner);
-		} catch (err) {
-			console.error('DashPage: failed to load user_stats', err);
+			console.error('DashPage: failed to refresh the profile', err);
 		}
 	});
 </script>
@@ -394,7 +364,6 @@
 	<div class="db-screen">
 		<DashBuildZero
 			day1={isDay1Pending}
-			{firstCallTimer}
 			{holdingsDisplay}
 			{inPlayDisplay}
 			loading={$vxpHoldingsNotInitialized}

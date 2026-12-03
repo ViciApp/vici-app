@@ -1,7 +1,7 @@
 import type { ClearingDid } from '#declarations';
 import type { MarketIdSchema } from '#lib/schema/market.schema.ts';
 import type { Token } from '#lib/types/token.ts';
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 import type * as z from 'zod';
 
 export type MarketId = z.infer<typeof MarketIdSchema>;
@@ -23,10 +23,10 @@ export type CallSide = 'YES' | 'NO';
 
 /**
  * Three possible Flow-mode gestures: tap/swipe `YES`, swipe `NO`, or
- * swipe up to `SKIP`. Used by `FlowCard` / `FlowMode` for the commit
+ * swipe up to `PASS`. Used by `FlowCard` / `FlowMode` for the commit
  * choreography and by `motion-engine.utils.ts` for the beat payload.
  */
-export type FlowAction = CallSide | 'SKIP';
+export type FlowAction = CallSide | 'PASS';
 
 export interface Market {
 	id: MarketId;
@@ -120,4 +120,20 @@ export interface Market {
 	 * `forkedFrom === undefined`.
 	 */
 	forkedFrom?: MarketId;
+	/**
+	 * The market's cover picture (a path under the app's cover folder), from
+	 * the series' registry `banner_url`. `undefined` when the series has none:
+	 * surfaces then draw the generated artwork.
+	 */
+	coverUrl?: string;
+}
+
+/** The activity behind a market's price, every figure from a read that answered. */
+export interface MarketActivity {
+	/** Cumulative traded notional, in the market token's base units (the scale
+	 * of `totalVolume`, read fresh instead of trusting the list's fail-open
+	 * zero). */
+	totalVolume: bigint;
+	/** Trades the market has filled since it opened. */
+	predictions: bigint;
 }

@@ -23,11 +23,11 @@
 	import A2hsSheet from '#lib/components/pwa/A2hsSheet.svelte';
 	import { ZERO } from '#lib/constants/app.constants.ts';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { VXP_TOKEN } from '#lib/constants/tokens/tokens.ic.constants.ts';
 	import { VXP_MIN_CALL_SIZE } from '#lib/constants/vxp-economy.constants.ts';
 	import { balanceDomain } from '#lib/derived/balance-domain.derived.ts';
 	import { featuredEvent, featuredEventActive } from '#lib/derived/featured-event.derived.ts';
-	import { guestMode } from '#lib/derived/guest.derived.ts';
 	import { playgroundFlowTradeUnitLabel } from '#lib/derived/playground.derived.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { vxpSpendable } from '#lib/derived/vxp-holdings.derived.ts';
@@ -41,7 +41,6 @@
 	import { showCompanion } from '#lib/stores/companion.store.ts';
 	import { setFlowBeatActive } from '#lib/stores/flow-beat.store.ts';
 	import { advanceFlow, peekFlow } from '#lib/stores/flow.store.ts';
-	import { recordGuestPick } from '#lib/stores/guest.store.ts';
 	import { markResolutionsSeen, maturedResolutions } from '#lib/stores/inbox.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { marketLanguagePreference } from '#lib/stores/market-language.store.ts';
@@ -228,8 +227,7 @@
 	const priceHistoryInFlight = new SvelteSet<MarketId>();
 	let userSignals = $state<UserMarketSignals>({
 		categoryAcc: {},
-		priorCalls: {},
-		followedLean: {}
+		priorCalls: {}
 	});
 
 	let exitX = $state(0);
@@ -289,7 +287,7 @@
 	$effect(() => () => setFlowBeatActive(false));
 
 	// Per-swipe commit pop: "CALLED YES · {amount} IN PLAY (+bonus VXP)".
-	// Fires on every committed YES / NO swipe (SKIP renders nothing). A
+	// Fires on every committed YES / NO swipe (PASS renders nothing). A
 	// swipe PLACES a call; the pop confirms the act, it does not imply a
 	// payout. `key` remounts the component on consecutive commits so the
 	// `xp-toast-pop` envelope replays. Self-dismisses ~1 s after mount.
@@ -669,13 +667,13 @@
 
 		// Product analytics: the swipe is the core Layer Zero funnel step. A YES /
 		// NO on the ViciXP domain carries the call size, so the sizes players
-		// pick are measurable; a skip sizes nothing.
+		// pick are measurable; a pass sizes nothing.
 		track({
 			name: 'flow_swipe',
 			source: 'flow',
 			marketId: currentMarket.id,
 			label: action,
-			...(action !== 'SKIP' && isViciXp($balanceDomain) ? { value: Number(tradeAmount) } : {})
+			...(action !== 'PASS' && isViciXp($balanceDomain) ? { value: Number(tradeAmount) } : {})
 		});
 
 		// Funds gate: a YES / NO commits real collateral, and the engine
@@ -686,7 +684,7 @@
 		// both the signed-in check and the loaded check; while it's absent
 		// there is nothing to gate on and the engine stays the authority.
 		if (
-			action !== 'SKIP' &&
+			action !== 'PASS' &&
 			nonNullish($collateralsStore) &&
 			$vxpSpendable - sessionCommittedUsd < callMarginUsd(currentMarket)
 		) {
@@ -708,10 +706,10 @@
 			exitX = -500;
 			exitY = 20;
 			vibrate('firm-tap');
-		} else if (action === 'SKIP') {
+		} else if (action === 'PASS') {
 			exitX = 0;
 			exitY = -500;
-			// Skip is a negative-state: softer beat than YES / NO so the
+			// Pass is a negative-state: softer beat than YES / NO so the
 			// rhythm reads "passed" not "committed".
 			vibrate('soft-tick');
 		}
@@ -723,7 +721,7 @@
 		committedMarketId = currentMarket.id;
 
 		// Daily-streak bump: fires once per session on the first
-		// committed swipe. Any of YES / NO / SKIP qualifies (streak
+		// committed swipe. Any of YES / NO / PASS qualifies (streak
 		// progresses on any swipe).
 		if (!hasMarkedActiveThisSession) {
 			const bump = applyDailyStreakBump({ streak: dailyStreak, lastActiveDay });
@@ -764,14 +762,14 @@
 			}
 		}
 
-		if (action === 'SKIP') {
-			// Skip is a no-op for the session combo: it doesn't bump
-			// (skip isn't a call) and doesn't reset (skip is neutral:
+		if (action === 'PASS') {
+			// Pass is a no-op for the session combo: it doesn't bump
+			// (a pass isn't a call) and doesn't reset (a pass is neutral:
 			// it's not a win and not a loss). The daily streak still
 			// bumps via `applyDailyStreakBump` above; streak progresses
-			// on any swipe, YES / NO / SKIP all count at that layer.
+			// on any swipe, YES / NO / PASS all count at that layer.
 			recordMotionSwipe({
-				side: 'SKIP',
+				side: 'PASS',
 				dailyDone: sessionBaseline + callsCount,
 				dailyTarget: sittingGoal,
 				dailyJustCompleted: false,
@@ -784,36 +782,6 @@
 
 		const amountHuman = Number(tradeAmount) || 0;
 		const marginUsd = callMarginUsd(currentMarket);
-
-		// Guest preview branch: a guest pick never reaches the engine. We
-		// record it as an in-session preview pick (marketId / side only, no
-		// amount) purely to power the conversion cadence, and skip `placeOrder`
-		// / the identity call entirely. Free guest play therefore can't move
-		// market prices. The session-amount accounting and the funds gate are
-		// member-only (the guest has no balance), so they are bypassed here.
-		if ($guestMode) {
-			const guestPickNumber = recordGuestPick({ marketId: currentMarket.id, side: action });
-
-			// `position_taken` with `source: 'guest_flow'` separates guest
-			// activity from member activity without a new event; `count` is the
-			// persisted session pick number (the cadence counter), so it stays
-			// consistent across a reload rather than tracking this sitting's
-			// in-memory `callsCount`.
-			track({
-				name: 'position_taken',
-				source: 'guest_flow',
-				marketId: currentMarket.id,
-				label: action,
-				count: guestPickNumber
-			});
-
-			callsCount += 1;
-			streak += 1;
-			flowTick();
-			finishCommitAdvance();
-
-			return;
-		}
 
 		sessionCommittedUsd += marginUsd;
 
@@ -866,7 +834,7 @@
 		sessionCalledVxp += amountHuman;
 
 		// Daily-goal bump: every committed YES / NO counts toward the
-		// day's goal (skips returned early above). The OPTIMISTIC local bump
+		// day's goal (passes returned early above). The OPTIMISTIC local bump
 		// runs first so the in-session cadence / cap takeover react instantly;
 		// it rolls over to a fresh day if needed and caps at the hard cap.
 		// This is the cross-session streak / hard-cap source; the engine's
@@ -891,7 +859,7 @@
 
 		const goalPrincipal = $userStore.user?.key;
 
-		// Record the swipe SERVER-side: the satellite owns the count. Chained
+		// Record the swipe SERVER-side: the API owns the count. Chained
 		// through the FIFO queue so fast swiping can't fire records
 		// concurrently; the reply only ever raises today's count.
 		if (nonNullish(goalPrincipal)) {
@@ -899,7 +867,7 @@
 		}
 
 		// Per-swipe sound cue: one tick per committed call (YES / NO).
-		// SKIP returned early above and is intentionally silent, mirroring
+		// PASS returned early above and is intentionally silent, mirroring
 		// the haptic channel. On iOS Safari (no Vibration API) this tick is
 		// the only swipe feedback the user gets.
 		flowTick();
@@ -1058,7 +1026,7 @@
 		// Non-gating commit: the per-swipe `XpToast` above is the feedback;
 		// no full-stage overlay (it would double-stack with the toast / the
 		// ambient pop). The deck advances after the short commit-feedback
-		// beat. SKIP returned earlier with its own quick chip.
+		// beat. PASS returned earlier with its own quick chip.
 		finishCommitAdvance();
 	};
 
@@ -1334,16 +1302,15 @@
 	});
 
 	// Top bar deck-scope label: when the featured event is active the
-	// deck is filtered to it (e.g. "WORLD CUP"); otherwise fall back
+	// deck is filtered to it (e.g. "World Cup"); otherwise fall back
 	// to a neutral all-markets label. Prefers `shortTitle` over
-	// `title` so the chip stays narrow (a full "2026 FIFA WORLD CUP"
-	// crowds the streak chip out of the row). Uppercased to match
-	// the chip's allcaps tracking.
+	// `title` so the chip stays narrow (a full "2026 FIFA World Cup"
+	// crowds the streak chip out of the row).
 	const topBarCategoryLabel = $derived.by(() => {
 		if ($featuredEventActive) {
 			const e = $featuredEvent;
 
-			return (e.shortTitle ?? e.title).toUpperCase();
+			return e.shortTitle ?? e.title;
 		}
 
 		return t({ locale: $localeStore, key: 'flow.deck.all_markets' });
@@ -1354,6 +1321,7 @@
 	class="flow-shell bg-background"
 	class:is-active={!completed && (loading || markets.length > 0)}
 	class:is-paused={flowPaused}
+	data-tid={TestId.FlowMode}
 >
 	{#if !loading && markets.length === 0}
 		<!-- Fetch resolved to an empty deck: surface the empty state directly
@@ -1427,7 +1395,6 @@
 					{@const metadata = marketMetadataMap.get(currentCard.id)}
 					{@const priceSeries = priceHistoryById.get(currentCard.id)}
 					{@const priorCall = userSignals.priorCalls[currentCard.id]}
-					{@const followedLean = userSignals.followedLean[currentCard.id]}
 					{@const categoryAcc = userSignals.categoryAcc[flowCategory]}
 					{#key currentIndex}
 						{#if !flowPaused}
@@ -1447,7 +1414,6 @@
 										category={flowCategory}
 										{categoryAcc}
 										committedAction={currentCard.id === committedMarketId ? committedAction : null}
-										{followedLean}
 										gesturesArmed={deckGesturesArmed}
 										interactive
 										market={currentCard}
@@ -1509,7 +1475,7 @@
 		</main>
 
 		<!-- Bottom-of-deck affordance rail: chevrons drift outward on a
-		     1.7 s ping cycle while the TAP / SKIP labels call out the
+		     1.7 s ping cycle while the TAP / PASS labels call out the
 		     non-swipe gestures. Pure visual sugar; gestures are wired in
 		     FlowCard. -->
 		<SwipeHint />
@@ -1561,7 +1527,7 @@
 		}
 
 		if (e.key === 'ArrowUp') {
-			void handleAction('SKIP');
+			void handleAction('PASS');
 		}
 	}}
 />

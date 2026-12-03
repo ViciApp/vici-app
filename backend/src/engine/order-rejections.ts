@@ -17,8 +17,11 @@ export interface OrderRejection {
 /** Every variant is named so a bindings bump cannot add one unclassified: the
  * typecheck stops until it is decided here. `undefined` marks a fault.
  * `InvalidInput` on the order paths only ever means a non-positive quantity or
- * price; `Unauthorized` cannot be the user's, since we sign with their identity. */
+ * price, and `PriceExceedsSettlementCap` a price above a `Linear` series' cap;
+ * `Unauthorized` cannot be the user's, since we sign with their identity.
+ * `AccountUnderReassignment` is an operator moving the account, not the user's. */
 export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefined> = {
+	AccountUnderReassignment: undefined,
 	ArbitrageLimitExceeded: { code: 'arbitrage_limit_exceeded', status: 409 },
 	InsufficientMargin: { code: 'insufficient_balance', status: 400 },
 	Internal: undefined,
@@ -27,6 +30,7 @@ export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefi
 	NotAuthorizedToTrade: { code: 'market_restricted', status: 403 },
 	NotOrderCreator: { code: 'not_order_creator', status: 403 },
 	OrderNotFound: { code: 'order_not_found', status: 404 },
+	PriceExceedsSettlementCap: { code: 'invalid_order', status: 400 },
 	RegistryError: undefined,
 	RegistryNotSet: undefined,
 	SelfTradingNotAllowed: { code: 'self_trade', status: 409 },

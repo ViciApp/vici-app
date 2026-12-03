@@ -1,17 +1,14 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
-	import MovedToNewApp from '#lib/components/authn/MovedToNewApp.svelte';
 	import Onboarding from '#lib/components/onboarding/Onboarding.svelte';
 	import { pageTitle } from '#lib/constants/brand.constants.ts';
 	import { PENDING_ONBOARDING_STORAGE_KEY } from '#lib/constants/profile.constants.ts';
 	import { AppPath, PublicPath } from '#lib/constants/routes.constants.ts';
-	import { userSignedIn } from '#lib/derived/user.derived.ts';
-	import { areNewSignupsMoved } from '#lib/services/new-app-redirect.services.ts';
+	import { userSignedIn, userSignedOutResolved } from '#lib/derived/user.derived.ts';
 	import {
 		applyOnboardingPicks,
 		checkNicknameAvailability
 	} from '#lib/services/profile.services.ts';
-	import { startGuestSession } from '#lib/stores/guest.store.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { notificationsStore } from '#lib/stores/notification.store.ts';
 	import { setAuthBusy, userStore } from '#lib/stores/user.store.ts';
@@ -28,7 +25,7 @@
 	// in place: the provider stack is swapped for a Finish button since they
 	// already have a session. A returning user is bounced into the app
 	// (`AppPath.Flow`): either because onboarding is already complete, or
-	// because the satellite already held a profile at sign-in
+	// because the API already held a profile at sign-in
 	// (`profileExisted`), in which case a legacy `onboardingCompleted: false`
 	// must not re-prompt.
 	const authenticated = $derived(
@@ -49,12 +46,14 @@
 		}
 	});
 
-	// Every sign-up entry on the legacy build (landing CTAs, the sign-in
-	// screen's switch, the invite and league landings, the share-link `?ref=`
-	// capture) funnels through this route, so replacing the flow here turns
-	// them all into the moved-to-the-new-app screen in one place. Fixed for the
-	// page lifetime, hence a plain read.
-	const signupsMoved = areNewSignupsMoved();
+	// Sign-in is team-only, so there is no public sign-up: a visitor without a
+	// session is sent to the landing. A team member's first sign-in still
+	// lands here, signed in, for the handle step.
+	$effect(() => {
+		if ($userSignedOutResolved) {
+			void goto(resolve(PublicPath.Landing), { replace: true });
+		}
+	});
 
 	// Pre-auth completion (signed-out): we persist the picks to
 	// `PENDING_ONBOARDING_STORAGE_KEY` so the post-sign-in layout effect
@@ -152,7 +151,7 @@
 
 		// The dev / Internet Identity providers resolve `signIn()`
 		// synchronously, so `SignInProviderStack` fires `onSuccess` while
-		// `$userSignedIn` has already flipped true but `onAuthStateChange`
+		// `$userSignedIn` has already flipped true but the session hydration
 		// hasn't landed the profile yet: there's nothing to upsert the picks
 		// onto. Rather than drop them, hand off via the same pre-auth stash the
 		// signed-out path uses and route into the app, where the `(app)` layout
@@ -179,10 +178,7 @@
 			let handleCollision = false;
 
 			if (nonNullish(result.handle)) {
-				const probe = await checkNicknameAvailability({
-					nickname: result.handle,
-					principal: currentProfile.owner
-				});
+				const probe = await checkNicknameAvailability({ nickname: result.handle });
 
 				if (probe.available) {
 					setHandle = true;
@@ -191,11 +187,10 @@
 				}
 			}
 
-			// Field-level patch (NOT a full-snapshot write): `calculateAndSyncStats` writes this
-			// same doc concurrently on this finishing login, so a stale full snapshot would lose
-			// the optimistic-version race and throw: silently dropping these picks. A handle
-			// claimed in the TOCTOU window after the probe is dropped (the rest still persists),
-			// reported via `handleApplied`.
+			// Field-level patch (NOT a full-snapshot write): another profile writer can land
+			// on the same doc during this drain, and a stale full snapshot would revert it. A
+			// handle claimed in the TOCTOU window after the probe is dropped (the rest still
+			// persists), reported via `handleApplied`.
 			const { profile: nextProfile, handleApplied } = await applyOnboardingPicks({
 				principal: currentProfile.owner,
 				handle: result.handle,
@@ -250,8 +245,8 @@
 		}
 
 		// A signed-out visitor who just authenticated via an in-page provider
-		// (passkey / passkey-backed email). `signUp()` has resolved, but Juno's
-		// `onAuthStateChange` hasn't hydrated the profile yet, so the
+		// (the email code). The sign-in has resolved, but the session
+		// hydration hasn't landed the profile yet, so the
 		// `authenticated` derived hasn't flipped: without an explicit nav the
 		// page would sit on /signup until hydration swaps in the Finish button,
 		// forcing a second tap (and a second round of network calls). Stash the
@@ -270,20 +265,12 @@
 	<title>{pageTitle(t({ locale: $localeStore, key: 'seo.signup.title' }))}</title>
 </svelte:head>
 
-{#if signupsMoved}
-	<MovedToNewApp onSignIn={() => void goto(resolve(PublicPath.SignIn))} reason="signup" />
-{:else}
+{#if $userSignedIn}
 	<Onboarding
 		{authenticated}
 		onComplete={handleComplete}
 		onPicksReady={handleCompletePreAuth}
 		onSignIn={() => void goto(resolve(PublicPath.SignIn))}
-		onSkip={(handle) => {
-			// Open the guest preview session (the handle rides through the
-			// pre-auth stash already, so conversion keeps the chosen name) and
-			// route into Flow, which the (app) layout now lets a guest reach.
-			startGuestSession(handle);
-			void goto(resolveAppPath(AppPath.Flow));
-		}}
+		onSkip={() => void goto(resolveAppPath(AppPath.Flow))}
 	/>
 {/if}

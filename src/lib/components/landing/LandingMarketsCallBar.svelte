@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isNullish } from '@dfinity/utils';
+	import { isNullish, nonNullish } from '@dfinity/utils';
 	import LandingMarketsSizeControl from '#lib/components/landing/LandingMarketsSizeControl.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingCallSide } from '#lib/types/landing-call.ts';
@@ -14,18 +14,18 @@
 	 * The Markets detail's call bar: the call-size slider and Yes / No, each
 	 * labelled with what a right call earns at the chosen size (or that there
 	 * is no price yet). Earnings use the order-book execution price, the same
-	 * preview the app's call flow shows. Fixed under the side panel's body; `sticky` inside a front-page
-	 * row, so the call stays under the thumb while the row is in view.
+	 * preview the app's call flow shows. Fixed under the detail's scrolling body.
 	 */
 	interface Props {
 		market: Market;
 		size: number;
 		onsizechange: (size: number) => void;
 		oncall: (side: LandingCallSide) => void;
-		sticky?: boolean;
+		/** The side just tapped, held while the claim it opened is up. */
+		held?: LandingCallSide;
 	}
 
-	const { market, size, onsizechange, oncall, sticky = false }: Props = $props();
+	const { market, size, onsizechange, oncall, held }: Props = $props();
 
 	const percents = $derived(sidePercents(market.yesProbability));
 
@@ -45,10 +45,13 @@
 				});
 </script>
 
-<div class="lmc" class:is-sticky={sticky}>
+<div class="lmc">
 	<LandingMarketsSizeControl onchange={onsizechange} value={size} />
 	<button
 		class="lmc-side is-yes"
+		class:is-dim={nonNullish(held) && held !== 'yes'}
+		class:is-held={held === 'yes'}
+		class:landing-call-hit={held === 'yes'}
 		disabled={isNullish(percents)}
 		onclick={() => oncall('yes')}
 		type="button"
@@ -58,6 +61,9 @@
 	</button>
 	<button
 		class="lmc-side is-no"
+		class:is-dim={nonNullish(held) && held !== 'no'}
+		class:is-held={held === 'no'}
+		class:landing-call-hit={held === 'no'}
 		disabled={isNullish(percents)}
 		onclick={() => oncall('no')}
 		type="button"
@@ -77,23 +83,6 @@
 		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--parchment) 10%, transparent);
 	}
 
-	.lmc.is-sticky {
-		position: sticky;
-		bottom: calc(8px + var(--docked-footer-inset));
-		z-index: 2;
-		margin: 0 10px 10px;
-		padding: 10px;
-		border-radius: 20px;
-		background: var(--ink-elevated);
-		box-shadow:
-			inset 0 0 0 1px color-mix(in srgb, var(--parchment) 10%, transparent),
-			0 18px 40px -22px color-mix(in srgb, var(--ink-deep) 80%, transparent);
-	}
-
-	.lmc.is-sticky .lmc-side {
-		height: 56px;
-	}
-
 	.lmc-side {
 		display: grid;
 		justify-items: center;
@@ -102,15 +91,17 @@
 		min-width: 0;
 		height: 60px;
 		border: 0;
-		border-radius: 16px;
-		font: 500 13px/1 var(--font-display);
+		border-radius: 12px;
+		font: 400 13px/1 var(--font-display);
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
-		transition: transform 140ms var(--ease-vici);
+		transition:
+			transform 120ms var(--ease-vici),
+			filter 120ms ease;
 	}
 
 	.lmc-side b {
-		font: 700 17px/1 var(--font-display);
+		font: 600 17px/1 var(--font-display);
 	}
 
 	.lmc-side span {
@@ -136,11 +127,13 @@
 
 	.is-yes {
 		background: color-mix(in srgb, var(--yes) 18%, transparent);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--yes) 24%, transparent);
 		color: var(--yes);
 	}
 
 	.is-no {
 		background: color-mix(in srgb, var(--no) 18%, transparent);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--no) 24%, transparent);
 		color: var(--no);
 	}
 
@@ -152,6 +145,26 @@
 		.is-no:hover:not(:disabled) {
 			background: color-mix(in srgb, var(--no) 24%, transparent);
 		}
+	}
+
+	/* On the phone sheet the call bar reads as its own strip. */
+	@media (max-width: 900px) {
+		.lmc {
+			background: color-mix(in srgb, var(--parchment) 5%, transparent);
+			box-shadow:
+				inset 0 1px 0 color-mix(in srgb, var(--parchment) 16%, transparent),
+				0 -16px 24px -18px color-mix(in srgb, var(--ink-deep) 80%, transparent);
+		}
+	}
+
+	/* The tapped side stays pressed while the claim it opened is up. */
+	.lmc-side.is-held {
+		box-shadow: inset 0 0 0 2px currentColor;
+		filter: brightness(1.2);
+	}
+
+	.lmc-side.is-dim {
+		opacity: 0.4;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

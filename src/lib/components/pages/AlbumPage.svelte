@@ -346,8 +346,6 @@
 		margin-top: 3px;
 		font-family: var(--font-data);
 		font-size: var(--t-11);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 		text-align: center;
 	}
 
@@ -475,9 +473,7 @@
 	}
 
 	.men-step-tier {
-		font-size: 10px;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		font-size: var(--t-11);
 		font-family: var(--font-data);
 		color: var(--text-muted);
 	}
@@ -510,8 +506,6 @@
 	.men-sheet-progress-value {
 		font-size: var(--t-11);
 		color: var(--color-primary);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 	}
 
 	.men-sheet-progress-bar {

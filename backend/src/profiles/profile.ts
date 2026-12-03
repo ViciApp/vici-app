@@ -1,9 +1,12 @@
 // Profile domain: the client-synced profile doc backed by typed columns,
 // shaped for the API (preferences sanitized, role hydrated) and read by id
-// or by search. The guarded write lives in `profile-write.ts`.
+// or by search. The guarded write lives in `profile-write.ts`; the
+// performance figures a single-profile read carries are derived by
+// `settled-stats.ts`, never stored from a client.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { query, type TxQuery } from '../db/client';
+import { EMAIL_MAX_LENGTH } from '../lib/constants';
 import { optionalMs } from '../lib/time';
 import {
 	HANDLE_PATTERN,
@@ -11,6 +14,7 @@ import {
 	MIN_NICKNAME_LENGTH,
 	nicknameUniqueKey
 } from './nickname';
+import { levelOf, NO_HISTORY_FIGURES, withSettledFigures } from './settled-stats';
 
 /** Client-facing validation failure: routes answer it as a 400/409 with the
  * message, mirroring the write-guard errors clients already handle. */
@@ -30,29 +34,18 @@ export interface ProfileRow {
 	avatar: string;
 	avatar_parts: string;
 	email: string;
-	pnl: number;
 	visibility: ProfileVisibility;
-	total_trades: number;
-	win_rate: number;
 	daily_streak: number;
 	longest_streak: number;
 	daily_goal_done: number;
 	daily_goal_date: string | null;
-	streak: number;
-	accuracy: number;
 	points: number;
-	level: number;
 	archetype: string;
 	interests: string[];
 	last_active_day: string | null;
 	deleted_at_ms: string | null;
 	hibernated_at_ms: string | null;
 	unlocked_achievements: string[];
-	contrarian_wins: number;
-	best_upset_consensus: number | null;
-	on_fire_streak: number;
-	comebacks: number;
-	winning_categories: number;
 	leagues_joined: number;
 	bouts_won: number;
 	leagues_founded: number;
@@ -92,7 +85,16 @@ export interface ProfilePreferences {
 	onboardingCompleted: boolean;
 }
 
-/** API shape of a profile: the stored doc plus the hydrated role. */
+/** The preferences another user's profile carries on a public read. The app
+ * reads only the leaderboard opt-out off someone else's profile; every other
+ * setting (saved markets, stake sizes, notifications, onboarding picks) is
+ * the owner's alone. */
+export interface PublicProfilePreferences {
+	sharing: Pick<ProfilePreferences['sharing'], 'leaderboardOptIn'>;
+}
+
+/** API shape of a profile on a public read: the stored doc plus the hydrated
+ * role, with only the {@link PublicProfilePreferences}. */
 export interface Profile {
 	userId: string;
 	nickname: string;
@@ -131,7 +133,7 @@ export interface Profile {
 	schoolStatus?: string;
 	earnedMenagerie?: string[];
 	handleLastChangeMs?: number;
-	preferences: ProfilePreferences;
+	preferences: PublicProfilePreferences;
 }
 
 /** Map the persisted visibility to the three-way sharing choice, so legacy
@@ -158,11 +160,47 @@ export const asRecord = (value: unknown): Record<string, unknown> =>
 const asBoolean = (value: unknown, fallback: boolean): boolean =>
 	typeof value === 'boolean' ? value : fallback;
 
-const asString = (value: unknown, fallback: string): string =>
-	typeof value === 'string' ? value : fallback;
+/** Longest avatar the API keeps: an image URL. */
+export const PROFILE_AVATAR_MAX_LENGTH = 2048;
 
-const asStringArray = (value: unknown): string[] =>
-	Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+/** Longest of every other free string on the profile (the serialized avatar
+ * picks, catalog ids, day keys, the preference values): far above
+ * anything the app writes, and small enough that the public reads listing
+ * profiles stay small. */
+export const PROFILE_TEXT_MAX_LENGTH = 256;
+
+/** Most entries of a catalog id list on the profile (interests, achievements,
+ * menagerie keys, Flow tags): each catalog is far smaller. */
+export const PROFILE_LIST_MAX_ITEMS = 256;
+
+/** Most saved markets one profile keeps. Saves append, so a longer list keeps
+ * its latest entries. */
+export const PROFILE_SAVED_MARKETS_MAX_ITEMS = 1000;
+
+const asString = (value: unknown, fallback: string): string =>
+	typeof value === 'string' && value.length <= PROFILE_TEXT_MAX_LENGTH ? value : fallback;
+
+/** The string entries of a list within the caps, keeping the latest
+ * `maxItems`, so a row stored before the caps reads at the bounded size. */
+const asStringArray = ({ value, maxItems }: { value: unknown; maxItems: number }): string[] =>
+	Array.isArray(value)
+		? value
+				.filter(
+					(item): item is string =>
+						typeof item === 'string' && item.length <= PROFILE_TEXT_MAX_LENGTH
+				)
+				.slice(-maxItems)
+		: [];
+
+/** A stored string within its cap; a longer one, stored before the caps,
+ * reads as unset. */
+const storedText = ({
+	value,
+	max = PROFILE_TEXT_MAX_LENGTH
+}: {
+	value: string | null | undefined;
+	max?: number;
+}): string | undefined => (nonNullish(value) && value.length <= max ? value : undefined);
 
 /**
  * Hydrates AND sanitizes the preferences bag so every field is present with
@@ -211,9 +249,12 @@ export const sanitizePreferences = ({
 			leaderboardOptIn: asBoolean(sharing.leaderboardOptIn, true),
 			worldsOptIn: asBoolean(sharing.worldsOptIn, true)
 		},
-		flowTags: asStringArray(incoming.flowTags),
+		flowTags: asStringArray({ value: incoming.flowTags, maxItems: PROFILE_LIST_MAX_ITEMS }),
 		worldCupMode: asBoolean(incoming.worldCupMode, false),
-		savedMarketIds: asStringArray(incoming.savedMarketIds),
+		savedMarketIds: asStringArray({
+			value: incoming.savedMarketIds,
+			maxItems: PROFILE_SAVED_MARKETS_MAX_ITEMS
+		}),
 		favoriteParticipantId: asString(incoming.favoriteParticipantId, ''),
 		favoriteSide:
 			incoming.favoriteSide === 'YES' || incoming.favoriteSide === 'NO'
@@ -223,47 +264,58 @@ export const sanitizePreferences = ({
 	};
 };
 
-/** Shape a stored row into the API profile: defaults applied, role hydrated
- * from the users table ('user' is the canonical "no role" state). */
-export const shapeProfile = (row: ProfileRow): Profile => ({
+/** Shape a stored row into the API doc fields both profile shapes share:
+ * defaults applied, role hydrated from the users table ('user' is the
+ * canonical "no role" state). The settled-history figures read as no record
+ * here: a single-profile read fills them in with `withSettledFigures`, a list
+ * read that shows them (the leaderboard) with the record it ranked. Free
+ * strings and lists read within the write caps, so a row stored before them
+ * reads at the bounded size and the owner's next write stores it so. */
+const shapeProfileDoc = (row: ProfileRow): Omit<Profile, 'preferences'> => ({
 	userId: row.user_id,
 	nickname: row.nickname ?? '',
-	avatar: row.avatar ?? '',
-	avatarParts: row.avatar_parts ?? '',
-	pnl: row.pnl ?? 0,
+	avatar: storedText({ value: row.avatar, max: PROFILE_AVATAR_MAX_LENGTH }) ?? '',
+	avatarParts: storedText({ value: row.avatar_parts }) ?? '',
 	visibility: row.visibility,
+	...NO_HISTORY_FIGURES,
 	...(nonNullish(row.role) && row.role !== 'user' ? { role: row.role } : {}),
-	totalTrades: row.total_trades ?? 0,
-	winRate: row.win_rate ?? 0,
 	dailyStreak: row.daily_streak ?? 0,
 	longestStreak: row.longest_streak ?? 0,
 	dailyGoalDone: row.daily_goal_done ?? 0,
 	dailyGoalDate: row.daily_goal_date ?? undefined,
-	streak: row.streak ?? 0,
-	accuracy: row.accuracy ?? 0,
 	points: row.points ?? 0,
-	level: row.level ?? 1,
-	archetype: row.archetype ?? '',
-	interests: row.interests ?? [],
-	lastActiveDay: row.last_active_day ?? undefined,
+	level: levelOf(row.points ?? 0),
+	archetype: storedText({ value: row.archetype }) ?? '',
+	interests: asStringArray({ value: row.interests, maxItems: PROFILE_LIST_MAX_ITEMS }),
+	lastActiveDay: storedText({ value: row.last_active_day }),
 	deletedAtMs: optionalMs(row.deleted_at_ms),
 	hibernatedAtMs: optionalMs(row.hibernated_at_ms),
-	unlockedAchievements: row.unlocked_achievements ?? [],
-	contrarianWins: row.contrarian_wins ?? 0,
-	bestUpsetConsensus: row.best_upset_consensus ?? undefined,
-	onFireStreak: row.on_fire_streak ?? 0,
-	comebacks: row.comebacks ?? 0,
-	winningCategories: row.winning_categories ?? 0,
+	unlockedAchievements: asStringArray({
+		value: row.unlocked_achievements,
+		maxItems: PROFILE_LIST_MAX_ITEMS
+	}),
 	leaguesJoined: row.leagues_joined ?? 0,
 	boutsWon: row.bouts_won ?? 0,
 	leaguesFounded: row.leagues_founded ?? 0,
 	topDecileStreak: row.top_decile_streak ?? 0,
-	lastTopDecileDay: row.last_top_decile_day ?? undefined,
-	sharpestEyeBestTier: row.sharpest_eye_best_tier ?? undefined,
+	lastTopDecileDay: storedText({ value: row.last_top_decile_day }),
+	sharpestEyeBestTier: storedText({ value: row.sharpest_eye_best_tier }),
 	schoolStatus: row.school_status ?? undefined,
-	earnedMenagerie: row.earned_menagerie ?? undefined,
-	handleLastChangeMs: optionalMs(row.handle_last_change_ms),
-	preferences: sanitizePreferences({ preferences: row.preferences, visibility: row.visibility })
+	earnedMenagerie: isNullish(row.earned_menagerie)
+		? undefined
+		: asStringArray({ value: row.earned_menagerie, maxItems: PROFILE_LIST_MAX_ITEMS }),
+	handleLastChangeMs: optionalMs(row.handle_last_change_ms)
+});
+
+const rowPreferences = (row: ProfileRow): ProfilePreferences =>
+	sanitizePreferences({ preferences: row.preferences, visibility: row.visibility });
+
+/** The shape of every public profile read (leaderboard, search, by-id for
+ * others, handle lookup): no email, and only the
+ * {@link PublicProfilePreferences}. */
+export const shapeProfile = (row: ProfileRow): Profile => ({
+	...shapeProfileDoc(row),
+	preferences: { sharing: { leaderboardOptIn: rowPreferences(row).sharing.leaderboardOptIn } }
 });
 
 /** A profile is hidden from PUBLIC reads iff it is soft-deleted OR
@@ -278,27 +330,42 @@ export const isPubliclyHidden = (
 export const PUBLICLY_VISIBLE_PROFILE_SQL =
 	'p.deleted_at_ms is null and p.hibernated_at_ms is null';
 
-/** The owner's own profile: the public shape plus the private email. Only
- * the /me surface and an owner-scoped read may ever serialize this; every
- * public read (leaderboard, search, by-id for others) uses shapeProfile,
- * which carries no email at all. */
-export interface OwnProfile extends Profile {
+/**
+ * A sharing opt-out as SQL over a `profiles` row aliased `p`: only a stored
+ * JSON `false` opts out, the same reading {@link sanitizePreferences} gives
+ * the profile, and a missing profile counts as opted in. It compares jsonb
+ * instead of casting the text, so a malformed stored value can never fail
+ * the query.
+ */
+const sharingOptedInSql = (flag: 'leaderboardOptIn' | 'worldsOptIn'): string =>
+	`(p.preferences #> '{sharing,${flag}}') is distinct from 'false'::jsonb`;
+
+/** "Show on global leaderboard": the filter of every public leaderboard. */
+export const LEADERBOARD_OPTED_IN_SQL = sharingOptedInSql('leaderboardOptIn');
+
+/** "Show in Worlds Universities": the roster filter of the Worlds standings. */
+export const WORLDS_OPTED_IN_SQL = sharingOptedInSql('worldsOptIn');
+
+/** The owner's own profile: the doc with the whole preferences bag and the
+ * private email. Only the /me surface and an owner-scoped read may ever
+ * serialize this; every public read uses {@link shapeProfile}. */
+export interface OwnProfile extends Omit<Profile, 'preferences'> {
 	email: string;
+	preferences: ProfilePreferences;
 }
 
 export const shapeOwnProfile = (row: ProfileRow): OwnProfile => ({
-	...shapeProfile(row),
-	email: row.email ?? ''
+	...shapeProfileDoc(row),
+	preferences: rowPreferences(row),
+	email: storedText({ value: row.email, max: EMAIL_MAX_LENGTH }) ?? ''
 });
 
-export const PROFILE_COLUMNS = `p.user_id, p.nickname, p.avatar, p.avatar_parts, p.email, p.pnl,
-	p.visibility, p.total_trades, p.win_rate, p.daily_streak, p.longest_streak,
-	p.daily_goal_done, p.daily_goal_date, p.streak, p.accuracy, p.points, p.level,
-	p.archetype, p.interests, p.last_active_day, p.deleted_at_ms::text, p.hibernated_at_ms::text,
-	p.unlocked_achievements, p.contrarian_wins, p.best_upset_consensus, p.on_fire_streak,
-	p.comebacks, p.winning_categories, p.leagues_joined, p.bouts_won, p.leagues_founded,
-	p.top_decile_streak, p.last_top_decile_day, p.sharpest_eye_best_tier, p.school_status,
-	p.earned_menagerie, p.handle_last_change_ms::text, p.preferences, u.role`;
+export const PROFILE_COLUMNS = `p.user_id, p.nickname, p.avatar, p.avatar_parts, p.email,
+	p.visibility, p.daily_streak, p.longest_streak, p.daily_goal_done, p.daily_goal_date,
+	p.points, p.archetype, p.interests, p.last_active_day, p.deleted_at_ms::text,
+	p.hibernated_at_ms::text, p.unlocked_achievements, p.leagues_joined, p.bouts_won,
+	p.leagues_founded, p.top_decile_streak, p.last_top_decile_day, p.sharpest_eye_best_tier,
+	p.school_status, p.earned_menagerie, p.handle_last_change_ms::text, p.preferences, u.role`;
 
 export const getProfileRow = async ({
 	userId,
@@ -340,7 +407,7 @@ export const getProfileView = async ({
 		return;
 	}
 
-	return callerId === userId ? shapeOwnProfile(row) : shapeProfile(row);
+	return await withSettledFigures(callerId === userId ? shapeOwnProfile(row) : shapeProfile(row));
 };
 
 const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
@@ -348,6 +415,11 @@ const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (ch) => `
 /** The shortest search query that runs: the shortest handle, so any handle
  * stays findable while a blank or one-letter query cannot list everyone. */
 export const PROFILE_SEARCH_MIN_QUERY_LENGTH = MIN_NICKNAME_LENGTH;
+
+/** The longest search query taken: room above the longest identifier a
+ * search matches (a principal's text form, 63 characters), for pasted
+ * whitespace that the search trims. */
+export const PROFILE_SEARCH_MAX_QUERY_LENGTH = 128;
 
 /** Rows one search answers at most. */
 export const PROFILE_SEARCH_MAX_RESULTS = 20;
@@ -358,6 +430,7 @@ export const PROFILE_SEARCH_MAX_RESULTS = 20;
  * {@link PROFILE_SEARCH_MIN_QUERY_LENGTH} matches nothing. Results are capped,
  * so the exact handle ranks first, then handles that start with the query:
  * the add-friend lookup picks the exact handle out of this page. */
+
 export const searchProfiles = async (queryStr: string): Promise<Profile[]> => {
 	const needle = queryStr.trim().toLowerCase();
 
@@ -426,5 +499,5 @@ export const getProfileByHandle = async (handle: string): Promise<Profile | unde
 		[exactKey, lookalikeKey, HANDLE_PATTERN.source, typed]
 	);
 
-	return nonNullish(rows[0]) ? shapeProfile(rows[0]) : undefined;
+	return nonNullish(rows[0]) ? await withSettledFigures(shapeProfile(rows[0])) : undefined;
 };

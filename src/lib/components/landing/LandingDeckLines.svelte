@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -31,8 +32,13 @@
 	});
 </script>
 
-<div class="lines">
-	<p class="line hint" class:on={showHint} aria-hidden={!showHint}>
+<div class="lines" data-landing-cover-wait>
+	<p
+		class="line hint"
+		class:on={showHint}
+		aria-hidden={!showHint}
+		data-tid={TestId.LandingDeckHint}
+	>
 		<span class="touch">{t({ locale: $localeStore, key: 'landing.deck.hint_touch' })}</span>
 		<span class="fine">{t({ locale: $localeStore, key: 'landing.deck.hint_pointer' })}</span>
 	</p>
@@ -72,8 +78,8 @@
 		text-align: center;
 		transform: translateX(-50%) translateY(6px);
 		transition:
-			opacity 220ms var(--deck-ease),
-			transform 320ms var(--deck-ease);
+			opacity 240ms var(--deck-ease),
+			transform 240ms var(--deck-ease);
 		white-space: nowrap;
 	}
 
@@ -85,7 +91,7 @@
 
 	.line {
 		padding: 8px 0;
-		font: 500 15px/1.25 var(--font-display);
+		font: 400 15px/1.25 var(--font-display);
 		text-shadow: 0 1px 12px color-mix(in srgb, var(--film-bg) 85%, transparent);
 	}
 
@@ -96,7 +102,7 @@
 		top: auto;
 		bottom: 1px;
 		width: max-content;
-		color: var(--film-accent);
+		color: var(--film-fg);
 		text-wrap: balance;
 		white-space: normal;
 	}
@@ -109,14 +115,14 @@
 		padding: 11px 16px;
 		border: 0;
 		border-radius: 999px;
-		background: var(--film-cta);
+		background: var(--landing-accent);
 		color: var(--film-bg);
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
 		transition:
-			opacity 220ms var(--deck-ease),
-			transform 320ms var(--deck-ease),
-			background 180ms var(--deck-ease);
+			opacity 240ms var(--deck-ease),
+			transform 240ms var(--deck-ease),
+			background 240ms var(--deck-ease);
 	}
 
 	.claim.on {
@@ -142,7 +148,7 @@
 		}
 
 		.claim:hover {
-			background: var(--film-cta-hover);
+			background: var(--landing-accent-hi);
 		}
 	}
 
@@ -156,7 +162,7 @@
 	@media (max-width: 420px) {
 		.line {
 			padding: 6px 0;
-			font-size: 14px;
+			font-size: 13px;
 		}
 	}
 
@@ -169,7 +175,7 @@
 			left: var(--deck-pad);
 			max-width: none;
 			padding: 7px 10px;
-			border-radius: 14px;
+			border-radius: 12px;
 			line-height: 1.35;
 			transform: translateY(6px);
 			white-space: normal;

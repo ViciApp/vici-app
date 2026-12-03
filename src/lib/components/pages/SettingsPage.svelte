@@ -13,7 +13,6 @@
 		Lock,
 		Mail,
 		Moon,
-		Rocket,
 		Scale,
 		Search,
 		Share2,
@@ -35,17 +34,12 @@
 	import AppearancePicker from '#lib/components/ui/AppearancePicker.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import LocaleSheet from '#lib/components/ui/LocaleSheet.svelte';
+	import { INFO_DOCS } from '#lib/constants/info-docs.constants.ts';
 	import { LOCALE_REGISTRY } from '#lib/constants/locale.constants.ts';
 	import { AppPath, PublicPath } from '#lib/constants/routes.constants.ts';
 	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { authPrincipal } from '#lib/derived/user.derived.ts';
 	import { flushEvents, track } from '#lib/services/analytics.services.ts';
-	import {
-		isClaimHandoffAvailable,
-		startClaimHandoff
-	} from '#lib/services/claim-handoff.services.ts';
-	// The dual-mode sign-out: the Juno delegation drop on the default
-	// backend, the cookie-session revoke in web2 mode.
 	import { signOut } from '#lib/services/identity.services.ts';
 	import { getMyJoinedAtMs, persistPreferences } from '#lib/services/profile.services.ts';
 	import { canInstall } from '#lib/stores/a2hs.store.ts';
@@ -57,6 +51,7 @@
 	import type { ButtonStatus } from '#lib/types/components.ts';
 	import type { SettingsVisibility } from '#lib/types/preferences.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
+	import { infoDocTitle } from '#lib/utils/info-doc.utils.ts';
 	import { goBack, resolveAppPath } from '#lib/utils/nav.utils.ts';
 	import { resolveSignInMethod } from '#lib/utils/signin-method.utils.ts';
 	import { visibilityToProfile } from '#lib/utils/visibility.utils.ts';
@@ -84,29 +79,6 @@
 	let signOutStatus = $state<ButtonStatus>('enabled');
 	let confirmingSignOut = $state(false);
 
-	// Account-claim handoff: a legacy-build-only row that signs the claim
-	// payload and opens the claim portal on the new stack in a new tab.
-	const claimAvailable = isClaimHandoffAvailable();
-	let claimBusy = $state(false);
-
-	const onStartClaim = async () => {
-		if (claimBusy) {
-			return;
-		}
-
-		claimBusy = true;
-
-		try {
-			const opened = await startClaimHandoff();
-
-			if (!opened) {
-				flashToast(t({ locale: $localeStore, key: 'claim.handoff.error' }));
-			}
-		} finally {
-			claimBusy = false;
-		}
-	};
-
 	// Local transient toast pill. Kept page-local instead of routing
 	// through `notificationsStore` because the surface wants a compact
 	// pill pinned to the bottom of the page, not a full-stack
@@ -126,14 +98,6 @@
 	};
 
 	let joinedAtMs = $state<number | undefined>(undefined);
-
-	const loadJoinedAt = async (principal: string) => {
-		try {
-			joinedAtMs = await getMyJoinedAtMs(principal);
-		} catch {
-			joinedAtMs = undefined;
-		}
-	};
 
 	const joinedLabel = $derived.by(() => {
 		if (isNullish(joinedAtMs)) {
@@ -161,11 +125,8 @@
 	const email = $derived($userStore.email);
 	const hasEmail = $derived(email.length > 0);
 
-	// Sign-in method sub: derived from the provider Juno records on the
-	// `#user` doc (refined by whether an email is on file), so Google /
-	// Passkey accounts surface their own label instead of collapsing into
-	// the old email-vs-II heuristic. Email-backed accounts show the address.
-	const signinMethod = $derived(resolveSignInMethod({ user: $userStore.user, hasEmail }));
+	// Sign-in method sub: email-backed accounts show the address.
+	const signinMethod = $derived(resolveSignInMethod({ hasEmail }));
 	const signinMethodSub = $derived.by(() => {
 		switch (signinMethod) {
 			case 'email':
@@ -174,10 +135,6 @@
 					key: 'settings.account.signin_method.email',
 					params: { email }
 				});
-			case 'google':
-				return t({ locale: $localeStore, key: 'settings.account.signin_method.google' });
-			case 'passkey':
-				return t({ locale: $localeStore, key: 'settings.account.signin_method.passkey' });
 			default:
 				return t({ locale: $localeStore, key: 'settings.account.signin_method.ii' });
 		}
@@ -228,9 +185,9 @@
 
 	// Profile-visibility write. The settings-grouped source of truth is
 	// `preferences.sharing.profileVisibility`; the top-level
-	// `profile.visibility` enum is mirrored on every write because that is
-	// the field the satellite wire format reads for leaderboard / search
-	// filtering. Both go through the serialized patch queue
+	// `profile.visibility` enum is mirrored on every write because the API
+	// falls back to it for the sharing choice when a profile has no stored
+	// `sharing` slice. Both go through the serialized patch queue
 	// (`persistPreferences`) as a leaf-level `sharing` patch so this can't
 	// revert a sibling preference (e.g. the onboarding-picked favourite
 	// team) written concurrently to the same doc.
@@ -269,8 +226,8 @@
 
 		// Emit + flush BEFORE the auth drop: `flushEvents` is fire-and-forget
 		// (it never blocks or fails the sign-out), but starting it while the
-		// session is still live lets the satellite stitch the principal onto
-		// the event; after `signOut()` the batch would land anonymous.
+		// session is still live lets the API link the batch to the user; after
+		// `signOut()` the batch would land anonymous.
 		track({ name: 'signed_out', source: 'settings' });
 		void flushEvents();
 
@@ -278,7 +235,7 @@
 			await dropAuth();
 		} catch {
 			// Sign-out failed before the session changed. `dropAuth` set the
-			// global `authBusy` flag and only `onAuthStateChange` clears it,
+			// global `authBusy` flag and only the session hydration clears it,
 			// which won't fire now, so clear it here, otherwise the (app)
 			// shell stays stuck on its `authResolving` loader instead of the
 			// restored confirm controls. Then re-enable so the user can retry.
@@ -297,11 +254,11 @@
 		// the idle label. Deliberately outside the try: a `goto` abort (a
 		// concurrent redirect already taking us away) is not a sign-out failure
 		// and must not re-enable the controls.
-		await goto(resolve(PublicPath.SignIn), { replace: true });
+		await goto(resolve(PublicPath.Landing), { replace: true });
 	};
 
 	/**
-	 * Drop auth so the user lands on the sign-in screen. Reused both by
+	 * Drop auth so the user lands where a signed-out visitor goes. Reused by
 	 * the in-page sign-out confirm and as the `DeleteAccountFlow`'s
 	 * sign-out hook (after a successful delete or a 30-day pause).
 	 * `signOut()` clears local stores; `setAuthBusy` keeps the global
@@ -314,7 +271,7 @@
 
 	onMount(() => {
 		if ($authPrincipal) {
-			void loadJoinedAt($authPrincipal);
+			joinedAtMs = getMyJoinedAtMs();
 		}
 
 		const onKey = (event: KeyboardEvent) => {
@@ -378,15 +335,6 @@
 					{/if}
 				{/snippet}
 			</SetRow>
-
-			{#if claimAvailable}
-				<SetRow
-					icon={Rocket}
-					label={t({ locale: $localeStore, key: 'claim.settings.label' })}
-					onclick={onStartClaim}
-					sub={t({ locale: $localeStore, key: 'claim.settings.sub' })}
-				/>
-			{/if}
 		</SettingsSection>
 
 		<SettingsSection title={t({ locale: $localeStore, key: 'settings.preferences' })}>
@@ -556,12 +504,12 @@
 		<SettingsSection title={t({ locale: $localeStore, key: 'settings.help' })}>
 			<SetRow
 				icon={Info}
-				label={t({ locale: $localeStore, key: 'settings.help.resolution' })}
+				label={infoDocTitle({ doc: INFO_DOCS['how-resolution-works'], locale: $localeStore })}
 				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/how-resolution-works`))}
 			/>
 			<SetRow
 				icon={Search}
-				label={t({ locale: $localeStore, key: 'settings.help.faq' })}
+				label={infoDocTitle({ doc: INFO_DOCS.faq, locale: $localeStore })}
 				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/faq`))}
 			/>
 			<SetRow
@@ -595,11 +543,11 @@
 			<SetRow
 				icon={Cookie}
 				label={t({ locale: $localeStore, key: 'settings.legal.cookies' })}
-				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/cookies`))}
+				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/faq`))}
 			/>
 			<SetRow
 				icon={Info}
-				label={t({ locale: $localeStore, key: 'settings.legal.rules' })}
+				label={infoDocTitle({ doc: INFO_DOCS['resolution-rules'], locale: $localeStore })}
 				onclick={() => goto(resolveAppPath(`${PublicPath.Info}/resolution-rules`))}
 			/>
 			<SetRow
@@ -720,10 +668,8 @@
 		background: color-mix(in srgb, var(--yes) 14%, transparent);
 		color: var(--yes);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	/* Language row trailing affordance: the active locale's short code
@@ -740,7 +686,6 @@
 	.settings-lang-short {
 		font-size: var(--t-11);
 		font-weight: 600;
-		letter-spacing: 0.06em;
 		color: var(--text-muted);
 	}
 
@@ -799,9 +744,7 @@
 
 	.settings-about {
 		margin: 0.25rem 0 0;
-		font-size: var(--t-10);
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		font-size: var(--t-11);
 		text-align: center;
 		color: var(--text-muted);
 	}
@@ -902,9 +845,7 @@
 		background: var(--bg-popover);
 		color: var(--text-base);
 		font-family: var(--font-data);
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 		transform: translateX(-50%);
 		pointer-events: none;

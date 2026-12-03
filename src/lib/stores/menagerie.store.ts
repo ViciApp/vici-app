@@ -1,4 +1,4 @@
-import type { PrincipalText } from '@junobuild/schema';
+import type { PrincipalText } from '@dfinity/zod-schemas';
 import { writable, type Readable } from 'svelte/store';
 
 /**
@@ -13,12 +13,12 @@ export const myReferralCountStore = writable<number | undefined>(undefined);
 
 /**
  * The signed-in viewer's global rank over the FULL ranking; the live signal
- * behind the Goat trophy and the profile's "Top X%" line. Fetched from the
- * self-rank query (`getUserRankAndCount`, the satellite's or the HTTP API's
- * by backend mode) rather than derived from the cached top-50
- * leaderboard window, so Goat resolves for every ranked user on every surface
- * (the always-mounted celebration host included), not just while the
- * leaderboard cache happens to contain the viewer. `rank` is absent for an
+ * behind the Goat trophy, the profile's "Top X%" line and the Portfolio
+ * hero's Rank stat. Fetched from the
+ * API's self-rank query (`getUserRankAndCount`) rather than derived from the
+ * cached top-50 leaderboard window, so Goat resolves for every ranked user on
+ * every surface (the always-mounted celebration host included), not just while
+ * the leaderboard cache happens to contain the viewer. `rank` is absent for an
  * unranked profile; `totalRanked` is the ranked-population size behind the
  * percentile.
  *

@@ -1,120 +1,201 @@
-name: Deploy to Juno
+name: Deploy
 
+# One workflow for every environment, picked at dispatch time:
+#   staging     staging.vici.app (vici-app-web-staging, WEB_MODE=staging, full
+#               app, noindex) plus the API (vici-app-backend, api.vici.app),
+#               which only staging calls while vici.app serves the
+#               coming-soon page.
+#   production  vici.app (vici-app-web), in the mode the dispatch names:
+#               `coming-soon` (the static page) or `app` (the full app, which
+#               also needs the API's PUBLIC_APP_URL secret set back to
+#               https://vici.app; see backend/README.md). The API is never
+#               deployed here: it ships with staging.
+#
+# Every release tag ships to staging on its own: release-please cuts the tags
+# with the bot app token, so the tag push starts this run. Production ships
+# only by hand:
+#   gh workflow run deploy.yml -f environment=production -f mode=coming-soon
+# ships the latest release (-f tag=vX.Y.Z picks another), and staging re-runs
+# the same way with -f environment=staging.
+#
+# Each FLY_API_TOKEN_* secret is a `fly tokens create deploy` token scoped to
+# ONE app (least privilege). Per-app runtime secrets/env live on Fly; CI only
+# ships the image. Backend DB migrations run atomically as the fly.toml
+# release_command.
 on:
-  workflow_dispatch:
   push:
     tags:
-      - v*
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Where to ship'
+        required: true
+        type: choice
+        default: staging
+        options:
+          - staging
+          - production
+      tag:
+        description: 'Release tag to ship (vX.Y.Z); empty ships the latest release'
+        required: false
+        type: string
+      mode:
+        description: 'What vici.app serves (production only; staging always runs the full app)'
+        required: true
+        type: choice
+        default: coming-soon
+        options:
+          - coming-soon
+          - app
 
-# Shared `juno-satellite` group with publish.yml: both mutate the same
-# satellite canister and must not overlap (`functions upgrade` stops it
-# mid-run, so a concurrent mutation is rejected with "Canister is stopped").
-# A `v*` tag fires both workflows, so the shared group serializes them.
-# cancel-in-progress: false → queue, never cancel a running one.
+# One deploy at a time per environment; never cancel one mid-flight. GitHub
+# keeps one pending run per group, so tags cut while a deploy runs collapse
+# into the newest: a release holds every earlier one (code and migrations),
+# so staging lands on the latest tag without shipping each one in between.
 concurrency:
-  group: juno-satellite
+  group: deploy-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  deploy:
+  # Resolves what ships where, and lets only a release tag through: the API
+  # deploy runs its migrations against the production database, so a branch
+  # must never ship. A dispatch runs only from main or a tag, so a workflow
+  # file edited on a branch never deploys.
+  resolve:
     runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: read
+    outputs:
+      environment: ${{ steps.resolve.outputs.environment }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      web_mode: ${{ steps.resolve.outputs.web_mode }}
+      web_app: ${{ steps.resolve.outputs.web_app }}
+      url: ${{ steps.resolve.outputs.url }}
     steps:
-      - name: Verify JUNO_TOKEN is set
+      - name: Resolve the environment and require a release tag
+        id: resolve
         env:
-          JUNO_TOKEN: ${{ secrets.JUNO_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_MODE: ${{ inputs.mode }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$JUNO_TOKEN" ]; then
-            echo "::error::JUNO_TOKEN secret is not set. Generate an Administrator access key in the Juno Console and add it as the JUNO_TOKEN repo secret (Settings → Secrets and variables → Actions)."
+          if [[ "${EVENT}" == push ]]; then
+            environment=staging
+            tag="${REF_NAME}"
+          else
+            if [[ "${REF}" != refs/heads/main && "${REF}" != refs/tags/v* ]]; then
+              echo "::error::deploy runs from main, got ${REF}. Dispatch it with: gh workflow run deploy.yml -f environment=staging -f tag=vX.Y.Z"
+              exit 1
+            fi
+            environment="${INPUT_ENVIRONMENT}"
+            tag="${INPUT_TAG}"
+            if [[ -z "${tag}" ]]; then
+              tag="$(gh release view --repo "${REPO}" --json tagName --jq .tagName)"
+            fi
+          fi
+          if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::only a release tag vX.Y.Z ships, got '${tag}'"
+            exit 1
+          fi
+          if ! gh api "repos/${REPO}/git/ref/tags/${tag}" --silent; then
+            echo "::error::no tag ${tag} in ${REPO}"
+            exit 1
+          fi
+          case "${environment}" in
+            staging)
+              web_mode=staging
+              web_app=vici-app-web-staging
+              url=https://staging.vici.app
+              ;;
+            production)
+              web_mode="${INPUT_MODE}"
+              web_app=vici-app-web
+              url=https://vici.app
+              ;;
+            *)
+              echo "::error::unknown environment '${environment}'"
+              exit 1
+              ;;
+          esac
+          {
+            echo "environment=${environment}"
+            echo "tag=${tag}"
+            echo "web_mode=${web_mode}"
+            echo "web_app=${web_app}"
+            echo "url=${url}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "Shipping ${tag} to ${environment}: ${web_app} in ${web_mode} mode" >> "${GITHUB_STEP_SUMMARY}"
+
+  # Both apps deploy in parallel (independent); a backend migration failure
+  # (release_command) aborts only the backend deploy, never the web one.
+  deploy-backend:
+    needs: ['resolve']
+    if: needs.resolve.outputs.environment == 'staging'
+    runs-on: ubuntu-24.04
+    environment:
+      name: staging
+      url: https://api.vici.app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
+
+      - name: Deploy backend to Fly
+        working-directory: backend
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_BACKEND }}
+        # The image's Bun version is the pin in backend/.bun-version, the one
+        # Backend Checks tests against.
+        run: flyctl deploy --remote-only --build-arg BUN_VERSION="$(cat .bun-version)"
+
+  # The web image of fly.web.toml at the tag, deployed to the environment's
+  # app in its mode. The image's Node version is the pin in .node-version, the
+  # one CI builds and tests with.
+  deploy-web:
+    needs: ['resolve']
+    runs-on: ubuntu-24.04
+    environment:
+      name: ${{ needs.resolve.outputs.environment }}
+      url: ${{ needs.resolve.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      # A tag cut before the image knew a mode ignores WEB_MODE and builds the
+      # full app, so a coming-soon dispatch of it would open vici.app.
+      - name: Require the mode in the tag's image
+        env:
+          MODE: ${{ needs.resolve.outputs.web_mode }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          if ! grep --quiet --line-regexp "FROM .* AS serve-${MODE}" Dockerfile.web; then
+            echo "::error::${TAG} has no '${MODE}' mode in Dockerfile.web: pick a later release"
             exit 1
           fi
 
-      - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Full history: the satellite-change check below diffs against
-          # the commit of the last successful deploy.
-          fetch-depth: 0
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # v1.6
 
-      - name: Prepare
-        uses: ./.github/actions/prepare
-
-      # `functions upgrade` STOPS the satellite while the wasm is swapped,
-      # and the same canister serves the frontend, so users get the HTTP
-      # gateway's "canister is stopped" page for the whole window. Skip the
-      # upgrade when nothing feeding the satellite wasm changed since the
-      # last deploy that succeeded: the script walks the real import graph of
-      # `src/satellite/index.ts` (incl. shared `#lib/**` schemas/types), so a
-      # frontend-only release ships through the zero-downtime
-      # `hosting deploy` alone. The base is that run's commit, not the
-      # previous tag: a release whose upgrade failed or was cancelled left
-      # the old wasm running, and the next release must still upgrade it.
-      # Any doubt (no successful run, commit not in history, script failure,
-      # unresolved import) fails safe to upgrading.
-      - name: Check whether the satellite wasm changed
-        id: satellite
+      - name: Deploy web to Fly
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          base="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow deploy.yml --status success --limit 1 --json headSha --jq '.[0].headSha // empty' 2>/dev/null || true)"
-          if [ -z "${base}" ]; then
-            echo "No successful deploy found: defaulting to upgrade."
-            upgrade=true
-          elif ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            echo "Last deployed commit ${base} is not in this history: defaulting to upgrade."
-            upgrade=true
-          elif ! upgrade="$(node scripts/satellite-upgrade-needed.mjs --base "${base}")"; then
-            echo "satellite-upgrade-needed.mjs failed: defaulting to upgrade."
-            upgrade=true
-          fi
-          # Only an explicit `false` skips the upgrade; any other output
-          # (empty, garbled) is treated as "upgrade" so a script bug can
-          # never silently skip a required wasm swap.
-          if [ "${upgrade}" != "true" ] && [ "${upgrade}" != "false" ]; then
-            echo "Unexpected script output '${upgrade}': defaulting to upgrade."
-            upgrade=true
-          fi
-          echo "base=${base:-<none>} upgrade=${upgrade}"
-          echo "upgrade=${upgrade}" >> "$GITHUB_OUTPUT"
-
-      - name: Build functions
-        if: steps.satellite.outputs.upgrade == 'true'
-        uses: junobuild/juno-action@93149e31c67f45835953ed2e1abe0e910af625fc # v0.7.5-full
-        with:
-          args: functions build
-        env:
-          JUNO_TOKEN: ${{ secrets.JUNO_TOKEN }}
-
-      - name: Upgrade functions
-        if: steps.satellite.outputs.upgrade == 'true'
-        uses: junobuild/juno-action@93149e31c67f45835953ed2e1abe0e910af625fc # v0.7.5-full
-        with:
-          args: functions upgrade
-        env:
-          JUNO_TOKEN: ${{ secrets.JUNO_TOKEN }}
-
-      # `functions upgrade` can exit 0 without swapping the module, so a green
-      # step proves nothing. Stop before `hosting deploy` when the canister
-      # is not running the wasm this run built.
-      - name: Verify the satellite runs the new wasm
-        if: steps.satellite.outputs.upgrade == 'true'
-        run: node scripts/verify-satellite-upgrade.mjs --satellite "$(npx tsx scripts/lib/satellite-id.ts production)"
-
-      # `--prune` deletes superseded content-hashed assets. Without it `#dapp`
-      # grows every deploy until asset certification exceeds the IC's
-      # 40B-instruction message limit and the site 503s ("Invalid tree root hash").
-      #
-      # `VITE_LEGACY_SHUTDOWN` reaches the `npm run build` predeploy. It is a
-      # repository variable, unset until the cutover to vici.app sets it to
-      # `true` (`.agents/workflows/cutover.md`): from then on every deploy,
-      # tags included, ships the moved screen instead of the legacy app.
-      - name: Deploy to Juno
-        uses: junobuild/juno-action@99d76780c60c023b5396298f94a7264e0c7ee2b5 # v0.7.5
-        with:
-          args: hosting deploy --prune
-        env:
-          JUNO_TOKEN: ${{ secrets.JUNO_TOKEN }}
-          VITE_LEGACY_SHUTDOWN: ${{ vars.VITE_LEGACY_SHUTDOWN }}
+          FLY_API_TOKEN: ${{ needs.resolve.outputs.environment == 'production' && secrets.FLY_API_TOKEN_WEB || secrets.FLY_API_TOKEN_WEB_STAGING }}
+          APP: ${{ needs.resolve.outputs.web_app }}
+          MODE: ${{ needs.resolve.outputs.web_mode }}
+        run: >-
+          flyctl deploy --config fly.web.toml --app "${APP}" --remote-only
+          --build-arg NODE_VERSION="$(cat .node-version)" --build-arg WEB_MODE="${MODE}"

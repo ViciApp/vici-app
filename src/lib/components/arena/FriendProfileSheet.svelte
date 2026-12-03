@@ -157,10 +157,8 @@
 	.friends-sheet-sub {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	/* Open-column stats: label over value, no per-tile box. The block is
@@ -185,10 +183,8 @@
 	.friends-sheet-lbl {
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: 0.6rem;
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.friends-sheet-val {

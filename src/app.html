@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-locale="en" dir="ltr">
 	<head>
 		<meta charset="utf-8" />
 
@@ -61,30 +61,29 @@
 		<meta name="theme-color" content="#f2ecdc" media="(prefers-color-scheme: light)" />
 		<meta name="color-scheme" content="dark light" />
 
-		<!-- Site-wide structured data (schema.org). Organization + WebSite
-			 apply to every page; per-market and per-topic JSON-LD is injected
-			 on top by scripts/build/generate-seo-assets.ts at deploy time.
+		<!-- Site-wide structured data (schema.org): Organization + WebSite.
 			 Do NOT write literal head-tag markup (the title or description-meta
-			 openers) into this block or its comments: the generator counts those
-			 patterns in the built shell and hard-fails on a second match. -->
+			 openers) into this block or its comments: the shell head step
+			 (scripts/build/generate-shell-head.ts) counts those patterns in the
+			 built shell and fails the image build on a second match. -->
 		<script type="application/ld+json">
 			{
 				"@context": "https://schema.org",
 				"@graph": [
 					{
 						"@type": "Organization",
-						"@id": "https://vici.market/#org",
+						"@id": "https://vici.app/#org",
 						"name": "VICI",
-						"url": "https://vici.market/",
-						"logo": "https://vici.market/branding/og-image.png"
+						"url": "https://vici.app/",
+						"logo": "https://vici.app/branding/og-image.png"
 					},
 					{
 						"@type": "WebSite",
-						"@id": "https://vici.market/#website",
+						"@id": "https://vici.app/#website",
 						"name": "VICI",
-						"url": "https://vici.market/",
-						"publisher": { "@id": "https://vici.market/#org" },
-						"description": "VICI is a consumer-first prediction market: forecast sports, crypto, politics and culture outcomes on live community odds."
+						"url": "https://vici.app/",
+						"publisher": { "@id": "https://vici.app/#org" },
+						"description": "VICI is a social prediction market. Call what happens next at a live price, with play money, from anywhere."
 					}
 				]
 			}
@@ -95,46 +94,49 @@
 			Twitter. They sit together inside the SSI block below so the web image's
 			nginx can swap all of them for a challenge link's own on /c/<id> (see
 			docs/ai/frontend/seo.md). The directives are HTML comments: wherever SSI
-			is off (every other path, the on-chain build, local dev) the tags read
-			as written. Keep every preview tag inside the block.
+			is off (every other path, local dev) the tags read as written. Keep
+			every preview tag inside the block.
 		-->
 		<!--# block name="generic_preview" -->
 		<title>VICI</title>
 		<meta
 			name="description"
-			content="VICI is a consumer-first prediction market. Forecast sports, crypto, politics and culture outcomes on live community odds, build a reputation, and earn XP."
+			content="VICI is a social prediction market. Call what happens next at a live price, with play money, from anywhere."
 		/>
-		<link rel="canonical" href="https://vici.market/" />
+		<link rel="canonical" href="https://vici.app/" />
 
-		<!-- Open Graph / Twitter. The og:image is a 1200×630 raster rendered
-			 from the brand SVGs (wordmark on the ink canvas + tagline). Twitter
-			 card upgraded to `summary_large_image` to honour it.
+		<!-- Open Graph / Twitter. The canonical link names the site's origin:
+			 the shell head step reads it from there to build the absolute
+			 link-preview image address.
 
-			 Deploy-time contract: `scripts/build/generate-seo-assets.ts` rewrites
-			 the title tag, description meta, canonical link, the og:
-			 type/url/title/description tags and the twitter: title/description
-			 tags into per-market copies of the built shell. Renaming or
-			 restructuring these tags breaks its patterns; the deploy fails
-			 loudly, but keep them in sync. -->
+			 Build-time contract: `scripts/build/generate-shell-head.ts` fills
+			 the title tag, the description meta and the og:/twitter: title,
+			 description and image tags from the English catalog and the
+			 landing's share card, and fails the image build when one of them
+			 (or the canonical link) is missing or doubled. Keep their shape in
+			 sync with `shell-head.utils.ts`. -->
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="VICI" />
-		<meta property="og:url" content="https://vici.market/" />
-		<meta property="og:title" content="VICI: Predict at the speed of thought" />
-		<meta property="og:description" content="Forecast outcomes, build a reputation, and earn XP." />
-		<meta property="og:image" content="https://vici.market/branding/og-image.png" />
-		<meta property="og:image:secure_url" content="https://vici.market/branding/og-image.png" />
+		<meta property="og:url" content="https://vici.app/" />
+		<meta property="og:title" content="VICI. Call it." />
+		<meta
+			property="og:description"
+			content="VICI is a social prediction market. Call what happens next at a live price, with play money, from anywhere."
+		/>
+		<meta property="og:image" content="https://vici.app/branding/og-image.png" />
+		<meta property="og:image:secure_url" content="https://vici.app/branding/og-image.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta property="og:image:type" content="image/png" />
-		<meta property="og:image:alt" content="VICI: Predict at the speed of thought." />
+		<meta property="og:image:alt" content="VICI. Call it." />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content="VICI: Predict at the speed of thought" />
+		<meta name="twitter:title" content="VICI. Call it." />
 		<meta
 			name="twitter:description"
-			content="Forecast outcomes, build a reputation, and earn XP."
+			content="VICI is a social prediction market. Call what happens next at a live price, with play money, from anywhere."
 		/>
-		<meta name="twitter:image" content="https://vici.market/branding/og-image.png" />
-		<meta name="twitter:image:alt" content="VICI: Predict at the speed of thought." />
+		<meta name="twitter:image" content="https://vici.app/branding/og-image.png" />
+		<meta name="twitter:image:alt" content="VICI. Call it." />
 		<!--# endblock -->
 		<!--# include virtual="/__challenge_head/$challenge_id" stub="generic_preview" -->
 
@@ -195,28 +197,26 @@
 
 			// Flash-free locale boot. Runs before the first paint so
 			// <html lang>, dir, and [data-locale] are correct on the first
-			// frame: the static-host equivalent of SSR locale negotiation.
-			// A saved choice wins instantly; otherwise the device language
-			// seeds it. The i18n layer re-resolves authoritatively after
-			// hydrate, so a stale/missing value just falls through here.
+			// frame. Everyone starts in English (the markup default); only a
+			// locale the person picked, stored with its explicit flag, wins.
+			// The device language is not read. Keys mirror
+			// LOCALE_STORAGE_KEY / LOCALE_EXPLICIT_KEY in locale.constants.ts.
+			// The i18n layer re-resolves authoritatively after hydrate.
 			// RTL languages (ar/he/fa/ur) get dir="rtl".
 			(function () {
 				try {
 					var RTL = ['ar', 'he', 'fa', 'ur'];
-					var saved = null;
+					var loc = null;
 					try {
-						var raw = localStorage.getItem('vici.locale.v1');
-						saved = raw ? JSON.parse(raw) : null;
+						if (localStorage.getItem('vici.locale.explicit.v1') !== null) {
+							var raw = localStorage.getItem('vici.locale.v1');
+							loc = raw ? JSON.parse(raw) : null;
+						}
 					} catch (e) {}
-					var loc = saved;
-					if (!loc) {
-						var navs =
-							navigator.languages && navigator.languages.length
-								? navigator.languages
-								: [navigator.language || 'en'];
-						loc = navs[0] || 'en';
+					if (typeof loc !== 'string' || !loc) {
+						return;
 					}
-					var lang = String(loc).split('-')[0].toLowerCase();
+					var lang = loc.split('-')[0].toLowerCase();
 					var el = document.documentElement;
 					el.setAttribute('lang', loc);
 					el.setAttribute('data-locale', loc);
@@ -250,6 +250,11 @@
 		/>
 	</head>
 	<body data-sveltekit-preload-data="hover">
+		<!--
+			The landing's title cover: `src/hooks.server.ts` puts its runtime here,
+			so it plays from the first paint on a first visit to `/`.
+		-->
+		<!-- landing-cover -->
 		<noscript>
 			<div
 				style="

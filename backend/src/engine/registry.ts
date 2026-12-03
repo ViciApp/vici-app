@@ -5,7 +5,7 @@
 import { fromNullable, isNullish, jsonReplacer, nonNullish, toNullable } from '@dfinity/utils';
 import type { RegistryDid } from '../declarations';
 import { readerRegistry } from './actors';
-import { cached, PUBLIC_READ_TTL_MS } from './cache';
+import { cached, cachedByInput, PUBLIC_READ_TTL_MS } from './cache';
 
 /** The engine id the app is registered under on the registry: only markets
  * created by it are Vici markets. */
@@ -14,7 +14,7 @@ export const VICI_ENGINE_ID = 'eng_0';
 // Public catalog reads (engine reader identity, cached)
 
 export const getSeries = (seriesId: string): Promise<RegistryDid.Series | undefined> =>
-	cached({
+	cachedByInput({
 		key: `registry:series:${seriesId}`,
 		ttlMs: PUBLIC_READ_TTL_MS,
 		load: async () => {
@@ -56,4 +56,22 @@ export const listSeries = (params?: RegistryDid.ListSeriesParams): Promise<Regis
 				cursor = toNullable(next);
 			}
 		}
+	});
+
+/** The series open for trading right now, by the registry's own clock: the
+ * catalog a surface that shows only callable markets reads. */
+export const listTradeableSeries = (): Promise<RegistryDid.Series[]> =>
+	listSeries({
+		strike: toNullable(),
+		creator: toNullable(),
+		payoff_type: toNullable(),
+		payout_unit: toNullable(),
+		tradeable_now: toNullable(true),
+		pagination: toNullable(),
+		underlying: toNullable(),
+		only_unexpired: toNullable(),
+		search_term: toNullable(),
+		balance_domain: toNullable(),
+		oracle_source: toNullable(),
+		due: toNullable()
 	});

@@ -71,10 +71,8 @@
 	.market-resolution-eyebrow {
 		display: block;
 		color: var(--text-muted);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-resolution-body {
@@ -105,10 +103,8 @@
 
 	.market-resolution-foot-row dt {
 		color: var(--text-muted);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 
 	.market-resolution-foot-row dd {

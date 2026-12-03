@@ -1,65 +1,64 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
-	import { INFO_EMAIL } from '#lib/constants/contact.constants.ts';
-	import {
-		LANDING_CLAIM_PRIVACY_PATH,
-		LANDING_NAV_WORDMARK_SRC
-	} from '#lib/constants/landing-claim.constants.ts';
-	import { LANDING_TERMS_PATH } from '#lib/constants/landing-page.constants.ts';
-	import { PublicPath } from '#lib/constants/routes.constants.ts';
+	import Logo from '#lib/components/layout/Logo.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
-	import { mailtoHref } from '#lib/utils/email.utils.ts';
+	import type { LandingSheetKind } from '#lib/types/landing.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { resolveAppPath } from '#lib/utils/nav.utils.ts';
-	import { resolve } from '$app/paths';
 
 	/**
-	 * The landing's footer, at the end of the Markets list: the wordmark and
-	 * the claim on the left, three short link groups on the right (sign-in
-	 * among them: the landing's quiet way in for an existing account), the legal
-	 * line on a hairline beneath.
+	 * The landing's footer, at the end of the Markets list: the wordmark, the
+	 * tagline and the waitlist on the left, three short link groups on the
+	 * right, the legal paragraph on a hairline beneath.
 	 */
 	interface Props {
 		onclaim?: () => void;
+		// Every link but Swipe cards opens one of the page's sheets.
+		onsheet?: (kind: LandingSheetKind) => void;
 		// Back to the card deck; without it the page has no deck to go back to.
 		oncards?: () => void;
 	}
 
-	const { onclaim = () => {}, oncards }: Props = $props();
+	const { onclaim = () => {}, onsheet = () => {}, oncards }: Props = $props();
 </script>
 
 <footer class="lf">
 	<div class="lf-top">
 		<div class="lf-brand">
-			<img alt="VICI" draggable="false" height="274" src={LANDING_NAV_WORDMARK_SRC} width="1024" />
+			<Logo plain size="sm" tone="parchment" />
+			<p>{t({ locale: $localeStore, key: 'landing.footer.tagline' })}</p>
 			<button class="lf-cta" onclick={onclaim} type="button">
-				{t({ locale: $localeStore, key: 'landing.nav.claim' })}
+				{t({ locale: $localeStore, key: 'landing.footer.cta' })}
 			</button>
 		</div>
 		<nav class="lf-links" aria-label={t({ locale: $localeStore, key: 'landing.footer.label' })}>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.product' })}</b>
+				<button onclick={() => onsheet('how')} type="button">
+					{t({ locale: $localeStore, key: 'landing.how.title' })}
+				</button>
 				{#if nonNullish(oncards)}
 					<button onclick={oncards} type="button">
 						{t({ locale: $localeStore, key: 'landing.footer.cards' })}
 					</button>
 				{/if}
-				<a href={resolve(PublicPath.SignIn)}>{t({ locale: $localeStore, key: 'nav.signin' })}</a>
 			</div>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.company' })}</b>
-				<a href={mailtoHref(INFO_EMAIL)}>
+				<button onclick={() => onsheet('contact')} type="button">
 					{t({ locale: $localeStore, key: 'landing.footer.contact' })}
-				</a>
+				</button>
+				<button onclick={() => onsheet('investors')} type="button">
+					{t({ locale: $localeStore, key: 'landing.footer.investors' })}
+				</button>
 			</div>
 			<div>
 				<b>{t({ locale: $localeStore, key: 'landing.footer.legal' })}</b>
-				<a href={resolveAppPath(LANDING_TERMS_PATH)}>
+				<button onclick={() => onsheet('terms')} type="button">
 					{t({ locale: $localeStore, key: 'footer.terms' })}
-				</a>
-				<a href={resolveAppPath(LANDING_CLAIM_PRIVACY_PATH)}>
+				</button>
+				<button onclick={() => onsheet('privacy')} type="button">
 					{t({ locale: $localeStore, key: 'footer.privacy' })}
-				</a>
+				</button>
 			</div>
 		</nav>
 	</div>
@@ -70,15 +69,15 @@
 
 <style lang="postcss">
 	.lf {
-		--lf-out: cubic-bezier(0.23, 1, 0.32, 1);
+		--lf-out: var(--lp-out);
 		--lf-quiet: color-mix(in srgb, var(--parchment) 64%, transparent);
 		display: grid;
 		gap: 28px;
-		margin-top: 36px;
+		margin-top: 56px;
 		padding: 32px 0 calc(28px + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid color-mix(in srgb, var(--parchment) 14%, transparent);
 		color: var(--lf-quiet);
-		font: 500 14px/1.5 var(--font-display);
+		font: 400 15px/1.5 var(--font-display);
 	}
 
 	.lf-top {
@@ -94,10 +93,10 @@
 		justify-items: start;
 	}
 
-	.lf-brand img {
-		display: block;
-		width: auto;
-		height: 18px;
+	.lf-brand p {
+		max-width: 28ch;
+		margin: 0;
+		text-wrap: pretty;
 	}
 
 	.lf-cta {
@@ -107,9 +106,9 @@
 		border-radius: 999px;
 		background: var(--parchment);
 		color: var(--ink);
-		font: 700 14px/1 var(--font-display);
+		font: 600 13px/1 var(--font-display);
 		cursor: pointer;
-		transition: transform 140ms var(--lf-out);
+		transition: transform 120ms var(--lf-out);
 	}
 
 	.lf-cta:active {
@@ -134,8 +133,9 @@
 		font: 600 13px/1.2 var(--font-display);
 	}
 
-	.lf-links a,
 	.lf-links button {
+		display: flex;
+		align-items: center;
 		min-height: 24px;
 		padding: 0;
 		border: 0;
@@ -145,13 +145,12 @@
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
-		transition: color 140ms var(--lf-out);
+		transition: color 120ms var(--lf-out);
 	}
 
-	.lf-links a:focus-visible,
 	.lf-links button:focus-visible,
 	.lf-cta:focus-visible {
-		border-radius: 4px;
+		border-radius: 6px;
 		outline: 2px solid var(--parchment);
 		outline-offset: 3px;
 	}
@@ -172,7 +171,6 @@
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.lf-links a:hover,
 		.lf-links button:hover {
 			color: var(--parchment);
 		}
@@ -184,7 +182,7 @@
 		}
 
 		.lf-links {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 24px 12px;
 		}
 
 		.lf-links > div {
@@ -195,17 +193,13 @@
 			margin-bottom: 4px;
 		}
 
-		.lf-links a,
 		.lf-links button {
-			display: flex;
-			align-items: center;
 			min-height: 44px;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.lf-cta,
-		.lf-links a,
 		.lf-links button {
 			transition: none;
 		}

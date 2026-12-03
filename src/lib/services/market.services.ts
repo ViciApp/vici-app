@@ -1,41 +1,31 @@
 import type { RegistryDid } from '#declarations';
 import {
-	getSettlementStatus,
-	listOrders as listOrdersApi,
-	listSeriesTradedVolumes as listSeriesTradedVolumesApi
-} from '#lib/api/clearing.api.ts';
-import { addSeries, getSeries, listSeries } from '#lib/api/registry.api.ts';
-import {
-	PAYOFF_TYPE,
-	PRICE_DECIMALS,
-	RESOLUTION_CLAUSE_MAX_LENGTH,
-	STRIKE,
-	USD_DECIMALS,
-	VICI_ORACLE_V1
-} from '#lib/constants/app.constants.ts';
+	getEngineSeries as getEngineSeriesApi,
+	getEngineSettlementStatus as getEngineSettlementStatusApi,
+	listEngineSeries as listEngineSeriesApi,
+	listEngineSeriesVolumes as listEngineSeriesVolumesApi
+} from '#lib/api-client/client.ts';
+import { getSessionUser } from '#lib/api-client/session.ts';
+import { USD_DECIMALS } from '#lib/constants/app.constants.ts';
 import { CURRENT_FEATURED_EVENT } from '#lib/constants/featured-event.constants.ts';
-import { VICI_ENGINE_ID } from '#lib/constants/icdc.constants.ts';
-import type { AppLocale } from '#lib/constants/locale.constants.ts';
 import { classificationMacros } from '#lib/constants/market-taxonomy.constants.ts';
 import { DAY_IN_MS, MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
 import { ActivityType } from '#lib/enums/social.ts';
-import { UserRole } from '#lib/enums/user.ts';
-import { getSettlementActivities, logActivity } from '#lib/services/activity.services.ts';
-import { getIdentityOrAnonymous, safeGetIdentityOnce } from '#lib/services/identity.services.ts';
+import { getSettlementActivities } from '#lib/services/activity.services.ts';
 import {
 	listMarketMetadataBySeries,
 	listMarketTagsBySeries
 } from '#lib/services/market-tags.services.ts';
 import { getOrderBook } from '#lib/services/order.services.ts';
 import { getProfile } from '#lib/services/profile.services.ts';
-import { loadWithCertification } from '#lib/services/query-update.services.ts';
 import {
 	getSettledSeriesIds,
 	loadSettlementOutcomes,
 	type SettlementDetails
 } from '#lib/services/resolution.services.ts';
 import type { MarketMetadata } from '#lib/types/market-metadata.ts';
-import type { Market, MarketId, MarketStatus, Outcome } from '#lib/types/market.ts';
+import type { Market, MarketActivity, MarketId, MarketStatus, Outcome } from '#lib/types/market.ts';
+import type { BookOrder } from '#lib/types/order.ts';
 import type { Activity } from '#lib/types/social.ts';
 import { filterByPlaygroundExpandedDomain } from '#lib/utils/balance-domain.utils.ts';
 import { participantMarketIds } from '#lib/utils/featured-event.utils.ts';
@@ -50,225 +40,24 @@ import {
 	parseSettlementOutcome
 } from '#lib/utils/market.utils.ts';
 import { settlementInputOutcome, settlementInputTimestamp } from '#lib/utils/payoff.utils.ts';
-import { refreshMarkets } from '#lib/utils/refresh.utils.ts';
 import { parseMarketId } from '#lib/validation/market.validation.ts';
-import { isWeb2Backend } from '#lib/web2/backend-mode.ts';
-import {
-	getEngineSeries as getEngineSeriesWeb2,
-	getEngineSettlementStatus as getEngineSettlementStatusWeb2,
-	listEngineSeriesVolumes as listEngineSeriesVolumesWeb2,
-	listEngineSeries as listEngineSeriesWeb2
-} from '#lib/web2/client.ts';
-import { getWeb2User } from '#lib/web2/session.ts';
-import { isEmptyString, isNullish, nonNullish, notEmptyString, toNullable } from '@dfinity/utils';
-import type { Identity } from '@icp-sdk/core/agent';
+import { isNullish, nonNullish } from '@dfinity/utils';
+import { Principal } from '@icp-sdk/core/principal';
 
 /**
- * Creates a new prediction market.
- * Only Admins and Creators are authorized.
+ * The full series catalog (every payoff type, expired included). A public
+ * engine read through the HTTP bridge, which runs the anonymous registry query
+ * server-side.
  */
-export const createMarket = async ({
-	title,
-	resolution,
-	description,
-	expiryDate,
-	outcomes = [],
-	payoutUnit: payoutUnitOverride,
-	socialReward,
-	balanceDomain,
-	tradingAccess = [{ Open: null }],
-	locale
-}: {
-	title: string;
-	/**
-	 * The compulsory on-chain settlement clause (`Resolution.clause`) stating
-	 * how this market resolves. The registry rejects an empty or over-long
-	 * clause (`ResolutionClauseEmpty` / `ResolutionClauseTooLong`); callers must
-	 * supply a non-empty value, which is trimmed and capped at
-	 * {@link RESOLUTION_CLAUSE_MAX_LENGTH} here.
-	 */
-	resolution: string;
-	/**
-	 * Free-text descriptive blurb. Optional: when omitted (or blank) it falls
-	 * back to the {@link resolution} clause, since `AddSeriesParams.description`
-	 * is still a required field on chain.
-	 */
-	description?: string;
-	expiryDate: bigint;
-	outcomes?: string[];
-	payoutUnit?: RegistryDid.PayoutUnit;
-	socialReward?: { title: string; description?: string; iconUrl?: string };
-	balanceDomain: RegistryDid.BalanceDomain;
-	tradingAccess?: RegistryDid.TradingAccess[];
-	/**
-	 * BCP 47 source language of `title`, `description`, `outcomes`, and
-	 * `socialReward`. Stored as metadata on the registry; the canister never
-	 * stores translations and treats `None` as `"en"` by default. Off-chain
-	 * translations (see `MARKET_TRANSLATIONS` collection) overlay this source
-	 * for each user's preferred locale.
-	 */
-	locale?: AppLocale;
-}): Promise<string> => {
-	const identity = await safeGetIdentityOnce();
-
-	const domain = balanceDomain;
-	const payoutUnit: RegistryDid.PayoutUnit = nonNullish(socialReward)
-		? {
-				NonMonetary: {
-					Social: {
-						title: socialReward.title,
-						description: toNullable(socialReward.description),
-						icon_url: toNullable(socialReward.iconUrl)
-					}
-				}
-			}
-		: (payoutUnitOverride ?? { Fiat: { Usd: null } });
-
-	const profileDoc = await getProfile(identity.getPrincipal().toText());
-
-	const { role } = profileDoc.data;
-	const isSocialMarket = 'Social' in domain;
-	const isEngineCreator = role === UserRole.ADMIN || role === UserRole.CREATOR;
-
-	if (!isEngineCreator && !isSocialMarket) {
-		throw new Error(
-			'Unauthorized: only admins or creators can create financial markets. ' +
-				'Regular users may only create social (bragging-stakes) challenges.'
-		);
-	}
-
-	// Mirrors the on-chain invariant enforced by the registry (`SocialMarketMustBeRestricted`):
-	// a Social market must have at least one `Restricted` policy and may not contain `Open`.
-	// Catching it here surfaces a deterministic error to callers instead of an opaque
-	// `Failed to add series: {SocialMarketMustBeRestricted: null}` from the canister.
-	if (
-		isSocialMarket &&
-		(tradingAccess.length === 0 || !tradingAccess.every((ta) => 'Restricted' in ta))
-	) {
-		throw new Error(
-			'Social challenges must be restricted to a group (friends or a custom group). ' +
-				'Public social challenges are not supported by the registry.'
-		);
-	}
-
-	const underlying = title
-		.trim()
-		.toUpperCase()
-		.replace(/\s+/g, '_')
-		.replace(/[^A-Z0-9_-]/g, '');
-
-	// The registry requires a non-empty resolution clause on every series, so
-	// trim + cap it to mirror `ResolutionClauseEmpty` / `ResolutionClauseTooLong`.
-	// Fail fast on a blank clause rather than letting the canister reject it.
-	const resolutionClause = resolution.trim().slice(0, RESOLUTION_CLAUSE_MAX_LENGTH);
-
-	if (isEmptyString(resolutionClause)) {
-		throw new Error('A market requires a non-empty resolution clause.');
-	}
-
-	// `description` is optional for callers; on chain it is still required, so
-	// fall back to the resolution clause when no blurb is provided.
-	const trimmedDescription = description?.trim();
-	const descriptionText = notEmptyString(trimmedDescription)
-		? trimmedDescription
-		: resolutionClause;
-
-	const params: RegistryDid.AddSeriesParams = {
-		underlying,
-		title,
-		description: {
-			plain: descriptionText,
-			markdown: toNullable(),
-			html: toNullable()
-		},
-		resolution: { clause: resolutionClause },
-		expiry_ns: expiryDate * MILLISECOND_IN_NANOSECONDS,
-		// `None` registers the series as already live (no future trading-open gate);
-		// Vici markets open immediately and close at `expiry_ns`.
-		start_ns: toNullable(),
-		payout_unit: payoutUnit,
-		strike: STRIKE,
-		icon_url: toNullable(),
-		banner_url: toNullable(),
-		price_precision: PRICE_DECIMALS,
-		payoff_type: outcomes.length > 0 ? { Categorical: null } : PAYOFF_TYPE,
-		outcomes: toNullable(
-			outcomes.length > 0
-				? outcomes.map((o) => ({
-						id: o.trim().toLowerCase().replace(/\s+/g, '-'),
-						title: o,
-						description: toNullable(),
-						icon_url: toNullable()
-					}))
-				: undefined
-		),
-		balance_domain: domain,
-		oracle_source: VICI_ORACLE_V1,
-		trading_access: tradingAccess,
-		// Engine tier vs. Social tier on the registry is selected by the presence of
-		// `engine_id`. Engine Creators (ADMIN/CREATOR) go through `CreationTier::Creator`
-		// on `eng_0`. Regular users creating a Social market must send `None` so the
-		// call routes to `CreationTier::Social` instead of being rejected with
-		// `EngineRoleNotHeld`.
-		engine_id: isEngineCreator ? toNullable(VICI_ENGINE_ID) : toNullable(),
-		// BCP 47 source language of the human-readable fields above. `undefined`
-		// → `None` on chain, which the canister treats as `"en"`.
-		locale: toNullable(locale)
-	};
-
-	const seriesId = await addSeries({
-		identity,
-		params
-	});
-
-	await logActivity({
-		type: ActivityType.TRADE,
-		user: identity.getPrincipal().toText(),
-		marketId: seriesId,
-		title: `Market created: ${title}`,
-		details: descriptionText
-	});
-
-	refreshMarkets();
-
-	return seriesId;
-};
-
-/**
- * The full series catalog (every payoff type, expired included). It is a
- * public engine read: web2 routes it through the HTTP bridge (which runs the
- * same anonymous registry query server-side); the default path is the
- * on-chain call.
- */
-export const listSeriesCatalog = ({
-	identity,
-	certified
-}: {
-	identity: Identity;
-	certified: boolean;
-}): Promise<RegistryDid.Series[]> =>
-	isWeb2Backend() ? listEngineSeriesWeb2() : listSeries({ identity, certified });
+export const listSeriesCatalog = (): Promise<RegistryDid.Series[]> => listEngineSeriesApi();
 
 /**
  * Core market-loading logic: series + enrichment + resolution merge.
- *
- * Accepts an explicit `identity` and `certified` flag so the caller can run this
- * once as an uncertified query (fast) and/or once as a certified update (verified).
- * Callers thread that flag per use: {@link loadMarketsProgressive} and
- * {@link fetchMarketsLite} run uncertified, while {@link getMarketsLite} forces
- * certified for set reads that must match a certified counterpart.
- *
- * Note: Juno-backed calls (`getSettlementActivities`) honor the same flag but tap
- * the satellite datastore, not an ICDC canister.
  */
 const fetchMarkets = async ({
-	identity,
-	certified,
 	domain,
 	includeOrderBook = true
 }: {
-	identity: Identity;
-	certified: boolean;
 	domain: RegistryDid.BalanceDomain;
 	// When `false`, skip the per-market `getOrderBook` round-trip and leave
 	// probability unknown (no placeholder). Callers that only need the market *set*
@@ -278,9 +67,9 @@ const fetchMarkets = async ({
 	includeOrderBook?: boolean;
 }): Promise<Market[]> => {
 	const [allSeries, settledIds, settlementActivities] = await Promise.all([
-		listSeriesCatalog({ identity, certified }),
-		getSettledSeriesIds({ identity, certified }),
-		getSettlementActivities({ certified })
+		listSeriesCatalog(),
+		getSettledSeriesIds(),
+		getSettlementActivities()
 	]);
 
 	// TODO(temporary): until multiple-choice (categorical) markets are fully
@@ -323,11 +112,7 @@ const fetchMarkets = async ({
 			}
 
 			if (isCategorical && nonNullish(s.outcomes?.[0])) {
-				const orders = await listOrdersApi({
-					identity,
-					certified,
-					params: { series_id: toNullable(mid) }
-				});
+				const orders = await getOrderBook({ marketId: mid });
 				const categoricalProbabilities = calculateCategoricalProbabilities({
 					outcomes: s.outcomes[0],
 					orders
@@ -345,27 +130,14 @@ const fetchMarkets = async ({
 
 			const orders = await getOrderBook({
 				marketId: mid,
-				domain: s.balance_domain,
-				identity,
-				certified
-			});
-			const { midPrice, bids, asks } = calculateMarketStats({
-				orders,
-				outcome: 'YES'
+				domain: s.balance_domain
 			});
 
-			// `midPrice` is undefined for an empty book; keep it unknown (no 0.5
-			// placeholder); `priceLoaded: true` marks the book as read so the UI
-			// shows a no-liquidity dash rather than a perpetual skeleton.
+			// An empty book keeps the price unknown (no 0.5 placeholder), marked
+			// read so the UI shows a no-liquidity dash rather than a skeleton.
 			return mapMarketData({
 				series: s,
-				yesProbability: midPrice,
-				noProbability: nonNullish(midPrice) ? 1 - midPrice : undefined,
-				priceLoaded: true,
-				bestBid: bids[0]?.price,
-				bestAsk: asks[0]?.price,
-				bestBidQty: bids[0]?.totalQty,
-				bestAskQty: asks[0]?.totalQty,
+				...bookFields(orders),
 				status,
 				outcome,
 				resolvedAt
@@ -382,9 +154,7 @@ const fetchMarkets = async ({
 		[...settledIds]
 			.filter((id) => !activeSeriesIds.has(id))
 			.map(async (id) => {
-				const series = isWeb2Backend()
-					? await getEngineSeriesWeb2(id)
-					: await getSeries({ identity, certified, seriesId: id });
+				const series = await getEngineSeriesApi(id);
 
 				if (isNullish(series)) {
 					return;
@@ -416,31 +186,6 @@ const fetchMarkets = async ({
 };
 
 /**
- * Builds a `ListSeriesParams` that asks the registry for the
- * still-tradeable (unexpired) catalog, with every other filter left open.
- * `only_unexpired: toNullable(true)` tells the canister to drop expired
- * series using its own clock; pagination is left unset so the canister-side
- * paginator
- * (drained in {@link RegistryCanister.listSeries}) returns the full set.
- */
-const unexpiredSeriesParams = (): RegistryDid.ListSeriesParams => ({
-	strike: toNullable(),
-	creator: toNullable(),
-	payoff_type: toNullable(),
-	payout_unit: toNullable(),
-	pagination: toNullable(),
-	underlying: toNullable(),
-	only_unexpired: toNullable(true),
-	// `None` applies no extra window filter: `only_unexpired` already drops
-	// expired series, and Vici series carry no future start gate.
-	tradeable_now: toNullable(),
-	search_term: toNullable(),
-	balance_domain: toNullable(),
-	oracle_source: toNullable(),
-	due: toNullable()
-});
-
-/**
  * Cheap variant of {@link fetchMarkets} used by the Flow ranking path:
  * builds `Market` view-models straight from the *open* series set,
  * *without* a per-market `getOrderBook` call.
@@ -463,12 +208,8 @@ const unexpiredSeriesParams = (): RegistryDid.ListSeriesParams => ({
  * `/flow` entry off the N+1 fan-out.
  */
 const fetchOpenBinaryMarketsLite = async ({
-	identity,
-	certified,
 	domain
 }: {
-	identity: Identity;
-	certified: boolean;
 	domain: RegistryDid.BalanceDomain;
 }): Promise<Market[]> => {
 	// Both reads are server-filtered and paginated. The unexpired candidate
@@ -478,13 +219,11 @@ const fetchOpenBinaryMarketsLite = async ({
 	// Social; narrowing either query by a single `balance_domain` would drop
 	// the Social half of the playground feed.
 	const [unexpiredSeries, settledIds] = await Promise.all([
-		// web2 asks the HTTP bridge for the tradeable-now catalog, which equals
-		// the on-chain `only_unexpired` read for this app's series (none carries
-		// a future start gate, so tradeable-now reduces to unexpired).
-		isWeb2Backend()
-			? listEngineSeriesWeb2({ tradeableNow: true })
-			: listSeries({ identity, certified, params: unexpiredSeriesParams() }),
-		getSettledSeriesIds({ identity, certified })
+		// The tradeable-now catalog equals the `only_unexpired` read for this
+		// app's series (none carries a future start gate, so tradeable-now
+		// reduces to unexpired).
+		listEngineSeriesApi({ tradeableNow: true }),
+		getSettledSeriesIds()
 	]);
 
 	const markets = unexpiredSeries
@@ -506,6 +245,36 @@ const fetchOpenBinaryMarketsLite = async ({
 };
 
 /**
+ * The book-derived fields of a binary market: the YES mid as its probability
+ * (unknown for an empty book, never a 0.5 placeholder), the best bid and ask
+ * with their sizes, and `priceLoaded`, since the book has been read.
+ */
+export const bookFields = (
+	orders: BookOrder[]
+): Pick<
+	Market,
+	| 'yesProbability'
+	| 'noProbability'
+	| 'priceLoaded'
+	| 'bestBid'
+	| 'bestAsk'
+	| 'bestBidQty'
+	| 'bestAskQty'
+> => {
+	const { midPrice, bids, asks } = calculateMarketStats({ orders, outcome: 'YES' });
+
+	return {
+		yesProbability: midPrice,
+		noProbability: nonNullish(midPrice) ? 1 - midPrice : undefined,
+		priceLoaded: true,
+		bestBid: bids[0]?.price,
+		bestAsk: asks[0]?.price,
+		bestBidQty: bids[0]?.totalQty,
+		bestAskQty: asks[0]?.totalQty
+	};
+};
+
+/**
  * Adds book-derived fields (`yesProbability`, `noProbability`,
  * `bestBid`/`bestAsk`) to lite `Market` objects (from
  * {@link fetchOpenBinaryMarketsLite} or {@link fetchMarketsLite}). Callers
@@ -514,13 +283,9 @@ const fetchOpenBinaryMarketsLite = async ({
  * open series at once.
  */
 const enrichMarketsWithOrderBook = async ({
-	markets,
-	identity,
-	certified
+	markets
 }: {
 	markets: Market[];
-	identity: Identity;
-	certified: boolean;
 }): Promise<Market[]> => {
 	const priced: { id: MarketId; yesProbability: number }[] = [];
 
@@ -528,9 +293,7 @@ const enrichMarketsWithOrderBook = async ({
 		markets.map(async (market) => {
 			const orders = await getOrderBook({
 				marketId: market.id,
-				domain: market.balanceDomain,
-				identity,
-				certified
+				domain: market.balanceDomain
 			}).catch((e: unknown) => {
 				// A single failed book read should not collapse the whole deck; let
 				// the rest of the cards render. The failing market keeps its unknown
@@ -541,28 +304,16 @@ const enrichMarketsWithOrderBook = async ({
 				return [] as Awaited<ReturnType<typeof getOrderBook>>;
 			});
 
-			const { midPrice, bids, asks } = calculateMarketStats({
-				orders,
-				outcome: 'YES'
-			});
+			const book = bookFields(orders);
 
-			// `midPrice` is undefined for an empty/failed book; keep it unknown.
+			// `yesProbability` is undefined for an empty/failed book; keep it unknown.
 			// Only a liquidity-backed mid goes to the persisted seed cache, so a
 			// placeholder never clobbers a real last-known price.
-			if (nonNullish(midPrice)) {
-				priced.push({ id: market.id, yesProbability: midPrice });
+			if (nonNullish(book.yesProbability)) {
+				priced.push({ id: market.id, yesProbability: book.yesProbability });
 			}
 
-			return {
-				...market,
-				yesProbability: midPrice,
-				noProbability: nonNullish(midPrice) ? 1 - midPrice : undefined,
-				priceLoaded: true,
-				bestBid: bids[0]?.price,
-				bestAsk: asks[0]?.price,
-				bestBidQty: bids[0]?.totalQty,
-				bestAskQty: asks[0]?.totalQty
-			};
+			return { ...market, ...book };
 		})
 	);
 
@@ -572,7 +323,7 @@ const enrichMarketsWithOrderBook = async ({
 };
 
 /**
- * Extracts a `seriesId -> { outcome, resolvedAt }` label map from Juno
+ * Extracts a `seriesId -> { outcome, resolvedAt }` label map from the feed's
  * SETTLEMENT activities. Details are expected to be stringified JSON
  * (`{ outcome, price }`); `resolvedAt` is the activity's own timestamp.
  *
@@ -614,30 +365,12 @@ const buildResolutionMap = (activities: Activity[]): Record<string, SettlementDe
  * catalog size; this skips it. Probability fields are NOT meaningful here:
  * open series are seeded neutral 0.5, resolved series keep `mapMarketData`'s
  * defaults, so callers must not read them.
- *
- * Certification is threaded so this composes with `queryAndUpdate`: the
- * uncertified query pass and the certified update pass each fetch the market
- * set at their own level, keeping it in lockstep with the positions / events
- * read it's filtered against (no tearing) without forcing the fast pass to
- * block on a certified catalog. See {@link getMarketsLite} for the one-shot
- * certified variant.
  */
-export const fetchMarketsLite = (params: {
-	identity: Identity;
-	certified: boolean;
+export const fetchMarketsLite = ({
+	domain
+}: {
 	domain: RegistryDid.BalanceDomain;
-}): Promise<Market[]> => fetchMarkets({ ...params, includeOrderBook: false });
-
-/**
- * One-shot, certified {@link fetchMarketsLite} for callers outside a
- * `queryAndUpdate` flow (e.g. the calibration deck, which must match a
- * certified settled-id read).
- */
-export const getMarketsLite = async (domain: RegistryDid.BalanceDomain): Promise<Market[]> => {
-	const identity = await getIdentityOrAnonymous();
-
-	return fetchMarketsLite({ identity, certified: true, domain });
-};
+}): Promise<Market[]> => fetchMarkets({ domain, includeOrderBook: false });
 
 // How many order-book reads the progressive list enrichment runs at once. The
 // list can span the whole catalog, so an unbounded `Promise.all` would open a
@@ -650,7 +383,7 @@ export const getMarketsLite = async (domain: RegistryDid.BalanceDomain): Promise
  * volume). Identity for the common 4-decimal token; only ICP-style 8-decimal
  * markets actually shift.
  */
-const scaleVolumeToTokenBase = ({
+export const scaleVolumeToTokenBase = ({
 	usdBaseVolume,
 	tokenDecimals
 }: {
@@ -676,35 +409,16 @@ const scaleVolumeToTokenBase = ({
  * leaves the markets' existing `totalVolume` untouched, so the list still
  * renders (cards fall back to the "New" cue).
  *
- * No-op for the anonymous identity: `list_series_traded_volumes` is guarded by
- * `caller_is_not_anonymous`, so a signed-out call can only reject; short-circuit
- * it so a logged-out visitor (e.g. the public homepage feed) paints instantly on
- * the seeded volume rather than waiting on a round-trip that can't succeed.
  */
-const enrichMarketsWithVolume = async ({
-	markets,
-	identity,
-	certified
-}: {
-	markets: Market[];
-	identity: Identity;
-	certified: boolean;
-}): Promise<Market[]> => {
-	// The anonymous short-circuit is on-chain-only: the HTTP bridge exposes the
-	// volumes read publicly (its server-side call is not anonymous), so web2
-	// mode, which holds no signing identity at all, must not skip it.
-	if (markets.length === 0 || (!isWeb2Backend() && identity.getPrincipal().isAnonymous())) {
+const enrichMarketsWithVolume = async ({ markets }: { markets: Market[] }): Promise<Market[]> => {
+	if (markets.length === 0) {
 		return markets;
 	}
 
 	try {
-		const volumes = isWeb2Backend()
-			? await listEngineSeriesVolumesWeb2(markets.map(({ id }) => id))
-			: await listSeriesTradedVolumesApi({
-					identity,
-					certified,
-					seriesIds: markets.map(({ id }) => id)
-				});
+		// The HTTP bridge exposes the volumes read publicly (its server-side call
+		// is not anonymous).
+		const volumes = await listEngineSeriesVolumesApi(markets.map(({ id }) => id));
 
 		const volumeById = new Map(volumes.map(({ series_id, volume }) => [series_id, volume]));
 
@@ -726,6 +440,37 @@ const enrichMarketsWithVolume = async ({
 	}
 };
 
+/**
+ * The market's cumulative volume, rescaled to the token precision like
+ * {@link enrichMarketsWithVolume}, and how many trades made it. Read here
+ * rather than taken from the list, which keeps a fail-open zero when its own
+ * read fails. Fails open: `undefined` when the read fails, so a detail view
+ * leaves the figures out rather than show one it does not have.
+ */
+export const getMarketActivity = async ({
+	seriesId,
+	tokenDecimals
+}: {
+	seriesId: MarketId;
+	tokenDecimals: number;
+}): Promise<MarketActivity | undefined> => {
+	try {
+		const volumes = await listEngineSeriesVolumesApi([seriesId]);
+		const total = volumes.find(({ series_id }) => series_id === seriesId);
+
+		if (isNullish(total)) {
+			return;
+		}
+
+		return {
+			totalVolume: scaleVolumeToTokenBase({ usdBaseVolume: total.volume, tokenDecimals }),
+			predictions: total.trade_count
+		};
+	} catch {
+		// The detail leaves the figures out.
+	}
+};
+
 const MARKETS_ENRICH_BATCH_SIZE = 8;
 
 /**
@@ -735,13 +480,8 @@ const MARKETS_ENRICH_BATCH_SIZE = 8;
  * the background, a bounded batch at a time, invoking `onUpdate` after each so
  * the list "fills in" top-first.
  *
- * Uncertified throughout: the list is a browse surface where the approximate
- * consensus % is enough, and the sort key (`totalVolume`) is series-derived, so
- * prices arriving late never reorder rows. The certified order book is fetched
- * per-market by the detail page ({@link loadMarket}) at trade time, where trust
- * actually matters. This replaces the prior `queryAndUpdate` loader that ran a
- * per-market `getOrderBook` across the whole catalog *twice* (uncertified +
- * certified) on every refresh.
+ * The sort key (`totalVolume`) is series-derived, so prices arriving late
+ * never reorder rows.
  *
  * `previous` (the caller's last-known set) carries prices forward so a refresh
  * doesn't flash every row back to the neutral 0.5 before re-enriching; pass it
@@ -769,13 +509,9 @@ const MARKETS_ENRICH_BATCH_SIZE = 8;
  * same way the phase-1 seeding does for markets that arrived already labelled.
  */
 const backfillResolutionOutcomes = async ({
-	markets,
-	identity,
-	certified
+	markets
 }: {
 	markets: Market[];
-	identity: Identity;
-	certified: boolean;
 }): Promise<Market[]> => {
 	const unlabelled = markets.filter(
 		({ status, outcome }) => status === 'Resolved' && isNullish(outcome)
@@ -786,9 +522,7 @@ const backfillResolutionOutcomes = async ({
 	}
 
 	const details = await loadSettlementOutcomes({
-		seriesIds: unlabelled.map(({ id }) => id),
-		identity,
-		certified
+		seriesIds: unlabelled.map(({ id }) => id)
 	});
 
 	if (details.size === 0) {
@@ -826,10 +560,8 @@ export const loadMarketsProgressive = async ({
 	previous?: Market[];
 	isStale?: () => boolean;
 }): Promise<void> => {
-	const identity = await getIdentityOrAnonymous();
-
 	// Phase 1: instant render from the order-book-free set (open + resolved).
-	const lite = await fetchMarkets({ identity, certified: false, domain, includeOrderBook: false });
+	const lite = await fetchMarkets({ domain, includeOrderBook: false });
 
 	if (isStale?.()) {
 		return;
@@ -886,25 +618,40 @@ export const loadMarketsProgressive = async ({
 			: { ...market, yesProbability: cachedYes, noProbability: 1 - cachedYes };
 	});
 
-	// Phase 1.5: one batch read fills in real traded volume before first paint,
-	// so the volume-sorted list lands in its final order instead of reshuffling
-	// when volume arrives. Fails open (keeps the seeded / last-known volume).
-	const withVolume = await enrichMarketsWithVolume({ markets: seeded, identity, certified: false });
+	// Phase 1.5: real traded volume before first paint, so the volume-sorted
+	// list lands in its final order instead of reshuffling when volume arrives.
+	// Only the open markets hold up the paint (a few hundred, one or two reads);
+	// the expired and resolved ones, most of the catalog, follow right after it.
+	// Fails open (keeps the seeded / last-known volume).
+	const isLater = ({ status }: Market): boolean => status !== 'Open';
+	const openWithVolume = await enrichMarketsWithVolume({
+		markets: seeded.filter((market) => !isLater(market))
+	});
 
 	if (isStale?.()) {
 		return;
 	}
+
+	const openById = new Map(openWithVolume.map((market) => [market.id, market]));
+	onUpdate(seeded.map((market) => openById.get(market.id) ?? market));
+
+	const laterWithVolume = await enrichMarketsWithVolume({ markets: seeded.filter(isLater) });
+
+	if (isStale?.()) {
+		return;
+	}
+
+	const laterById = new Map(laterWithVolume.map((market) => [market.id, market]));
+	const withVolume = seeded.map(
+		(market) => openById.get(market.id) ?? laterById.get(market.id) ?? market
+	);
 
 	onUpdate(withVolume);
 
 	// Phase 1.75: repair resolved markets the activity log couldn't label, from
 	// clearing. Runs behind the painted list and only over the unlabelled subset,
 	// so a healthy catalog pays nothing.
-	const repaired = await backfillResolutionOutcomes({
-		markets: withVolume,
-		identity,
-		certified: false
-	});
+	const repaired = await backfillResolutionOutcomes({ markets: withVolume });
 
 	if (isStale?.()) {
 		return;
@@ -927,9 +674,7 @@ export const loadMarketsProgressive = async ({
 		}
 
 		const batch = await enrichMarketsWithOrderBook({
-			markets: pending.slice(start, start + MARKETS_ENRICH_BATCH_SIZE),
-			identity,
-			certified: false
+			markets: pending.slice(start, start + MARKETS_ENRICH_BATCH_SIZE)
 		});
 
 		for (const market of batch) {
@@ -944,39 +689,19 @@ export const loadMarketsProgressive = async ({
 	}
 };
 
-/**
- * Core single-market fetch: threads identity + certified so it composes with
- * {@link loadMarket} / `queryAndUpdate`.
- */
-const fetchMarket = async ({
-	identity,
-	certified,
-	marketId
-}: {
-	identity: Identity;
-	certified: boolean;
-	marketId: MarketId;
-}): Promise<Market | undefined> => {
-	// Series + settlement are public engine reads with a web2 HTTP path; the
-	// order book has no HTTP surface yet and stays an anonymous on-chain query
-	// on both transports (it is publicly readable, so web2 mode still prices).
+/** Core single-market fetch behind {@link loadMarket}. */
+const fetchMarket = async ({ marketId }: { marketId: MarketId }): Promise<Market | undefined> => {
+	// Series, book and settlement are public engine reads over HTTP.
 	const [s, rawOrders, settlementStatus] = await Promise.all([
-		isWeb2Backend()
-			? getEngineSeriesWeb2(marketId)
-			: getSeries({ identity, certified, seriesId: marketId }),
-		// In web2 mode the book is the page's only on-chain read, next to two
-		// HTTP ones: a failed book read prices the market as unknown (empty
-		// book) instead of failing the whole detail and blanking the page.
-		isWeb2Backend()
-			? getOrderBook({ marketId, identity, certified }).catch((err: unknown) => {
-					console.warn('market detail: order book read failed, pricing as unknown', err);
+		getEngineSeriesApi(marketId),
+		// A failed book read prices the market as unknown (empty book) instead
+		// of failing the whole detail and blanking the page.
+		getOrderBook({ marketId }).catch((err: unknown) => {
+			console.warn('market detail: order book read failed, pricing as unknown', err);
 
-					return [];
-				})
-			: getOrderBook({ marketId, identity, certified }),
-		isWeb2Backend()
-			? getEngineSettlementStatusWeb2(marketId)
-			: getSettlementStatus({ identity, certified, seriesId: marketId })
+			return [];
+		}),
+		getEngineSettlementStatusApi(marketId)
 	]);
 
 	const { midPrice, bids, asks } = calculateMarketStats({
@@ -998,11 +723,7 @@ const fetchMarket = async ({
 		isCategorical && nonNullish(s.outcomes?.[0])
 			? calculateCategoricalProbabilities({
 					outcomes: s.outcomes[0],
-					orders: await listOrdersApi({
-						identity,
-						certified,
-						params: { series_id: toNullable(marketId) }
-					})
+					orders: rawOrders
 				})
 			: undefined;
 
@@ -1046,29 +767,25 @@ const fetchMarket = async ({
 
 /**
  * Single-market detail with book, categorical probabilities if applicable, and
- * resolution status from clearing's `get_settlement_status`. Fires `onLoad` up
- * to twice: once for the uncertified query, then again for the certified update. Stale
- * query responses that arrive after the update has settled are dropped by the
- * underlying `queryAndUpdate`. A load that delivers nothing fires both
- * `onQueryError` and `onUpdateError`.
+ * resolution status from clearing's `get_settlement_status`: one read of the
+ * API's public engine reads. `onLoad` gets `undefined` for a series that does
+ * not exist; a failed read fires `onError` instead.
  */
-export const loadMarket = ({
+export const loadMarket = async ({
 	marketId,
 	onLoad,
-	onQueryError,
-	onUpdateError
+	onError
 }: {
 	marketId: MarketId;
-	onLoad: (options: { certified: boolean; response: Market | undefined }) => void;
-	onQueryError?: (error: unknown) => void;
-	onUpdateError?: (error: unknown) => void;
-}): Promise<void> =>
-	loadWithCertification<Market | undefined>({
-		request: ({ certified, identity }) => fetchMarket({ identity, certified, marketId }),
-		onLoad,
-		onQueryError,
-		onUpdateError
-	});
+	onLoad: (options: { response: Market | undefined }) => void;
+	onError?: (error: unknown) => void;
+}): Promise<void> => {
+	try {
+		onLoad({ response: await fetchMarket({ marketId }) });
+	} catch (error: unknown) {
+		onError?.(error);
+	}
+};
 
 /**
  * Editorial-boost magnitude for markets flipped to `suggested = true`.
@@ -1239,7 +956,7 @@ export const rankMarkets = ({
  * `tagMappings` and `metadataBySeries` are optional pre-fetched
  * inputs: callers that already hold these (e.g. `prepareFlow`, which
  * shares them with the signals derivation) can pass them in to avoid
- * a duplicate satellite round-trip. Plain values, promises, or
+ * a duplicate API round-trip. Plain values, promises, or
  * promise-wrapped results all work; `Promise.all` collapses them.
  */
 export const getFlowQueue = async ({
@@ -1251,21 +968,13 @@ export const getFlowQueue = async ({
 	tagMappings?: Record<string, string[]> | Promise<Record<string, string[]>>;
 	metadataBySeries?: Record<string, MarketMetadata> | Promise<Record<string, MarketMetadata>>;
 }): Promise<Market[]> => {
-	const identity = await getIdentityOrAnonymous();
-	// web2 keys profiles by the session's account id: there is no on-chain
-	// identity, so the principal above is the anonymous placeholder and owns no
-	// profile (a signed-out visitor still falls back to it and reads empty).
-	const profileOwner = isWeb2Backend()
-		? (getWeb2User()?.id ?? identity.getPrincipal().toText())
-		: identity.getPrincipal().toText();
+	// Profiles key on the session's account id; a signed-out visitor falls back
+	// to the anonymous principal, which owns no profile and reads empty.
+	const profileOwner = getSessionUser()?.id ?? Principal.anonymous().toText();
 
 	const [markets, profile, resolvedTags, resolvedMeta] = await Promise.all([
-		// The Flow deck is a read-only preview: ranking candidates only needs
-		// the open-series list + resolution map, so read them as fast
-		// (non-certified) queries instead of paying the ~replicated-update
-		// latency on the entry critical path. Certified reads still back the
-		// market-detail / trade-execution paths (`fetchMarket`, order placement).
-		fetchOpenBinaryMarketsLite({ identity, certified: false, domain }),
+		// Ranking candidates only needs the open-series list + resolution map.
+		fetchOpenBinaryMarketsLite({ domain }),
 		getProfile(profileOwner),
 		tagMappings ?? listMarketTagsBySeries().catch(() => ({})),
 		metadataBySeries ?? listMarketMetadataBySeries().catch(() => ({}))
@@ -1293,35 +1002,14 @@ export const getFlowQueue = async ({
 
 /**
  * Public wrapper around {@link enrichMarketsWithOrderBook} for the Flow
- * pipeline. Resolves the identity once and fans out one parallel book
- * fetch per market, meant to be called with the already-sliced top-N
- * (see `MAX_MARKETS` in `flow-prep.services.ts`), so the network cost
- * is bounded by deck size instead of the number of open series.
+ * pipeline: one parallel book read per market, meant to be called with the
+ * already-sliced top-N (see `MAX_MARKETS` in `flow-prep.services.ts`), so the
+ * network cost is bounded by deck size instead of the number of open series.
  */
 export const enrichFlowMarketsWithOrderBook = async (markets: Market[]): Promise<Market[]> => {
 	if (markets.length === 0) {
 		return markets;
 	}
 
-	const identity = await getIdentityOrAnonymous();
-
-	// Non-certified (query) book reads. The deck shows an *indicative*
-	// consensus % per card, not a settlement-grade figure, so the fast query
-	// path is the right trade-off for the swipe preview.
-	//
-	// Why this is safe: the value-bearing path is certified *by construction*;
-	// `submit_limit_order` / `submit_market_order` / collateral / settlement
-	// hardcode `caller({ certified: true })` (see `clearing.canister.ts`), and
-	// the clearing canister executes against the real on-chain book. So a
-	// falsified query response can mislead a swipe decision but can never move
-	// funds or fill at a fake price. The certified book is also read directly
-	// on the market-detail / order-placement path, where correctness matters.
-	//
-	// Known trade-off: the displayed % is the one decision-influencing datum
-	// and is unverified at glance-time. If decision-time integrity is ever
-	// wanted, lazy-certify only the *focused* card (one certified `getOrderBook`
-	// as a card reaches the top of the deck); do NOT revert all ≤MAX_MARKETS
-	// reads to certified, which would just reintroduce the slow fan-out this
-	// path exists to remove.
-	return enrichMarketsWithOrderBook({ markets, identity, certified: false });
+	return await enrichMarketsWithOrderBook({ markets });
 };

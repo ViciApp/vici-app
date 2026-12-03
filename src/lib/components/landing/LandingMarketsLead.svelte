@@ -1,39 +1,41 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsArt from '#lib/components/landing/LandingMarketsArt.svelte';
 	import LandingMarketsLeadCall from '#lib/components/landing/LandingMarketsLeadCall.svelte';
-	import LandingMarketsLeadChart from '#lib/components/landing/LandingMarketsLeadChart.svelte';
 	import MarketProbabilitySkeleton from '#lib/components/market/MarketProbabilitySkeleton.svelte';
+	import { LANDING_SPONSORED_SERIES } from '#lib/constants/landing-sponsored.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingMarketsView } from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
-	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
-	import { formatSettlesIn } from '#lib/utils/market-settle.utils.ts';
+	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 
 	/**
-	 * The "Trending" market at the top of Markets: its art, the question, the
-	 * price in large type with its 24h move, a small chart of the week on the
-	 * front page, and the lead's call. In the table it is compact and opens
-	 * the side panel (`onselect`).
+	 * The "Trending" market at the top of Markets, as a banner: its picture
+	 * fills the block and the category line, the question, the price, the
+	 * friends line and Yes / No sit over a dark fade. The chart is left to the
+	 * detail. It opens its detail like a row (`onselect`); in the table, whose
+	 * side panel already shows this market with its buttons, it is compact and
+	 * has no Yes / No on wide screens, but keeps the line of a market the
+	 * visitor called: the side panel does not show the call.
 	 */
 	interface Props {
 		market: Market;
 		view: LandingMarketsView;
 		nowMs: number;
-		size: number;
 		compact?: boolean;
 		selected?: boolean;
+		/** Id of the detail panel it opens, while it is on the page. */
 		detailId?: string;
-		onselect?: () => void;
+		onselect: () => void;
 	}
 
 	const {
 		market,
 		view,
 		nowMs,
-		size,
 		compact = false,
 		selected = false,
 		detailId,
@@ -43,32 +45,35 @@
 	const title = $derived(view.titleOf(market));
 	const category = $derived(view.categoryOf(market));
 	const percents = $derived(sidePercents(market.yesProbability));
-	const move = $derived(view.moveOf(market));
-	const history = $derived(view.historyOf(market));
+	const called = $derived(nonNullish(view.calledOf(market)));
+	const sponsored = $derived(nonNullish(LANDING_SPONSORED_SERIES[market.id]));
 	const settlesIn = $derived(
-		formatSettlesIn({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
+		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
 	);
 </script>
 
 <article class="lml" class:is-compact={compact}>
-	{#if nonNullish(onselect)}
-		<button
-			class="lml-open"
-			aria-controls={detailId}
-			aria-current={selected ? 'true' : undefined}
-			aria-label={title}
-			data-series-id={market.id}
-			onclick={onselect}
-			type="button"
-		></button>
-	{/if}
+	<button
+		class="lml-open"
+		aria-controls={detailId}
+		aria-current={selected ? 'true' : undefined}
+		aria-label={title}
+		data-series-id={market.id}
+		onclick={onselect}
+		type="button"
+	></button>
 
 	<span class="lml-art" aria-hidden="true" data-landing-markets-lead-art>
 		<LandingMarketsArt {market} size={320} {title} {view} />
 	</span>
 
-	<div class="lml-body" class:is-passive={nonNullish(onselect)}>
+	<div class="lml-body">
 		<span class="lml-meta">
+			{#if sponsored}
+				<span class="lml-spon">
+					{t({ locale: $localeStore, key: 'landing.markets.sponsored' })}
+				</span>
+			{/if}
 			{nonNullish(category)
 				? t({
 						locale: $localeStore,
@@ -86,42 +91,50 @@
 			{/if}
 			<span>{t({ locale: $localeStore, key: 'outcome.yes' })}</span>
 		</div>
-		<p class="lml-say">
-			<b>{t({ locale: $localeStore, key: 'landing.markets.lead.chance' })}</b>
-			{#if nonNullish(move)}
-				{formatPriceMove24h({ move, locale: $localeStore })}
-			{/if}
-		</p>
-		{#if !compact && nonNullish(history)}
-			<LandingMarketsLeadChart {history} livePercent={percents?.yes} />
-		{/if}
-		<LandingMarketsLeadCall {market} {size} {view} />
+		<span class="lml-friends">
+			<LandingFriendsLine seriesId={market.id} variant="lead" />
+		</span>
+		<span class="lml-call" class:is-called={called}>
+			<LandingMarketsLeadCall {market} {view} />
+		</span>
 	</div>
 </article>
 
 <style lang="postcss">
+	/* A wallpaper banner: the picture fills the block, the text sits over a
+	   dark fade that belongs to the text, and the block grows with it. */
 	.lml {
 		--lml-cta-height: 46px;
 		position: relative;
 		display: grid;
-		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-		gap: clamp(18px, 2.4vw, 36px);
-		padding: 14px;
-		border-radius: 30px;
-		background: color-mix(in srgb, var(--parchment) 6%, transparent);
-		box-shadow:
-			var(--lm-ring),
-			0 40px 70px -50px color-mix(in srgb, var(--ink-deep) 90%, transparent);
+		grid-template-columns: minmax(0, 1fr);
+		align-content: end;
+		min-height: 200px;
+		overflow: hidden;
+		border-radius: 20px;
+		background: var(--ink);
+		box-shadow: 0 40px 70px -50px color-mix(in srgb, var(--ink-deep) 90%, transparent);
+		container-type: inline-size;
+	}
+
+	.lml::after {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 12%, transparent);
+		content: '';
+		pointer-events: none;
+	}
+
+	/* The lead fades in each time Markets opens. */
+	:global(.lp-markets.is-on) .lml {
 		animation: lml-in 320ms var(--ease-vici) both;
 	}
 
 	.lml.is-compact {
 		--lml-cta-height: 40px;
-		grid-template-columns: 150px minmax(0, 1fr);
-		gap: 16px;
 		margin: 0 2px 6px;
-		padding: 10px;
-		border-radius: 24px;
 	}
 
 	@keyframes lml-in {
@@ -133,6 +146,7 @@
 	.lml-open {
 		position: absolute;
 		inset: 0;
+		z-index: 1;
 		border: 0;
 		border-radius: inherit;
 		background: none;
@@ -141,29 +155,20 @@
 
 	.lml-open:focus-visible {
 		outline: 2px solid var(--parchment);
-		outline-offset: 2px;
+		outline-offset: -2px;
 	}
 
 	.lml-art {
-		position: relative;
-		display: block;
-		width: 100%;
-		min-height: clamp(160px, 34vh, 300px);
+		position: absolute;
+		inset: 0;
 		overflow: hidden;
-		border-radius: 22px;
-		background: linear-gradient(140deg, var(--ink-elevated), var(--ink));
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--parchment) 14%, transparent);
+		background: linear-gradient(140deg, var(--landing-art), var(--ink));
 		pointer-events: none;
 		container-type: size;
 	}
 
-	.is-compact .lml-art {
-		min-height: 132px;
-		border-radius: 16px;
-	}
-
-	/* The art is square: size it to the larger side and centre it, so it
-	   covers the frame like a poster instead of letterboxing. */
+	/* Generated art is square: size it to the larger side and centre it, so
+	   it covers the banner instead of letterboxing. */
 	.lml-art :global(.market-artwork) {
 		position: absolute;
 		top: 50%;
@@ -173,44 +178,53 @@
 		translate: -50% -50%;
 	}
 
+	/* The whole block opens the detail; only the call buttons sit above it. */
 	.lml-body {
+		position: relative;
+		z-index: 2;
 		display: grid;
-		align-content: center;
-		gap: 14px;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			'meta meta'
+			'q big'
+			'friends call';
+		gap: 8px 24px;
+		align-items: end;
+		align-content: end;
 		min-width: 0;
-		padding: 8px 12px 8px 0;
-	}
-
-	.is-compact .lml-body {
-		gap: 10px;
-		padding: 2px 8px 2px 0;
-	}
-
-	/* The whole card opens the panel; only the call buttons sit above it. */
-	.lml-body.is-passive {
+		padding: 72px 20px 18px;
+		background: linear-gradient(
+			to top,
+			color-mix(in srgb, var(--ink) 95%, transparent) 0%,
+			color-mix(in srgb, var(--ink) 82%, transparent) 55%,
+			transparent 100%
+		);
 		pointer-events: none;
 	}
 
 	.lml-meta {
-		font: 500 14px/1 var(--font-display);
-		color: var(--lm-quiet);
+		grid-area: meta;
+		font: 600 15px/1 var(--font-display);
+		color: var(--parchment);
+	}
+
+	.lml-spon::after {
+		content: ' · ';
 	}
 
 	h3 {
+		grid-area: q;
 		margin: 0;
-		font: 800 clamp(26px, 2.8vw, 44px) / 1.02 var(--font-headline, var(--font-display));
+		font: 800 clamp(22px, 2.4vw, 34px) / 1.06 var(--font-headline, var(--font-display));
 		letter-spacing: -0.04em;
 		text-wrap: balance;
 	}
 
-	.is-compact h3 {
-		font-size: clamp(20px, 1.7vw, 26px);
-		line-height: 1.08;
-	}
-
 	.lml-big {
 		display: flex;
+		grid-area: big;
 		align-items: baseline;
+		justify-self: end;
 		gap: 10px;
 		font-variant-numeric: tabular-nums;
 	}
@@ -225,31 +239,54 @@
 	}
 
 	.lml-big span {
-		font: 600 16px/1 var(--font-display);
+		font: 600 15px/1 var(--font-display);
 	}
 
-	.lml-say {
-		margin: 2px 0 0;
-		font: 500 15px/1.45 var(--font-display);
-		color: var(--lm-quiet);
-		text-wrap: pretty;
-	}
-
-	.lml-say b {
-		font-weight: 600;
+	.lml-friends {
+		grid-area: friends;
+		min-width: 0;
 		color: var(--parchment);
+	}
+
+	.lml-call {
+		grid-area: call;
+		min-width: 200px;
+	}
+
+	/* Over the picture the buttons stand on a dark disc with a light ring. */
+	.lml-call :global(.lmlk-cta button) {
+		background-color: color-mix(in srgb, var(--ink) 72%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--film-white) 18%, transparent);
+	}
+
+	/* The table's side panel already shows this market with its buttons, but
+	   not the visitor's call. */
+	@media (min-width: 901px) {
+		.is-compact .lml-call:not(.is-called) {
+			display: none;
+		}
+	}
+
+	/* A narrow block stacks its text in one column. */
+	@container (max-width: 560px) {
+		.lml-body {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				'meta'
+				'q'
+				'big'
+				'friends'
+				'call';
+			gap: 8px;
+		}
+
+		.lml-big {
+			justify-self: start;
+		}
 	}
 
 	/* Short windows keep the lead on the first screen. */
 	@media (max-height: 700px) {
-		.lml:not(.is-compact) .lml-body {
-			gap: 10px;
-		}
-
-		.lml:not(.is-compact) h3 {
-			font-size: clamp(22px, 2.4vw, 34px);
-		}
-
 		.lml:not(.is-compact) .lml-big b {
 			font-size: 38px;
 		}
@@ -258,25 +295,16 @@
 	@media (max-width: 900px) {
 		.lml,
 		.lml.is-compact {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 12px;
-			padding: 10px;
+			min-height: 260px;
 		}
 
-		.lml-art,
-		.is-compact .lml-art {
-			min-height: 0;
-			aspect-ratio: 16 / 9;
-		}
-
-		.lml-body,
-		.is-compact .lml-body {
-			padding: 0 4px 6px;
+		.lml-body {
+			padding: 72px 16px 16px;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.lml {
+		:global(.lp-markets.is-on) .lml {
 			animation-duration: 160ms;
 		}
 	}

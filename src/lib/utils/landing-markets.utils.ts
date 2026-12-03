@@ -1,12 +1,24 @@
+import {
+	LANDING_SEARCH_HIDE_AFTER_PX,
+	LANDING_SEARCH_SHOW_AFTER_PX,
+	LANDING_SEARCH_SHOWN_NEAR_TOP_PX
+} from '#lib/constants/landing-markets.constants.ts';
+import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
+import type { LandingMarketsHistory } from '#lib/types/landing-markets.ts';
+import type { LandingRead } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
 import { probabilityToPercent } from '#lib/utils/format.utils.ts';
+import {
+	deriveMarketPriceSeries,
+	priceHistoryPeriodNs
+} from '#lib/utils/market-price-history.utils.ts';
 import { filterRevealedMarkets } from '#lib/utils/market-reveal.utils.ts';
 import { isNullish, nonNullish, notEmptyString } from '@dfinity/utils';
 
 /**
  * Selection, ordering and search for the landing Markets view
  * (`landing/LandingMarkets`). Pure: the component feeds it the market set
- * from `loadMarketsProgressive`.
+ * from the landing's one read (`loadLanding`).
  */
 
 /**
@@ -176,37 +188,85 @@ export const pickMovers = <T extends { move?: number }>({
 		.sort((a, b) => Math.abs(b.move ?? 0) - Math.abs(a.move ?? 0))
 		.slice(0, limit);
 
-/** Polyline points of a small trend line in a `width` × `height` box, with 2px of vertical room. */
-export const sparklinePolyline = ({
-	values,
-	width,
-	height
-}: {
-	values: number[];
-	width: number;
-	height: number;
-}): string => {
-	if (values.length < 2) {
-		return '';
-	}
-
-	const lo = Math.min(...values);
-	// A near-flat line stays near-flat instead of filling the box.
-	const range = Math.max(2, Math.max(...values) - lo);
-	const room = height - 4;
-
-	return values
-		.map((value, index) => {
-			const x = ((index / (values.length - 1)) * width).toFixed(1);
-			const y = (height - 2 - ((value - lo) / range) * room).toFixed(1);
-
-			return `${x},${y}`;
-		})
-		.join(' ');
-};
-
 /** Catalog key of a side's name ("Yes" / "No"). */
 export const SIDE_LABEL_KEYS = {
 	yes: 'outcome.yes',
 	no: 'outcome.no'
 } as const;
+
+/**
+ * A series' price over `period` out of the read's week, shaped like a history
+ * read of that period: a series with no trade in it has an empty line, as the
+ * engine answers. A period longer than the week is not in the read.
+ */
+export const landingPriceHistory = ({
+	history: { startNs, endNs, candles },
+	seriesId,
+	period
+}: {
+	history: LandingRead['history'];
+	seriesId: string;
+	period: '1d' | '7d';
+}): LandingMarketsHistory => {
+	const fromNs = endNs - priceHistoryPeriodNs(period);
+	const windowStartNs = fromNs > startNs ? fromNs : startNs;
+	const { yes, xs } = deriveMarketPriceSeries({
+		candles: (candles[seriesId] ?? []).filter(
+			({ bucket_start_ns }) => bucket_start_ns >= windowStartNs
+		),
+		windowStartNs,
+		windowEndNs: endNs
+	});
+
+	return {
+		yes,
+		xs,
+		windowStartMs: Number(windowStartNs / MILLISECOND_IN_NANOSECONDS),
+		windowEndMs: Number(endNs / MILLISECOND_IN_NANOSECONDS)
+	};
+};
+
+/** Where the phone's search bar stands as the list scrolls. */
+export interface LandingSearchScroll {
+	hidden: boolean;
+	/** The list's last scroll position. */
+	lastY: number;
+	/** How far the list has moved in the current direction (down positive). */
+	run: number;
+}
+
+export const LANDING_SEARCH_SCROLL_START: LandingSearchScroll = { hidden: false, lastY: 0, run: 0 };
+
+/**
+ * The phone's search bar after the list scrolled to `y`: it hides once the
+ * list has gone down far enough in one go and returns on a short scroll up.
+ * It stays when `pinned` (wide screens, a focused field, a field holding
+ * text) and near the top of the list.
+ */
+export const nextLandingSearchScroll = ({
+	state,
+	y,
+	pinned
+}: {
+	state: LandingSearchScroll;
+	y: number;
+	pinned: boolean;
+}): LandingSearchScroll => {
+	const dy = y - state.lastY;
+
+	if (pinned || y < LANDING_SEARCH_SHOWN_NEAR_TOP_PX) {
+		return { hidden: false, lastY: y, run: 0 };
+	}
+
+	const run = dy > 0 !== state.run > 0 ? dy : state.run + dy;
+
+	if (run > LANDING_SEARCH_HIDE_AFTER_PX) {
+		return { hidden: true, lastY: y, run };
+	}
+
+	if (run < -LANDING_SEARCH_SHOW_AFTER_PX) {
+		return { hidden: false, lastY: y, run };
+	}
+
+	return { ...state, lastY: y, run };
+};

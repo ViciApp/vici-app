@@ -1,12 +1,6 @@
-import type {
-	NicknameSchema,
-	ProfilePrivateSchema,
-	UserProfileSchema
-} from '#lib/schema/profile.schema.ts';
-import type { j } from '@junobuild/schema';
+import type { NicknameSchema, UserProfileSchema } from '#lib/schema/profile.schema.ts';
+import type * as z from 'zod';
 
-export type Nickname = j.infer<typeof NicknameSchema>;
+export type Nickname = z.infer<typeof NicknameSchema>;
 
-export type UserProfile = j.infer<typeof UserProfileSchema>;
-
-export type ProfilePrivate = j.infer<typeof ProfilePrivateSchema>;
+export type UserProfile = z.infer<typeof UserProfileSchema>;

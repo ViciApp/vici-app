@@ -22,14 +22,13 @@ node_modules
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
-static/workers
-
 target
 
 /playwright-report/
 /test-results/
-/playwright-report-web2/
-/test-results-web2/
+# Landing frames are compared on the CI runner (Linux) only.
+/e2e/snapshots/**/*-darwin.png
+/e2e/snapshots/**/*-win32.png
 /playwright/.cache/
 
 
@@ -45,3 +44,4 @@ target
 # Sheets and reports left by the retired account handover hold user emails
 /backend/*.csv
 /backend/cutover-*.jsonl
+/build-coming-soon

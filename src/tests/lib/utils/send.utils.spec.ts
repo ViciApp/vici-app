@@ -1,3 +1,4 @@
+import type { ApiWalletAsset } from '#lib/api-client/client.ts';
 import type { Token } from '#lib/types/token.ts';
 import {
 	filterSendableTokens,
@@ -5,11 +6,10 @@ import {
 	pendingSendFor,
 	type SendIntent
 } from '#lib/utils/send.utils.ts';
-import type { Web2WalletAsset } from '#lib/web2/client.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const asset = (overrides: Partial<Web2WalletAsset>): Web2WalletAsset => ({
+const asset = (overrides: Partial<ApiWalletAsset>): ApiWalletAsset => ({
 	id: `asset-${overrides.symbol ?? 'ICP'}`,
 	chain: 'ic',
 	symbol: 'ICP',
@@ -17,13 +17,14 @@ const asset = (overrides: Partial<Web2WalletAsset>): Web2WalletAsset => ({
 	chainEnabled: true,
 	withdrawable: true,
 	withdrawalFee: null,
+	transferFee: null,
 	...overrides
 });
 
 const token = (symbol: string): Token => ({ symbol }) as Token;
 
 // The custody catalog as the API serves it: VXP is listed but never withdrawable.
-const catalog: Web2WalletAsset[] = [
+const catalog: ApiWalletAsset[] = [
 	asset({ symbol: 'VXP', decimals: 4, withdrawable: false }),
 	asset({ symbol: 'ckUSDC', decimals: 6 })
 ];
@@ -78,12 +79,6 @@ describe('send.utils', () => {
 
 		it('offers nothing when no token is withdrawable', () => {
 			assert.deepEqual(filterSendableTokens({ tokens: [token('VXP')], assets: catalog }), []);
-		});
-
-		it('keeps every token when no custody gate applies (default backend)', () => {
-			const tokens = [token('VXP'), token('ICP')];
-
-			assert.equal(filterSendableTokens({ tokens, assets: undefined }), tokens);
 		});
 	});
 

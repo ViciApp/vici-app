@@ -5,12 +5,14 @@
 // way back in (auth identities, sessions, pending one-time codes) and exactly
 // the domain rows the account accumulated: profile, VXP award history (an
 // anonymous marker of each paid one-time award stays, see vxp/award-markers),
-// stats and monthly stats, resolved results, the likes it gave, school-email
-// submissions, referral code and redemption, affiliations, relations, league
+// stats and monthly stats, resolved results, the likes it gave, the
+// activities it posted other than settlements (with the likes on them),
+// school-email submissions, referral code and redemption, affiliations, relations, league
 // memberships, and owned leagues (deleted when empty, transferred to a
 // surviving member otherwise). An account that still holds custody funds is
 // never deleted nor purged (nobody could withdraw them afterwards), and a
-// late recovery brings it back.
+// late recovery brings it back. The soft delete also cancels the account's
+// resting orders, so nothing it left on a book can still fill.
 
 import { isNullish, nonNullish, toNullable } from '@dfinity/utils';
 import { captureServerEvents, type ServerEventInput } from '../analytics/events';
@@ -21,12 +23,12 @@ import { isWithdrawable, listEnabledAssets } from '../custody/assets';
 import { listUserBookBalances } from '../custody/ledger';
 import { hasWithdrawalInFlight } from '../custody/withdrawals';
 import { query, tx, type TxQuery } from '../db/client';
-import { getAccountState } from '../engine/clearing';
+import { cancelLimitOrder, getAccountState, getOrders } from '../engine/clearing';
 import { deleteLeague, transferLeagueOwnership } from '../leagues/leagues';
 import { ZERO } from '../lib/constants';
 import { logger } from '../lib/logger';
 import { DAY_IN_MS } from '../lib/time';
-import { deleteReactionsBy } from '../social/activities';
+import { deleteActivitiesBy, deleteReactionsBy } from '../social/activities';
 import { recordAwardMarkers } from '../vxp/award-markers';
 
 /** Recovery window for soft-deleted accounts: past this the account is
@@ -192,6 +194,24 @@ export const findBlockingLeagueIds = async (userId: string): Promise<string[]> =
 };
 
 /**
+ * Lock every league whose rows the delete is about to change (the ones the
+ * user owns or is a member of), before any membership row: league writes
+ * take the league row first (`lockLeague`), and taking them in the same
+ * order here keeps a concurrent league write from deadlocking with the
+ * delete. Ordered by id so two account deletes also agree.
+ */
+const lockLeaguesOf = async ({ userId, q }: { userId: string; q: TxQuery }) => {
+	await q(
+		`select id from leagues
+		 where owner_user_id = $1
+		    or id in (select league_id from league_members where member_user_id = $1)
+		 order by id
+		 for update`,
+		[userId]
+	);
+};
+
+/**
  * Resolve every league the user still owns at hard-delete time: delete it
  * when no other member remains, otherwise transfer ownership to a
  * deterministic survivor (the first remaining member row) so self-joiners
@@ -231,8 +251,10 @@ const disbandOrTransferOwnedLeagues = async ({ userId, q }: { userId: string; q:
 
 /**
  * Cascade hard delete for one account, in a single transaction. Shared
- * audit rows (activities, battles, analytics) stay in place: the identity
- * is gone, so they are orphaned but immutable. The sign-in paths go first,
+ * audit rows (battles, analytics, the settlements a settling role posted)
+ * stay in place: the identity is gone, so they are orphaned but immutable.
+ * The activities the account wrote are its own content and go, with the
+ * likes others gave them. The sign-in paths go first,
  * under the login locks, so the user id can never be signed into again: a
  * later sign-in with the same address provisions a new account. Before they
  * go, the one-time awards the account was paid are written as anonymous
@@ -250,11 +272,11 @@ export const hardDeleteAccount = async (userId: string): Promise<void> => {
 		await q(`delete from vxp_awards where user_id = $1`, [userId]);
 		await q(`delete from calibration_attempts where user_id = $1`, [userId]);
 		await q(`delete from activity_days where user_id = $1`, [userId]);
-		await q(`delete from user_stats where user_id = $1`, [userId]);
 		await q(`delete from user_monthly_stats where user_id = $1`, [userId]);
 		await q(`delete from resolved_results where user_id = $1`, [userId]);
 		await q(`delete from school_submissions where user_id = $1`, [userId]);
 		await deleteReactionsBy({ likerId: userId, q });
+		await deleteActivitiesBy({ userId, q });
 		await q(`delete from referral_codes where owner_user_id = $1`, [userId]);
 		await q(`delete from waitlist_reservations where account_user_id = $1`, [userId]);
 		// The account's challenge links go (their answers cascade), and so do
@@ -270,6 +292,7 @@ export const hardDeleteAccount = async (userId: string): Promise<void> => {
 		await q(`delete from referrals where referee_user_id = $1`, [userId]);
 		await q(`delete from affiliations where member_user_id = $1`, [userId]);
 		await q(`delete from relations where participant_one = $1 or participant_two = $1`, [userId]);
+		await lockLeaguesOf({ userId, q });
 		await q(`delete from league_members where member_user_id = $1`, [userId]);
 		await disbandOrTransferOwnedLeagues({ userId, q });
 		await q(`update users set hard_deleted_at = coalesce(hard_deleted_at, now()) where id = $1`, [
@@ -340,8 +363,77 @@ const purgeExpiredAccount = async (userId: string): Promise<boolean> => {
 	return true;
 };
 
+/** Whether the account is soft-deleted, inside its recovery window: it can
+ * still sign in to recover, but places no order until it does. */
+export const isAccountDeleted = async (userId: string): Promise<boolean> => {
+	const rows = await query<{ deleted: boolean }>(
+		`select deleted_at_ms is not null as deleted from profiles where user_id = $1`,
+		[userId]
+	);
+
+	return rows[0]?.deleted === true;
+};
+
 /**
- * Soft-delete with league resolution, in five steps:
+ * Cancels an order just placed if the account was deleted while it was being
+ * placed: that order may have reached the book after the delete read the
+ * open orders, so neither side would cancel it otherwise. Best effort, like
+ * {@link cancelOpenOrders}.
+ */
+export const cancelOrderIfDeleted = async ({
+	userId,
+	orderId
+}: {
+	userId: string;
+	orderId: string;
+}): Promise<void> => {
+	if (!(await isAccountDeleted(userId))) {
+		return;
+	}
+
+	try {
+		await cancelLimitOrder({ userId, params: { order_id: orderId } });
+	} catch (error: unknown) {
+		logger.warn(
+			`deleted account ${userId}: order ${orderId} placed meanwhile not cancelled:`,
+			error
+		);
+	}
+};
+
+/**
+ * Cancels every resting order of an account that was just soft-deleted, on
+ * the server, so a closed tab cannot leave one on a book. Best effort: the
+ * delete has committed, so a read or a cancel that fails is logged and that
+ * order rests until its market settles. Each order is cancelled on its own,
+ * so one refusal does not keep the others open. Running it again finds
+ * nothing left to cancel.
+ */
+const cancelOpenOrders = async (userId: string): Promise<void> => {
+	let orderIds: string[];
+
+	try {
+		orderIds = (await getOrders({ userId })).map(({ order_id }) => order_id);
+	} catch (error: unknown) {
+		logger.warn(`deleted account ${userId}: open orders not read, none cancelled:`, error);
+
+		return;
+	}
+
+	const results = await Promise.allSettled(
+		orderIds.map((order_id) => cancelLimitOrder({ userId, params: { order_id } }))
+	);
+	const failures = results.filter(({ status }) => status === 'rejected');
+
+	if (failures.length > 0) {
+		logger.warn(
+			`deleted account ${userId}: ${failures.length} of ${orderIds.length} open orders not cancelled`
+		);
+	}
+};
+
+/**
+ * Soft-delete with league resolution, in six steps:
  *
  *  1. Refuse while the account holds custody funds, before anything else
  *     changes: the caller withdraws first.
@@ -351,11 +443,15 @@ const purgeExpiredAccount = async (userId: string): Promise<boolean> => {
  *  3. Refuse if any owned league still has another member.
  *  4. Mark the profile deleted (earliest mark wins, so re-deleting can
  *     never reset the recovery clock).
- *  5. Append the anonymous exit signal, once per departure (skipped on a
+ *  5. Cancel the account's open orders ({@link cancelOpenOrders}); a
+ *     re-delete retries any that are left, and the order routes refuse a
+ *     deleted account ({@link isAccountDeleted}).
+ *  6. Append the anonymous exit signal, once per departure (skipped on a
  *     re-delete inside the recovery window).
  *
  * Recovery restores identity-keyed rows only, never the league-ownership
- * decisions the user explicitly made at delete time.
+ * decisions the user explicitly made at delete time nor the cancelled
+ * orders.
  */
 export const deleteMyAccount = async ({
 	userId,
@@ -427,6 +523,11 @@ export const deleteMyAccount = async ({
 
 		return { softDeleted: true, alreadyDeleted: nonNullish(prev[0].deleted_at_ms) };
 	});
+
+	// Before any later write that could fail: the account is deleted now.
+	if (softDeleted) {
+		await cancelOpenOrders(userId);
+	}
 
 	// The exit signal is anonymous by design: no user reference in the row,
 	// a random id, and only the UTC day as its time (both columns), so it

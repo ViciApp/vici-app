@@ -22,23 +22,26 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
 
     steps:
+      # The pull request's head commit, not the merge commit: format-apply
+      # commits the result on top of it.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Prepare
         uses: ./.github/actions/prepare
 
-      # This job checks out the pull request branch by name (apply-changes
-      # commits onto it) on a workflow that also runs on push and dispatch,
-      # so it saves no prettier or eslint cache: it only restores the ones
-      # `lint` saves from the default checkout. Prepare's setup-node still
-      # saves the npm cache in its post step.
+      # This job runs the pull request's own head on a workflow that also runs
+      # on push and dispatch, so it saves no prettier or eslint cache: it only
+      # restores the ones `lint` saves from the default checkout. Prepare's
+      # setup-node still saves the npm cache in its post step.
       - name: Restore Prettier Cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -60,17 +63,29 @@ jobs:
       - name: Format
         run: npm run format
 
-      - name: Apply formatting changes
-        uses: ./.github/actions/apply-changes
+      - name: Collect formatting changes
+        id: collect
+        uses: ./.github/actions/collect-changes
         with:
           paths: .
-          commit-message: '🤖 Apply formatting changes'
-          pr-branch: bot-format
-          pr-title: 'style(format): apply formatting changes'
-          pr-body: '`npm run format` changed files on `main`.'
-          app-id: ${{ vars.PR_AUTOMATION_BOT_APP_ID }}
-          app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
-          fix-hint: "Run 'npm run format' locally and commit the result."
+
+  # The bot key stays out of `format`, which runs `npm ci` and the formatters;
+  # `paths` is repeated here because it must not come from that job.
+  format-apply:
+    needs: ['format']
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apply-changes.yml
+    with:
+      changed: ${{ needs.format.outputs.changed }}
+      paths: .
+      commit-message: '🤖 Apply formatting changes'
+      pr-branch: bot-format
+      pr-title: 'style(format): apply formatting changes'
+      pr-body: '`npm run format` changed files on `main`.'
+      fix-hint: "Run 'npm run format' locally and commit the result."
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
 
   lint:
     runs-on: ubuntu-24.04
@@ -142,74 +157,9 @@ jobs:
       - name: Test
         run: npm test
 
-  satellite-schema:
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Prepare
-        uses: ./.github/actions/prepare
-
-      - name: Restore Prettier Cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ./node_modules/.cache/prettier/.prettier-cache
-          key: ${{ runner.os }}-prettier-cache-quality-${{ env.CACHE_KEY_SUFFIX }}
-          restore-keys: |
-            ${{ runner.os }}-prettier-cache-quality-main-
-            ${{ runner.os }}-prettier-cache-quality-
-
-      - name: Restore ESLint Cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .eslintcache
-          key: ${{ runner.os }}-eslint-cache-quality-${{ env.CACHE_KEY_SUFFIX }}
-          restore-keys: |
-            ${{ runner.os }}-eslint-cache-quality-main-
-            ${{ runner.os }}-eslint-cache-quality-
-
-      # Install the juno CLI directly instead of using `junobuild/juno-action@full`.
-      # The docker image bundles its own toolchain: at the time of writing it
-      # ships `@icp-sdk/bindgen@0.3.0` while our `package.json` devDep is `^0.4.0`,
-      # AND it fails to enumerate the `defineQuery` / `defineUpdate` exports from
-      # `src/satellite/index.ts` (it rewrites `satellite_extension.did` as
-      # `service : {}`). Both make the drift check a permanent false positive.
-      # The npm-installed CLI runs against our own `node_modules`, picks up the
-      # right bindgen, and reproduces the local build output byte-for-byte.
-      - name: Install Juno CLI
-        # Pinned once, in .github/juno-cli-version: bump it there, never here.
-        run: npm i -g "@junobuild/cli@$(cat .github/juno-cli-version)"
-
-      - name: Regenerate satellite Candid surface
-        run: npm run juno:functions:build
-
-      - name: Quality
-        run: npm run quality
-
-      - name: Fail if satellite Candid / declarations drifted
-        run: |
-          drift_paths=(
-            src/satellite/satellite.did
-            src/satellite/satellite_extension.did
-            src/satellite/api-schemas.ts
-            src/declarations/satellite
-          )
-          if [[ -n "$(git status --porcelain -- "${drift_paths[@]}")" ]]; then
-            echo "::error::Satellite schema/.did/declarations are out of date. Run 'npm run juno:functions:build && npm run quality' locally and commit the result. Diff follows:"
-            git --no-pager diff --stat -- "${drift_paths[@]}"
-            git --no-pager diff -- "${drift_paths[@]}"
-            exit 1
-          fi
-
   checks-pass:
     if: always()
-    needs: ['format', 'lint', 'check', 'test', 'satellite-schema']
+    needs: ['format', 'format-apply', 'lint', 'check', 'test']
     runs-on: ubuntu-24.04
     permissions:
       contents: read

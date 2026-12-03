@@ -108,7 +108,7 @@
 </script>
 
 <button
-	class="lmsh"
+	class="lmsh tap-area"
 	class:is-copied={copied}
 	class:is-said={nonNullish(label)}
 	aria-label={t({ locale: $localeStore, key: 'landing.markets.share.label' })}
@@ -136,10 +136,11 @@
 </button>
 
 <style lang="postcss">
+	/* Beside the detail's × when it has one. */
 	.lmsh {
 		position: absolute;
 		top: -4px;
-		right: 0;
+		right: var(--lmp-close-room, 0px);
 		display: grid;
 		place-items: center;
 		width: 44px;
@@ -151,8 +152,8 @@
 		color: var(--parchment);
 		cursor: pointer;
 		transition:
-			background 160ms var(--ease-vici),
-			transform 160ms var(--ease-vici);
+			background 120ms var(--ease-vici),
+			transform 120ms var(--ease-vici);
 	}
 
 	.lmsh:active {
@@ -165,21 +166,15 @@
 	}
 
 	.lmsh.is-copied {
-		background: var(--laurel);
+		background: var(--landing-accent);
 		color: var(--ink);
-	}
-
-	@media (hover: hover) and (pointer: fine) {
-		.lmsh:not(.is-copied):hover {
-			background: color-mix(in srgb, var(--parchment) 14%, transparent);
-		}
 	}
 
 	/* The confirmation slides out under the button, then both reset. */
 	.lmsh-label {
 		position: absolute;
 		top: calc(100% + 6px);
-		right: 0;
+		right: var(--lmp-close-room, 0px);
 		max-width: min(60vw, 320px);
 		padding: 9px 12px;
 		overflow: hidden;
@@ -194,8 +189,8 @@
 		transform: translateY(-4px);
 		pointer-events: none;
 		transition:
-			opacity 160ms var(--ease-vici),
-			transform 220ms var(--ease-vici);
+			opacity 120ms var(--ease-vici),
+			transform 240ms var(--ease-vici);
 	}
 
 	.lmsh.is-said .lmsh-label {

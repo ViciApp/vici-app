@@ -1,16 +1,20 @@
 // Global leaderboard: every non-hidden profile with enough settled calls,
 // ranked by the confidence-adjusted score of its all-time settled history,
 // read from the clearing canister like every accuracy-judged surface, never
-// the client-written `points` (the profile's display copy). The parameters
+// the lifetime `points` (a profile figure, never a rank). The parameters
 // are the app's visible board's, so the same order backs the visible top
-// slice and the rank/count pair, and they agree row-for-row.
+// slice and the rank/count pair, and they agree row-for-row. A profile that
+// turned off "Show on global leaderboard" is left out of both, and the ranks
+// below it close up; only its owner still reads their own place. The scored
+// order is cached, the listing is read fresh on every request, so a profile
+// leaves the board as soon as it opts out or is hidden.
 
-import { nonNullish } from '@dfinity/utils';
-import { parsedPrincipal, settlementPrincipalsByUser } from '../auth/identity';
+import { isNullish } from '@dfinity/utils';
+import { settledTotalsByUser } from '../auth/identity';
 import { query } from '../db/client';
 import { cached, PUBLIC_READ_TTL_MS } from '../engine/cache';
-import { settledTotalsByPrincipal } from '../engine/clearing';
 import {
+	LEADERBOARD_OPTED_IN_SQL,
 	PROFILE_COLUMNS,
 	PUBLICLY_VISIBLE_PROFILE_SQL,
 	shapeProfile,
@@ -37,6 +41,7 @@ const RANKED_FROM = `from profiles p
 interface RankedUser {
 	userId: string;
 	calls: number;
+	wins: number;
 	score: number;
 }
 
@@ -59,68 +64,148 @@ const byScore = (a: RankedUser, b: RankedUser): number => {
 	return a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0;
 };
 
-const loadRankedUserIds = async (): Promise<string[]> => {
+const loadRankedUsers = async (): Promise<RankedUser[]> => {
 	const rows = await query<{ user_id: string }>(`select p.user_id ${RANKED_FROM}`);
-	const principalsByUser = await settlementPrincipalsByUser(rows.map(({ user_id }) => user_id));
-	const settled = await settledTotalsByPrincipal({
-		members: [...principalsByUser.values()].flat().map(parsedPrincipal).filter(nonNullish),
+	const settled = await settledTotalsByUser({
+		userIds: rows.map(({ user_id }) => user_id),
 		fromMs: 0,
 		toMs: Date.now()
 	});
 
-	return [...principalsByUser]
-		.map(([userId, principals]): RankedUser => {
-			let calls = 0;
-			let wins = 0;
-
-			for (const text of principals) {
-				calls += settled.get(text)?.calls ?? 0;
-				wins += settled.get(text)?.wins ?? 0;
-			}
-
-			return { userId, calls, score: leaderboardScore({ calls, wins }) };
-		})
+	return [...settled]
+		.map(([userId, { calls, wins }]): RankedUser => ({
+			userId,
+			calls,
+			wins,
+			score: leaderboardScore({ calls, wins })
+		}))
 		.filter(({ calls }) => calls >= LEADERBOARD_QUALIFY_MIN)
-		.sort(byScore)
-		.map(({ userId }) => userId);
+		.sort(byScore);
 };
 
-/** The ranked user ids, best first. One roster-wide clearing read serves
- * every leaderboard request inside the public read window. */
-const rankedUserIds = (): Promise<string[]> =>
-	cached({ key: 'leaderboard:ranked', ttlMs: PUBLIC_READ_TTL_MS, load: loadRankedUserIds });
+/** Every qualified profile, best first, opted out or not, so an opted-out
+ * owner can still be placed among the listed ones. One roster-wide clearing
+ * read serves every leaderboard request inside the public read window. */
+const rankedUsers = (): Promise<RankedUser[]> =>
+	cached({ key: 'leaderboard:ranked', ttlMs: PUBLIC_READ_TTL_MS, load: loadRankedUsers });
 
-const profilesOf = async (userIds: string[]): Promise<Profile[]> => {
+/**
+ * Of `userIds`, the ones still publicly visible, each mapped to whether it
+ * lets the leaderboard show it to other people. Read on every request, never
+ * cached, so a cached ranking can never show a profile that has since opted
+ * out or been hidden. A profile absent from the map is hidden.
+ */
+export const readLeaderboardListing = async (userIds: string[]): Promise<Map<string, boolean>> => {
 	if (userIds.length === 0) {
+		return new Map();
+	}
+
+	const rows = await query<{ user_id: string; listed: boolean }>(
+		`select p.user_id, ${LEADERBOARD_OPTED_IN_SQL} as listed ${RANKED_FROM}
+		 and p.user_id = any($1::uuid[])`,
+		[userIds]
+	);
+
+	return new Map(rows.map(({ user_id, listed }) => [user_id, listed]));
+};
+
+/** The ranking as it stands now: the cached order, each profile with its
+ * fresh listing, hidden ones dropped. */
+const currentRanking = async (): Promise<(RankedUser & { listed: boolean })[]> => {
+	const ranked = await rankedUsers();
+	const listing = await readLeaderboardListing(ranked.map(({ userId }) => userId));
+
+	return ranked.flatMap((user) => {
+		const listed = listing.get(user.userId);
+
+		return isNullish(listed) ? [] : [{ ...user, listed }];
+	});
+};
+
+/** The ranked users' profiles in rank order, each carrying the settled
+ * accuracy it was ranked on, so a row shows the record that placed it. */
+const profilesOf = async (ranked: RankedUser[]): Promise<Profile[]> => {
+	if (ranked.length === 0) {
 		return [];
 	}
 
 	const rows = await query<ProfileRow>(
 		`select ${PROFILE_COLUMNS} ${RANKED_FROM} and p.user_id = any($1::uuid[])`,
-		[userIds]
+		[ranked.map(({ userId }) => userId)]
 	);
 	const byUser = new Map(rows.map((row) => [row.user_id, shapeProfile(row)]));
 
-	return userIds.map((userId) => byUser.get(userId)).filter(nonNullish);
+	return ranked.flatMap(({ userId, calls, wins }) => {
+		const profile = byUser.get(userId);
+		const accuracy = calls > 0 ? (wins / calls) * 100 : 0;
+
+		return isNullish(profile) ? [] : [{ ...profile, winRate: accuracy, accuracy }];
+	});
 };
 
 /** The top {@link LEADERBOARD_LIMIT} ranked profiles, matching what the
  * leaderboard surface displays. */
 export const listLeaderboard = async (): Promise<Profile[]> =>
-	await profilesOf((await rankedUserIds()).slice(0, LEADERBOARD_LIMIT));
+	await profilesOf(
+		(await currentRanking()).filter(({ listed }) => listed).slice(0, LEADERBOARD_LIMIT)
+	);
 
 /**
- * The 1-based rank of `userId` within the global ordering and the count of
- * ranked profiles. `rank` is `undefined` when the user has no profile, is
- * hidden, or has fewer than {@link LEADERBOARD_QUALIFY_MIN} settled calls.
+ * Every ranked profile's own place, the one {@link getUserRankAndCount}
+ * gives its owner: a listed profile among the listed ones, an opted-out one
+ * placed among them and counted in. One ranking read for the whole board.
+ */
+export const ownRankPlaces = async (): Promise<
+	{ userId: string; rank: number; count: number }[]
+> => {
+	const ranked = await currentRanking();
+	const count = ranked.filter(({ listed }) => listed).length;
+	let listedAhead = 0;
+
+	return ranked.map(({ userId, listed }) => {
+		const place = {
+			userId,
+			rank: listedAhead + 1,
+			count: listed ? count : count + 1
+		};
+
+		listedAhead += listed ? 1 : 0;
+
+		return place;
+	});
+};
+
+/**
+ * The 1-based rank of `userId` among the listed profiles and the count of
+ * them. `rank` is `undefined` when the user has no profile, is hidden, or has
+ * fewer than {@link LEADERBOARD_QUALIFY_MIN} settled calls. A user who opted
+ * out of the leaderboard is unranked for everyone but themselves: when
+ * `viewerId` is theirs, they are placed among the listed profiles and counted
+ * in, as if they were on the board.
  */
 export const getUserRankAndCount = async ({
-	userId
+	userId,
+	viewerId
 }: {
 	userId: string;
+	viewerId?: string;
 }): Promise<{ rank: number | undefined; count: number }> => {
-	const ranked = await rankedUserIds();
-	const index = ranked.indexOf(userId);
+	const ranked = await currentRanking();
+	const count = ranked.filter(({ listed }) => listed).length;
+	const index = ranked.findIndex((user) => user.userId === userId);
+	const user = ranked[index];
 
-	return { rank: index === -1 ? undefined : index + 1, count: ranked.length };
+	if (isNullish(user)) {
+		return { rank: undefined, count };
+	}
+
+	const listedAhead = ranked.slice(0, index).filter(({ listed }) => listed).length;
+
+	if (user.listed) {
+		return { rank: listedAhead + 1, count };
+	}
+
+	return viewerId === userId
+		? { rank: listedAhead + 1, count: count + 1 }
+		: { rank: undefined, count };
 };

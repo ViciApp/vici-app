@@ -7,9 +7,8 @@
 	/**
 	 * Add-by-handle bottom sheet: an `@`-prefixed input opened from the
 	 * ranked-list "Add" chip in {@link FriendsTab}. Submitting writes
-	 * through to the friend-request service the host owns; the visual
-	 * handle prefix is the user-facing affordance until the satellite
-	 * gains nickname-based lookup.
+	 * through to the friend-request service the host owns, which resolves
+	 * the handle to an account through the API before sending.
 	 *
 	 * Chrome (scrim, grip, safe-area inset, Escape, focus-trap, pill-nav
 	 * hide) comes from the shared {@link BottomSheet} primitive; this
@@ -130,10 +129,8 @@
 		margin: 0.55rem 0 0.85rem;
 		color: var(--text-muted);
 		font-family: var(--font-data);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		font-weight: 800;
-		letter-spacing: var(--tracking-allcaps);
-		text-transform: uppercase;
 	}
 	/* Shared `.friends-sheet-remove` / `-primary` / `-close` button styles
 	   live in app.css (used by both friends sheets). */

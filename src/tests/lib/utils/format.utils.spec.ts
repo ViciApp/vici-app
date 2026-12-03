@@ -1,4 +1,5 @@
 import {
+	formatCompactTokenAmount,
 	formatProbability,
 	formatToken,
 	groupIntegerPart,
@@ -8,6 +9,44 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 describe('format.utils', () => {
+	describe('formatCompactTokenAmount', () => {
+		const vxp = (whole: number): bigint => BigInt(whole) * BigInt(10_000);
+
+		it('groups a whole amount below ten thousand and drops the fraction', () => {
+			assert.equal(
+				formatCompactTokenAmount({ value: vxp(9_999), decimals: 4, locale: 'en' }),
+				'9,999'
+			);
+			assert.equal(
+				formatCompactTokenAmount({ value: BigInt(15_999), decimals: 4, locale: 'en' }),
+				'1'
+			);
+			assert.equal(formatCompactTokenAmount({ value: BigInt(0), decimals: 4, locale: 'en' }), '0');
+		});
+
+		it('turns compact from ten thousand on', () => {
+			assert.equal(
+				formatCompactTokenAmount({ value: vxp(10_000), decimals: 4, locale: 'en' }),
+				'10K'
+			);
+			assert.equal(
+				formatCompactTokenAmount({ value: vxp(12_340), decimals: 4, locale: 'en' }),
+				'12.3K'
+			);
+			assert.equal(
+				formatCompactTokenAmount({ value: vxp(1_250_000), decimals: 4, locale: 'en' }),
+				'1.3M'
+			);
+		});
+
+		it('follows the locale', () => {
+			assert.equal(
+				formatCompactTokenAmount({ value: vxp(9_999), decimals: 4, locale: 'de' }),
+				'9.999'
+			);
+		});
+	});
+
 	describe('probabilityToPercent', () => {
 		it('rounds a 0..1 probability to a whole percent', () => {
 			assert.equal(probabilityToPercent(0), 0);

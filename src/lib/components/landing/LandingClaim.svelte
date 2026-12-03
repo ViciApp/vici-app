@@ -2,7 +2,6 @@
 	import { nonNullish } from '@dfinity/utils';
 	import { tick, untrack } from 'svelte';
 	import LandingClaimTray from '#lib/components/landing/LandingClaimTray.svelte';
-	import { LANDING_CLAIM_CODE_LENGTH } from '#lib/constants/landing-claim.constants.ts';
 	import { checkHandleAvailabilityPublic } from '#lib/services/handle-availability.services.ts';
 	import { LandingClaimFlow } from '#lib/stores/landing-claim-flow.svelte.ts';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
@@ -36,14 +35,14 @@
 
 	const flow = new LandingClaimFlow({
 		submit: () => submit,
-		checkAvailability: checkHandleAvailabilityPublic
+		checkAvailability: checkHandleAvailabilityPublic,
+		source: () => $landingClaimStore.source
 	});
 
 	let root = $state<HTMLDivElement>();
 	let pill = $state<HTMLFormElement>();
 	let handleInput = $state<HTMLInputElement>();
 	let emailInput = $state<HTMLInputElement>();
-	let codeInput = $state<HTMLInputElement>();
 	let closeButton = $state<HTMLButtonElement>();
 
 	const open = $derived($landingClaimStore.open);
@@ -52,20 +51,17 @@
 		landingClaimLine({
 			step: shownStep,
 			handle: flow.handle,
-			email: flow.email,
 			check: flow.check,
 			notice: flow.notice,
 			ack: flow.typed ? undefined : $landingClaimStore.ack
 		})
 	);
-	const ctaKey = $derived(flow.step === 'code' ? 'landing.claim.cta.claim' : 'signin.email.cta');
+	const ctaKey = $derived(flow.step === 'email' ? 'landing.claim.cta.claim' : 'signin.email.cta');
 
 	const focusField = async () => {
 		await tick();
 
-		const field = { handle: handleInput, email: emailInput, code: codeInput, done: closeButton }[
-			shownStep
-		];
+		const field = { handle: handleInput, email: emailInput, done: closeButton }[shownStep];
 
 		field?.focus({ preventScroll: true });
 	};
@@ -117,15 +113,6 @@
 	// length is clamped after cleaning so a pasted "@name" or "123 456" still fits.
 	const onHandleInput = (event: Event & { currentTarget: HTMLInputElement }) => {
 		event.currentTarget.value = flow.inputHandle(event.currentTarget.value);
-	};
-
-	const onCodeInput = (event: Event & { currentTarget: HTMLInputElement }) => {
-		event.currentTarget.value = flow.inputCode(event.currentTarget.value);
-	};
-
-	const onBack = () => {
-		flow.back();
-		void focusField();
 	};
 
 	const close = () => {
@@ -218,7 +205,7 @@
 <div
 	bind:this={root}
 	style:--lc-origin={`${originWidth}px`}
-	class="lc"
+	class="lc landing-palette"
 	class:is-on={open}
 	aria-hidden={!open}
 	aria-label={t({ locale: $localeStore, key: 'landing.claim.dialog' })}
@@ -265,25 +252,6 @@
 				type="email"
 				value={flow.email}
 			/>
-		{:else if shownStep === 'code'}
-			<input
-				bind:this={codeInput}
-				class="lc-input is-pad is-code"
-				aria-describedby={STATUS_ID}
-				aria-label={t({ locale: $localeStore, key: 'signin.otp.aria' })}
-				autocomplete="one-time-code"
-				enterkeyhint="done"
-				inputmode="numeric"
-				oninput={onCodeInput}
-				placeholder={t({
-					locale: $localeStore,
-					key: 'landing.claim.code_placeholder',
-					params: { digits: LANDING_CLAIM_CODE_LENGTH }
-				})}
-				readonly={flow.busy}
-				type="text"
-				value={flow.code}
-			/>
 		{:else}
 			<b class="lc-me">
 				{t({
@@ -309,19 +277,13 @@
 		</button>
 	</form>
 	<div class="lc-tray">
-		<LandingClaimTray
-			busy={flow.busy}
-			{line}
-			onback={onBack}
-			statusId={STATUS_ID}
-			step={shownStep}
-		/>
+		<LandingClaimTray {line} statusId={STATUS_ID} step={shownStep} />
 	</div>
 </div>
 
 <style lang="postcss">
 	.lc {
-		--lc-out: cubic-bezier(0.23, 1, 0.32, 1);
+		--lc-out: var(--lp-out);
 		position: absolute;
 		top: calc(11px + env(safe-area-inset-top, 0px));
 		right: var(--ln-pad);
@@ -332,7 +294,7 @@
 		gap: 6px;
 		visibility: hidden;
 		pointer-events: none;
-		transition: visibility 0s linear 260ms;
+		transition: visibility 0s linear 240ms;
 		color: var(--parchment);
 		color-scheme: dark;
 		touch-action: manipulation;
@@ -353,30 +315,28 @@
 		align-items: center;
 		gap: 4px;
 		padding: 5px;
-		border-radius: 26px;
-		background: color-mix(in srgb, var(--ink-raised) 80%, transparent);
-		backdrop-filter: blur(34px) saturate(170%);
-		-webkit-backdrop-filter: blur(34px) saturate(170%);
+		border-radius: 999px;
+		background: var(--film-glass);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--parchment) 20%, transparent);
 		clip-path: inset(0 0 0 calc(100% - var(--lc-origin, 170px)) round 26px);
 		opacity: 0;
 		transition:
 			clip-path 240ms var(--lc-out),
-			opacity 100ms linear 140ms,
-			box-shadow 160ms var(--lc-out);
+			opacity 120ms linear 140ms,
+			box-shadow 120ms var(--lc-out);
 	}
 
 	.lc.is-on .lc-pill {
 		clip-path: inset(0 0 0 0 round 26px);
 		opacity: 1;
 		transition:
-			clip-path 420ms cubic-bezier(0.32, 0.72, 0, 1),
-			opacity 80ms linear,
-			box-shadow 160ms var(--lc-out);
+			clip-path 480ms cubic-bezier(0.32, 0.72, 0, 1),
+			opacity 120ms linear,
+			box-shadow 120ms var(--lc-out);
 	}
 
 	.lc-pill:focus-within {
-		box-shadow: inset 0 0 0 1.5px var(--laurel);
+		box-shadow: inset 0 0 0 1.5px var(--landing-accent);
 	}
 
 	.lc-at {
@@ -396,16 +356,11 @@
 		outline: 0;
 		background: none;
 		color: inherit;
-		font: 500 16px/1.2 var(--font-display);
+		font: 400 16px/1.2 var(--font-display);
 	}
 
 	.lc-input.is-pad {
 		padding-left: 16px;
-	}
-
-	.lc-input.is-code {
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.08em;
 	}
 
 	.lc-input::placeholder {
@@ -418,7 +373,7 @@
 		min-width: 0;
 		padding-left: 16px;
 		overflow: hidden;
-		font: 700 17px/1 var(--font-display);
+		font: 600 17px/1 var(--font-display);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -428,15 +383,15 @@
 		height: 42px;
 		padding: 0 16px;
 		border: 0;
-		border-radius: 21px;
-		background: var(--laurel);
-		color: var(--ink);
+		border-radius: 999px;
+		background: var(--landing-accent);
+		color: var(--film-bg);
 		font: 600 15px/1 var(--font-display);
 		cursor: pointer;
 		transition:
-			transform 140ms var(--lc-out),
-			background 160ms var(--lc-out),
-			opacity 160ms var(--lc-out);
+			transform 120ms var(--lc-out),
+			background 120ms var(--lc-out),
+			opacity 120ms var(--lc-out);
 	}
 
 	.lc-go:active {
@@ -461,8 +416,8 @@
 		cursor: pointer;
 		opacity: 0.75;
 		transition:
-			background 160ms var(--lc-out),
-			opacity 160ms var(--lc-out);
+			background 120ms var(--lc-out),
+			opacity 120ms var(--lc-out);
 	}
 
 	.lc-go:focus-visible,
@@ -473,7 +428,7 @@
 
 	@media (hover: hover) and (pointer: fine) {
 		.lc-go:hover {
-			background: color-mix(in srgb, var(--laurel) 86%, var(--parchment));
+			background: var(--landing-accent-hi);
 		}
 
 		.lc-x:hover {
@@ -489,15 +444,15 @@
 		transform: translateY(-6px);
 		transition:
 			opacity 120ms var(--lc-out),
-			transform 160ms var(--lc-out);
+			transform 120ms var(--lc-out);
 	}
 
 	.lc.is-on .lc-tray {
 		opacity: 1;
 		transform: none;
 		transition:
-			opacity 200ms var(--lc-out) 160ms,
-			transform 320ms var(--lc-out) 160ms;
+			opacity 240ms var(--lc-out) 160ms,
+			transform 240ms var(--lc-out) 160ms;
 	}
 
 	@media (max-width: 380px) {
@@ -525,14 +480,6 @@
 
 		.lc-go {
 			transition: none;
-		}
-	}
-
-	@media (prefers-reduced-transparency: reduce) {
-		.lc-pill {
-			background: var(--ink-raised);
-			backdrop-filter: none;
-			-webkit-backdrop-filter: none;
 		}
 	}
 </style>

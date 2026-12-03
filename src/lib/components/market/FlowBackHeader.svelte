@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Share } from '@lucide/svelte/icons';
 	import { clickOutside } from '#lib/actions/click-outside.ts';
+	import ChallengeShareButton from '#lib/components/market/ChallengeShareButton.svelte';
 	import SharePopover from '#lib/components/market/SharePopover.svelte';
 	import SavedMarketToggle from '#lib/components/saved-markets/SavedMarketToggle.svelte';
 	import { localeStore } from '#lib/stores/locale.store.ts';
@@ -22,9 +23,8 @@
 	const { market, category, priorCall, displayTitle }: Props = $props();
 
 	// FlowCard back is a full / detail surface: render the localized
-	// category label ("World Cup") rather than the raw `wc` id. CSS
-	// uppercases it (.allcaps) where the design shouts.
-	const catLabel = $derived(categoryLabel({ category, variant: 'full', locale: $localeStore }));
+	// category label ("World Cup") rather than the raw `wc` id.
+	const catLabel = $derived(categoryLabel({ category, locale: $localeStore }));
 
 	// Share popover toggle: anchored above the share button. The
 	// popover handles native / clipboard / channel paths itself; this
@@ -63,8 +63,9 @@
 </script>
 
 <header class="flow-back-head">
-	<span class="allcaps flow-back-cat">{catLabel}</span>
+	<span class="small-label flow-back-cat">{catLabel}</span>
 	<div class="flow-back-actions" data-no-card-gesture="true">
+		<ChallengeShareButton {market} title={displayTitle ?? market.title} variant="flow" />
 		<SavedMarketToggle marketId={market.id} size="sm" variant="flow-ghost" />
 		<!-- The toggle sits inside the outside-click boundary so tapping it
 		     while open closes once instead of closing and reopening. -->
@@ -113,10 +114,9 @@
 		padding: 3px 7px;
 		border-radius: 4px;
 		background: color-mix(in srgb, var(--text-base) 8%, transparent);
-		font-size: var(--t-10);
+		font-size: var(--t-11);
 		color: var(--cat-color);
 		font-weight: 700;
-		letter-spacing: var(--tracking-allcaps);
 	}
 
 	.flow-back-actions {

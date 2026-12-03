@@ -20,6 +20,7 @@ import {
 import { getOrAssignReferralCode, redeemReferralCode } from '../src/account/referrals';
 import { resolveIdentity } from '../src/auth/identity';
 import { createOtp, verifyOtp } from '../src/auth/otp';
+import { otpAddressBudgetKey } from '../src/auth/otp-address-budget';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
 import { setEngineActorProvider } from '../src/engine/actors';
@@ -30,6 +31,7 @@ import { DAY_IN_MS } from '../src/lib/time';
 import { upsertMyProfile } from '../src/profiles/profile-write';
 import { createActivity, likeActivity } from '../src/social/activities';
 import { createTestUser, ensureMigrated, uniqueEmail } from './helpers/auth';
+import { openTransaction, waitForLockWait } from './helpers/locks';
 import { createTestProfile, uniqueNickname } from './helpers/profiles';
 import { readRepoFile } from './helpers/repo-source';
 import { dbAvailable } from './helpers/setup';
@@ -394,7 +396,6 @@ describe.if(dbAvailable)('account lifecycle', () => {
 				timestamp: nowMs,
 				activityTitle: ''
 			});
-			await query(`insert into user_stats (user_id) values ($1)`, [userId]);
 			await query(`insert into user_monthly_stats (user_id, month_anchor) values ($1, '2026-10')`, [
 				userId
 			]);
@@ -412,12 +413,12 @@ describe.if(dbAvailable)('account lifecycle', () => {
 
 			await hardDeleteAccount(userId);
 
-			expect(await countRows('user_stats', 'user_id', userId)).toBe(0);
 			expect(await countRows('user_monthly_stats', 'user_id', userId)).toBe(0);
 			expect(await countRows('resolved_results', 'user_id', userId)).toBe(0);
 			expect(await countRows('school_submissions', 'user_id', userId)).toBe(0);
 			expect(await countRows('activity_reactions', 'liker', userId)).toBe(0);
-			expect(await countRows('activity_reactions', 'liker', author)).toBe(1);
+			// The like on the account's own post goes with the post.
+			expect(await countRows('activity_reactions', 'liker', author)).toBe(0);
 		});
 
 		test('an owned league that gained members transfers to a deterministic survivor instead of dying', async () => {
@@ -448,6 +449,49 @@ describe.if(dbAvailable)('account lifecycle', () => {
 			expect(owners[0]?.owner_user_id).toBe(joiner);
 			expect(roles[0]?.role).toBe('owner');
 		});
+
+		test('a league write holding the league row does not deadlock with the purge', async () => {
+			const { userId: owner } = await createTestProfile();
+			const { userId: joiner } = await createTestProfile();
+			const league = await createLeague({
+				id: uniqueLeagueId(),
+				name: 'Lock Order League',
+				ownerUserId: owner
+			});
+
+			await deleteMyAccount({ userId: owner, reason: 'other', note: '' });
+			await joinLeagueByInvite({ inviteCode: league.inviteCode, userId: joiner });
+
+			// A league write: the league row first, then a member row of the
+			// account being purged, the order `lockLeague` callers take them in.
+			const write = await openTransaction();
+
+			try {
+				await write.q(`select id from leagues where id = $1 for update`, [league.id]);
+
+				const purge = Promise.allSettled([hardDeleteAccount(owner)]);
+
+				await waitForLockWait(write);
+				await write.q(
+					`update league_members set role = 'owner' where league_id = $1 and member_user_id = $2`,
+					[league.id, owner]
+				);
+				await write.commit();
+
+				const [purged] = await purge;
+
+				expect(purged.status).toBe('fulfilled');
+			} finally {
+				await write.rollback();
+			}
+
+			const owners = await query<{ owner_user_id: string }>(
+				`select owner_user_id from leagues where id = $1`,
+				[league.id]
+			);
+
+			expect(owners[0]?.owner_user_id).toBe(joiner);
+		});
 	});
 
 	describe('hard delete ends every sign-in path', () => {
@@ -457,12 +501,18 @@ describe.if(dbAvailable)('account lifecycle', () => {
 			expect(await meStatus(token)).toBe(200);
 
 			const pendingCode = await createOtp(email);
+			const budgetKey = otpAddressBudgetKey({ normalizedEmail: email, budget: 'verify_failure' });
+
+			await verifyOtp({ email, code: '000000' });
+
+			expect(await countRows('rate_limit_windows', 'key', budgetKey)).toBe(1);
 
 			await hardDeleteAccount(userId);
 
 			expect(await meStatus(token)).toBe(401);
 			expect(await countRows('sessions', 'user_id', userId)).toBe(0);
 			expect(await countRows('auth_identities', 'user_id', userId)).toBe(0);
+			expect(await countRows('rate_limit_windows', 'key', budgetKey)).toBe(0);
 			// A code requested before the purge cannot sign anyone in afterwards.
 			expect(await verifyOtp({ email, code: pendingCode })).toEqual({
 				ok: false,
