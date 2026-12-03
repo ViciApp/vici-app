@@ -225,7 +225,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators, page headings
-├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand, bar, flip, dragCard, first-visit hand), challenge line, footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
+├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── app-routing.spec.ts     # signed in, markets addresses and share links stay in the app
@@ -237,6 +237,7 @@ e2e/
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
 ├── landing-links.spec.ts   # signed out: /m/ and /c/ lead the deck with their card, invites open the capsule + stash, app addresses reach the landing
+├── landing-live.spec.ts    # live rooms: Live chip and rail, footage markup, Moments to recap on the page clock, hide/expand/close, claim with source markets
 ├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, @friend search, / opens Create, layout switch, ?view= and ?m= links with back/forward
 ├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
 ├── landing-waitlist.spec.ts # handle waitlist: each capsule source reserves, refusals, bot check, referral, remove link
@@ -265,6 +266,15 @@ e2e/
   only its own requests. A spec that needs another API client takes the
   `newApi` fixture, not `playwright.request.newContext()`, so it carries the
   same address.
+- **Timers run on the page clock.** A spec that waits on the app's own
+  timers (a live replay, a cover that lifts by itself) installs
+  `page.clock` before the first navigation, pauses it once the page is up
+  and advances it with `runFor`; never a real-time sleep. `pauseAt` cannot
+  go back, so pause a few seconds ahead of the page's `Date.now()`, and
+  `resume()` before driving UI with animations (the claim capsule).
+- **Media is markup, not playback.** Assert a `<video>`'s poster and
+  sources and that each file is served (a `HEAD` request), never that it
+  plays: headless codecs differ.
 - **Skip the cover** with `LandingPage.skipCover()` before the first
   navigation in any spec that drives `/` and is not about the cover: under
   the cover a click only skips it.

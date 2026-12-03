@@ -2,6 +2,7 @@
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import LandingLiveSides from '#lib/components/landing/LandingLiveSides.svelte';
 	import { LANDING_LIVE_SQUAD } from '#lib/constants/landing-live.constants.ts';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type {
 		LandingLiveEventConfig,
@@ -43,7 +44,7 @@
 		t({ locale: $localeStore, key: side === 'yes' ? 'outcome.yes' : 'outcome.no' });
 </script>
 
-<section class="llm">
+<section class="llm" data-tid={TestId.LandingLiveMoment}>
 	<span class="sr-only" aria-atomic="true" aria-live="polite">
 		{open
 			? ''
