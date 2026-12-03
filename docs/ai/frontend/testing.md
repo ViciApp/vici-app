@@ -234,6 +234,7 @@ e2e/
 ├── app-smoke.spec.ts       # signed-in app in one pass: markets, detail, settled, Dash, transactions, profile, notifications, settings
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
+├── landing-a11y.spec.ts    # axe on deck (front, back), Markets, detail, live room, capsule, footer sheets: serious and critical findings fail
 ├── landing-cover.spec.ts   # title cover: plays once per tab, tap/click/key skips, holds for the deck, lifts into the card or Markets, reduced motion, not for links
 ├── landing-deck.spec.ts    # deck: priced cards in order, calls by button/key/swipe, flip, kept calls, float into Markets, links, failed first read
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
@@ -308,6 +309,11 @@ e2e/
 - **Fixture state changed mid-test?** The API caches public reads (the
   landing body for a minute); `backend.resetCaches()` drops them.
   `backend.fill` already does.
+- **Accessibility: fix the product, never the rule list.** `landing-a11y.spec.ts`
+  runs axe (WCAG 2.1 A/AA and best practice) on each landing view and fails
+  on serious and critical findings. A finding is a product bug: fix it in its
+  own PR; disabling a rule or excluding an element needs the reason in the
+  spec. A new landing view gets its step there.
 - **English unless a language is picked.** The app never reads the
   browser's language (`locale.store.ts`), so `test.use({ locale })` alone
   leaves the landing in English; a spec in another language stores the
