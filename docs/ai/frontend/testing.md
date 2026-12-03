@@ -225,14 +225,14 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators, page headings
-├── pages/landing.page.ts   # cover, call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
+├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── app-routing.spec.ts     # signed in, markets addresses and share links stay in the app
 ├── app-smoke.spec.ts       # signed-in app in one pass: markets, detail, settled, Dash, transactions, profile, notifications, settings
 ├── beta-gate.spec.ts       # allowlist refusal, allowNewUsers admits a new email (global-state)
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
-├── landing-cover.spec.ts   # title cover: plays once per tab, skips, lifts, not for links
+├── landing-cover.spec.ts   # title cover: plays once per tab, tap/click/key skips, holds for the deck, lifts into the card or Markets, reduced motion, not for links
 ├── landing-deck.spec.ts    # deck: priced cards in order, calls by button/key/swipe, flip, kept calls, float into Markets, links, failed first read
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
@@ -299,6 +299,14 @@ e2e/
 - **Fixture state changed mid-test?** The API caches public reads (the
   landing body for a minute); `backend.resetCaches()` drops them.
   `backend.fill` already does.
+- **Timers on `page.clock`, never real sleeps.** A spec about a timeline
+  (the cover) installs the clock and pauses it before the first navigation
+  (`page.clock.install` then `pauseAt` a few seconds ahead), then moves it
+  with `runFor` and lets it go with `resume`: a loaded machine can then
+  neither run a timer out before an assertion nor hold one past it. A fully
+  paused page still needs a few ticks to render what timers feed (the deck
+  deals a few frames after its read), so step the clock until it shows.
+  Delay a read with `page.route` and a held `route.continue()`.
 - **Sheets that slide stay mounted.** A closed bottom sheet (the Markets
   detail on a phone) keeps its market and moves off the bottom of the
   screen, so it is still "visible" to Playwright: assert it open with
