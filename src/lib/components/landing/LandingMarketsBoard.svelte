@@ -35,8 +35,8 @@
 		phone?: boolean;
 		nowMs: number;
 		selectedId?: string;
-		/** Id of the detail panel a market opens in. */
-		panelId: string;
+		/** Id of the detail panel a market opens in, while it is on the page. */
+		panelId?: string;
 		uid: string;
 		onselect: (market: Market) => void;
 	}
