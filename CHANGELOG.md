@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.88](https://github.com/ViciApp/vici-app/compare/v1.8.87...v1.8.88) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **backend:** drop the battles.wager column and its sync trigger ([#1684](https://github.com/ViciApp/vici-app/issues/1684)) ([466e27a](https://github.com/ViciApp/vici-app/commit/466e27acc9c28240c4de709b874286a47903e65b))
+
 ## [1.8.87](https://github.com/ViciApp/vici-app/compare/v1.8.86...v1.8.87) (2026-12-03)
 
 
