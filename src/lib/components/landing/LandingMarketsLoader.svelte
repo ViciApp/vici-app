@@ -11,7 +11,6 @@
 	} from '#lib/types/landing-markets.ts';
 	import type { Market } from '#lib/types/market.ts';
 	import { landingPriceHistory } from '#lib/utils/landing-markets.utils.ts';
-	import { priceHistoryQueryWindow } from '#lib/utils/market-price-history.utils.ts';
 
 	/**
 	 * Renderless data feed of the landing Markets view: the open markets and
@@ -65,16 +64,22 @@
 		};
 	});
 
+	// The window is the read's own: a reused read keeps the moment it was read on.
 	const readOnItsOwn = ({ seriesId, period }: LandingMarketsHistoryRequest): void => {
-		const { startTimeNs, endTimeNs } = priceHistoryQueryWindow(period);
-		const windowEndMs = Number(endTimeNs / MILLISECOND_IN_NANOSECONDS);
-		const windowStartMs = Number((startTimeNs ?? endTimeNs) / MILLISECOND_IN_NANOSECONDS);
-
 		void loadMarketPriceCandles({
 			seriesId,
 			period,
-			onLoad: ({ response: { yes, xs } }) =>
-				onhistory({ seriesId, period, history: { yes, xs, windowStartMs, windowEndMs } })
+			onLoad: ({ response: { yes, xs }, windowStartNs, windowEndNs }) =>
+				onhistory({
+					seriesId,
+					period,
+					history: {
+						yes,
+						xs,
+						windowStartMs: Number(windowStartNs / MILLISECOND_IN_NANOSECONDS),
+						windowEndMs: Number(windowEndNs / MILLISECOND_IN_NANOSECONDS)
+					}
+				})
 		});
 	};
 

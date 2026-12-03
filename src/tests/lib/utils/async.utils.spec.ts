@@ -304,6 +304,17 @@ describe('async.utils', () => {
 			);
 		});
 
+		it('lets a fresh read on its way answer a read while an older answer is still held', async () => {
+			const memo = createReusedRead<string>({ reuseMs: REUSE_MS });
+
+			await memo.read({ key: KEY, load: async () => await Promise.resolve('old') });
+
+			const fresh = memo.readFresh({ key: KEY, load: async () => await Promise.resolve('new') });
+			const joined = memo.read({ key: KEY, load: async () => await Promise.resolve('unused') });
+
+			assert.deepEqual(await Promise.all([fresh, joined]), ['new', 'new']);
+		});
+
 		it('never holds a failed read', async () => {
 			const memo = createReusedRead<number>({ reuseMs: REUSE_MS });
 			const { load, calls } = counter();

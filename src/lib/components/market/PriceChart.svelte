@@ -135,12 +135,21 @@
 			seriesId: requested.seriesId,
 			period: requested.range,
 			// The points sit on the loader's axis ("All" starts at the first
-			// candle), so the dates read from the same start.
-			onLoad: ({ response: { yes, xs }, windowStartNs }) => {
+			// candle, and a reused read keeps the moment it was read on), so
+			// the dates read from the same window.
+			onLoad: ({ response: { yes, xs }, windowStartNs, windowEndNs }) => {
 				if (isCurrent()) {
 					const windowStartMs =
-						xs.length > 0 ? Number(windowStartNs / MILLISECOND_IN_NANOSECONDS) : coldStartMs;
-					loaded = { ...requested, yes, xs, windowStartMs, windowEndMs };
+						nonNullish(startTimeNs) || xs.length > 0
+							? Number(windowStartNs / MILLISECOND_IN_NANOSECONDS)
+							: coldStartMs;
+					loaded = {
+						...requested,
+						yes,
+						xs,
+						windowStartMs,
+						windowEndMs: Number(windowEndNs / MILLISECOND_IN_NANOSECONDS)
+					};
 				}
 			},
 			// The read fails open: the chart keeps a flat cold-start line.

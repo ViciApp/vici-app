@@ -157,7 +157,7 @@ interface ReusedReadRequest<T> {
 }
 
 interface ReusedRead<T> {
-	/** A read of `key` already on its way, or one younger than the reuse window, answers; otherwise `load` runs. */
+	/** A read of `key` already on its way, else one younger than the reuse window, answers; otherwise `load` runs. */
 	read: (request: ReusedReadRequest<T>) => Promise<T>;
 	/** Always runs `load`; what it brings answers the next `read`s of `key`. */
 	readFresh: (request: ReusedReadRequest<T>) => Promise<T>;
@@ -194,13 +194,21 @@ export const createReusedRead = <T>({ reuseMs }: { reuseMs: number }): ReusedRea
 	};
 
 	const read = async (request: ReusedReadRequest<T>): Promise<T> => {
+		// A read on its way is newer than anything held: a fresh read started
+		// after the held one must answer everyone who asks meanwhile.
+		const inFlight = pending.get(request.key);
+
+		if (nonNullish(inFlight)) {
+			return await inFlight;
+		}
+
 		const recent = held.get(request.key);
 
 		if (nonNullish(recent) && Date.now() - recent.atMs < reuseMs) {
 			return recent.value;
 		}
 
-		return await (pending.get(request.key) ?? readFresh(request));
+		return await readFresh(request);
 	};
 
 	return { read, readFresh };

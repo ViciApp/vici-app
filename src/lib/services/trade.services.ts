@@ -78,8 +78,9 @@ export const loadUserTradeHistory = async ({
 
 interface MarketPriceCandles {
 	response: MarketPriceSeries;
-	/** The axis start the `xs` are placed against. */
+	/** The axis the `xs` are placed against: a reused read keeps the one it was read on. */
 	windowStartNs: bigint;
+	windowEndNs: bigint;
 }
 
 interface MarketPriceCandlesRequest {
@@ -101,7 +102,8 @@ const readMarketPriceCandles = async ({
 
 	return {
 		response: deriveMarketPriceSeries({ candles, windowStartNs, windowEndNs: endTimeNs }),
-		windowStartNs
+		windowStartNs,
+		windowEndNs: endTimeNs
 	};
 };
 
@@ -145,9 +147,10 @@ const deliverMarketPriceCandles = async ({
  * same window. {@link deriveMarketPriceSeries} maps each bucket's close into
  * the 0–100 series and onto the time axis. The series is empty until the
  * first trade lands in the window (true cold-start), which the sparkline
- * reads as a flat line. `windowStartNs` is the axis start the `xs` are
- * placed against: the requested lower bound, or for `all` the earliest
- * returned candle, so a caller labelling dates reads the same axis. Fails
+ * reads as a flat line. `windowStartNs` / `windowEndNs` are the axis the
+ * `xs` are placed against: the requested lower bound (for `all` the earliest
+ * returned candle) up to the moment of the read, so a caller labelling dates
+ * reads the same axis, also when the answer is a reused one. Fails
  * open: any error leaves the caller on its cold-start / seed fallback.
  *
  * A read of the same series and period already on its way, or younger than
