@@ -218,6 +218,8 @@ The test-only hooks and why they cannot run in production are in
 | `app`             | 1440x900                    | everything else: team sign-in, the signed-in app, API-level specs                                |
 | `global-state`    | 1440x900                    | specs that change a server-wide setting (`GLOBAL_STATE_SPECS`), run alone, after the other three |
 
+Two more, `visual-desktop` and `visual-phone` (the same two viewports), exist only with `E2E_VISUAL=1` and run the landing's frames (`VISUAL_SPECS`, see [Visual frames](#visual-frames)); the merge gate never runs them.
+
 Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goes in `LANDING_SPECS`; a spec that changes a setting every other test would meet (the beta gate) goes in `GLOBAL_STATE_SPECS`. Run one project with `npx playwright test --project=landing-phone`.
 
 ### Layout
@@ -244,12 +246,14 @@ e2e/
 ├── session.spec.ts         # team sign-up (code + handle step), handle cleaning, sign-out revokes
 ├── team-gate.spec.ts       # API: an outsider is refused and never mailed, a team address signs in
 ├── team-signin.spec.ts     # the landing links no sign-in, /team is the only sign-in
-└── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset
+├── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset
+└── visual/landing.visual.spec.ts # the landing's frames against CI baselines (visual-* projects only); baselines in visual/__screenshots__/<project>/
 ```
 
 ### Conventions
 
 - **Assertions, no screenshots.** The suite pins behaviour, not pixels.
+  Pixels have their own job, outside the gate ([Visual frames](#visual-frames)).
 - **Fresh identities per test** (`uniqueEmail`, `uniqueHandle`): runs share
   one database, locally re-runs included, and tests run in parallel. The seeded admin account is
   written so a re-run converges.
@@ -346,3 +350,30 @@ and Chromium (browser cache keyed on the Playwright version), then runs
 does in its own cached step). One retry on CI; the report ships as
 `playwright-report`, raw results as `test-results` on failure. It
 needs no secrets.
+
+### Visual frames
+
+[`.github/workflows/e2e-visual.yml`](../../../.github/workflows/e2e-visual.yml)
+compares the landing's key frames (deck front and back, Markets, a market's
+detail, a live room, the capsule, each footer sheet; desktop and phone) with
+baselines in `e2e/visual/__screenshots__/<project>/`. It runs nightly and on
+manual dispatch, never on a pull request, and is not required: the landing
+changes daily, and a moved frame is a prompt to look, not a regression by
+itself. The report (`playwright-visual-report`) holds the expected, actual and
+diff image of every frame that moved.
+
+- **Baselines come from the CI runner only.** Fonts and anti-aliasing differ
+  between machines, so the file names carry no platform and nobody commits a
+  baseline taken locally. Dispatch the workflow with `update`: from `main` it
+  opens a bot PR with the retaken baselines (`bot-e2e-visual-baselines`), from
+  another branch it commits them onto that branch. Open every changed frame
+  before merging it.
+- **Frames are deterministic.** A fixed page clock (no countdown moves), the
+  fixture catalog, animations disabled, footage hidden by a screenshot style
+  (the landing's film fills the screen behind it), and the price chart masked
+  (its candles follow the server's clock). A new frame keeps to the same:
+  mask or hide what time or the network changes, never raise the tolerance.
+- **Locally**, `E2E_VISUAL=1 npx playwright test --project=visual-desktop
+--project=visual-phone --update-snapshots=all` then the same run without
+  `--update-snapshots` checks that a new frame is stable; leave the PNGs out
+  of the commit.

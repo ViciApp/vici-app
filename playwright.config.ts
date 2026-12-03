@@ -44,6 +44,15 @@ const LANDING_SPECS = [
  * after every other project, so no parallel test meets the setting. */
 const GLOBAL_STATE_SPECS = ['**/beta-gate.spec.ts'];
 
+/** The landing's key frames against CI baselines: only with `E2E_VISUAL=1`
+ * (the `E2E Visual` workflow), never in the merge gate. */
+const VISUAL_SPECS = ['**/visual/*.spec.ts'];
+
+const visual = process.env.E2E_VISUAL === '1';
+
+// No platform in the name: the baselines are taken on the CI runner only.
+const VISUAL_SNAPSHOTS = '{testDir}/visual/__screenshots__/{projectName}/{arg}{ext}';
+
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: ['**/*.spec.ts'],
@@ -85,7 +94,7 @@ export default defineConfig({
 		},
 		{
 			name: 'app',
-			testIgnore: [...LANDING_SPECS, ...GLOBAL_STATE_SPECS],
+			testIgnore: [...LANDING_SPECS, ...GLOBAL_STATE_SPECS, ...VISUAL_SPECS],
 			use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
 		},
 		{
@@ -97,7 +106,23 @@ export default defineConfig({
 			workers: 1,
 			fullyParallel: false,
 			use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
-		}
+		},
+		...(visual
+			? [
+					{
+						name: 'visual-desktop',
+						testMatch: VISUAL_SPECS,
+						snapshotPathTemplate: VISUAL_SNAPSHOTS,
+						use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
+					},
+					{
+						name: 'visual-phone',
+						testMatch: VISUAL_SPECS,
+						snapshotPathTemplate: VISUAL_SNAPSHOTS,
+						use: { ...devices['Pixel 7'], viewport: PHONE_VIEWPORT }
+					}
+				]
+			: [])
 	],
 	webServer: [
 		{
