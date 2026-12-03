@@ -94,12 +94,25 @@ describe('ClipAutoplay', () => {
 		await flush();
 
 		assert.deepEqual(log, ['play', 'pause', 'play', 'pause']);
+		assert.equal(listening(), false);
 
 		clip.set(true);
 		await flush();
 
 		assert.deepEqual(log, ['play', 'pause', 'play', 'pause', 'play']);
 		assert.equal(listening(), false);
+	});
+
+	it('keeps waiting when the start on a gesture while resting is still refused', async () => {
+		const { clip, listening, tap } = setup({ refuse: () => true });
+
+		clip.set(true);
+		await flush();
+		clip.set(false);
+		tap();
+		await flush();
+
+		assert.equal(listening(), true);
 	});
 
 	it('does not wait for a gesture when the start fails for another reason', async () => {

@@ -65,8 +65,14 @@ export class ClipAutoplay {
 			return;
 		}
 
-		// A pause right after the start rejects it: nothing to report.
-		this.#media.play().catch(() => {});
+		// The pause right after the start aborts it, so the start can't report
+		// that it went through: only a refusal waits for the next gesture.
+		this.#stopWaiting();
+		this.#media.play().catch((err: unknown) => {
+			if (isAutoplayRefusal(err)) {
+				this.#waitForGesture();
+			}
+		});
 		this.#media.pause();
 	};
 
