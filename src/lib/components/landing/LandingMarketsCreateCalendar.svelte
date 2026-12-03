@@ -215,7 +215,7 @@
 		background: var(--lmc-pane);
 		box-shadow: inset 0 0 0 1px var(--lmc-line);
 		color: var(--parchment);
-		font: 400 18px/1 var(--font-display);
+		font: 400 17px/1 var(--font-display);
 		cursor: pointer;
 	}
 
@@ -262,7 +262,7 @@
 	.lmc-day[aria-pressed='true'] {
 		background: var(--parchment);
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: 600;
 		box-shadow: none;
 	}
 
