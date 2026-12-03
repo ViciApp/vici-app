@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.89](https://github.com/ViciApp/vici-app/compare/v1.8.88...v1.8.89) (2026-12-03)
+
+
+### Bug Fixes
+
+* **landing:** a swiped card keeps flying instead of freezing where it is let go ([#1993](https://github.com/ViciApp/vici-app/issues/1993)) ([4947cf8](https://github.com/ViciApp/vici-app/commit/4947cf8a521203399cf7cbfbd68a5f994ce7d94b))
+
 ## [1.8.88](https://github.com/ViciApp/vici-app/compare/v1.8.87...v1.8.88) (2026-12-03)
 
 
