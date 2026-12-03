@@ -141,6 +141,10 @@
 </li>
 
 <style lang="postcss">
+	/* A row off screen skips its style, layout and paint: Markets lists every
+	   open market, and restyling all of them each time it shows took a
+	   phone's whole frame. The content height (the row less its padding)
+	   stands in until the row is first drawn, then its drawn size does. */
 	.lmr {
 		position: relative;
 		display: grid;
@@ -149,6 +153,8 @@
 		gap: 14px;
 		padding: 10px 12px;
 		border-radius: 20px;
+		content-visibility: auto;
+		contain-intrinsic-block-size: auto 44px;
 	}
 
 	/* The first screen of rows comes in each time Markets opens, a step apart.
@@ -321,6 +327,7 @@
 			align-items: start;
 			gap: 8px 12px;
 			padding: 12px 10px;
+			contain-intrinsic-block-size: auto 115px;
 		}
 
 		.lmr-art {
