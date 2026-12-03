@@ -449,23 +449,17 @@ test.describe('landing live rooms', () => {
 	});
 
 	test("the room's share buttons are named by their labels", async ({ page }) => {
-		// Known product bug: the share buttons (Invite in the bar, "+ Invite a
-		// friend" under the squad) carry their label inside a `role="status"`
-		// span, which Chrome leaves out of the button's name, so a screen reader
-		// announces a bare "button". Expected to fail until the fix lands; an
-		// unexpected pass fails the run, and this marker comes off then.
-		test.fail(true, 'live-room share buttons have no accessible name (role="status" label)');
-
 		const landing = await openMarkets(page);
 		const { room } = await enterRoom({ page, landing, config: ESPORTS });
 		const invite = english({ key: 'landing.live.invite' });
 		const squadInvite = english({ key: 'landing.live.squad.invite' });
 
-		// The labels are on screen: only the names are missing.
+		// The label sits in a live region inside the button (it turns into
+		// "Copied"): a region with a role would drop it from the button's name.
 		await expect(room.bar).toContainText(invite);
 		await expect(room.squad).toContainText(squadInvite);
 
-		// Already rendered, so a short wait is enough either way.
+		// Already rendered, so a short wait is enough.
 		await expect(room.bar.getByRole('button', { name: invite, exact: true })).toBeVisible({
 			timeout: NAME_TIMEOUT_MS
 		});
