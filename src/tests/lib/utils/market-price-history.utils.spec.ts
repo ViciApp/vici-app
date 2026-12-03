@@ -1,7 +1,10 @@
 import type { ClearingDid } from '#declarations';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { DAY_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
-import { deriveMarketPriceSeries } from '#lib/utils/market-price-history.utils.ts';
+import {
+	deriveMarketPriceSeries,
+	priceHistoryQueryWindow
+} from '#lib/utils/market-price-history.utils.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -73,6 +76,59 @@ describe('market-price-history.utils', () => {
 
 			assert.deepEqual(yes, [62]);
 			assert.deepEqual(xs, [0]);
+		});
+	});
+
+	describe('priceHistoryQueryWindow', () => {
+		it('reads the last 24 hours of hourly candles for 1d', () => {
+			const { interval, startTimeNs, endTimeNs } = priceHistoryQueryWindow('1d');
+
+			assert.deepEqual(interval, { Hour: null });
+			assert.equal(endTimeNs - (startTimeNs ?? ZERO), DAY_IN_NANOSECONDS);
+		});
+
+		it('reads hourly candles for 7d and daily ones for 30d', () => {
+			const week = priceHistoryQueryWindow('7d');
+			const month = priceHistoryQueryWindow('30d');
+
+			assert.deepEqual(week.interval, { Hour: null });
+			assert.equal(week.endTimeNs - (week.startTimeNs ?? ZERO), 7n * DAY_IN_NANOSECONDS);
+			assert.deepEqual(month.interval, { Day: null });
+			assert.equal(month.endTimeNs - (month.startTimeNs ?? ZERO), 30n * DAY_IN_NANOSECONDS);
+		});
+
+		it('has no lower bound for all', () => {
+			const { interval, startTimeNs } = priceHistoryQueryWindow('all');
+
+			assert.deepEqual(interval, { Day: null });
+			assert.equal(startTimeNs, undefined);
+		});
+	});
+
+	describe('deriveMarketPriceSeries on a 1d window', () => {
+		it('places hourly candles across the 24 hours', () => {
+			const windowStartNs = WINDOW_END_NS - DAY_IN_NANOSECONDS;
+			const { yes, xs, tradesLastDay } = deriveMarketPriceSeries({
+				candles: [
+					candle({ bucketStartNs: windowStartNs, close: 40n, tradeCount: 1n }),
+					candle({
+						bucketStartNs: windowStartNs + 6n * HOUR_IN_NANOSECONDS,
+						close: 45n,
+						tradeCount: 2n
+					}),
+					candle({
+						bucketStartNs: windowStartNs + 18n * HOUR_IN_NANOSECONDS,
+						close: 52n,
+						tradeCount: 3n
+					})
+				],
+				windowStartNs,
+				windowEndNs: WINDOW_END_NS
+			});
+
+			assert.deepEqual(yes, [40, 45, 52]);
+			assert.deepEqual(xs, [0, 0.25, 0.75]);
+			assert.equal(tradesLastDay, 6);
 		});
 	});
 });
