@@ -1,3 +1,5 @@
+import { nonNullish } from '@dfinity/utils';
+
 /**
  * Race a promise against a hard timeout. Resolves/rejects with the
  * operation if it settles first; otherwise rejects with a labelled
@@ -146,6 +148,70 @@ export const createLoadEpoch = (): LoadEpoch => {
 			epoch += 1;
 		}
 	};
+};
+
+interface ReusedReadRequest<T> {
+	/** Names what is read: requests with the same key share one read. */
+	key: string;
+	load: () => Promise<T>;
+}
+
+interface ReusedRead<T> {
+	/** A read of `key` already on its way, else one younger than the reuse window, answers; otherwise `load` runs. */
+	read: (request: ReusedReadRequest<T>) => Promise<T>;
+	/** Always runs `load`; what it brings answers the next `read`s of `key`. */
+	readFresh: (request: ReusedReadRequest<T>) => Promise<T>;
+}
+
+/**
+ * Shares a read among the callers that ask for the same thing within
+ * `reuseMs`, so remounts and parallel surfaces cost one request. A failed
+ * read is never held: the next caller reads again. When a fresh read
+ * overtakes an older one still on its way, only the newest is held.
+ */
+export const createReusedRead = <T>({ reuseMs }: { reuseMs: number }): ReusedRead<T> => {
+	const held = new Map<string, { atMs: number; value: T }>();
+	const pending = new Map<string, Promise<T>>();
+
+	const readFresh = ({ key, load }: ReusedReadRequest<T>): Promise<T> => {
+		const read: Promise<T> = load()
+			.then((value) => {
+				if (pending.get(key) === read) {
+					held.set(key, { atMs: Date.now(), value });
+				}
+
+				return value;
+			})
+			.finally(() => {
+				if (pending.get(key) === read) {
+					pending.delete(key);
+				}
+			});
+
+		pending.set(key, read);
+
+		return read;
+	};
+
+	const read = async (request: ReusedReadRequest<T>): Promise<T> => {
+		// A read on its way is newer than anything held: a fresh read started
+		// after the held one must answer everyone who asks meanwhile.
+		const inFlight = pending.get(request.key);
+
+		if (nonNullish(inFlight)) {
+			return await inFlight;
+		}
+
+		const recent = held.get(request.key);
+
+		if (nonNullish(recent) && Date.now() - recent.atMs < reuseMs) {
+			return recent.value;
+		}
+
+		return await readFresh(request);
+	};
+
+	return { read, readFresh };
 };
 
 /**

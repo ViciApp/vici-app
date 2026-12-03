@@ -3,7 +3,10 @@
 	import { untrack } from 'svelte';
 	import PriceChartPlot from '#lib/components/market/PriceChartPlot.svelte';
 	import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
-	import { loadMarketPriceCandles } from '#lib/services/trade.services.ts';
+	import {
+		loadMarketPriceCandles,
+		reloadMarketPriceCandles
+	} from '#lib/services/trade.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { MarketEvent } from '#lib/types/market-metadata.ts';
 	import { t, type MessageKey } from '#lib/utils/i18n.utils.ts';
@@ -106,9 +109,15 @@
 	// series and window, not once per refresh.
 	const loadSeriesId = $derived(seriesId);
 
+	// Plain bookkeeping, not state: the refresh key the last load ran under.
+	// A mount or a window switch may take a recent read of the same series;
+	// only a changed key asks the API anew.
+	let loadedRefreshKey: number | undefined;
+
 	$effect(() => {
 		// A refresh reloads the same window; the line stays up until it lands.
-		void refreshKey;
+		const refreshing = nonNullish(loadedRefreshKey) && refreshKey !== loadedRefreshKey;
+		loadedRefreshKey = refreshKey;
 		const requested = { seriesId: loadSeriesId, range };
 		const { startTimeNs, endTimeNs } = priceHistoryQueryWindow(requested.range);
 		const windowEndMs = Number(endTimeNs / MILLISECOND_IN_NANOSECONDS);
@@ -120,16 +129,27 @@
 		const generation = ++loadGeneration;
 		const isCurrent = (): boolean => generation === loadGeneration;
 
-		void loadMarketPriceCandles({
+		const load = refreshing ? reloadMarketPriceCandles : loadMarketPriceCandles;
+
+		void load({
 			seriesId: requested.seriesId,
 			period: requested.range,
 			// The points sit on the loader's axis ("All" starts at the first
-			// candle), so the dates read from the same start.
-			onLoad: ({ response: { yes, xs }, windowStartNs }) => {
+			// candle, and a reused read keeps the moment it was read on), so
+			// the dates read from the same window.
+			onLoad: ({ response: { yes, xs }, windowStartNs, windowEndNs }) => {
 				if (isCurrent()) {
 					const windowStartMs =
-						xs.length > 0 ? Number(windowStartNs / MILLISECOND_IN_NANOSECONDS) : coldStartMs;
-					loaded = { ...requested, yes, xs, windowStartMs, windowEndMs };
+						nonNullish(startTimeNs) || xs.length > 0
+							? Number(windowStartNs / MILLISECOND_IN_NANOSECONDS)
+							: coldStartMs;
+					loaded = {
+						...requested,
+						yes,
+						xs,
+						windowStartMs,
+						windowEndMs: Number(windowEndNs / MILLISECOND_IN_NANOSECONDS)
+					};
 				}
 			},
 			// The read fails open: the chart keeps a flat cold-start line.

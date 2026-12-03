@@ -8,6 +8,7 @@ import {
 } from '#lib/stores/market-translations.store.ts';
 import type { LandingRead } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
+import { createReusedRead } from '#lib/utils/async.utils.ts';
 import { filterByPlaygroundExpandedDomain } from '#lib/utils/balance-domain.utils.ts';
 import { cacheMarketPrices } from '#lib/utils/market-price-cache.utils.ts';
 import { mapMarketData } from '#lib/utils/market.utils.ts';
@@ -68,8 +69,7 @@ const readLanding = async (locales: readonly string[]): Promise<LandingSnapshot>
 	return { markets: toMarkets(read), tags: read.tags, history: read.history };
 };
 
-let held: { locales: string; atMs: number; snapshot: LandingSnapshot } | undefined;
-let pending: { locales: string; read: Promise<LandingSnapshot> } | undefined;
+const landingRead = createReusedRead<LandingSnapshot>({ reuseMs: LANDING_READ_REUSE_MS });
 
 /**
  * The landing's data, from its one public read. The deck and Markets both ask
@@ -80,29 +80,6 @@ let pending: { locales: string; read: Promise<LandingSnapshot> } | undefined;
  */
 export const loadLanding = async (): Promise<LandingSnapshot> => {
 	const locales = translationLocales();
-	const key = locales.join(',');
 
-	if (nonNullish(held) && held.locales === key && Date.now() - held.atMs < LANDING_READ_REUSE_MS) {
-		return held.snapshot;
-	}
-
-	if (nonNullish(pending) && pending.locales === key) {
-		return await pending.read;
-	}
-
-	const read = readLanding(locales).then((snapshot) => {
-		held = { locales: key, atMs: Date.now(), snapshot };
-
-		return snapshot;
-	});
-
-	pending = { locales: key, read };
-
-	try {
-		return await read;
-	} finally {
-		if (pending?.read === read) {
-			pending = undefined;
-		}
-	}
+	return await landingRead.read({ key: locales.join(','), load: () => readLanding(locales) });
 };

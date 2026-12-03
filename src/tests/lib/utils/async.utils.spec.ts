@@ -1,5 +1,6 @@
 import {
 	createLoadEpoch,
+	createReusedRead,
 	onIdle,
 	onIdleOutsideGesture,
 	settleAll,
@@ -199,6 +200,131 @@ describe('async.utils', () => {
 			await flush();
 
 			assert.equal(onLoad.mock.callCount(), 1);
+		});
+	});
+
+	describe('createReusedRead', () => {
+		const REUSE_MS = 60_000;
+		const KEY = '30d:series';
+
+		beforeEach(() => {
+			mock.timers.enable({ apis: ['Date'], now: 0 });
+		});
+
+		afterEach(() => {
+			mock.timers.reset();
+		});
+
+		const counter = () => {
+			let calls = 0;
+
+			return {
+				load: async (): Promise<number> => {
+					calls += 1;
+
+					return await Promise.resolve(calls);
+				},
+				calls: () => calls
+			};
+		};
+
+		it('answers a second read within the window from the first', async () => {
+			const memo = createReusedRead<number>({ reuseMs: REUSE_MS });
+			const { load, calls } = counter();
+
+			assert.equal(await memo.read({ key: KEY, load }), 1);
+			mock.timers.tick(REUSE_MS - 1);
+			assert.equal(await memo.read({ key: KEY, load }), 1);
+			assert.equal(calls(), 1);
+		});
+
+		it('shares a read still on its way', async () => {
+			const memo = createReusedRead<number>({ reuseMs: REUSE_MS });
+			const { load, calls } = counter();
+
+			const [first, second] = await Promise.all([
+				memo.read({ key: KEY, load }),
+				memo.read({ key: KEY, load })
+			]);
+
+			assert.deepEqual([first, second, calls()], [1, 1, 1]);
+		});
+
+		it('reads again once the window has passed', async () => {
+			const memo = createReusedRead<number>({ reuseMs: REUSE_MS });
+			const { load, calls } = counter();
+
+			await memo.read({ key: KEY, load });
+			mock.timers.tick(REUSE_MS);
+
+			assert.equal(await memo.read({ key: KEY, load }), 2);
+			assert.equal(calls(), 2);
+		});
+
+		it('keeps keys apart', async () => {
+			const memo = createReusedRead<number>({ reuseMs: REUSE_MS });
+			const { load, calls } = counter();
+
+			await memo.read({ key: KEY, load });
+			await memo.read({ key: '7d:series', load });
+
+			assert.equal(calls(), 2);
+		});
+
+		it('reads anew on a fresh read, and the next read takes its answer', async () => {
+			const memo = createReusedRead<number>({ reuseMs: REUSE_MS });
+			const { load, calls } = counter();
+
+			await memo.read({ key: KEY, load });
+
+			assert.equal(await memo.readFresh({ key: KEY, load }), 2);
+			assert.equal(await memo.read({ key: KEY, load }), 2);
+			assert.equal(calls(), 2);
+		});
+
+		it('holds only the newest answer when a fresh read overtakes an older one', async () => {
+			const memo = createReusedRead<string>({ reuseMs: REUSE_MS });
+
+			let settleOld: (value: string) => void = () => {};
+
+			const old = memo.read({
+				key: KEY,
+				load: () =>
+					new Promise<string>((resolve) => {
+						settleOld = resolve;
+					})
+			});
+			await memo.readFresh({ key: KEY, load: async () => await Promise.resolve('new') });
+			settleOld('old');
+
+			assert.equal(await old, 'old');
+			assert.equal(
+				await memo.read({ key: KEY, load: async () => await Promise.resolve('unused') }),
+				'new'
+			);
+		});
+
+		it('lets a fresh read on its way answer a read while an older answer is still held', async () => {
+			const memo = createReusedRead<string>({ reuseMs: REUSE_MS });
+
+			await memo.read({ key: KEY, load: async () => await Promise.resolve('old') });
+
+			const fresh = memo.readFresh({ key: KEY, load: async () => await Promise.resolve('new') });
+			const joined = memo.read({ key: KEY, load: async () => await Promise.resolve('unused') });
+
+			assert.deepEqual(await Promise.all([fresh, joined]), ['new', 'new']);
+		});
+
+		it('never holds a failed read', async () => {
+			const memo = createReusedRead<number>({ reuseMs: REUSE_MS });
+			const { load, calls } = counter();
+
+			await assert.rejects(
+				memo.read({ key: KEY, load: async () => await Promise.reject(new Error('down')) })
+			);
+
+			assert.equal(await memo.read({ key: KEY, load }), 1);
+			assert.equal(calls(), 1);
 		});
 	});
 
