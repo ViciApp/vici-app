@@ -108,7 +108,7 @@
 </script>
 
 <button
-	class="lmsh"
+	class="lmsh tap-area"
 	class:is-copied={copied}
 	class:is-said={nonNullish(label)}
 	aria-label={t({ locale: $localeStore, key: 'landing.markets.share.label' })}
