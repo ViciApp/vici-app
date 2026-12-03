@@ -12,9 +12,8 @@ import type { LandingLiveEventConfig, LandingLiveSide } from '../src/lib/types/l
 import { landingLiveUpcomingWords } from '../src/lib/utils/landing-live-words.utils';
 import { landingLiveEarns, landingLiveSidePrice } from '../src/lib/utils/landing-live.utils';
 import { uniqueEmail, uniqueHandle } from './pages/app.page';
-import { LandingLiveRoom, LandingPage } from './pages/landing.page';
+import { english, LandingLiveRoom, LandingPage } from './pages/landing.page';
 import { apiUrl, expect, test } from './support/fixtures';
-import { enMessage } from './support/messages';
 import { escapeRegExp } from './support/regexp';
 
 /**
@@ -141,7 +140,7 @@ test.describe('landing live rooms', () => {
 		const landing = await openMarkets(page);
 
 		await expect(landing.marketsLiveChip).toHaveAccessibleName(
-			enMessage({ key: 'landing.live.chip', params: { count: LANDING_LIVE_EVENTS.length } })
+			english({ key: 'landing.live.chip', params: { count: LANDING_LIVE_EVENTS.length } })
 		);
 		await expect(landing.marketsLiveChip).toHaveAttribute('aria-pressed', 'false');
 
@@ -162,7 +161,7 @@ test.describe('landing live rooms', () => {
 
 		for (const config of LANDING_LIVE_EVENTS) {
 			await expect(landing.liveEvent({ scope: landing.marketsLiveEvents, config })).toContainText(
-				enMessage({ key: 'landing.live.enter' })
+				english({ key: 'landing.live.enter' })
 			);
 		}
 
@@ -171,7 +170,7 @@ test.describe('landing live rooms', () => {
 
 			await expect(
 				landing.marketsLiveEvents.getByRole('button', { name: new RegExp(escapeRegExp(name)) })
-			).toContainText(enMessage({ key: 'landing.live.remind' }));
+			).toContainText(english({ key: 'landing.live.remind' }));
 		}
 
 		// A row opens its room, as a tile does.
@@ -233,33 +232,33 @@ test.describe('landing live rooms', () => {
 
 		// The control bar: live marker, Invite, hide video, expand; the × on a
 		// phone's sheet only (the desktop panel closes with Escape or the tile).
-		await expect(room.bar).toContainText(enMessage({ key: 'landing.live.live' }));
-		await expect(room.bar).toContainText(enMessage({ key: 'landing.live.invite' }));
+		await expect(room.bar).toContainText(english({ key: 'landing.live.live' }));
+		await expect(room.bar).toContainText(english({ key: 'landing.live.invite' }));
 		await expect(room.videoToggle).toHaveAccessibleName(
-			enMessage({ key: 'landing.live.hide_video' })
+			english({ key: 'landing.live.hide_video' })
 		);
-		await expect(room.expandToggle).toHaveAccessibleName(enMessage({ key: 'landing.live.expand' }));
+		await expect(room.expandToggle).toHaveAccessibleName(english({ key: 'landing.live.expand' }));
 		await expect(room.close).toHaveCount(isMobile ? 1 : 0);
 
 		// The replay line, the anchor question and the price.
-		await expect(room.root).toContainText(enMessage({ key: ESPORTS.kind }));
-		await expect(room.root).toContainText(enMessage({ key: 'landing.live.sample_replay' }));
+		await expect(room.root).toContainText(english({ key: ESPORTS.kind }));
+		await expect(room.root).toContainText(english({ key: 'landing.live.sample_replay' }));
 		await expect(room.root.getByText(score(ESPORTS.score), { exact: true })).toBeVisible();
 		await expect(room.root).toContainText(
-			enMessage({ key: ESPORTS.question.key, params: ESPORTS.question.params })
+			english({ key: ESPORTS.question.key, params: ESPORTS.question.params })
 		);
 
 		// Yes and No, each with what a right call earns at the live price.
 		for (const side of ['yes', 'no'] as const) {
 			await expect(LandingLiveRoom.side({ scope: room.callBar, side })).toHaveAccessibleName(
 				matching(
-					`${sideWord(side)} ${enMessage({ key: 'landing.markets.earns', params: { amount: ANY_NUMBER } })}`
+					`${sideWord(side)} ${english({ key: 'landing.markets.earns', params: { amount: ANY_NUMBER } })}`
 				)
 			);
 		}
 
 		// The squad: the viewer and the three sample friends.
-		await expect(room.squad).toContainText(enMessage({ key: 'landing.live.squad.title' }));
+		await expect(room.squad).toContainText(english({ key: 'landing.live.squad.title' }));
 		await expect(room.squad.getByRole('listitem')).toHaveCount(LANDING_LIVE_SQUAD.length + 1);
 
 		for (const who of LANDING_LIVE_SQUAD) {
@@ -267,10 +266,10 @@ test.describe('landing live rooms', () => {
 		}
 
 		await expect(
-			room.root.getByRole('heading', { name: enMessage({ key: 'landing.live.feed.title' }) })
+			room.root.getByRole('heading', { name: english({ key: 'landing.live.feed.title' }) })
 		).toBeVisible();
 		await expect(room.root).toContainText(
-			enMessage({ key: ESPORTS.startFeed.key, params: ESPORTS.startFeed.params })
+			english({ key: ESPORTS.startFeed.key, params: ESPORTS.startFeed.params })
 		);
 	});
 
@@ -285,9 +284,9 @@ test.describe('landing live rooms', () => {
 		// The first Moment opens with its countdown and its own prices.
 		await replay.runTo(FIRST_MOMENT.open);
 
-		await expect(room.moment).toContainText(enMessage({ key: 'landing.live.moment' }));
+		await expect(room.moment).toContainText(english({ key: 'landing.live.moment' }));
 		await expect(room.moment).toContainText(
-			enMessage({ key: FIRST_MOMENT.question.key, params: FIRST_MOMENT.question.params })
+			english({ key: FIRST_MOMENT.question.key, params: FIRST_MOMENT.question.params })
 		);
 		await expect(room.moment).toContainText(/Closes in 0:\d\d/);
 
@@ -295,14 +294,14 @@ test.describe('landing live rooms', () => {
 			const amount = landingLiveEarns(landingLiveSidePrice({ side, yes: FIRST_MOMENT.yesPercent }));
 
 			await expect(LandingLiveRoom.side({ scope: room.moment, side })).toHaveAccessibleName(
-				`${sideWord(side)} ${enMessage({ key: 'landing.markets.earns', params: { amount } })}`
+				`${sideWord(side)} ${english({ key: 'landing.markets.earns', params: { amount } })}`
 			);
 		}
 
 		await LandingLiveRoom.side({ scope: room.moment, side: FIRST_MOMENT.result }).click();
 
 		await expect(room.moment).toContainText(
-			enMessage({
+			english({
 				key: 'landing.live.you_called',
 				params: {
 					side: sideWord(FIRST_MOMENT.result),
@@ -314,11 +313,11 @@ test.describe('landing live rooms', () => {
 		// Locked: the squad's sealed picks show, with the friend on the other side.
 		await replay.runTo(FIRST_MOMENT.close);
 
-		await expect(room.moment).toContainText(enMessage({ key: 'landing.live.moment.locked' }));
+		await expect(room.moment).toContainText(english({ key: 'landing.live.moment.locked' }));
 
 		for (const who of LANDING_LIVE_SQUAD) {
 			await expect(room.moment).toContainText(
-				enMessage({
+				english({
 					key: 'landing.live.feed.pick',
 					params: {
 						who,
@@ -334,7 +333,7 @@ test.describe('landing live rooms', () => {
 
 		if (nonNullish(rival)) {
 			await expect(room.moment).toContainText(
-				enMessage({ key: 'landing.live.moment.you_vs', params: { who: rival } })
+				english({ key: 'landing.live.moment.you_vs', params: { who: rival } })
 			);
 		}
 
@@ -346,9 +345,9 @@ test.describe('landing live rooms', () => {
 			yes: FIRST_MOMENT.yesPercent
 		});
 
-		await expect(room.root).toContainText(enMessage({ key: 'landing.live.receipt.called_it' }));
+		await expect(room.root).toContainText(english({ key: 'landing.live.receipt.called_it' }));
 		await expect(room.root).toContainText(
-			enMessage({
+			english({
 				key: 'landing.live.receipt.moment_won',
 				params: {
 					side: sideWord(FIRST_MOMENT.result),
@@ -365,13 +364,13 @@ test.describe('landing live rooms', () => {
 		await replay.runTo(SECOND_MOMENT.open);
 
 		await expect(room.moment).toContainText(
-			enMessage({ key: SECOND_MOMENT.question.key, params: SECOND_MOMENT.question.params })
+			english({ key: SECOND_MOMENT.question.key, params: SECOND_MOMENT.question.params })
 		);
 
 		// A pause freezes the calls on the anchor question.
 		await replay.runTo(ESPORTS.pause[0]);
 
-		await expect(room.callBar).toContainText(enMessage({ key: 'landing.live.paused' }));
+		await expect(room.callBar).toContainText(english({ key: 'landing.live.paused' }));
 	});
 
 	test('the replay ends on the result card and can be watched again', async ({ page }) => {
@@ -380,12 +379,12 @@ test.describe('landing live rooms', () => {
 
 		await replay.runTo(ESPORTS.to);
 
-		await expect(room.bar).toContainText(enMessage({ key: 'landing.live.ended' }));
+		await expect(room.bar).toContainText(english({ key: 'landing.live.ended' }));
 		await expect(room.root).toContainText(
-			enMessage({
+			english({
 				key: 'landing.live.recap.head',
 				params: {
-					end: enMessage({ key: ESPORTS.endLabel }),
+					end: english({ key: ESPORTS.endLabel }),
 					home: ESPORTS.home,
 					away: ESPORTS.away,
 					score: score(FINAL_SCORE)
@@ -393,21 +392,21 @@ test.describe('landing live rooms', () => {
 			})
 		);
 		// No call made: the card says so.
-		await expect(room.root).toContainText(enMessage({ key: 'landing.live.recap.watched' }));
+		await expect(room.root).toContainText(english({ key: 'landing.live.recap.watched' }));
 		await expect(room.callBar).toContainText(
-			enMessage({ key: 'landing.live.settled_end', params: { side: sideWord(ESPORTS.result) } })
+			english({ key: 'landing.live.settled_end', params: { side: sideWord(ESPORTS.result) } })
 		);
 		await expect(room.callBar).toContainText(
-			enMessage({ key: ESPORTS.endText.key, params: ESPORTS.endText.params })
+			english({ key: ESPORTS.endText.key, params: ESPORTS.endText.params })
 		);
 
 		await room.callBar
-			.getByRole('button', { name: enMessage({ key: 'landing.live.watch_again' }) })
+			.getByRole('button', { name: english({ key: 'landing.live.watch_again' }) })
 			.click();
 
-		await expect(room.bar).toContainText(enMessage({ key: 'landing.live.live' }));
+		await expect(room.bar).toContainText(english({ key: 'landing.live.live' }));
 		await expect(room.root.getByText(score(ESPORTS.score), { exact: true })).toBeVisible();
-		await expect(room.root).not.toContainText(enMessage({ key: 'landing.live.recap.watched' }));
+		await expect(room.root).not.toContainText(english({ key: 'landing.live.recap.watched' }));
 		await expect(LandingLiveRoom.side({ scope: room.callBar, side: 'yes' })).toBeVisible();
 	});
 
@@ -419,11 +418,11 @@ test.describe('landing live rooms', () => {
 		await page.clock.resume();
 
 		await room.root
-			.getByRole('button', { name: enMessage({ key: 'landing.live.recap.squad' }) })
+			.getByRole('button', { name: english({ key: 'landing.live.recap.squad' }) })
 			.click();
 
 		await expect(landing.capsule).toBeVisible();
-		await expect(landing.capsule).toContainText(enMessage({ key: 'landing.live.recap.squad_ack' }));
+		await expect(landing.capsule).toContainText(english({ key: 'landing.live.recap.squad_ack' }));
 	});
 
 	test('hide video folds the footage to a strip, and the strip brings it back', async ({
@@ -436,13 +435,13 @@ test.describe('landing live rooms', () => {
 
 		await expect(room.videoToggle).toHaveAttribute('aria-pressed', 'true');
 		await expect(room.videoToggle).toHaveAccessibleName(
-			enMessage({ key: 'landing.live.show_video' })
+			english({ key: 'landing.live.show_video' })
 		);
-		await expect(room.footage).toContainText(enMessage({ key: 'landing.live.video_hidden' }));
+		await expect(room.footage).toContainText(english({ key: 'landing.live.video_hidden' }));
 		await expect(room.video).toHaveCount(0);
 
 		await room.footage
-			.getByRole('button', { name: enMessage({ key: 'landing.live.show_video' }) })
+			.getByRole('button', { name: english({ key: 'landing.live.show_video' }) })
 			.click();
 
 		await expect(room.video).toBeVisible();
@@ -459,8 +458,8 @@ test.describe('landing live rooms', () => {
 
 		const landing = await openMarkets(page);
 		const { room } = await enterRoom({ page, landing, config: ESPORTS });
-		const invite = enMessage({ key: 'landing.live.invite' });
-		const squadInvite = enMessage({ key: 'landing.live.squad.invite' });
+		const invite = english({ key: 'landing.live.invite' });
+		const squadInvite = english({ key: 'landing.live.squad.invite' });
 
 		// The labels are on screen: only the names are missing.
 		await expect(room.bar).toContainText(invite);
@@ -488,7 +487,7 @@ test.describe('landing live rooms', () => {
 
 		await expect(room.expandToggle).toHaveAttribute('aria-pressed', 'true');
 		await expect(room.expandToggle).toHaveAccessibleName(
-			enMessage({ key: 'landing.live.back_to_markets' })
+			english({ key: 'landing.live.back_to_markets' })
 		);
 		await expect(landing.liveRail).toBeHidden();
 
@@ -499,7 +498,7 @@ test.describe('landing live rooms', () => {
 
 		// A click on the footage expands it too, on a wide, tall window.
 		await room.footage
-			.getByRole('button', { name: enMessage({ key: 'landing.live.expand' }) })
+			.getByRole('button', { name: english({ key: 'landing.live.expand' }) })
 			.click();
 
 		await expect(room.expandToggle).toHaveAttribute('aria-pressed', 'true');
@@ -552,7 +551,7 @@ test.describe('landing live rooms', () => {
 			// The sheet holds one thing at a time: close the market to reach the
 			// rail. The closed sheet stays in the page, inert, below the screen.
 			await detail
-				.getByRole('button', { name: enMessage({ key: 'a11y.close' }), exact: true })
+				.getByRole('button', { name: english({ key: 'a11y.close' }), exact: true })
 				.click();
 
 			await expect(detail).toHaveAttribute('inert', '');
@@ -606,7 +605,7 @@ test.describe('landing live rooms', () => {
 		await expect(
 			room.callBar.getByText(
 				matching(
-					enMessage({
+					english({
 						key: 'landing.live.you_called',
 						params: { side: sideWord('yes'), pct: ANY_NUMBER }
 					})
@@ -618,24 +617,24 @@ test.describe('landing live rooms', () => {
 		await replay.runTo(receiptStep?.at ?? ESPORTS.to);
 		await page.clock.resume();
 
-		await expect(room.root).toContainText(enMessage({ key: 'landing.live.receipt.called_it' }));
+		await expect(room.root).toContainText(english({ key: 'landing.live.receipt.called_it' }));
 
-		await room.root.getByRole('button', { name: enMessage({ key: 'landing.deck.claim' }) }).click();
+		await room.root.getByRole('button', { name: english({ key: 'landing.deck.claim' }) }).click();
 
 		await expect(landing.capsule).toBeVisible();
-		await expect(landing.capsule).toContainText(enMessage({ key: 'landing.live.waitlist_ack' }));
+		await expect(landing.capsule).toContainText(english({ key: 'landing.live.waitlist_ack' }));
 
 		const handle = uniqueHandle();
 		const email = uniqueEmail('live');
 
 		await landing.capsule
-			.getByRole('textbox', { name: enMessage({ key: 'landing.claim.handle_label' }) })
+			.getByRole('textbox', { name: english({ key: 'landing.claim.handle_label' }) })
 			.fill(handle);
 		await landing.capsule
-			.getByRole('button', { name: enMessage({ key: 'signin.email.cta' }) })
+			.getByRole('button', { name: english({ key: 'signin.email.cta' }) })
 			.click();
 		await landing.capsule
-			.getByRole('textbox', { name: enMessage({ key: 'signin.email.aria' }) })
+			.getByRole('textbox', { name: english({ key: 'signin.email.aria' }) })
 			.fill(email);
 
 		const reserve = page.waitForRequest(
@@ -644,7 +643,7 @@ test.describe('landing live rooms', () => {
 		);
 
 		await landing.capsule
-			.getByRole('button', { name: enMessage({ key: 'landing.claim.cta.claim' }) })
+			.getByRole('button', { name: english({ key: 'landing.claim.cta.claim' }) })
 			.click();
 
 		expect((await reserve).postDataJSON()).toMatchObject({ handle, email, source: 'markets' });
