@@ -36,8 +36,10 @@
 	};
 </script>
 
+<!-- `aria-live`, not `role="status"`: a status region is left out of the
+     button's name, so the button would be announced without its label. -->
 <button class="lls is-{variant}" class:tap-area={variant === 'pill'} onclick={share} type="button">
-	<span role="status">
+	<span aria-live="polite">
 		{copied ? t({ locale: $localeStore, key: 'market.detail.share.copied_title' }) : label}
 	</span>
 </button>
