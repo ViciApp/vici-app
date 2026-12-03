@@ -522,7 +522,9 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr);
-		overflow: hidden;
+		/* Clip, not hidden: the ground bleeds 90px past every edge, and a
+		   hidden box still scrolls when focus lands in an opened sheet. */
+		overflow: clip;
 		isolation: isolate;
 		background: var(--ink);
 		color: var(--parchment);
