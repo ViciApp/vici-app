@@ -1,5 +1,51 @@
 # Changelog
 
+## [1.8.85](https://github.com/ViciApp/vici-app/compare/v1.8.84...v1.8.85) (2026-12-03)
+
+
+### Features
+
+* **landing:** Create a market, a preview sheet from the Markets search ([#1951](https://github.com/ViciApp/vici-app/issues/1951)) ([e49d63d](https://github.com/ViciApp/vici-app/commit/e49d63d0b367ee59ac308665027d10392a092a6e))
+* **landing:** find a sample friend's calls with @ in the Markets search ([#1957](https://github.com/ViciApp/vici-app/issues/1957)) ([d7e6155](https://github.com/ViciApp/vici-app/commit/d7e61558c3ace749b452c1e4736aa1a02fc4af9f))
+* **landing:** sticky category bar, and a phone search bar that hides on scroll ([#1954](https://github.com/ViciApp/vici-app/issues/1954)) ([58360eb](https://github.com/ViciApp/vici-app/commit/58360eb34cba67d7c97951ef82a3747053aecbca))
+* **landing:** the market's picture as the detail header's wallpaper ([#1949](https://github.com/ViciApp/vici-app/issues/1949)) ([cfffa5e](https://github.com/ViciApp/vici-app/commit/cfffa5e13efe448d4543549e415d4a2cde5d02e7))
+* **landing:** Trending as a picture banner, larger mover thumbs and phone questions ([#1950](https://github.com/ViciApp/vici-app/issues/1950)) ([1a3c9a9](https://github.com/ViciApp/vici-app/commit/1a3c9a98b9b0ffe76192d476b164ecd1d59b377d))
+* **market:** a 1D range on the price chart, in place of the 24h line under the landing's detail chart ([#1976](https://github.com/ViciApp/vici-app/issues/1976)) ([41ddc13](https://github.com/ViciApp/vici-app/commit/41ddc13c5b36a427a884f445ae4b2eaa1fdf0f03))
+
+
+### Bug Fixes
+
+* **landing:** a landing sheet takes focus and keeps Escape to itself ([#1973](https://github.com/ViciApp/vici-app/issues/1973)) ([b3ab270](https://github.com/ViciApp/vici-app/commit/b3ab270fc9c6811f64fcb4d90930bf1dcb7c759f))
+* **landing:** a live room's share buttons are named by their labels ([#1977](https://github.com/ViciApp/vici-app/issues/1977)) ([0cc318a](https://github.com/ViciApp/vici-app/commit/0cc318a6ae012b65cf3f9d3ab3aed7cfba801ddb))
+* **landing:** keep a called market's line on the Trending banner on wide screens ([#1974](https://github.com/ViciApp/vici-app/issues/1974)) ([c8eeafd](https://github.com/ViciApp/vici-app/commit/c8eeafdcea6e869e2ed433a08d987e6fcb36094d))
+
+
+### Styles
+
+* **landing:** fixed type, corner and timing scales, solid bars and 44px taps ([#1948](https://github.com/ViciApp/vici-app/issues/1948)) ([74d4b60](https://github.com/ViciApp/vici-app/commit/74d4b603b1f9d64010190fc14c44bec2e96840c5))
+* **landing:** the card back's challenge and share take the shared tap area ([#1981](https://github.com/ViciApp/vici-app/issues/1981)) ([5a4205f](https://github.com/ViciApp/vici-app/commit/5a4205fe53149145adcb0ca08d2dc2e5a0c2a950))
+* **landing:** the live room's and the create sheet's small controls take the shared tap area ([#1975](https://github.com/ViciApp/vici-app/issues/1975)) ([f29f76e](https://github.com/ViciApp/vici-app/commit/f29f76ef4122c2d9c5dca1eecb264eb3421d4d76))
+* **landing:** the shared tap area reaches 44px in width as well as height ([#1978](https://github.com/ViciApp/vici-app/issues/1978)) ([3ddb7d3](https://github.com/ViciApp/vici-app/commit/3ddb7d38397a4d541026885fc2524ad3467b7cc8))
+
+
+### Tests
+
+* **e2e:** landing links lead with their card, footer sheets on both viewports ([#1972](https://github.com/ViciApp/vici-app/issues/1972)) ([5438615](https://github.com/ViciApp/vici-app/commit/5438615ca4e794cea56e82fca5b037dacbaaed87))
+* **e2e:** landing Markets and its detail on phone and desktop ([#1966](https://github.com/ViciApp/vici-app/issues/1966)) ([c99d653](https://github.com/ViciApp/vici-app/commit/c99d65394cbc79ee0387603ef4488b1f6d004bbe))
+* **e2e:** retake the landing visual baselines ([#1982](https://github.com/ViciApp/vici-app/issues/1982)) ([f2284dc](https://github.com/ViciApp/vici-app/commit/f2284dc89064f5096f4ca269c64b02ff9327d0ce))
+* **e2e:** team sign-in session and a signed-in app smoke ([#1971](https://github.com/ViciApp/vici-app/issues/1971)) ([e16abe5](https://github.com/ViciApp/vici-app/commit/e16abe5d92ea4655c708c25ca43213b8f67793b8))
+* **e2e:** the landing cover on phone and desktop ([#1969](https://github.com/ViciApp/vici-app/issues/1969)) ([e6fd7c0](https://github.com/ViciApp/vici-app/commit/e6fd7c061746e139217d5c03ae4a5b901bd24a9e))
+* **e2e:** the landing deck on phone and desktop ([#1968](https://github.com/ViciApp/vici-app/issues/1968)) ([855537e](https://github.com/ViciApp/vici-app/commit/855537e5636c317c2377953ae4412f74c6b05ce3))
+* **e2e:** the landing waitlist on phone and desktop ([#1965](https://github.com/ViciApp/vici-app/issues/1965)) ([18de343](https://github.com/ViciApp/vici-app/commit/18de34302c32329ef5ed39d6a36ab838caf44f6c))
+* **e2e:** the landing's language on phone and desktop ([#1979](https://github.com/ViciApp/vici-app/issues/1979)) ([6f20584](https://github.com/ViciApp/vici-app/commit/6f205845f092f35dbbbe45d10a61923f64677866))
+* **e2e:** the landing's live rooms on phone and desktop ([#1970](https://github.com/ViciApp/vici-app/issues/1970)) ([02c4147](https://github.com/ViciApp/vici-app/commit/02c4147f6e4f08e13e23224c5aeff51d038605e9))
+* **e2e:** Turnstile and expected-failure seams ([#1952](https://github.com/ViciApp/vici-app/issues/1952)) ([83abbb8](https://github.com/ViciApp/vici-app/commit/83abbb871f4cf4ee3ded056d4ca4b3369b938ffa))
+
+
+### Continuous Integration
+
+* **e2e:** a nightly visual frames job for the landing, outside the gate ([#1980](https://github.com/ViciApp/vici-app/issues/1980)) ([31c19c1](https://github.com/ViciApp/vici-app/commit/31c19c1bca7c1ed731237a108514af7016b94642))
+
 ## [1.8.84](https://github.com/ViciApp/vici-app/compare/v1.8.83...v1.8.84) (2026-12-02)
 
 
