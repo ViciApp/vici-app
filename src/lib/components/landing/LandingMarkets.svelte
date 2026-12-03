@@ -329,8 +329,14 @@
 		}
 	});
 
+	// Where the list was last scrolled to, as its scroll events report it.
+	let listY = 0;
+
+	// Writing `scrollTop` forces a style and layout pass over the whole view
+	// at once, in the middle of a switch to Markets: skipped when the list is
+	// already at the top, so the pass runs once, in the next frame.
 	const scrollToTop = (): void => {
-		if (nonNullish(mainEl)) {
+		if (nonNullish(mainEl) && listY > 0) {
 			mainEl.scrollTop = 0;
 		}
 	};
@@ -470,11 +476,13 @@
 
 	<LandingMarketsList
 		onready={(element) => (mainEl = element)}
-		onscrolly={(y) =>
+		onscrolly={(y) => {
+			listY = y;
 			search.scrolled({
 				y,
 				pinned: !phone.current || notEmptyString(query) || document.activeElement === searchInput
-			})}
+			});
+		}}
 	>
 		<LandingMarketsBoard
 			{filtering}
