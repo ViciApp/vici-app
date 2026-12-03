@@ -35,6 +35,9 @@ export enum TestId {
 	LandingDeckCard = 'landing-deck-card',
 	// The hand that introduces the deck's gesture on a first visit.
 	LandingDeckHand = 'landing-deck-hand',
+	// The deck's "your turn" hint line. Hidden from assistive tech while it is
+	// off, so no role reaches it.
+	LandingDeckHint = 'landing-deck-hint',
 	// The Markets detail's bottom sheet on phones: its drag handle and the
 	// scrim over the board. Both are hidden from assistive tech, so no role
 	// reaches them.
