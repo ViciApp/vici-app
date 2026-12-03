@@ -59,7 +59,7 @@
 <div class="llv" class:is-off={hidden} class:is-pinned={pinned}>
 	{#if hidden}
 		<span class="llv-off">{t({ locale: $localeStore, key: 'landing.live.video_hidden' })}</span>
-		<button class="llv-show" onclick={onshow} type="button">
+		<button class="llv-show tap-area" onclick={onshow} type="button">
 			{t({ locale: $localeStore, key: 'landing.live.show_video' })}
 		</button>
 	{:else}
@@ -150,12 +150,6 @@
 		color: var(--parchment);
 		font: 600 13px/1 var(--font-display);
 		cursor: pointer;
-	}
-
-	.llv-show::after {
-		content: '';
-		position: absolute;
-		inset: -6px;
 	}
 
 	.llv-show:focus-visible {

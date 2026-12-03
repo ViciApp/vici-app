@@ -133,7 +133,7 @@
 		<LandingMarketsSearchHint paused={focused} />
 	{/if}
 	<button
-		class="lmq-create"
+		class="lmq-create tap-area"
 		aria-label={t({ locale: $localeStore, key: 'landing.create.title' })}
 		data-landing-create-open
 		onclick={() => (creating = true)}
@@ -247,12 +247,6 @@
 		color: var(--parchment);
 		translate: 0 -50%;
 		cursor: pointer;
-	}
-
-	.lmq-create::after {
-		content: '';
-		position: absolute;
-		inset: -4px;
 	}
 
 	.lmq-create:focus-visible {

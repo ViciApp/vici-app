@@ -36,7 +36,7 @@
 	};
 </script>
 
-<button class="lls is-{variant}" onclick={share} type="button">
+<button class="lls is-{variant}" class:tap-area={variant === 'pill'} onclick={share} type="button">
 	<span role="status">
 		{copied ? t({ locale: $localeStore, key: 'market.detail.share.copied_title' }) : label}
 	</span>
@@ -62,17 +62,10 @@
 		box-shadow: inset 0 0 0 1px var(--lm-line);
 	}
 
-	/* A 44px target around the 36px pill. */
-	.lls.is-pill::after {
-		position: absolute;
-		inset: -4px;
-		content: '';
-	}
-
 	.lls.is-link {
 		min-height: 44px;
 		padding: 0;
-		font-weight: 700;
+		font-weight: 600;
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}

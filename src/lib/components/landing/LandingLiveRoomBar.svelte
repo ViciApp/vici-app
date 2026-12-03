@@ -49,7 +49,7 @@
 	</span>
 	{#if nonNullish(onvideo)}
 		<button
-			class="llr-hide"
+			class="llr-hide tap-area"
 			aria-label={videoLabel}
 			aria-pressed={videoHidden}
 			onclick={onvideo}
@@ -76,7 +76,7 @@
 		</button>
 	{/if}
 	<button
-		class="llr-expand"
+		class="llr-expand tap-area"
 		aria-label={t({
 			locale: $localeStore,
 			key: expanded ? 'landing.live.back_to_markets' : 'landing.live.expand'
@@ -110,7 +110,7 @@
 	</button>
 	{#if nonNullish(onclose)}
 		<button
-			class="llr-close"
+			class="llr-close tap-area"
 			aria-label={t({ locale: $localeStore, key: 'a11y.close' })}
 			onclick={onclose}
 			type="button"
@@ -163,20 +163,6 @@
 		color: inherit;
 		font: 400 22px/1 var(--font-display);
 		cursor: pointer;
-	}
-
-	.llr-hide,
-	.llr-expand,
-	.llr-close {
-		position: relative;
-	}
-
-	.llr-hide::after,
-	.llr-expand::after,
-	.llr-close::after {
-		content: '';
-		position: absolute;
-		inset: -4px;
 	}
 
 	.llr-expand {

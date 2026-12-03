@@ -175,7 +175,7 @@
 
 	.lmf-ring text {
 		fill: var(--parchment);
-		font: 800 13px var(--font-display);
+		font: 600 13px var(--font-display);
 	}
 
 	@media (hover: hover) and (pointer: fine) {
