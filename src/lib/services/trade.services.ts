@@ -5,8 +5,9 @@ import {
 	listEngineTradeHistory as listEngineTradeHistoryApi
 } from '#lib/api-client/client.ts';
 import { getSessionUser } from '#lib/api-client/session.ts';
-import { ZERO } from '#lib/constants/app.constants.ts';
+import { PRICE_HISTORY_READ_REUSE_MS, ZERO } from '#lib/constants/app.constants.ts';
 import { fetchMarketsLite } from '#lib/services/market.services.ts';
+import { createReusedRead } from '#lib/utils/async.utils.ts';
 import { filterByMarketIds } from '#lib/utils/balance-domain.utils.ts';
 import {
 	deriveMarketPriceSeries,
@@ -75,6 +76,62 @@ export const loadUserTradeHistory = async ({
 	}
 };
 
+interface MarketPriceCandles {
+	response: MarketPriceSeries;
+	/** The axis start the `xs` are placed against. */
+	windowStartNs: bigint;
+}
+
+interface MarketPriceCandlesRequest {
+	seriesId: string;
+	period: PriceHistoryPeriod;
+	onLoad: (options: MarketPriceCandles & { certified: boolean }) => void;
+	onUpdateError?: (error: unknown) => void;
+}
+
+const readMarketPriceCandles = async ({
+	seriesId,
+	period
+}: Pick<MarketPriceCandlesRequest, 'seriesId' | 'period'>): Promise<MarketPriceCandles> => {
+	const { interval, startTimeNs, endTimeNs } = priceHistoryQueryWindow(period);
+	const candles = await getEnginePriceHistoryApi({ seriesId, interval, startTimeNs });
+	// `all` has no lower query bound, so anchor the x-axis to the earliest
+	// returned candle; bounded periods anchor to the requested window start.
+	const windowStartNs = startTimeNs ?? candles[0]?.bucket_start_ns ?? endTimeNs;
+
+	return {
+		response: deriveMarketPriceSeries({ candles, windowStartNs, windowEndNs: endTimeNs }),
+		windowStartNs
+	};
+};
+
+const priceCandlesRead = createReusedRead<MarketPriceCandles>({
+	reuseMs: PRICE_HISTORY_READ_REUSE_MS
+});
+
+const deliverMarketPriceCandles = async ({
+	read,
+	seriesId,
+	period,
+	onLoad,
+	onUpdateError
+}: MarketPriceCandlesRequest & {
+	read: typeof priceCandlesRead.read;
+}): Promise<void> => {
+	// The candles are one read from the public HTTP bridge, delivered as the
+	// final (`certified: true`) pass.
+	try {
+		const candles = await read({
+			key: `${period}:${seriesId}`,
+			load: () => readMarketPriceCandles({ seriesId, period })
+		});
+
+		onLoad({ certified: true, ...candles });
+	} catch (err: unknown) {
+		onUpdateError?.(err);
+	}
+};
+
 /**
  * Real, market-wide price-history series for one market and chart period,
  * sourced from the clearing canister's `get_series_price_history` query.
@@ -92,45 +149,20 @@ export const loadUserTradeHistory = async ({
  * placed against: the requested lower bound, or for `all` the earliest
  * returned candle, so a caller labelling dates reads the same axis. Fails
  * open: any error leaves the caller on its cold-start / seed fallback.
+ *
+ * A read of the same series and period already on its way, or younger than
+ * {@link PRICE_HISTORY_READ_REUSE_MS}, answers instead of a new request, so
+ * a chart remounted (a deck card coming round again) costs nothing.
  */
-export const loadMarketPriceCandles = async ({
-	seriesId,
-	period,
-	onLoad,
-	onUpdateError
-}: {
-	seriesId: string;
-	period: PriceHistoryPeriod;
-	onLoad: (options: {
-		certified: boolean;
-		response: MarketPriceSeries;
-		windowStartNs: bigint;
-	}) => void;
-	onUpdateError?: (error: unknown) => void;
-}): Promise<void> => {
-	const { interval, startTimeNs, endTimeNs } = priceHistoryQueryWindow(period);
+export const loadMarketPriceCandles = async (request: MarketPriceCandlesRequest): Promise<void> =>
+	await deliverMarketPriceCandles({ ...request, read: priceCandlesRead.read });
 
-	// The candles are one read from the public HTTP bridge, delivered as the
-	// final (`certified: true`) pass.
-	try {
-		const response = await getEnginePriceHistoryApi({ seriesId, interval, startTimeNs });
-		// `all` has no lower query bound, so anchor the x-axis to the earliest
-		// returned candle; bounded periods anchor to the requested window start.
-		const windowStartNs = startTimeNs ?? response[0]?.bucket_start_ns ?? endTimeNs;
-
-		onLoad({
-			certified: true,
-			response: deriveMarketPriceSeries({
-				candles: response,
-				windowStartNs,
-				windowEndNs: endTimeNs
-			}),
-			windowStartNs
-		});
-	} catch (err: unknown) {
-		onUpdateError?.(err);
-	}
-};
+/**
+ * {@link loadMarketPriceCandles} for a deliberate refresh: always a new
+ * request, whose answer then serves the next loads of that series and period.
+ */
+export const reloadMarketPriceCandles = async (request: MarketPriceCandlesRequest): Promise<void> =>
+	await deliverMarketPriceCandles({ ...request, read: priceCandlesRead.readFresh });
 
 // Page size for the traded-volume drain. `list_series_trade_history` returns
 // *all* remaining trades when `limit` is omitted, which can blow past the IC

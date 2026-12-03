@@ -1,4 +1,4 @@
-import { DAY_IN_MS } from '#lib/constants/time.constants.ts';
+import { DAY_IN_MS, MINUTE_IN_MS } from '#lib/constants/time.constants.ts';
 
 // eslint-disable-next-line no-restricted-syntax -- This is the definition
 export const ZERO = 0n;
@@ -48,6 +48,13 @@ export const TRANSACTION_HISTORY_PAGE_SIZE = 10;
  * Per-call overrides still win; this is just the implicit default.
  */
 export const TOAST_DEFAULT_MS = 5_000;
+
+/**
+ * How long one price-history read of a series and window answers every chart
+ * that asks for it again: a card back remounted as the deck loops, or the same
+ * market opened from another surface. A deliberate refresh always reads anew.
+ */
+export const PRICE_HISTORY_READ_REUSE_MS = MINUTE_IN_MS;
 
 /**
  * localStorage hint that this device has an authenticated session. Written
