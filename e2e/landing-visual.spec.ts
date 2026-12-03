@@ -1,18 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { E2E_CATALOG_SERIES } from '../../backend/e2e/fixtures';
-import { LANDING_LIVE_EVENTS } from '../../src/lib/constants/landing-live.constants';
-import { enMessages } from '../../src/lib/constants/messages/en';
-import type { MessageKey } from '../../src/lib/utils/i18n.utils';
-import { LandingPage } from '../pages/landing.page';
-import { expect, test } from '../support/fixtures';
-import { escapeRegExp } from '../support/regexp';
+import { E2E_CATALOG_SERIES } from '../backend/e2e/fixtures';
+import { LANDING_LIVE_EVENTS } from '../src/lib/constants/landing-live.constants';
+import { enMessages } from '../src/lib/constants/messages/en';
+import type { MessageKey } from '../src/lib/utils/i18n.utils';
+import { LandingPage } from './pages/landing.page';
+import { expect, test } from './support/fixtures';
+import { escapeRegExp } from './support/regexp';
 
 /**
  * The landing's key frames, compared with baselines taken on the CI runner.
- * Not part of the merge gate: the `E2E Visual` workflow runs it nightly and on
- * demand (docs/ai/frontend/testing.md, "Visual frames"). Behaviour belongs in
- * the landing specs; this only notices a layout that moved.
+ * A frame that moved never fails a run: E2E takes the new image and the bot
+ * commits it onto the pull request, where the change shows in the diff
+ * (docs/ai/frontend/testing.md, "Visual frames"). Behaviour belongs in the
+ * landing specs; this only shows what a change looks like.
  */
 
 // A fixed page clock: no frame shows a time that moves (a countdown, "starts
@@ -47,7 +48,7 @@ const masks = (page: Page): Locator[] => [
 ];
 
 // Hides footage in every frame (see the stylesheet).
-const HIDE_FOOTAGE = fileURLToPath(new URL('./hide-footage.css', import.meta.url));
+const HIDE_FOOTAGE = fileURLToPath(new URL('./support/hide-footage.css', import.meta.url));
 
 const expectFrame = async ({ page, name }: { page: Page; name: string }): Promise<void> => {
 	await expect(page).toHaveScreenshot(`${name}.png`, {

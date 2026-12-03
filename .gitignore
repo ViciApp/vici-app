@@ -26,6 +26,9 @@ target
 
 /playwright-report/
 /test-results/
+# Landing frames are compared on the CI runner (Linux) only.
+/e2e/snapshots/**/*-darwin.png
+/e2e/snapshots/**/*-win32.png
 /playwright/.cache/
 
 

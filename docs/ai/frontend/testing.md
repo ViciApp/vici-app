@@ -218,7 +218,7 @@ The test-only hooks and why they cannot run in production are in
 | `app`             | 1440x900                    | everything else: team sign-in, the signed-in app, API-level specs                                |
 | `global-state`    | 1440x900                    | specs that change a server-wide setting (`GLOBAL_STATE_SPECS`), run alone, after the other three |
 
-Two more, `visual-desktop` and `visual-phone` (the same two viewports), exist only with `E2E_VISUAL=1` and run the landing's frames (`VISUAL_SPECS`, see [Visual frames](#visual-frames)); the merge gate never runs them.
+Two more, `visual-desktop` and `visual-phone` (the same two viewports), run the landing's frames (`VISUAL_SPECS`, see [Visual frames](#visual-frames)) on Linux, where the baselines are taken; elsewhere only with `E2E_VISUAL=1`.
 
 Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goes in `LANDING_SPECS`; a spec that changes a setting every other test would meet (the beta gate) goes in `GLOBAL_STATE_SPECS`. Run one project with `npx playwright test --project=landing-phone`.
 
@@ -228,6 +228,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators, page headings
 ├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
+├── snapshots/              # frame baselines: <spec>-snapshots/<frame>-<project>-linux.png
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
 ├── app-routing.spec.ts     # signed in, markets addresses and share links stay in the app
@@ -244,18 +245,19 @@ e2e/
 ├── landing-live.spec.ts    # live rooms: Live chip and rail, footage markup, Moments to recap on the page clock, hide/expand/close, claim with source markets
 ├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, @friend search, / opens Create, layout switch, ?view= and ?m= links with back/forward
 ├── landing-markets-detail.spec.ts # a market's detail: panel beside the list, phone sheet (×, scrim, handle), friends line, chart ranges, waitlist calls
+├── landing-visual.spec.ts  # the landing's frames against CI baselines (visual-* projects); baselines in snapshots/
 ├── landing-waitlist.spec.ts # handle waitlist: each capsule source reserves, refusals, bot check, referral, remove link
 ├── session.spec.ts         # team sign-up (code + handle step), handle cleaning, sign-out revokes
 ├── team-gate.spec.ts       # API: an outsider is refused and never mailed, a team address signs in
 ├── team-signin.spec.ts     # the landing links no sign-in, /team is the only sign-in
-├── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset
-└── visual/landing.visual.spec.ts # the landing's frames against CI baselines (visual-* projects only); baselines in visual/__screenshots__/<project>/
+└── test-seams.spec.ts      # Turnstile outcomes, declared API failures, cache reset
 ```
 
 ### Conventions
 
 - **Assertions, no screenshots.** The suite pins behaviour, not pixels.
-  Pixels have their own job, outside the gate ([Visual frames](#visual-frames)).
+  Pixels are shown, never asserted: a frame that moved is retaken, not
+  failed ([Visual frames](#visual-frames)).
 - **Fresh identities per test** (`uniqueEmail`, `uniqueHandle`): runs share
   one database, locally re-runs included, and tests run in parallel. The seeded admin account is
   written so a re-run converges.
@@ -352,37 +354,42 @@ CI=true E2E_APP_PORT=4373 E2E_API_PORT=8987 E2E_DATABASE_URL=postgres://you@127.
 [`.github/workflows/e2e.yml`](../../../.github/workflows/e2e.yml)
 runs on every pull request, every push to `main`, the merge queue and manual
 dispatch, with no path filter: the suite spans the frontend, the backend and
-their contract. Concurrency cancels a superseded PR run. It starts a
+their contract, on the pull request's head commit (so retaken frames land on
+top of it). Concurrency cancels a superseded PR run. It starts a
 `postgres:16` service, installs npm (cached by `prepare`), Bun (install cache)
 and Chromium (browser cache keyed on the Playwright version), then runs
-`npm run e2e:ci` (the same suite without the browser install, which CI
-does in its own cached step). One retry on CI; the report ships as
-`playwright-report`, raw results as `test-results` on failure. It
-needs no secrets.
+`npm run e2e:ci -- --update-snapshots=changed` (the same suite without the
+browser install, which CI does in its own cached step). One retry on CI; the
+report ships as `playwright-report`, raw results as `test-results` on
+failure. The `e2e` job needs no secrets; `e2e-snapshots-apply` holds the bot
+key and only lands retaken frames ([Visual frames](#visual-frames)).
 
 ### Visual frames
 
-[`.github/workflows/e2e-visual.yml`](../../../.github/workflows/e2e-visual.yml)
-compares the landing's key frames (deck front and back, Markets, a market's
-detail, a live room, the capsule, each footer sheet; desktop and phone) with
-baselines in `e2e/visual/__screenshots__/<project>/`. It runs nightly and on
-manual dispatch, never on a pull request, and is not required: the landing
-changes daily, and a moved frame is a prompt to look, not a regression by
-itself. The report (`playwright-visual-report`) holds the expected, actual and
-diff image of every frame that moved.
+`e2e/landing-visual.spec.ts` takes the landing's key frames (deck front and
+back, Markets, a market's detail, a live room, the capsule, each footer sheet;
+desktop and phone) in the same E2E run as every other spec, and compares them
+with the baselines in `e2e/snapshots/landing-visual.spec.ts-snapshots/`
+(`<frame>-<project>-linux.png`, Playwright's names under `snapshotDir`).
 
+- **A frame that moved never fails a run.** CI runs with
+  `--update-snapshots=changed`: a frame past its tolerance (or a new one) is
+  retaken, and `e2e-snapshots-apply` lands it through `apply-changes.yml`, a
+  bot commit on the pull request's branch (a bot PR, `bot-e2e-snapshots`,
+  from `main`). The visual change shows in the PR's diff: open each changed
+  frame before merging, a baseline is what every later run compares with.
+  The landing changes daily, so a moved frame is a prompt to look, not a
+  regression by itself; `e2e-pass` does not wait for the bot.
 - **Baselines come from the CI runner only.** Fonts and anti-aliasing differ
-  between machines, so the file names carry no platform and nobody commits a
-  baseline taken locally. Dispatch the workflow with `update`: from `main` it
-  opens a bot PR with the retaken baselines (`bot-e2e-visual-baselines`), from
-  another branch it commits them onto that branch. Open every changed frame
-  before merging it.
+  between machines: the visual projects run on Linux, and other platforms'
+  frames (`-darwin`, `-win32`) are git-ignored.
 - **Frames are deterministic.** A fixed page clock (no countdown moves), the
-  fixture catalog, animations disabled, footage hidden by a screenshot style
-  (the landing's film fills the screen behind it), and the price chart masked
-  (its candles follow the server's clock). A new frame keeps to the same:
-  mask or hide what time or the network changes, never raise the tolerance.
-- **Locally**, `E2E_VISUAL=1 npx playwright test --project=visual-desktop
---project=visual-phone --update-snapshots=all` then the same run without
-  `--update-snapshots` checks that a new frame is stable; leave the PNGs out
-  of the commit.
+  live room's replay run to a fixed point on the page clock, the fixture
+  catalog, animations disabled, footage hidden by a stylesheet
+  (`e2e/support/hide-footage.css`, passed as `stylePath`: the landing's film
+  fills the screen behind everything), and the price chart masked (its
+  candles follow the server's clock). A new frame keeps to the same: mask or
+  hide what time or the network changes, never raise the tolerance. A frame
+  that drifts run after run would have the bot commit on every push;
+  `apply-changes.yml` stops after its own commit if the frames still differ.
+- **Locally**, `E2E_VISUAL=1 npx playwright test --project=visual-desktop --project=visual-phone --update-snapshots=missing` writes your platform's frames (a missing baseline otherwise fails the test); the same run without `--update-snapshots` then compares, which checks that a new frame is stable.
