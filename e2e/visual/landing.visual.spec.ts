@@ -21,6 +21,13 @@ const FIXED_TIME = new Date('2026-12-01T12:00:00Z');
 
 const [LIVE_ROOM] = LANDING_LIVE_EVENTS;
 
+// The room's replay steps on the page clock: stopped a little ahead of the
+// page's now (`pauseAt` cannot go back) before the room opens, then run this
+// far into the replay, past the friends' first calls and the first Moment, so
+// the frame shows the same point of the match every run.
+const PAUSE_AHEAD_MS = 5_000;
+const REPLAY_FRAME_MS = 40_000;
+
 const [DETAIL] = E2E_CATALOG_SERIES;
 
 // The footer's sheets, by the button that opens each one.
@@ -93,9 +100,15 @@ test.describe('landing frames', () => {
 
 	test('a live room', async ({ page }) => {
 		await landing.openMarkets();
+
+		const now = await page.evaluate(() => Date.now());
+
+		await page.clock.pauseAt(now + PAUSE_AHEAD_MS);
 		await landing.liveEvent({ scope: landing.liveRail, config: LIVE_ROOM }).click();
 
 		await expect(landing.liveRoom(LIVE_ROOM).root).toBeVisible();
+
+		await page.clock.runFor(REPLAY_FRAME_MS);
 
 		await expectFrame({ page, name: 'live-room' });
 	});
