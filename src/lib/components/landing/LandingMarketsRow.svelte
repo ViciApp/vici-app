@@ -86,6 +86,7 @@
 <li
 	style:--lmr-i={index}
 	class="lmr"
+	class:is-called={nonNullish(called)}
 	class:is-entering={index < STAGGER_LIMIT}
 	class:is-selected={selected}
 	class:is-table={table}
@@ -155,6 +156,11 @@
 		border-radius: 20px;
 		content-visibility: auto;
 		contain-intrinsic-block-size: auto 44px;
+	}
+
+	/* A deck call adds its line under the question. */
+	.lmr.is-called {
+		contain-intrinsic-block-size: auto 60px;
 	}
 
 	/* The first screen of rows comes in each time Markets opens, a step apart.
@@ -328,6 +334,10 @@
 			gap: 8px 12px;
 			padding: 12px 10px;
 			contain-intrinsic-block-size: auto 115px;
+		}
+
+		.lmr.is-called {
+			contain-intrinsic-block-size: auto 134px;
 		}
 
 		.lmr-art {
