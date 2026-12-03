@@ -45,17 +45,17 @@ const LANDING_SPECS = [
  * after every other project, so no parallel test meets the setting. */
 const GLOBAL_STATE_SPECS = ['**/beta-gate.spec.ts'];
 
-/** The landing's key frames against CI baselines: only with `E2E_VISUAL=1`
- * (the `E2E Visual` workflow), never in the merge gate. */
-const VISUAL_SPECS = ['**/visual/*.spec.ts'];
+/** The landing's key frames against baselines taken on the CI runner (Linux).
+ * Elsewhere they run only with `E2E_VISUAL=1`: fonts and anti-aliasing differ,
+ * and a missing baseline is written instead of compared. */
+const VISUAL_SPECS = ['**/landing-visual.spec.ts'];
 
-const visual = process.env.E2E_VISUAL === '1';
-
-// No platform in the name: the baselines are taken on the CI runner only.
-const VISUAL_SNAPSHOTS = '{testDir}/visual/__screenshots__/{projectName}/{arg}{ext}';
+const visual = process.platform === 'linux' || process.env.E2E_VISUAL === '1';
 
 export default defineConfig({
 	testDir: 'e2e',
+	// `<spec>-snapshots/<frame>-<project>-<platform>.png` under e2e/snapshots.
+	snapshotDir: 'e2e/snapshots',
 	testMatch: ['**/*.spec.ts'],
 	outputDir: 'test-results',
 	timeout: 2 * 60 * 1000,
@@ -113,13 +113,11 @@ export default defineConfig({
 					{
 						name: 'visual-desktop',
 						testMatch: VISUAL_SPECS,
-						snapshotPathTemplate: VISUAL_SNAPSHOTS,
 						use: { ...devices['Desktop Chrome'], viewport: DESKTOP_VIEWPORT }
 					},
 					{
 						name: 'visual-phone',
 						testMatch: VISUAL_SPECS,
-						snapshotPathTemplate: VISUAL_SNAPSHOTS,
 						use: { ...devices['Pixel 7'], viewport: PHONE_VIEWPORT }
 					}
 				]

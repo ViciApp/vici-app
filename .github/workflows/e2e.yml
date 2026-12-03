@@ -6,7 +6,10 @@ name: E2E
 # their contract, so any change can break it. The API runs through its E2E
 # entrypoint (backend/e2e/server.ts): the engine and the VXP ledger are
 # deterministic fakes and email stays in memory, so the job needs no secrets
-# and never reaches mainnet. See docs/ai/frontend/testing.md.
+# and never reaches mainnet. The landing's frames (e2e/snapshots/) never fail
+# it: a frame that moved is retaken and e2e-snapshots-apply lands it, a bot
+# commit on the pull request's branch (a bot PR from main), so the change
+# shows in the diff. See docs/ai/frontend/testing.md.
 
 on:
   push:
@@ -30,6 +33,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
     services:
       postgres:
         image: postgres:16
@@ -48,9 +53,13 @@ jobs:
       CI: 'true'
       E2E_DATABASE_URL: postgres://vici:vici@localhost:5432/vici
     steps:
+      # The pull request's head commit, not the merge commit: e2e-snapshots-apply
+      # commits retaken frames on top of it.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       # Node + npm cache + npm ci + svelte-kit sync.
@@ -97,8 +106,16 @@ jobs:
       # playwright.config.ts boots both servers: the API (migrate, seed,
       # then the E2E entrypoint) and the production bundle under
       # `vite preview`.
+      # `changed` retakes a frame that moved past its tolerance (and writes a
+      # missing one) instead of failing the run.
       - name: Run E2E
-        run: npm run e2e:ci
+        run: npm run e2e:ci -- --update-snapshots=changed
+
+      - name: Collect the retaken frames
+        id: collect
+        uses: ./.github/actions/collect-changes
+        with:
+          paths: e2e/snapshots
 
       - name: Upload Playwright report
         if: always()
@@ -115,6 +132,28 @@ jobs:
           name: test-results
           path: test-results/
           retention-days: 7
+
+  # The bot key stays out of `e2e`, which runs repository code; `paths` is
+  # repeated here because it must not come from that job. Not in e2e-pass: a
+  # frame that moved never blocks a merge.
+  e2e-snapshots-apply:
+    needs: ['e2e']
+    permissions:
+      contents: read
+    uses: ./.github/workflows/apply-changes.yml
+    with:
+      changed: ${{ needs.e2e.outputs.changed }}
+      paths: e2e/snapshots
+      commit-message: 'test(e2e): retake the landing frames'
+      pr-branch: bot-e2e-snapshots
+      pr-title: 'test(e2e): retake the landing frames'
+      pr-body: |-
+        Frames retaken by the E2E run on `main`: the landing moved past a baseline's tolerance.
+
+        Open each changed frame before merging: a baseline is what every later run compares the landing with.
+      fail-when-blocked: false
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
 
   e2e-pass:
     if: always()
