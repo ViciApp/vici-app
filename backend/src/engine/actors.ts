@@ -67,10 +67,27 @@ const defaultProvider: EngineActorProvider = {
 
 let provider: EngineActorProvider = defaultProvider;
 
-// An agent caches the subnet keys that verify query responses, so an agent
-// built per read pays a read_state round trip and a certificate check on every
-// balance. Keyed per ledger: the keys are per subnet.
-const readerLedgers = new Map<string, Promise<IcrcLedgerActor>>();
+// An agent caches the subnet keys that verify query responses, so a reader
+// built per read pays a read_state round trip and a BLS certificate check on
+// every read: on a shared vCPU that check is most of the process's CPU. The
+// engine reader's actors are built once per canister and kept.
+const readers = new Map<string, Promise<unknown>>();
+
+const heldReader = <T>({ key, build }: { key: string; build: () => Promise<T> }): Promise<T> => {
+	const cached = readers.get(key);
+
+	if (nonNullish(cached)) {
+		return cached as Promise<T>;
+	}
+
+	const reader = build();
+
+	readers.set(key, reader);
+	// A build that failed must not answer every later read from the cache.
+	reader.catch(() => readers.delete(key));
+
+	return reader;
+};
 
 /** Swap the actor provider (tests only). Returns a restore function that
  * puts back the provider this swap replaced, so a suite's stub restores the
@@ -81,41 +98,32 @@ export const setEngineActorProvider = (
 	const previous = provider;
 
 	provider = { ...defaultProvider, ...next };
-	readerLedgers.clear();
+	readers.clear();
 
 	return () => {
 		provider = previous;
-		readerLedgers.clear();
+		readers.clear();
 	};
 };
 
 export const readerClearing = (): Promise<ClearingService> =>
-	provider.clearing(engineReaderIcIdentity(), false);
+	heldReader({ key: 'clearing', build: () => provider.clearing(engineReaderIcIdentity(), false) });
 
 export const userClearing = (userId: string): Promise<ClearingService> =>
 	provider.clearing(userIcIdentity(userId), true);
 
 export const readerRegistry = (): Promise<RegistryService> =>
-	provider.registry(engineReaderIcIdentity(), false);
+	heldReader({ key: 'registry', build: () => provider.registry(engineReaderIcIdentity(), false) });
 
 export const adminRegistry = (): Promise<RegistryService> =>
 	provider.registry(adminIcIdentity(), true);
 
-export const readerLedger = (ledgerCanisterId: string): Promise<IcrcLedgerActor> => {
-	const cached = readerLedgers.get(ledgerCanisterId);
-
-	if (nonNullish(cached)) {
-		return cached;
-	}
-
-	const ledger = provider.ledger(engineReaderIcIdentity(), ledgerCanisterId);
-
-	readerLedgers.set(ledgerCanisterId, ledger);
-	// A build that failed must not answer every later read from the cache.
-	ledger.catch(() => readerLedgers.delete(ledgerCanisterId));
-
-	return ledger;
-};
+// Keyed per ledger: the keys that verify it are its subnet's.
+export const readerLedger = (ledgerCanisterId: string): Promise<IcrcLedgerActor> =>
+	heldReader({
+		key: `ledger:${ledgerCanisterId}`,
+		build: () => provider.ledger(engineReaderIcIdentity(), ledgerCanisterId)
+	});
 
 export const userLedger = ({
 	userId,
