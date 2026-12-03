@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.87](https://github.com/ViciApp/vici-app/compare/v1.8.86...v1.8.87) (2026-12-03)
+
+
+### Tests
+
+* **e2e:** the deck's accessibility check waits out the returning hint ([#1990](https://github.com/ViciApp/vici-app/issues/1990)) ([5b36e4a](https://github.com/ViciApp/vici-app/commit/5b36e4aa7ec5d239300f75ac1423d01b1bf0461a))
+
 ## [1.8.86](https://github.com/ViciApp/vici-app/compare/v1.8.85...v1.8.86) (2026-12-03)
 
 
