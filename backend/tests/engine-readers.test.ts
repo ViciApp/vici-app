@@ -76,6 +76,31 @@ describe('engine reader reuse', () => {
 		expect(builds).toEqual([{ canister: 'clearing', certified: false }]);
 	});
 
+	test("a failed build from the last provider keeps the new provider's reader", async () => {
+		let failOld: (err: Error) => void = () => undefined;
+
+		restoreProvider = setEngineActorProvider({
+			...fakeEngineActorProvider,
+			clearing: () =>
+				new Promise((_, reject) => {
+					failOld = reject;
+				})
+		});
+
+		const old = readerClearing();
+
+		countBuilds();
+		await readerClearing();
+		failOld(new Error('clearing unavailable'));
+
+		await expect(old).rejects.toThrow('clearing unavailable');
+
+		await flush();
+		await readerClearing();
+
+		expect(builds).toEqual([{ canister: 'clearing', certified: false }]);
+	});
+
 	test("a user's calls never go through the shared reader", async () => {
 		countBuilds();
 		await readerClearing();

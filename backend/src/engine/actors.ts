@@ -83,8 +83,13 @@ const heldReader = <T>({ key, build }: { key: string; build: () => Promise<T> })
 	const reader = build();
 
 	readers.set(key, reader);
-	// A build that failed must not answer every later read from the cache.
-	reader.catch(() => readers.delete(key));
+	// A build that failed must not answer every later read from the cache. It
+	// drops only itself: after a provider swap the key may hold a newer reader.
+	reader.catch(() => {
+		if (readers.get(key) === reader) {
+			readers.delete(key);
+		}
+	});
 
 	return reader;
 };
