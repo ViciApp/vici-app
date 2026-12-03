@@ -419,6 +419,14 @@ top-of-book price.
 - Wrap expensive work in `$derived.by` (cached) or in a `derived(...)`
   Svelte store, not in the render path.
 - `{#each items as item (item.id)}` with a stable key.
+- A long list kept mounted while hidden (the landing's Markets rows) gives
+  its rows `content-visibility: auto` with `contain-intrinsic-block-size:
+auto <content height>` (the row less its padding, or the scroll height
+  changes): showing the view then restyles only the rows on screen, not
+  every row at once.
+- In code that runs every frame, read the viewport from a binding
+  (`<svelte:window bind:innerWidth>`), not `window.innerWidth`: the live
+  read forces a style and layout pass whenever the page is dirty.
 - The service worker caches a bundle when a page first asks for it. It never
   pre-caches at install: install runs during a visitor's first load, and
   fetching every route's and locale's bundles then competes with the page's

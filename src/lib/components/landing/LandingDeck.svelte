@@ -109,10 +109,12 @@
 	let innerWidth = $state(0);
 	let innerHeight = $state(0);
 	const viewport = $derived<DeckViewport>({ width: innerWidth, height: innerHeight });
-	const readViewport = (): DeckViewport => ({
-		width: window.innerWidth,
-		height: window.innerHeight
-	});
+	// The card's motion asks every frame. The bound size follows the window's
+	// resize events; reading `window.innerWidth` instead forces a style and
+	// layout pass whenever the page is dirty, such as Markets showing while
+	// a card still moves.
+	const readViewport = (): DeckViewport =>
+		innerWidth > 0 ? viewport : { width: window.innerWidth, height: window.innerHeight };
 
 	// Read when the deck starts: the page decides the lead before mounting it.
 	const series = $derived(landingDeckSeries({ curated: LANDING_DECK_SERIES, leadSeriesId }));
