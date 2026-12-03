@@ -14,14 +14,14 @@
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { hasDeckCard, hasLandingPicture } from '#lib/utils/landing-deck.utils.ts';
 	import { sidePercents } from '#lib/utils/landing-markets.utils.ts';
-	import { formatPriceMove24h } from '#lib/utils/market-price-move.utils.ts';
 	import { formatSettlesCountdown } from '#lib/utils/market-settle.utils.ts';
 
 	/**
 	 * Market detail, in the order a visitor decides: the question and its
-	 * price (over the market's picture, when it has one), the price history to drag through, the 24h move, the activity
-	 * behind the price, the full rule, then Yes / No with the call size in a
-	 * bar fixed under the scrolling body. It fills `LandingMarketsPanel`, the
+	 * price (over the market's picture, when it has one), the price history to
+	 * drag through (its 1D range is today's move), the activity behind the
+	 * price, the full rule, then Yes / No with the call size in a bar fixed
+	 * under the scrolling body. It fills `LandingMarketsPanel`, the
 	 * one detail container.
 	 */
 	interface Props {
@@ -38,7 +38,6 @@
 	const { market, view, nowMs, size, onsizechange, titleId, onshare }: Props = $props();
 
 	const percents = $derived(sidePercents(market.yesProbability));
-	const move = $derived(view.moveOf(market));
 	const wall = $derived(hasLandingPicture({ seriesId: market.id, coverUrl: market.coverUrl }));
 	const settlesIn = $derived(
 		formatSettlesCountdown({ expiryMs: Number(market.expiryDate), nowMs, locale: $localeStore })
@@ -83,10 +82,6 @@
 		openedAtMs={Number(market.startDate ?? market.createdAt)}
 		seriesId={market.id}
 	/>
-
-	{#if nonNullish(move)}
-		<p class="lmd-why">{formatPriceMove24h({ move, locale: $localeStore })}</p>
-	{/if}
 
 	<LandingMarketsActivity {market} />
 
@@ -218,12 +213,6 @@
 		letter-spacing: -0.03em;
 		color: var(--parchment);
 		font-variant-numeric: tabular-nums;
-	}
-
-	.lmd-why {
-		margin: -4px 0 0;
-		font: 400 15px/1.4 var(--font-display);
-		color: color-mix(in srgb, var(--parchment) 64%, transparent);
 	}
 
 	.lmd-more {
