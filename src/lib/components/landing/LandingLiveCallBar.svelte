@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import LandingLiveSides from '#lib/components/landing/LandingLiveSides.svelte';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type {
 		LandingLiveEventConfig,
@@ -30,7 +31,7 @@
 		t({ locale: $localeStore, key: side === 'yes' ? 'outcome.yes' : 'outcome.no' });
 </script>
 
-<div class="llcb" class:is-done={replay.done}>
+<div class="llcb" class:is-done={replay.done} data-tid={TestId.LandingLiveCallBar}>
 	{#if replay.done}
 		<p class="llcb-said">
 			<b>

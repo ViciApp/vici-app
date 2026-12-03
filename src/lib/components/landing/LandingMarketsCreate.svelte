@@ -125,7 +125,7 @@
 			style:top={nonNullish(anchor) ? `${anchor.top}px` : undefined}
 			style:width={nonNullish(anchor) ? `${anchor.width}px` : undefined}
 			style:height={nonNullish(anchor) ? `${anchor.height}px` : undefined}
-			class="lmk-x"
+			class="lmk-x tap-area"
 			class:is-placed={nonNullish(anchor)}
 			aria-label={t({ locale: $localeStore, key: 'a11y.close' })}
 			onclick={onclose}
@@ -244,12 +244,6 @@
 
 	.lmk-x.is-placed {
 		position: fixed;
-	}
-
-	.lmk-x::after {
-		content: '';
-		position: absolute;
-		inset: -4px;
 	}
 
 	.lmk-x svg {

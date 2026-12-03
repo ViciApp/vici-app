@@ -6,6 +6,7 @@ import {
 import { enMessages } from '../../src/lib/constants/messages/en';
 import { TestId } from '../../src/lib/constants/test-ids.constants';
 import type { LandingCallSide } from '../../src/lib/types/landing-call';
+import type { LandingLiveEventConfig } from '../../src/lib/types/landing-live';
 import { t, type MessageKey } from '../../src/lib/utils/i18n.utils';
 import { escapeRegExp } from '../support/regexp';
 
@@ -32,8 +33,73 @@ const messagePattern = (key: MessageKey): RegExp =>
 	);
 
 /**
+ * A live room, wherever it sits: the side panel on a desktop, the sheet on a
+ * phone. Both carry the room's title as their accessible name.
+ */
+export class LandingLiveRoom {
+	readonly root: Locator;
+	/** The control bar under the footage: live marker, Invite, hide video, expand, ×. */
+	readonly bar: Locator;
+	/** Hide video, or Show video once hidden. */
+	readonly videoToggle: Locator;
+	/** Expand the room, or Back to Markets once expanded. */
+	readonly expandToggle: Locator;
+	readonly close: Locator;
+	/** The footage block: the clip, or the slim "Video hidden" strip. */
+	readonly footage: Locator;
+	readonly video: Locator;
+	readonly moment: Locator;
+	readonly squad: Locator;
+	/** Yes / No on the anchor question, the call said back, or the result at the end. */
+	readonly callBar: Locator;
+
+	constructor({ page, config }: { page: Page; config: LandingLiveEventConfig }) {
+		const event = english({
+			key: 'landing.live.versus',
+			params: { home: config.home, away: config.away }
+		});
+
+		this.root = page.getByLabel(english({ key: 'landing.live.room_label', params: { event } }), {
+			exact: true
+		});
+		this.bar = this.root.getByTestId(TestId.LandingLiveRoomBar);
+		this.videoToggle = this.bar.getByRole('button', {
+			name: exactly([
+				english({ key: 'landing.live.hide_video' }),
+				english({ key: 'landing.live.show_video' })
+			])
+		});
+		this.expandToggle = this.bar.getByRole('button', {
+			name: exactly([
+				english({ key: 'landing.live.expand' }),
+				english({ key: 'landing.live.back_to_markets' })
+			])
+		});
+		this.close = this.bar.getByRole('button', {
+			name: english({ key: 'a11y.close' }),
+			exact: true
+		});
+		this.footage = this.root.getByTestId(TestId.LandingLiveFootage);
+		this.video = this.footage.getByLabel(english({ key: 'landing.live.footage_aria' }), {
+			exact: true
+		});
+		this.moment = this.root.getByTestId(TestId.LandingLiveMoment);
+		this.squad = this.root.getByTestId(TestId.LandingLiveSquad);
+		this.callBar = this.root.getByTestId(TestId.LandingLiveCallBar);
+	}
+
+	/** Yes or No in `scope` (the call bar or the Moment), named with what it earns. */
+	static side({ scope, side }: { scope: Locator; side: 'yes' | 'no' }): Locator {
+		const word = english({ key: side === 'yes' ? 'outcome.yes' : 'outcome.no' });
+
+		return scope.getByRole('button', { name: new RegExp(`^${escapeRegExp(word)} `) });
+	}
+}
+
+/**
  * Page object for the signed-out landing: the title cover, the top bar's call
- * to action, the claim capsule, Markets and the footer with its sheets. Copy
+ * to action, the claim capsule, Markets with its live rooms and the footer
+ * with its sheets. Copy
  * is read from the English catalog, so a wording change updates one place.
  * The same locators serve the phone and the desktop projects.
  */
@@ -48,6 +114,8 @@ export class LandingPage {
 	readonly capsule: Locator;
 	readonly marketsSearch: Locator;
 	readonly footer: Locator;
+	/** "Live now" on the board: a tile per live event, then the next one to start. */
+	readonly liveRail: Locator;
 	/** The card deck, while it is dealt (no deck when the page opens on Markets). */
 	readonly deck: Locator;
 	/** The card in hand: the top card only, never the one under it or one flying off. */
@@ -109,6 +177,10 @@ export class LandingPage {
 			name: enMessages['landing.markets.search.label']
 		});
 		this.footer = page.locator('footer');
+		this.liveRail = page.getByRole('region', {
+			name: english({ key: 'landing.live.now' }),
+			exact: true
+		});
 		this.deck = page.getByRole('region', { name: enMessages['landing.deck.region_aria'] });
 		this.deckCard = this.deck.getByTestId(TestId.LandingDeckCard);
 		this.deckFilm = this.deck.locator('[data-landing-deck-still]').first();
@@ -331,6 +403,17 @@ export class LandingPage {
 	/** A landing sheet (How it works, Investors, Contact, Terms, Privacy), by its title. */
 	sheet(name: string): Locator {
 		return this.page.getByRole('dialog', { name });
+	}
+
+	/** A live event's tile in the rail, or its row in the live list: named by its score line. */
+	liveEvent({ scope, config }: { scope: Locator; config: LandingLiveEventConfig }): Locator {
+		return scope.getByRole('button', {
+			name: new RegExp(`${escapeRegExp(config.home)} \\d+–\\d+ ${escapeRegExp(config.away)}`)
+		});
+	}
+
+	liveRoom(config: LandingLiveEventConfig): LandingLiveRoom {
+		return new LandingLiveRoom({ page: this.page, config });
 	}
 
 	/** The top bar's switch to the other view (`Cards` or `Markets`). */

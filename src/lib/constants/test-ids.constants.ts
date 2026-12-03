@@ -40,6 +40,15 @@ export enum TestId {
 	// reaches them.
 	LandingMarketsSheetHandle = 'landing-markets-sheet-handle',
 	LandingMarketsSheetScrim = 'landing-markets-sheet-scrim',
+	// A landing live room: its control bar (live marker, Invite, hide video,
+	// expand, ×), its footage, the open Moment, the squad and the call bar on
+	// the anchor question. Each holds Yes / No or buttons named like another
+	// part's, so a role alone does not tell them apart.
+	LandingLiveRoomBar = 'landing-live-room-bar',
+	LandingLiveFootage = 'landing-live-footage',
+	LandingLiveMoment = 'landing-live-moment',
+	LandingLiveSquad = 'landing-live-squad',
+	LandingLiveCallBar = 'landing-live-call-bar',
 	// Onboarding (`/signup`): the outer wrapper, the handle input, the skip
 	// escape, and the primary CTA (claim / finish).
 	Onboarding = 'onboarding',
