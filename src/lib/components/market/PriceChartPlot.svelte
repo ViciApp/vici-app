@@ -41,6 +41,8 @@
 		windowEndMs: number;
 		/** The window in words ("past month"), for the readout and the accessible name. */
 		rangeLabel: string;
+		/** Words under the left end of the axis ("24 hours ago"); the window's start date when omitted. */
+		startLabel?: string;
 		variant?: 'panel' | 'card';
 		/** Reveal the line left to right on mount (skipped under reduced motion). */
 		draw?: boolean;
@@ -55,6 +57,7 @@
 		windowStartMs,
 		windowEndMs,
 		rangeLabel,
+		startLabel,
 		variant = 'panel',
 		draw = false,
 		controls,
@@ -116,10 +119,11 @@
 			: `${latest}%`
 	);
 
-	const startLabel = $derived(
-		nonNullish(windowStartMs)
-			? formatPriceChartStart({ windowStartMs, locale: $localeStore })
-			: undefined
+	const axisStart = $derived(
+		startLabel ??
+			(nonNullish(windowStartMs)
+				? formatPriceChartStart({ windowStartMs, locale: $localeStore })
+				: undefined)
 	);
 
 	const scrubAt = ({ clientX, target }: { clientX: number; target: HTMLElement }): void => {
@@ -287,7 +291,7 @@
 	</p>
 
 	<div class="pch-axis" aria-hidden="true">
-		<span>{startLabel ?? ''}</span>
+		<span>{axisStart ?? ''}</span>
 		<span>{t({ locale: $localeStore, key: 'market.chart.now' })}</span>
 	</div>
 
@@ -304,17 +308,20 @@
 		min-width: 0;
 	}
 
+	/* On a narrow panel the readout drops under the range buttons rather than
+	   squeezing them. */
 	.pch-top {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px;
+		gap: 6px 12px;
 		min-width: 0;
 		min-height: 36px;
 	}
 
 	.pch-read {
-		flex: 1 1 auto;
+		flex: 1 1 160px;
 		min-width: 0;
 		margin: 0;
 		font: 500 14px/1.3 var(--font-display);

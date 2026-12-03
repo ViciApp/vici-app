@@ -79,9 +79,10 @@ test.describe('signed-in app', () => {
 				name: enMessages['market.chart.ranges']
 			});
 
-			await expect(ranges.getByRole('button')).toHaveCount(3);
+			await expect(ranges.getByRole('button')).toHaveCount(4);
 
 			for (const key of [
+				'market.chart.range.day',
 				'market.chart.range.week',
 				'market.chart.range.month',
 				'market.chart.range.all'
