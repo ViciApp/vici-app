@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.8.86](https://github.com/ViciApp/vici-app/compare/v1.8.85...v1.8.86) (2026-12-03)
+
+
+### Bug Fixes
+
+* **landing:** Markets stays put when a sheet opens ([#1987](https://github.com/ViciApp/vici-app/issues/1987)) ([b8813c0](https://github.com/ViciApp/vici-app/commit/b8813c0621780b616511538b854b9267e3cee756))
+
+
+### Performance Improvements
+
+* **backend:** build the engine reader's clearing and registry actors once ([#1983](https://github.com/ViciApp/vici-app/issues/1983)) ([560c199](https://github.com/ViciApp/vici-app/commit/560c1991e1d40fc7fc6d844df145274940fc8276))
+
+
+### Tests
+
+* **e2e:** an accessibility smoke over the landing on phone and desktop ([#1988](https://github.com/ViciApp/vici-app/issues/1988)) ([be2e299](https://github.com/ViciApp/vici-app/commit/be2e2996ff7bd35b0b5faf9c5305450d0f7ba976))
+
+
+### Continuous Integration
+
+* **e2e:** the landing frames run in E2E, retaken by the bot on the pull request ([#1984](https://github.com/ViciApp/vici-app/issues/1984)) ([a686906](https://github.com/ViciApp/vici-app/commit/a6869060ad7322974f6458e2bf87e14a7127fac3))
+
 ## [1.8.85](https://github.com/ViciApp/vici-app/compare/v1.8.84...v1.8.85) (2026-12-03)
 
 
