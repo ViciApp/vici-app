@@ -28,8 +28,8 @@
 		/** Position in the list, for the staggered entrance. */
 		index: number;
 		selected: boolean;
-		/** Id of the detail panel the row opens. */
-		controls: string;
+		/** Id of the detail panel the row opens, while it is on the page. */
+		controls?: string;
 		onselect: () => void;
 		table?: boolean;
 	}

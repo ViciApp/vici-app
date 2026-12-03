@@ -19,8 +19,8 @@
 		view: LandingMarketsView;
 		headingId: string;
 		selectedId?: string;
-		/** Id of the detail panel a tile opens. */
-		controls: string;
+		/** Id of the detail panel a tile opens, while it is on the page. */
+		controls?: string;
 		onselect: (market: Market) => void;
 	}
 

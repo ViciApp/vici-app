@@ -299,6 +299,12 @@
 		layout === 'table' ? (selectedId ?? lead?.id) : (selectedId ?? shownId)
 	);
 	const detailMarket = $derived(open.find(({ id }) => id === detailId));
+	// The panel renders only while it holds a market or a room: an
+	// `aria-controls` naming an absent id is invalid, so it names the panel
+	// only then (a phone shows no panel until a market is picked).
+	const controlsId = $derived(
+		nonNullish(detailMarket) || nonNullish(live?.selectedId) ? panelId : undefined
+	);
 
 	$effect(() => {
 		if (nonNullish(selectedId)) {
@@ -478,7 +484,7 @@
 			{movers}
 			{nowMs}
 			onselect={select}
-			{panelId}
+			panelId={controlsId}
 			phone={phone.current}
 			{sections}
 			selectedId={detailOpen ? detailId : undefined}
