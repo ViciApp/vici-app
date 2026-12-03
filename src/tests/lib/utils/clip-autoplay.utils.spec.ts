@@ -1,0 +1,134 @@
+import { ClipAutoplay } from '#lib/utils/clip-autoplay.utils.ts';
+import { nonNullish } from '@dfinity/utils';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+const refusal = (): DOMException => new DOMException('autoplay refused', 'NotAllowedError');
+
+const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+const setup = ({ refuse }: { refuse: () => boolean }) => {
+	const log: string[] = [];
+	let gesture: (() => void) | undefined;
+
+	const media = {
+		play: (): Promise<void> => {
+			log.push('play');
+
+			return refuse() ? Promise.reject(refusal()) : Promise.resolve();
+		},
+		pause: (): void => {
+			log.push('pause');
+		}
+	};
+
+	const clip = new ClipAutoplay({
+		media,
+		listen: (onGesture) => {
+			gesture = onGesture;
+
+			return () => {
+				gesture = undefined;
+			};
+		}
+	});
+
+	return {
+		clip,
+		log,
+		listening: (): boolean => nonNullish(gesture),
+		tap: (): void => gesture?.()
+	};
+};
+
+describe('ClipAutoplay', () => {
+	it('plays and pauses as asked, listening for nothing while the browser allows it', async () => {
+		const { clip, log, listening } = setup({ refuse: () => false });
+
+		clip.set(true);
+		await flush();
+		clip.set(false);
+
+		assert.deepEqual(log, ['play', 'pause']);
+		assert.equal(listening(), false);
+	});
+
+	it('starts a refused clip on the next gesture and stops listening once it plays', async () => {
+		let locked = true;
+		const { clip, log, listening, tap } = setup({ refuse: () => locked });
+
+		clip.set(true);
+		await flush();
+
+		assert.equal(listening(), true);
+
+		locked = false;
+		tap();
+		await flush();
+
+		assert.deepEqual(log, ['play', 'play']);
+		assert.equal(listening(), false);
+	});
+
+	it('keeps listening while the browser still refuses the start', async () => {
+		const { clip, listening, tap } = setup({ refuse: () => true });
+
+		clip.set(true);
+		await flush();
+		tap();
+		await flush();
+
+		assert.equal(listening(), true);
+	});
+
+	it('starts and pauses at once on a gesture while the clip should rest, so its next start goes through', async () => {
+		let locked = true;
+		const { clip, log, listening, tap } = setup({ refuse: () => locked });
+
+		clip.set(true);
+		await flush();
+		clip.set(false);
+
+		locked = false;
+		tap();
+		await flush();
+
+		assert.deepEqual(log, ['play', 'pause', 'play', 'pause']);
+
+		clip.set(true);
+		await flush();
+
+		assert.deepEqual(log, ['play', 'pause', 'play', 'pause', 'play']);
+		assert.equal(listening(), false);
+	});
+
+	it('does not wait for a gesture when the start fails for another reason', async () => {
+		let listened = false;
+		const clip = new ClipAutoplay({
+			media: {
+				play: () => Promise.reject(new DOMException('no source', 'NotSupportedError')),
+				pause: () => {}
+			},
+			listen: () => {
+				listened = true;
+
+				return () => {};
+			}
+		});
+
+		clip.set(true);
+		await flush();
+
+		assert.equal(listened, false);
+	});
+
+	it('stops listening when destroyed, also for a refusal that lands after', async () => {
+		const { clip, listening } = setup({ refuse: () => true });
+
+		clip.set(true);
+		clip.destroy();
+		await flush();
+
+		assert.equal(listening(), false);
+	});
+});
