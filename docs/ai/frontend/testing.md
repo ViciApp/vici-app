@@ -386,6 +386,4 @@ with the baselines in `e2e/snapshots/landing-visual.spec.ts-snapshots/`
   hide what time or the network changes, never raise the tolerance. A frame
   that drifts run after run would have the bot commit on every push;
   `apply-changes.yml` stops after its own commit if the frames still differ.
-- **Locally**, `E2E_VISUAL=1 npx playwright test --project=visual-desktop
---project=visual-phone` writes your platform's frames on the first run and
-  compares on the next, which checks that a new frame is stable.
+- **Locally**, `E2E_VISUAL=1 npx playwright test --project=visual-desktop --project=visual-phone --update-snapshots=missing` writes your platform's frames (a missing baseline otherwise fails the test); the same run without `--update-snapshots` then compares, which checks that a new frame is stable.
