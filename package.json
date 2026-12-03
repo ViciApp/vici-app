@@ -34,6 +34,7 @@
 		"e2e:report": "playwright show-report"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@dfinity/eslint-config-oisy-wallet": "^0.5.1",
 		"@icp-sdk/bindgen": "^0.4.1",
 		"@playwright/test": "^1.65.1",

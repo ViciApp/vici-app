@@ -194,15 +194,17 @@
 						role="group"
 					>
 						{#each RANGES as entry (entry.range)}
+							<!-- The spelled-out window rides as hidden text, not an
+							     aria-label: a name must contain what the button shows. -->
 							<button
 								class="tap-area"
 								class:is-on={entry.range === range}
-								aria-label={t({ locale: $localeStore, key: entry.labelKey })}
 								aria-pressed={entry.range === range}
 								onclick={() => selectRange(entry.range)}
 								type="button"
 							>
 								{t({ locale: $localeStore, key: entry.shortKey })}
+								<span class="sr-only">{t({ locale: $localeStore, key: entry.labelKey })}</span>
 							</button>
 						{/each}
 					</div>

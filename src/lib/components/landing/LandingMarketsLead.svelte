@@ -27,8 +27,8 @@
 		nowMs: number;
 		compact?: boolean;
 		selected?: boolean;
-		/** Id of the detail panel it opens. */
-		detailId: string;
+		/** Id of the detail panel it opens, while it is on the page. */
+		detailId?: string;
 		onselect: () => void;
 	}
 
