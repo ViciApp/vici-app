@@ -9,7 +9,6 @@ import {
 	deckCardFrame,
 	deckCommitThreshold,
 	deckDragX,
-	deckPassThreshold,
 	deckSeamStops,
 	deckShortcut,
 	deckSidePercent,
@@ -54,8 +53,6 @@ describe('landing-deck.utils', () => {
 			assert.equal(deckStampThreshold(1920), 160);
 			assert.equal(deckCommitThreshold(390), 390 * 0.28);
 			assert.equal(deckCommitThreshold(1920), 220);
-			assert.equal(deckPassThreshold(640), 640 * 0.3);
-			assert.equal(deckPassThreshold(1080), 260);
 		});
 
 		it('rocks the introduction past the stamp threshold at every width', () => {

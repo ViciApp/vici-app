@@ -1,4 +1,10 @@
-import { deckCardFrame, resolveDeckRelease } from '#lib/utils/landing-deck.utils.ts';
+import {
+	DECK_VERTICAL_FOLLOW,
+	deckCardFrame,
+	deckCommitThreshold,
+	deckStampThreshold,
+	resolveDeckRelease
+} from '#lib/utils/landing-deck.utils.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -7,6 +13,27 @@ const STILL = { x: 0, y: 0 };
 
 describe('landing-deck.utils', () => {
 	describe('pass direction', () => {
+		it('passes at the same travel upward as a call sideways', () => {
+			const commit = deckCommitThreshold(PHONE.width);
+			const short = resolveDeckRelease({
+				x: 0,
+				rawY: -(commit - 5),
+				velocity: STILL,
+				viewport: PHONE
+			});
+			const past = resolveDeckRelease({
+				x: 0,
+				rawY: -(commit + 5),
+				velocity: STILL,
+				viewport: PHONE
+			});
+			const call = resolveDeckRelease({ x: commit + 5, rawY: 0, velocity: STILL, viewport: PHONE });
+
+			assert.equal(short.kind, 'snap');
+			assert.equal(past.kind, 'pass');
+			assert.equal(call.kind, 'call');
+		});
+
 		it('passes on an upward throw that drifts sideways, even past the call threshold', () => {
 			const release = resolveDeckRelease({
 				x: 140,
@@ -41,11 +68,14 @@ describe('landing-deck.utils', () => {
 			assert.equal(release.kind === 'call' && release.side, 'yes');
 		});
 
-		it('shows the pass stamp on upward travel, never downward', () => {
-			const up = deckCardFrame({ x: 0, y: -30, flipDeg: 0, viewport: PHONE });
-			const down = deckCardFrame({ x: 0, y: 30, flipDeg: 0, viewport: PHONE });
+		it('fills the pass stamp at the same travel as a call stamp, never downward', () => {
+			const travel = deckStampThreshold(PHONE.width) * DECK_VERTICAL_FOLLOW;
+			const half = deckCardFrame({ x: 0, y: -travel / 2, flipDeg: 0, viewport: PHONE });
+			const full = deckCardFrame({ x: 0, y: -travel, flipDeg: 0, viewport: PHONE });
+			const down = deckCardFrame({ x: 0, y: travel, flipDeg: 0, viewport: PHONE });
 
-			assert.ok(up.passOpacity > 0.5 && up.passOpacity <= 1);
+			assert.equal(half.passOpacity, 0.5);
+			assert.equal(full.passOpacity, 1);
 			assert.equal(down.passOpacity, 0);
 		});
 

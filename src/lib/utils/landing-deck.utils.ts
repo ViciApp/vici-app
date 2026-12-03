@@ -73,16 +73,13 @@ const SETTLE_DAMPING = 1;
 const UNDER_SCALE = 0.96;
 const UNDER_SHADE = 0.45;
 
-/** Sideways travel at which a stamp is fully in. */
+// Yes, No and Pass ask the finger for the same travel, sideways or upward.
+
+/** Travel at which a stamp is fully in. */
 export const deckStampThreshold = (width: number): number => Math.min(width * 0.22, 160);
 
-/** Projected sideways travel past which a release commits the call. */
+/** Projected travel past which a release commits the call or the pass. */
 export const deckCommitThreshold = (width: number): number => Math.min(width * 0.28, 220);
-
-/** Projected upward travel past which a release passes. */
-export const deckPassThreshold = (height: number): number => Math.min(height * 0.3, 260);
-
-const deckPassStampTravel = (height: number): number => Math.min(height * 0.22, 180);
 
 /** Whether a move of `x` sideways and `up` upward reads as a pass rather than a call. */
 const leansPass = ({ x, up }: { x: number; up: number }): boolean =>
@@ -185,7 +182,7 @@ export const resolveDeckRelease = ({
 	x,
 	rawY,
 	velocity,
-	viewport: { width, height }
+	viewport: { width }
 }: {
 	x: number;
 	/** Vertical finger travel, before the card's reduced follow. */
@@ -193,14 +190,13 @@ export const resolveDeckRelease = ({
 	velocity: Velocity2d;
 	viewport: DeckViewport;
 }): DeckRelease => {
+	const commit = deckCommitThreshold(width);
 	const projectedX = x + projectMomentum({ velocity: velocity.x });
 	const projectedUp = -(rawY + projectMomentum({ velocity: velocity.y }));
 
-	if (projectedUp > deckPassThreshold(height) && leansPass({ x: projectedX, up: projectedUp })) {
+	if (projectedUp > commit && leansPass({ x: projectedX, up: projectedUp })) {
 		return { kind: 'pass', velocity: Math.min(velocity.y, -MIN_PASS_THROW_VELOCITY) };
 	}
-
-	const commit = deckCommitThreshold(width);
 
 	if (projectedX > commit) {
 		return { kind: 'call', side: 'yes', velocity: Math.max(velocity.x, MIN_CALL_THROW_VELOCITY) };
@@ -226,7 +222,7 @@ export const deckCardFrame = ({
 	x,
 	y,
 	flipDeg,
-	viewport: { width, height }
+	viewport: { width }
 }: {
 	x: number;
 	y: number;
@@ -248,7 +244,7 @@ export const deckCardFrame = ({
 		}`,
 		yesOpacity: x > 0 ? progress : 0,
 		noOpacity: x < 0 ? progress : 0,
-		passOpacity: passing ? clamp01(up / deckPassStampTravel(height)) : 0,
+		passOpacity: passing ? clamp01(up / threshold) : 0,
 		arm: progress >= 1 ? (x > 0 ? 'yes' : 'no') : undefined,
 		progress
 	};
