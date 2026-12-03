@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.90](https://github.com/ViciApp/vici-app/compare/v1.8.89...v1.8.90) (2026-12-03)
+
+
+### Performance Improvements
+
+* **landing:** enter Markets without a forced style pass on the whole view ([#1995](https://github.com/ViciApp/vici-app/issues/1995)) ([7040408](https://github.com/ViciApp/vici-app/commit/704040866707f8a39f24ddb85bda9d35c263d1a5))
+* **market:** a chart remounted within a minute reuses its price-history read ([#1996](https://github.com/ViciApp/vici-app/issues/1996)) ([a874b3b](https://github.com/ViciApp/vici-app/commit/a874b3b78e6213919ead0e04c93dbeaafbebd7f7))
+
 ## [1.8.89](https://github.com/ViciApp/vici-app/compare/v1.8.88...v1.8.89) (2026-12-03)
 
 
