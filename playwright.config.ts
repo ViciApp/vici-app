@@ -33,6 +33,7 @@ const LANDING_SPECS = [
 	'**/landing-cover.spec.ts',
 	'**/landing-deck.spec.ts',
 	'**/landing-footer.spec.ts',
+	'**/landing-i18n.spec.ts',
 	'**/landing-links.spec.ts',
 	'**/landing-live.spec.ts',
 	'**/landing-markets.spec.ts',

@@ -238,6 +238,7 @@ e2e/
 ├── landing-deck.spec.ts    # deck: priced cards in order, calls by button/key/swipe, flip, kept calls, float into Markets, links, failed first read
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
+├── landing-i18n.spec.ts    # language: a browser in another language still gets English; a picked language switches the catalog and the market titles; no raw catalog key on any view
 ├── landing-links.spec.ts   # signed out: /m/ and /c/ lead the deck with their card, invites open the capsule + stash, app addresses reach the landing
 ├── landing-live.spec.ts    # live rooms: Live chip and rail, footage markup, Moments to recap on the page clock, hide/expand/close, claim with source markets
 ├── landing-markets.spec.ts # Markets: lead, rows, movers, categories, Live chip, search, @friend search, / opens Create, layout switch, ?view= and ?m= links with back/forward
@@ -270,12 +271,16 @@ e2e/
   only its own requests. A spec that needs another API client takes the
   `newApi` fixture, not `playwright.request.newContext()`, so it carries the
   same address.
-- **Timers run on the page clock.** A spec that waits on the app's own
-  timers (a live replay, a cover that lifts by itself) installs
-  `page.clock` before the first navigation, pauses it once the page is up
-  and advances it with `runFor`; never a real-time sleep. `pauseAt` cannot
-  go back, so pause a few seconds ahead of the page's `Date.now()`, and
-  `resume()` before driving UI with animations (the claim capsule).
+- **Timers run on the page clock, never real sleeps.** A spec that waits
+  on the app's own timers (a live replay, a cover that lifts by itself)
+  installs `page.clock` before the first navigation and pauses it (`pauseAt`
+  a few seconds ahead of the page's `Date.now()`: it cannot go back), then
+  moves it with `runFor` and lets it go with `resume`: a loaded machine can
+  then neither run a timer out before an assertion nor hold one past it.
+  `resume()` before driving UI with animations (the claim capsule). A fully
+  paused page still needs a few ticks to render what timers feed (the deck
+  deals a few frames after its read), so step the clock until it shows.
+  Delay a read with `page.route` and a held `route.continue()`.
 - **Media is markup, not playback.** Assert a `<video>`'s poster and
   sources and that each file is served (a `HEAD` request), never that it
   plays: headless codecs differ.
@@ -303,14 +308,12 @@ e2e/
 - **Fixture state changed mid-test?** The API caches public reads (the
   landing body for a minute); `backend.resetCaches()` drops them.
   `backend.fill` already does.
-- **Timers on `page.clock`, never real sleeps.** A spec about a timeline
-  (the cover) installs the clock and pauses it before the first navigation
-  (`page.clock.install` then `pauseAt` a few seconds ahead), then moves it
-  with `runFor` and lets it go with `resume`: a loaded machine can then
-  neither run a timer out before an assertion nor hold one past it. A fully
-  paused page still needs a few ticks to render what timers feed (the deck
-  deals a few frames after its read), so step the clock until it shows.
-  Delay a read with `page.route` and a held `route.continue()`.
+- **English unless a language is picked.** The app never reads the
+  browser's language (`locale.store.ts`), so `test.use({ locale })` alone
+  leaves the landing in English; a spec in another language stores the
+  locale with its explicit flag, as the picker does. `LandingPage` locators
+  match the English catalog: in another language find cards and rows by
+  `data-tid` or by that language's catalog (`landing-i18n.spec.ts`).
 - **Sheets that slide stay mounted.** A closed bottom sheet (the Markets
   detail on a phone) keeps its market and moves off the bottom of the
   screen, so it is still "visible" to Playwright: assert it open with
