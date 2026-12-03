@@ -59,6 +59,11 @@ const FLIP_PERSPECTIVE_PX = 1400;
 const FLIP_VISIBLE_DEG = 0.5;
 const DRAG_FREE_SHARE = 0.6;
 
+// A pass is any upward move within about 37° of straight up: a thumb
+// rarely moves dead straight, and the drift sideways must not turn an
+// upward throw into a call.
+const PASS_MAX_SIDEWAYS_SHARE = 0.75;
+
 const MIN_CALL_THROW_VELOCITY = 900;
 const MIN_PASS_THROW_VELOCITY = 1200;
 const FLICK_VELOCITY = 600;
@@ -68,16 +73,17 @@ const SETTLE_DAMPING = 1;
 const UNDER_SCALE = 0.96;
 const UNDER_SHADE = 0.45;
 
-/** Sideways travel at which a stamp is fully in. */
+// Yes, No and Pass ask the finger for the same travel, sideways or upward.
+
+/** Travel at which a stamp is fully in. */
 export const deckStampThreshold = (width: number): number => Math.min(width * 0.22, 160);
 
-/** Projected sideways travel past which a release commits the call. */
+/** Projected travel past which a release commits the call or the pass. */
 export const deckCommitThreshold = (width: number): number => Math.min(width * 0.28, 220);
 
-/** Projected upward travel past which a release passes. */
-export const deckPassThreshold = (height: number): number => Math.min(height * 0.3, 260);
-
-const deckPassStampTravel = (height: number): number => Math.min(height * 0.22, 180);
+/** Whether a move of `x` sideways and `up` upward reads as a pass rather than a call. */
+const leansPass = ({ x, up }: { x: number; up: number }): boolean =>
+	up > 0 && Math.abs(x) < up * PASS_MAX_SIDEWAYS_SHARE;
 
 /** The bar's counter, as a catalog key and its params. */
 export type DeckProgress =
@@ -168,15 +174,15 @@ export const deckDragX = ({ rawX, width }: { rawX: number; width: number }): num
 
 /**
  * What lifting the finger means. Momentum is projected first, so a short
- * fast flick commits like a long slow drag; a pass needs an upward throw
- * that is not also a sideways one; anything else returns to rest, with a
- * bounce only when it was flicked.
+ * fast flick commits like a long slow drag; a throw that is mostly upward
+ * passes, even when it drifts sideways; a sideways one calls; anything else
+ * returns to rest, with a bounce only when it was flicked.
  */
 export const resolveDeckRelease = ({
 	x,
 	rawY,
 	velocity,
-	viewport: { width, height }
+	viewport: { width }
 }: {
 	x: number;
 	/** Vertical finger travel, before the card's reduced follow. */
@@ -186,6 +192,11 @@ export const resolveDeckRelease = ({
 }): DeckRelease => {
 	const commit = deckCommitThreshold(width);
 	const projectedX = x + projectMomentum({ velocity: velocity.x });
+	const projectedUp = -(rawY + projectMomentum({ velocity: velocity.y }));
+
+	if (projectedUp > commit && leansPass({ x: projectedX, up: projectedUp })) {
+		return { kind: 'pass', velocity: Math.min(velocity.y, -MIN_PASS_THROW_VELOCITY) };
+	}
 
 	if (projectedX > commit) {
 		return { kind: 'call', side: 'yes', velocity: Math.max(velocity.x, MIN_CALL_THROW_VELOCITY) };
@@ -193,12 +204,6 @@ export const resolveDeckRelease = ({
 
 	if (projectedX < -commit) {
 		return { kind: 'call', side: 'no', velocity: Math.min(velocity.x, -MIN_CALL_THROW_VELOCITY) };
-	}
-
-	const projectedY = rawY + projectMomentum({ velocity: velocity.y });
-
-	if (projectedY < -deckPassThreshold(height) && Math.abs(projectedX) < commit * 0.6) {
-		return { kind: 'pass', velocity: Math.min(velocity.y, -MIN_PASS_THROW_VELOCITY) };
 	}
 
 	const flicked = Math.hypot(velocity.x, velocity.y) > FLICK_VELOCITY;
@@ -217,7 +222,7 @@ export const deckCardFrame = ({
 	x,
 	y,
 	flipDeg,
-	viewport: { width, height }
+	viewport: { width }
 }: {
 	x: number;
 	y: number;
@@ -226,8 +231,10 @@ export const deckCardFrame = ({
 }): DeckCardFrame => {
 	const turning = flipDeg > FLIP_VISIBLE_DEG;
 	const threshold = deckStampThreshold(width);
-	const progress = Math.min(1, Math.abs(x) / threshold);
-	const rawY = -y / DECK_VERTICAL_FOLLOW;
+	const up = -y / DECK_VERTICAL_FOLLOW;
+	// A card held mostly upward wears the pass stamp alone, as its release would pass.
+	const passing = leansPass({ x, up });
+	const progress = passing ? 0 : Math.min(1, Math.abs(x) / threshold);
 
 	return {
 		transform: `${
@@ -237,7 +244,7 @@ export const deckCardFrame = ({
 		}`,
 		yesOpacity: x > 0 ? progress : 0,
 		noOpacity: x < 0 ? progress : 0,
-		passOpacity: Math.abs(x) < threshold * 0.5 ? clamp01(rawY / deckPassStampTravel(height)) : 0,
+		passOpacity: passing ? clamp01(up / threshold) : 0,
 		arm: progress >= 1 ? (x > 0 ? 'yes' : 'no') : undefined,
 		progress
 	};
