@@ -226,6 +226,52 @@ test.describe('landing deck', () => {
 		).toBeVisible();
 	});
 
+	test('a swiped card keeps flying from where it is let go, off the screen', async ({
+		page,
+		isMobile
+	}) => {
+		await landing.skipDeckIntro();
+		await page.goto('/');
+		await expectCardInHand({ landing, series: FIRST, position: 1 });
+
+		const width = page.viewportSize()?.width ?? 0;
+
+		await landing.dragCard({ dx: width / 2, touch: isMobile });
+
+		// Watched frame by frame in the page: the thrown card is dropped soon
+		// after the release, so it has to clear the screen before then, not
+		// stand where the finger lifted and vanish.
+		const cleared = await page.evaluate(
+			(seriesId) =>
+				new Promise<boolean>((resolve) => {
+					const watch = (): void => {
+						const card = document.querySelector(`[data-landing-deck-card="${seriesId}"]`);
+
+						if (!(card instanceof HTMLElement)) {
+							resolve(false);
+
+							return;
+						}
+
+						if (card.getBoundingClientRect().left >= window.innerWidth) {
+							resolve(true);
+
+							return;
+						}
+
+						requestAnimationFrame(watch);
+					};
+
+					watch();
+				}),
+			FIRST.seriesId
+		);
+
+		expect(cleared).toBe(true);
+
+		await expectCardInHand({ landing, series: SECOND, position: 2 });
+	});
+
 	test('keys call, pass and turn the card over', async ({ page, isMobile }) => {
 		test.skip(isMobile, 'The deck shortcuts are keyboard keys: a phone has none.');
 

@@ -134,8 +134,13 @@
 		}
 	};
 
+	// Compared by identity: the deck hands a card a fresh item each time it
+	// moves (under, top, out), and wiring the motion again on each of those
+	// would stop the springs of the card it has just thrown.
+	const wiredMotion = $derived(motion);
+
 	$effect(() => {
-		const current = motion;
+		const current = wiredMotion;
 		current.onFace = (next) => (face = next);
 		current.onFrame = paint;
 
