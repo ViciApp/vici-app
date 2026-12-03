@@ -4840,8 +4840,10 @@ a.title-action::after {
 	--color-destructive: var(--no);
 }
 
-/* On a touch screen a control shorter than 44px gets a taller tap area
- * without changing how it looks. */
+/* On a touch screen a control smaller than 44px gets a press area of at
+ * least 44 x 44 without changing how it looks: each side grows by half of
+ * what is missing (the inset percentages read the control's own height and
+ * width), and a side already 44px or more stays as it is. */
 @media (pointer: coarse) {
 	.tap-area {
 		position: relative;
@@ -4849,7 +4851,7 @@ a.title-action::after {
 
 	.tap-area::after {
 		position: absolute;
-		inset: -6px 0;
+		inset: min(0px, calc((100% - 44px) / 2));
 		content: '';
 	}
 }
