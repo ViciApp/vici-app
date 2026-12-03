@@ -132,6 +132,8 @@ export class LandingPage {
 	readonly deckFlipBack: Locator;
 	/** The hand that shows a first-time visitor the gesture. */
 	readonly deckHand: Locator;
+	/** The "your turn" hint under the deck: a returning visitor sees it for a few seconds. */
+	readonly deckHint: Locator;
 	/** The line a challenge link opens the landing with. */
 	readonly challengeLine: Locator;
 	// The claim capsule's waitlist steps: a handle, then an email.
@@ -196,6 +198,7 @@ export class LandingPage {
 			name: enMessages['landing.deck.back.flip_back']
 		});
 		this.deckHand = this.deck.getByTestId(TestId.LandingDeckHand);
+		this.deckHint = this.deck.getByTestId(TestId.LandingDeckHint);
 		this.challengeLine = page.getByTestId(TestId.LandingChallengeLine);
 		this.handleField = this.capsule.getByRole('textbox', {
 			name: enMessages['landing.claim.handle_label']

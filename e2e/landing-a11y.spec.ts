@@ -74,6 +74,11 @@ test.describe('landing accessibility', () => {
 		await page.goto('/');
 
 		await expect(landing.deckCard).toBeVisible();
+		// A returning visitor's hint fades out on a timer, which no animation
+		// wait sees coming: axe would read the fading line as low contrast.
+		// So the views are read once it has come and gone.
+		await expect(landing.deckHint).toHaveAttribute('aria-hidden', 'false');
+		await expect(landing.deckHint).toHaveAttribute('aria-hidden', 'true');
 
 		expect.soft(await blockingFindings(page)).toEqual([]);
 

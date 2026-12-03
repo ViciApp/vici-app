@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 
@@ -32,7 +33,12 @@
 </script>
 
 <div class="lines" data-landing-cover-wait>
-	<p class="line hint" class:on={showHint} aria-hidden={!showHint}>
+	<p
+		class="line hint"
+		class:on={showHint}
+		aria-hidden={!showHint}
+		data-tid={TestId.LandingDeckHint}
+	>
 		<span class="touch">{t({ locale: $localeStore, key: 'landing.deck.hint_touch' })}</span>
 		<span class="fine">{t({ locale: $localeStore, key: 'landing.deck.hint_pointer' })}</span>
 	</p>
