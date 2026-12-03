@@ -403,7 +403,7 @@ describe.if(dbAvailable)('retract', () => {
 	});
 });
 
-// Migration 0032 ends the rename of 0021: `amount` is the only column left.
+// Migration 0041 ends the rename of 0021: `amount` is the only column left.
 describe.if(dbAvailable)('battle amount after the old wager column is dropped', () => {
 	beforeAll(async () => {
 		await ensureMigrated();
@@ -442,7 +442,7 @@ describe.if(dbAvailable)('battle amount after the old wager column is dropped', 
 		const before = await schemaShape();
 
 		await query(
-			readFileSync(join(import.meta.dir, '../src/db/migrations/0032_drop_battle_wager.sql'), 'utf8')
+			readFileSync(join(import.meta.dir, '../src/db/migrations/0041_drop_battle_wager.sql'), 'utf8')
 		);
 
 		expect(await schemaShape()).toEqual(before);
