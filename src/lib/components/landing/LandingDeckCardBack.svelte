@@ -264,7 +264,7 @@
 		pointer-events: auto;
 	}
 
-	/* The pair shares one height; the share button keeps a 48px press area. */
+	/* The pair shares one height. */
 	.soc-act :global(.landing-challenge) {
 		height: 40px;
 		min-height: 40px;
@@ -279,13 +279,6 @@
 		height: 40px;
 		background: color-mix(in srgb, var(--film-fg) 8%, transparent);
 		color: var(--film-fg);
-	}
-
-	.soc-act :global(.landing-challenge::after),
-	.soc-act :global(.lmsh::after) {
-		position: absolute;
-		inset: -4px;
-		content: '';
 	}
 
 	@media (hover: hover) and (pointer: fine) {
