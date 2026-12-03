@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 import { E2E_CATALOG_SERIES } from '../../backend/e2e/fixtures';
 import { LANDING_LIVE_EVENTS } from '../../src/lib/constants/landing-live.constants';
 import { enMessages } from '../../src/lib/constants/messages/en';
@@ -38,16 +39,15 @@ const masks = (page: Page): Locator[] => [
 	})
 ];
 
-// Footage plays at whatever frame the run reaches, and the landing's film
-// fills the screen behind it: hidden, the poster or the page shows instead.
-const HIDE_FOOTAGE = 'video { visibility: hidden !important; }';
+// Hides footage in every frame (see the stylesheet).
+const HIDE_FOOTAGE = fileURLToPath(new URL('./hide-footage.css', import.meta.url));
 
 const expectFrame = async ({ page, name }: { page: Page; name: string }): Promise<void> => {
 	await expect(page).toHaveScreenshot(`${name}.png`, {
 		animations: 'disabled',
 		caret: 'hide',
 		mask: masks(page),
-		style: HIDE_FOOTAGE,
+		stylePath: HIDE_FOOTAGE,
 		maxDiffPixelRatio: 0.01
 	});
 };
