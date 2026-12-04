@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { E2E_CATALOG_SERIES, E2E_LANDING_DECK_SERIES } from '../backend/e2e/fixtures';
 import { LANDING_DECK_RETRY_MS } from '../src/lib/constants/landing.constants';
 import { enMessages } from '../src/lib/constants/messages/en';
@@ -31,6 +32,40 @@ const EARNS: Record<string, { yes: string; no: string }> = {
 	[FIRST.seriesId]: { yes: '59', no: '39' },
 	[SECOND.seriesId]: { yes: '39', no: '59' },
 	[THIRD.seriesId]: { yes: '25', no: '93' }
+};
+
+/**
+ * A phone on its side, the strip Safari leaves under its bars and above the
+ * home indicator (an iPhone 17 is 874 x 402 points before them).
+ */
+const PHONE_LANDSCAPE = { width: 874, height: 271 };
+
+/**
+ * The top and bottom edge of everything a face shows, overflow included: the
+ * face's own box spans the whole card, so only what is inside it counts, and
+ * a transparent piece (the share button's "Link copied" label) does not.
+ */
+const extentOf = (face: Locator): Promise<{ top: number; bottom: number }> =>
+	face.evaluate((root) => {
+		const boxes = [...root.querySelectorAll('*')]
+			.filter((element) =>
+				element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+			)
+			.map((element) => element.getBoundingClientRect())
+			.filter(({ width, height }) => width > 1 && height > 1);
+
+		return {
+			top: Math.min(...boxes.map(({ top }) => top)),
+			bottom: Math.max(...boxes.map(({ bottom }) => bottom))
+		};
+	});
+
+const boxOf = async (locator: Locator): Promise<{ top: number; bottom: number }> => {
+	const box = await locator.boundingBox();
+
+	expect(box).not.toBeNull();
+
+	return { top: box?.y ?? 0, bottom: (box?.y ?? 0) + (box?.height ?? 0) };
 };
 
 const yesPercentOf = ({ yesPercent }: { yesPercent?: number }): number => {
@@ -180,6 +215,39 @@ test.describe('landing deck', () => {
 		await expect(landing.deckShowRule).toHaveCount(1);
 		await expect(landing.deckFlipBack).toHaveCount(0);
 		await expect(landing.deck.getByText(progress(1), { exact: true })).toBeVisible();
+	});
+
+	test('a phone on its side keeps both faces between the top bar and the call bar', async ({
+		page,
+		isMobile
+	}) => {
+		await page.setViewportSize(PHONE_LANDSCAPE);
+		await page.goto('/');
+		await expectCardInHand({ landing, series: FIRST, position: 1 });
+
+		const { bottom: topBar } = await boxOf(landing.claimButton);
+		const { top: callBar } = await boxOf(landing.deckNo);
+
+		// Polled: each face rises into place as it turns up.
+		await expect
+			.poll(async () => (await extentOf(landing.deckFront)).top)
+			.toBeGreaterThanOrEqual(topBar);
+		await expect
+			.poll(async () => (await extentOf(landing.deckFront)).bottom)
+			.toBeLessThanOrEqual(callBar);
+
+		await (isMobile ? landing.deckCard.tap() : landing.deckCard.click());
+
+		await expect(
+			landing.deckCard.getByText(enMessages['landing.deck.back.crowd_says'], { exact: true })
+		).toBeVisible();
+
+		await expect
+			.poll(async () => (await extentOf(landing.deckBack)).top)
+			.toBeGreaterThanOrEqual(topBar);
+		await expect
+			.poll(async () => (await extentOf(landing.deckBack)).bottom)
+			.toBeLessThanOrEqual(callBar);
 	});
 
 	test('"Challenge a friend" on a card opens the claim capsule for the challenge', async ({

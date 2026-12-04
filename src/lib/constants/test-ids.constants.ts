@@ -33,6 +33,9 @@ export enum TestId {
 	// The landing deck's card in hand: only the top card carries it, never the
 	// one under it or one still flying off.
 	LandingDeckCard = 'landing-deck-card',
+	// The two faces of a deck card: the front's text block and the back.
+	LandingDeckCardBack = 'landing-deck-card-back',
+	LandingDeckCardFront = 'landing-deck-card-front',
 	// The hand that introduces the deck's gesture on a first visit.
 	LandingDeckHand = 'landing-deck-hand',
 	// The deck's "your turn" hint line. Hidden from assistive tech while it is

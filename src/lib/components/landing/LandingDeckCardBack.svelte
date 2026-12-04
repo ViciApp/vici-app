@@ -4,6 +4,7 @@
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
@@ -60,7 +61,7 @@
 	});
 </script>
 
-<div class="back" aria-hidden={!shown} inert={!shown}>
+<div class="back" aria-hidden={!shown} data-tid={TestId.LandingDeckCardBack} inert={!shown}>
 	<div class="in">
 		<div class="lead">
 			<span class="cat">
@@ -497,37 +498,40 @@
 	}
 
 	/* A phone on its side: one column would run under the call bar, so the
-	   back takes the two wide columns, packed into the strip between the top
-	   bar and the call bar (a flipped card shows no line over the bar). */
+	   back spreads across the strip between the top bar and the call bar (a
+	   flipped card shows no line over the bar). Left, the settle line, the
+	   price and the challenge; the chart in the middle at the strip's full
+	   height, which its range buttons and axis need; the rule on the right. */
 	@media (orientation: landscape) and (max-height: 500px) {
 		.back {
 			padding-bottom: calc(var(--deck-bar-bottom) + var(--deck-bar-height) + 12px);
 		}
 
-		/* The columns fill the strip's full height, which Safari then knows,
-		   so the chart gives up height instead of running under the bar. */
+		/* The full height is set, not left to the content, so Safari knows it
+		   and the chart fills it instead of running under the bar. */
 		.in {
 			display: grid;
-			grid-template-rows: minmax(0, 1fr);
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-			column-gap: 32px;
-			align-items: stretch;
-			max-width: 1180px;
+			grid-template-areas:
+				'. chart rule'
+				'cat chart rule'
+				'price chart rule'
+				'soc chart rule';
+			grid-template-rows: minmax(0, 1fr) auto auto auto;
+			grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+			gap: 10px 24px;
+			align-items: end;
+			max-width: none;
 			height: 100%;
-			margin: 0 auto;
-		}
-
-		.lead,
-		.facts {
-			display: flex;
-			flex-direction: column;
-			justify-content: flex-end;
-			gap: 10px;
-			min-height: 0;
+			margin: 0;
 		}
 
 		.cat {
+			grid-area: cat;
 			margin-bottom: 0;
+		}
+
+		.price {
+			grid-area: price;
 		}
 
 		.price .says {
@@ -535,24 +539,28 @@
 		}
 
 		.in .chart {
-			flex: 1 1 0;
-			min-height: 48px;
+			grid-area: chart;
+			align-self: stretch;
+			min-height: 0;
 		}
 
 		/* An unpriced or loading chart holds a taller floor elsewhere; here it
-		   takes the height the column has left. */
+		   takes the strip's height. */
 		.in .chart :global(.pch-empty),
 		.in .chart :global(.pch-skeleton) {
 			min-height: 0;
 		}
 
 		.soc {
+			grid-area: soc;
 			padding-top: 0;
 			border-top: 0;
 		}
 
 		dl {
-			padding-top: 10px;
+			grid-area: rule;
+			padding-top: 0;
+			border-top: 0;
 		}
 
 		dd {

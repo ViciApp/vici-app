@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
@@ -44,7 +45,13 @@
 	);
 </script>
 
-<div class="body" aria-hidden={covered} data-landing-deck-text inert={covered}>
+<div
+	class="body"
+	aria-hidden={covered}
+	data-landing-deck-text
+	data-tid={TestId.LandingDeckCardFront}
+	inert={covered}
+>
 	<div>
 		<span class="cat">
 			{category ?? ''}

@@ -229,7 +229,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators, page headings
-├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
+├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand and its two faces, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
 ├── snapshots/              # frame baselines: <spec>-snapshots/<frame>-<project>-linux.png
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
@@ -239,7 +239,7 @@ e2e/
 ├── challenge-share.spec.ts # Challenge a friend: action gate, preview, consent, revoke, answer card
 ├── landing-a11y.spec.ts    # axe on deck (front, back), Markets, detail, live room, capsule, footer sheets: serious and critical findings fail
 ├── landing-cover.spec.ts   # title cover: plays once per tab, tap/click/key skips, holds for the deck, lifts into the card or Markets, reduced motion, not for links
-├── landing-deck.spec.ts    # deck: priced cards in order, calls by button/key/swipe, flip, kept calls, float into Markets, links, failed first read
+├── landing-deck.spec.ts    # deck: priced cards in order, calls by button/key/swipe, flip, both faces between the bars on a phone on its side, kept calls, float into Markets, links, failed first read
 ├── landing-deck-fixtures.spec.ts # the fake engine serves every curated landing market
 ├── landing-footer.spec.ts  # footer and its sheets: How it works, Investors, Contact, Terms, Privacy; bottom sheet on a phone, Escape / scrim close, focus back
 ├── landing-i18n.spec.ts    # language: a browser in another language still gets English; a picked language switches the catalog and the market titles; no raw catalog key on any view
