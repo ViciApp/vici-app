@@ -70,9 +70,10 @@ a new `ETag`. The market covers still under `static/markets/` predate this
 rule and move to `src/lib/assets/` when next touched.
 
 - Import each file by its name (no `import.meta.glob` in a module a spec
-  imports): `npm test` runs on Node, where a hook
-  (`src/tests/setup/asset-url.hooks.mjs`) gives a `?url` import the file's
-  path from the repository root, as the dev server does.
+  imports): `npm test` and the Playwright specs run on Node, where a hook
+  (`src/tests/setup/asset-url.hooks.mjs`, registered by `npm test` and by
+  `playwright.config.ts`) gives a `?url` import the file's path from the
+  repository root, as the dev server does.
 - A URL only the build knows that the app shell needs (the font
   preloads) is put into `src/app.html` by `src/hooks.server.ts`.
 - The service worker leaves a ranged request (a video) to the browser's

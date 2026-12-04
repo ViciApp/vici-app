@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { register } from 'node:module';
 import { E2E_TEAM_SIGNIN_EMAILS } from './backend/e2e/fixtures';
 import { E2E_API_URL, E2E_APP_URL } from './e2e/support/urls';
 
@@ -14,6 +15,11 @@ import { E2E_API_URL, E2E_APP_URL } from './e2e/support/urls';
  * the backend docker-compose database) must reach a loopback instance, which
  * the server's boot guard enforces.
  */
+
+// Specs import app constants that bundle assets (`?url`): outside Vite they
+// resolve to the file's path, as in `npm test`. The config loads in every
+// worker, so each one registers the hook.
+register('./src/tests/setup/asset-url.hooks.mjs', import.meta.url);
 
 const isCI = process.env.CI === 'true';
 
