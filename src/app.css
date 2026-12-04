@@ -3,7 +3,8 @@
 
 /* ─── Self-hosted fonts ────────────────────────────────────────────
  * All four families are licensed under the SIL Open Font License 1.1.
- * Files live under `static/fonts/` and are served at `/fonts/*`.
+ * Files live under `src/lib/assets/fonts/`; the build serves each under a
+ * name that carries a hash of its bytes, cached for good.
  * Hanken Grotesk is a variable font: a single woff2 covers all four
  * weights via `font-weight: 400 700`. Bricolage Grotesque is variable
  * on weight and optical size (opsz 12..96), so browsers pick the
@@ -18,7 +19,7 @@
 	font-style: normal;
 	font-weight: 400 700;
 	font-display: swap;
-	src: url('/fonts/hanken-grotesk-variable-latin.woff2') format('woff2');
+	src: url('./lib/assets/fonts/hanken-grotesk-variable-latin.woff2') format('woff2');
 }
 
 @font-face {
@@ -26,7 +27,7 @@
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
-	src: url('/fonts/instrument-serif-regular-latin.woff2') format('woff2');
+	src: url('./lib/assets/fonts/instrument-serif-regular-latin.woff2') format('woff2');
 }
 
 @font-face {
@@ -34,7 +35,7 @@
 	font-style: italic;
 	font-weight: 400;
 	font-display: swap;
-	src: url('/fonts/instrument-serif-italic-latin.woff2') format('woff2');
+	src: url('./lib/assets/fonts/instrument-serif-italic-latin.woff2') format('woff2');
 }
 
 /* JetBrains Mono sets code only (principals, addresses, invite codes),
@@ -44,7 +45,7 @@
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
-	src: url('/fonts/jetbrainsmono-regular.woff2') format('woff2');
+	src: url('./lib/assets/fonts/jetbrainsmono-regular.woff2') format('woff2');
 }
 
 @font-face {
@@ -52,7 +53,7 @@
 	font-style: normal;
 	font-weight: 800;
 	font-display: swap;
-	src: url('/fonts/jetbrainsmono-bold.woff2') format('woff2');
+	src: url('./lib/assets/fonts/jetbrainsmono-bold.woff2') format('woff2');
 }
 
 /* Bricolage Grotesque is the headline face: every heading, in the app
@@ -62,7 +63,7 @@
 	font-style: normal;
 	font-weight: 200 800;
 	font-display: swap;
-	src: url('/fonts/bricolage-grotesque-variable-latin.woff2') format('woff2');
+	src: url('./lib/assets/fonts/bricolage-grotesque-variable-latin.woff2') format('woff2');
 }
 
 /* ─── VICI Design System ─── dark-first, warm near-black canvas */

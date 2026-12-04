@@ -113,9 +113,9 @@ const handleBuildAsset = async (request: Request): Promise<Response> => {
 	try {
 		const res = await fetch(request);
 
-		// Only persist a successful response; caching a transient 5xx/404 would pin
-		// a broken asset even after the gateway recovers.
-		if (res.ok) {
+		// Only persist a whole successful response; caching a transient 5xx/404
+		// would pin a broken asset even after the gateway recovers.
+		if (res.status === 200) {
 			await cache.put(request, res.clone());
 		}
 
@@ -149,7 +149,9 @@ self.addEventListener('fetch', (event) => {
 		return;
 	}
 
-	if (BUILD_ASSETS.has(url.pathname)) {
+	// A video asks for its file in byte ranges, which Cache Storage cannot
+	// hold; the browser's HTTP cache keeps the hashed file for good anyway.
+	if (BUILD_ASSETS.has(url.pathname) && !request.headers.has('range')) {
 		event.respondWith(handleBuildAsset(request));
 	}
 });

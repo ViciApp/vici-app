@@ -1,3 +1,27 @@
+import barcaTallJpg from '#lib/assets/landing/deck/barca-tall.jpg?url';
+import barcaTallMp4 from '#lib/assets/landing/deck/barca-tall.mp4?url';
+import barcaTallWebm from '#lib/assets/landing/deck/barca-tall.webm?url';
+import barcaTallWebp from '#lib/assets/landing/deck/barca-tall.webp?url';
+import barcaWideJpg from '#lib/assets/landing/deck/barca-wide.jpg?url';
+import barcaWideMp4 from '#lib/assets/landing/deck/barca-wide.mp4?url';
+import barcaWideWebm from '#lib/assets/landing/deck/barca-wide.webm?url';
+import barcaWideWebp from '#lib/assets/landing/deck/barca-wide.webp?url';
+import btcTallJpg from '#lib/assets/landing/deck/btc-tall.jpg?url';
+import btcTallMp4 from '#lib/assets/landing/deck/btc-tall.mp4?url';
+import btcTallWebm from '#lib/assets/landing/deck/btc-tall.webm?url';
+import btcTallWebp from '#lib/assets/landing/deck/btc-tall.webp?url';
+import btcWideJpg from '#lib/assets/landing/deck/btc-wide.jpg?url';
+import btcWideMp4 from '#lib/assets/landing/deck/btc-wide.mp4?url';
+import btcWideWebm from '#lib/assets/landing/deck/btc-wide.webm?url';
+import btcWideWebp from '#lib/assets/landing/deck/btc-wide.webp?url';
+import gtaTallJpg from '#lib/assets/landing/deck/gta-tall.jpg?url';
+import gtaTallMp4 from '#lib/assets/landing/deck/gta-tall.mp4?url';
+import gtaTallWebm from '#lib/assets/landing/deck/gta-tall.webm?url';
+import gtaTallWebp from '#lib/assets/landing/deck/gta-tall.webp?url';
+import gtaWideJpg from '#lib/assets/landing/deck/gta-wide.jpg?url';
+import gtaWideMp4 from '#lib/assets/landing/deck/gta-wide.mp4?url';
+import gtaWideWebm from '#lib/assets/landing/deck/gta-wide.webm?url';
+import gtaWideWebp from '#lib/assets/landing/deck/gta-wide.webp?url';
 import type {
 	LandingDeckMedia,
 	LandingDeckMediaCut,
@@ -6,45 +30,89 @@ import type {
 	LandingDeckSeries
 } from '#lib/types/landing.ts';
 
-const DECK_MEDIA_DIR = '/landing/deck';
-
 const TALL_ASPECT_RATIO = 720 / 1280;
 const WIDE_ASPECT_RATIO = 1920 / 1072;
 
 const cut = ({
-	key,
+	files,
 	orientation
 }: {
-	key: LandingDeckMediaKey;
+	files: Omit<LandingDeckMediaCut, 'aspectRatio'>;
 	orientation: LandingDeckOrientation;
-}): LandingDeckMediaCut => {
-	const base = `${DECK_MEDIA_DIR}/${key}-${orientation}`;
-
-	return {
-		stillJpg: `${base}.jpg`,
-		stillWebp: `${base}.webp`,
-		clipMp4: `${base}.mp4`,
-		clipWebm: `${base}.webm`,
-		aspectRatio: orientation === 'tall' ? TALL_ASPECT_RATIO : WIDE_ASPECT_RATIO
-	};
-};
-
-const media = (key: LandingDeckMediaKey): LandingDeckMedia => ({
-	tall: cut({ key, orientation: 'tall' }),
-	wide: cut({ key, orientation: 'wide' })
+}): LandingDeckMediaCut => ({
+	...files,
+	aspectRatio: orientation === 'tall' ? TALL_ASPECT_RATIO : WIDE_ASPECT_RATIO
 });
 
 /**
- * Footage per deck card, served from `static/landing/deck/`. Each card has an
+ * Footage per deck card, under `#lib/assets/landing/deck/`. Each card has an
  * upright cut for portrait screens and a wide cut for landscape ones; each
  * cut is a still (the loop's first frame) plus a short silent clip in two
- * encodings. Filenames are stable: replacing a file swaps the footage with
- * no code change.
+ * encodings. The files are imported, so the build serves each under a name
+ * that carries a hash of its bytes, cached for good: replacing a file swaps
+ * the footage with no code change and no visitor keeps the old one.
  */
 export const LANDING_DECK_MEDIA: Record<LandingDeckMediaKey, LandingDeckMedia> = {
-	gta: media('gta'),
-	btc: media('btc'),
-	barca: media('barca')
+	gta: {
+		tall: cut({
+			orientation: 'tall',
+			files: {
+				stillJpg: gtaTallJpg,
+				stillWebp: gtaTallWebp,
+				clipMp4: gtaTallMp4,
+				clipWebm: gtaTallWebm
+			}
+		}),
+		wide: cut({
+			orientation: 'wide',
+			files: {
+				stillJpg: gtaWideJpg,
+				stillWebp: gtaWideWebp,
+				clipMp4: gtaWideMp4,
+				clipWebm: gtaWideWebm
+			}
+		})
+	},
+	btc: {
+		tall: cut({
+			orientation: 'tall',
+			files: {
+				stillJpg: btcTallJpg,
+				stillWebp: btcTallWebp,
+				clipMp4: btcTallMp4,
+				clipWebm: btcTallWebm
+			}
+		}),
+		wide: cut({
+			orientation: 'wide',
+			files: {
+				stillJpg: btcWideJpg,
+				stillWebp: btcWideWebp,
+				clipMp4: btcWideMp4,
+				clipWebm: btcWideWebm
+			}
+		})
+	},
+	barca: {
+		tall: cut({
+			orientation: 'tall',
+			files: {
+				stillJpg: barcaTallJpg,
+				stillWebp: barcaTallWebp,
+				clipMp4: barcaTallMp4,
+				clipWebm: barcaTallWebm
+			}
+		}),
+		wide: cut({
+			orientation: 'wide',
+			files: {
+				stillJpg: barcaWideJpg,
+				stillWebp: barcaWideWebp,
+				clipMp4: barcaWideMp4,
+				clipWebm: barcaWideWebm
+			}
+		})
+	}
 };
 
 /** `type` of each clip `<source>`, in the order the browser should try them. */

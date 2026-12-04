@@ -25,7 +25,7 @@
 		"init:registry": "./scripts/init/init.registry.sh",
 		"deploy:markets": "./scripts/deploy-markets.sh",
 		"init:icdc": "npm run init:clearing && npm run init:icdc-engine && npm run init:registry && npm run init:icdc-dev-bootstrap",
-		"test": "tsx --test \"src/tests/**/*.spec.ts\"",
+		"test": "tsx --import ./src/tests/setup/asset-url.register.mjs --test \"src/tests/**/*.spec.ts\"",
 		"restart:icdc": "./scripts/restart.icdc.sh",
 		"restart:vxp": "./scripts/restart.vxp.sh",
 		"playwright:install": "playwright install --with-deps",

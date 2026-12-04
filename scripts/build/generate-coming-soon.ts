@@ -23,11 +23,12 @@ import type { InfoDoc } from '#lib/types/info-doc.ts';
 import { t, type MessageKey } from '#lib/utils/i18n.utils.ts';
 import { isNullish } from '@dfinity/utils';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const STATIC_DIR = join(ROOT_DIR, 'static');
+const SRC_DIR = join(ROOT_DIR, 'src');
 const OUT_DIR = join(ROOT_DIR, 'build-coming-soon');
 
 /** The legal pages these pages link to, served at the app's own paths. */
@@ -85,9 +86,24 @@ const readFontFaces = (css: string): string[] => {
 	});
 };
 
-/** The font files the faces load, as paths under `static/`. */
-const fontFiles = (faces: string[]): string[] =>
-	faces.flatMap((face) => [...face.matchAll(/url\('\/([^']+)'\)/g)].map(([, path]) => path));
+/** A face's `url(...)`, which `src/app.css` gives relative to `src/`. */
+const FONT_URL = /url\('([^']+)'\)/g;
+
+/** Where these pages serve a font file: the app serves it under a hashed name only its build knows. */
+const servedFontPath = (path: string): string => `fonts/${basename(path)}`;
+
+/** The font files the faces load: where each is in the repo and where these pages serve it. */
+const fontFiles = (faces: string[]): { source: string; served: string }[] =>
+	faces.flatMap((face) =>
+		[...face.matchAll(FONT_URL)].map(([, path]) => ({
+			source: join(SRC_DIR, path),
+			served: servedFontPath(path)
+		}))
+	);
+
+/** A face pointing at the font file these pages serve. */
+const servedFace = (face: string): string =>
+	face.replace(FONT_URL, (_, path: string) => `url('/${servedFontPath(path)}')`);
 
 const renderStyles = ({
 	css,
@@ -95,7 +111,7 @@ const renderStyles = ({
 }: {
 	css: string;
 	faces: string[];
-}): string => `${faces.join('\n')}
+}): string => `${faces.map(servedFace).join('\n')}
 :root {
 		${readTokens(css)}
 }
@@ -250,8 +266,12 @@ const main = (): void => {
 
 	const faces = readFontFaces(css);
 
-	for (const asset of [...STATIC_ASSETS, ...fontFiles(faces)]) {
+	for (const asset of STATIC_ASSETS) {
 		cpSync(join(STATIC_DIR, asset), join(OUT_DIR, asset), { recursive: true });
+	}
+
+	for (const { source, served } of fontFiles(faces)) {
+		cpSync(source, join(OUT_DIR, served));
 	}
 
 	// Search Console keeps verifying the property while the page is up.
