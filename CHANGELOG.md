@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.92](https://github.com/ViciApp/vici-app/compare/v1.8.91...v1.8.92) (2026-12-04)
+
+
+### Bug Fixes
+
+* **landing:** on iOS the Markets rows stay drawn while scrolling and across a width change ([#2006](https://github.com/ViciApp/vici-app/issues/2006)) ([5cdb436](https://github.com/ViciApp/vici-app/commit/5cdb43605c7bc30af5eb135a3a8f6456b6d06431))
+
 ## [1.8.91](https://github.com/ViciApp/vici-app/compare/v1.8.90...v1.8.91) (2026-12-04)
 
 
