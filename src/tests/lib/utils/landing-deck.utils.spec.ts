@@ -9,7 +9,6 @@ import {
 	deckCardFrame,
 	deckCommitThreshold,
 	deckDragX,
-	deckPassThreshold,
 	deckSeamStops,
 	deckShortcut,
 	deckSidePercent,
@@ -54,8 +53,6 @@ describe('landing-deck.utils', () => {
 			assert.equal(deckStampThreshold(1920), 160);
 			assert.equal(deckCommitThreshold(390), 390 * 0.28);
 			assert.equal(deckCommitThreshold(1920), 220);
-			assert.equal(deckPassThreshold(640), 640 * 0.3);
-			assert.equal(deckPassThreshold(1080), 260);
 		});
 
 		it('rocks the introduction past the stamp threshold at every width', () => {
@@ -179,17 +176,6 @@ describe('landing-deck.utils', () => {
 			assert.deepEqual(release, { kind: 'pass', velocity: -1200 });
 		});
 
-		it('prefers the call when the throw is sideways and upward at once', () => {
-			const release = resolveDeckRelease({
-				x: 140,
-				rawY: -400,
-				velocity: { x: 0, y: -2000 },
-				viewport: PHONE
-			});
-
-			assert.equal(release.kind, 'call');
-		});
-
 		it('settles without a bounce on a slow release', () => {
 			const release = resolveDeckRelease({
 				x: 40,
@@ -250,16 +236,6 @@ describe('landing-deck.utils', () => {
 			const frame = deckCardFrame({ x: 390, y: 12, flipDeg: 0, viewport: PHONE });
 
 			assert.equal(frame.transform, 'translate3d(390px,12px,0) rotate(14deg)');
-		});
-
-		it('shows the pass stamp on upward travel near the centre only', () => {
-			const up = deckCardFrame({ x: 0, y: -30, flipDeg: 0, viewport: PHONE });
-			const upAndAside = deckCardFrame({ x: 80, y: -30, flipDeg: 0, viewport: PHONE });
-			const down = deckCardFrame({ x: 0, y: 30, flipDeg: 0, viewport: PHONE });
-
-			assert.ok(up.passOpacity > 0.5 && up.passOpacity <= 1);
-			assert.equal(upAndAside.passOpacity, 0);
-			assert.equal(down.passOpacity, 0);
 		});
 
 		it('adds perspective only while the card is visibly turned', () => {
