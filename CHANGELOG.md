@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.8.91](https://github.com/ViciApp/vici-app/compare/v1.8.90...v1.8.91) (2026-12-04)
+
+
+### Bug Fixes
+
+* **landing:** a clip whose autoplay is refused starts on the next tap ([#2001](https://github.com/ViciApp/vici-app/issues/2001)) ([defa373](https://github.com/ViciApp/vici-app/commit/defa3732c601dc72e4de95baa8e08ccdbd4c3628))
+* **landing:** a mostly upward swipe passes, even when it drifts sideways ([#2000](https://github.com/ViciApp/vici-app/issues/2000)) ([f44615a](https://github.com/ViciApp/vici-app/commit/f44615a47edc0b392da5b15e70707d697110d9eb))
+
+
+### Performance Improvements
+
+* **landing:** deck clips carry a keyframe every second, so the first film plays before it has fully downloaded ([#2004](https://github.com/ViciApp/vici-app/issues/2004)) ([62ae7f2](https://github.com/ViciApp/vici-app/commit/62ae7f2cb0d1af4adf01786c673fc9ba42e06722))
+* **landing:** returning visitors keep the footage, portraits and fonts across deploys ([#2002](https://github.com/ViciApp/vici-app/issues/2002)) ([3d2e541](https://github.com/ViciApp/vici-app/commit/3d2e5415cb2369aa704c807ddeb42999598da8e0))
+* **landing:** Safari keeps the landing clips across visits and deploys ([#2005](https://github.com/ViciApp/vici-app/issues/2005)) ([00b18d4](https://github.com/ViciApp/vici-app/commit/00b18d49c160a20c4d7f40baccff1db8aa1a1adf))
+* **landing:** showing Markets restyles only the rows on screen ([#1998](https://github.com/ViciApp/vici-app/issues/1998)) ([1c47862](https://github.com/ViciApp/vici-app/commit/1c4786290ba7c4cbb2c7fa7bc952bb3109a10c9a))
+
 ## [1.8.90](https://github.com/ViciApp/vici-app/compare/v1.8.89...v1.8.90) (2026-12-03)
 
 
