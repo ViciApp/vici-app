@@ -143,6 +143,9 @@ export const LANDING_DECK_CLIP_HANDOFF_MS = 250;
 /** The card underneath loads its clip once the page is idle, at the latest this long after it is laid. */
 export const LANDING_DECK_CLIP_WARM_TIMEOUT_MS = 3000;
 
+/** A clip buffered to within this long of its end counts as all in: the reported end and duration can differ by a frame. */
+export const LANDING_DECK_CLIP_END_SLACK_MS = 50;
+
 /** Back on the cards, the deck's clip plays again once Markets has faded out, not during the fade. */
 export const LANDING_DECK_CLIP_RESUME_MS = 260;
 

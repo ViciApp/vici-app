@@ -8,6 +8,8 @@ import { loadLanding, type LandingSnapshot } from '#lib/services/landing.service
 import type { LandingDeckCard, LandingDeckSeries } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
 import { onIdleOutsideGesture, startPolling } from '#lib/utils/async.utils.ts';
+import { isTopClipLoaded } from '#lib/utils/landing-deck-clip.utils.ts';
+import type { DeckItem } from '#lib/utils/landing-deck-table.utils.ts';
 import { toLandingDeckCard } from '#lib/utils/landing-deck.utils.ts';
 import { landingPriceHistory } from '#lib/utils/landing-markets.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
@@ -28,6 +30,8 @@ export class LandingDeckFeed {
 	readonly #markets = new SvelteMap<string, Market>();
 	readonly #histories = new SvelteMap<string, NonNullable<LandingDeckCard['history']>>();
 	readonly #answered = new SvelteSet<string>();
+	// Series whose clip no longer needs the network.
+	readonly #clipsLoaded = new SvelteSet<string>();
 	// A scheduled series joins the deck within a minute of its start.
 	readonly #now = fromStore(minuteTick_ms);
 
@@ -54,6 +58,22 @@ export class LandingDeckFeed {
 
 	card(seriesId: string): LandingDeckCard | undefined {
 		return this.cards.find(({ entry }) => entry.seriesId === seriesId);
+	}
+
+	clipLoaded(seriesId: string): void {
+		this.#clipsLoaded.add(seriesId);
+	}
+
+	/**
+	 * The card underneath loads its clip only once this is true, so the film on
+	 * screen gets the whole bandwidth before the next one starts.
+	 */
+	topClipLoaded(items: readonly DeckItem[]): boolean {
+		return isTopClipLoaded({
+			items,
+			loaded: this.#clipsLoaded,
+			card: (seriesId) => this.card(seriesId)
+		});
 	}
 
 	/** Read now, then keep the prices fresh. Returns the stop function. */

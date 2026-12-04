@@ -15,6 +15,7 @@
 	} from '#lib/constants/landing.constants.ts';
 	import { landingClaimStore } from '#lib/stores/landing-claim.store.ts';
 	import type { LandingDeckFilm } from '#lib/types/landing.ts';
+	import { isDeckClipLoaded } from '#lib/utils/landing-deck-clip.utils.ts';
 	import {
 		deckFilmCut,
 		deckSeamStops,
@@ -30,9 +31,18 @@
 		playing?: boolean;
 		/** The still is the first thing the visitor sees: fetch it ahead of everything else. */
 		priority?: boolean;
+		/** The clip no longer needs the network: its whole file is in, the browser stopped loading it, or it failed. */
+		onloaded?: () => void;
 	}
 
-	const { entry, viewport, clip = false, playing = false, priority = false }: Props = $props();
+	const {
+		entry,
+		viewport,
+		clip = false,
+		playing = false,
+		priority = false,
+		onloaded = () => {}
+	}: Props = $props();
 
 	// Fold, unfold or rotate: the cut follows the window, upright or wide.
 	const { cut, focus } = $derived(deckFilmCut({ entry, viewport }));
@@ -90,6 +100,12 @@
 		}
 	};
 
+	const reportIfLoaded = ({ currentTarget }: Event & { currentTarget: HTMLVideoElement }): void => {
+		if (isDeckClipLoaded(currentTarget)) {
+			onloaded();
+		}
+	};
+
 	// Only a clip of the same file that went away in this same update hands
 	// over its frame: one left from an earlier visit is stale.
 	$effect(() => {
@@ -137,14 +153,20 @@
 			disablepictureinpicture
 			loop
 			muted
+			oncanplaythrough={reportIfLoaded}
 			onloadedmetadata={resume}
+			onprogress={reportIfLoaded}
+			onsuspend={onloaded}
 			playsinline
 			preload="auto"
 			tabindex="-1"
 		>
 			<source src={cut.clipWebm} type={LANDING_DECK_CLIP_TYPE_WEBM} />
 			<source
-				onerror={() => (failedClip = cut.clipMp4)}
+				onerror={() => {
+					failedClip = cut.clipMp4;
+					onloaded();
+				}}
 				src={cut.clipMp4}
 				type={LANDING_DECK_CLIP_TYPE_MP4}
 			/>

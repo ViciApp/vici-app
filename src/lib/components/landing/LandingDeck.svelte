@@ -578,11 +578,13 @@
 					{backChart}
 					{card}
 					clip={clipAllowed}
+					clipAboveLoaded={feed.topClipLoaded(items)}
 					enterFrom={item.enterFrom}
 					first={item.first}
 					hand={item.place === 'top' ? hand : undefined}
 					motion={item.motion}
 					onchallenge={nonNullish(onchallenge) ? () => onchallenge(item.seriesId) : undefined}
+					oncliploaded={() => feed.clipLoaded(item.seriesId)}
 					onpress={takeover}
 					onprogress={setUnderProgress}
 					{onrelease}

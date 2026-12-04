@@ -40,6 +40,8 @@
 		first?: boolean;
 		/** Whether the footage may be a clip at all (off for data saver and reduced motion). */
 		clip?: boolean;
+		/** The top card's clip no longer needs the network: only then may this one, underneath, load its own. */
+		clipAboveLoaded?: boolean;
 		playing?: boolean;
 		hand?: ComponentProps<typeof LandingDeckHand>['phase'];
 		/** Reduced-motion introduction: both stamps shown at once, nothing moves. */
@@ -51,6 +53,8 @@
 		onrelease?: (release: DeckPointerRelease) => void;
 		/** How far the card is toward a stamp, 0 to 1, on every frame it is the top card. */
 		onprogress?: (progress: number) => void;
+		/** This card's clip no longer needs the network. */
+		oncliploaded?: () => void;
 	}
 
 	const {
@@ -62,6 +66,7 @@
 		enterFrom,
 		first = false,
 		clip = false,
+		clipAboveLoaded = true,
 		playing = false,
 		hand,
 		posed = false,
@@ -69,7 +74,8 @@
 		onchallenge,
 		onpress = () => {},
 		onrelease = () => {},
-		onprogress = () => {}
+		onprogress = () => {},
+		oncliploaded
 	}: Props = $props();
 
 	const PROMOTE_MS = 280;
@@ -83,11 +89,13 @@
 
 	// The card underneath loads its clip, paused, once the page is idle: when
 	// it comes up the film is already there and plays at once, as the top card's
-	// does. Never while a finger is down: a swipe carries no video work.
+	// does. Never while a finger is down: a swipe carries no video work. And
+	// only behind the top card's clip: on a slow link two films sharing the
+	// bandwidth would leave the one on screen on its still.
 	let clipWarm = $state(false);
 
 	$effect(() => {
-		if (!clip || place !== 'under' || clipWarm) {
+		if (!clip || place !== 'under' || clipWarm || !clipAboveLoaded) {
 			return;
 		}
 
@@ -273,6 +281,7 @@
 	<LandingDeckArt
 		clip={clip && (place !== 'under' || clipWarm)}
 		entry={card.entry}
+		onloaded={oncliploaded}
 		playing={playing && place === 'top'}
 		priority={first}
 		{viewport}
