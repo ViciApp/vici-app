@@ -12,8 +12,9 @@
 # keyframe every second, clusters of about a second and the cues ahead of the
 # media, at a quality that keeps its size close to the one-keyframe encode.
 # The codec string in `LANDING_DECK_CLIP_TYPE_WEBM` and the filenames stay.
-# A clip that already has a keyframe every second is left alone, so running it
-# again changes nothing. The MP4 fallbacks need no pass: Safari plays them while
+# A clip that already has a keyframe every second is not re-encoded, only
+# remuxed into that layout with its streams copied, so running it again gives
+# the same bytes. The MP4 fallbacks need no pass: Safari plays them while
 # they download, and they are encoded with `-movflags +faststart`.
 #
 # Needs ffmpeg with libsvtav1 (`brew install ffmpeg`).
@@ -32,31 +33,35 @@ PRESET=4
 CLUSTER_MS=1000
 CUES_SPACE_BYTES=512
 
-# The longest stretch, in seconds, between two keyframes or from the last
-# keyframe to the end of the clip.
+# The longest stretch, in seconds, from the start to the first keyframe,
+# between two keyframes, or from the last keyframe to the end of the clip.
 max_keyframe_gap_s() {
 	local duration
 	duration="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$1")"
 	ffprobe -v error -select_streams v:0 -show_entries packet=pts_time,flags -of csv=p=0 "$1" |
 		awk -F, -v end="$duration" '
-			$2 ~ /K/ { if (seen && $1 - last > gap) gap = $1 - last; last = $1; seen = 1 }
+			$2 ~ /K/ { if ($1 - last > gap) gap = $1 - last; last = $1 }
 			END { if (end - last > gap) gap = end - last; print gap }'
 }
 
+LAYOUT=(-map_metadata -1 -fflags +bitexact
+	-cluster_time_limit "$CLUSTER_MS" -cues_to_front 1 -reserve_index_space "$CUES_SPACE_BYTES")
+
 for SRC in "$DIR"/*.webm; do
+	OUT="$TMP/$(basename "$SRC")"
+
 	if awk -v gap="$(max_keyframe_gap_s "$SRC")" -v max="$KEYFRAME_INTERVAL_S" \
 		'BEGIN { exit !(gap <= max + 0.05) }'; then
-		echo "kept $SRC"
+		ffmpeg -hide_banner -loglevel error -y -i "$SRC" -map 0:v:0 -c copy "${LAYOUT[@]}" "$OUT"
+		mv "$OUT" "$SRC"
+		echo "remuxed $SRC"
 		continue
 	fi
 
 	FPS="$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$SRC")"
 	GOP="$(awk -v r="$FPS" -v s="$KEYFRAME_INTERVAL_S" 'BEGIN { split(r, f, "/"); print int(f[1] / f[2] * s) }')"
-	OUT="$TMP/$(basename "$SRC")"
-	ffmpeg -hide_banner -loglevel error -y -i "$SRC" -map 0:v:0 -an -map_metadata -1 -fflags +bitexact \
-		-c:v libsvtav1 -preset "$PRESET" -crf "$CRF" -g "$GOP" -pix_fmt yuv420p \
-		-cluster_time_limit "$CLUSTER_MS" -cues_to_front 1 -reserve_index_space "$CUES_SPACE_BYTES" \
-		"$OUT"
+	ffmpeg -hide_banner -loglevel error -y -i "$SRC" -map 0:v:0 -an \
+		-c:v libsvtav1 -preset "$PRESET" -crf "$CRF" -g "$GOP" -pix_fmt yuv420p "${LAYOUT[@]}" "$OUT"
 	mv "$OUT" "$SRC"
 	echo "encoded $SRC"
 done
