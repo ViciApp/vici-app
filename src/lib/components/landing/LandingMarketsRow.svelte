@@ -158,6 +158,14 @@
 		contain-intrinsic-block-size: auto 44px;
 	}
 
+	/* iOS WebKit draws a skipped row only once a fast scroll settles, so rows
+	   flash empty while the list flies, and a row already drawn keeps its old
+	   layout when the width crosses a breakpoint (a foldable closing on
+	   Markets). There every row stays drawn. */
+	:global(html[data-ios]) .lmr {
+		content-visibility: visible;
+	}
+
 	/* A deck call adds its line under the question. */
 	.lmr.is-called {
 		contain-intrinsic-block-size: auto 60px;

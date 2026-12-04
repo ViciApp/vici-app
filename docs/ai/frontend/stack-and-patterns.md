@@ -423,7 +423,10 @@ top-of-book price.
   its rows `content-visibility: auto` with `contain-intrinsic-block-size:
 auto <content height>` (the row less its padding, or the scroll height
   changes): showing the view then restyles only the rows on screen, not
-  every row at once.
+  every row at once. On iOS (`html[data-ios]`) the rows stay
+  `content-visibility: visible`: WebKit leaves skipped rows empty until a
+  fast scroll settles and keeps a drawn row's old layout when the width
+  crosses a breakpoint.
 - In code that runs every frame, read the viewport from a binding
   (`<svelte:window bind:innerWidth>`), not `window.innerWidth`: the live
   read forces a style and layout pass whenever the page is dirty.
