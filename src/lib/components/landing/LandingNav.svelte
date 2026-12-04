@@ -131,7 +131,7 @@
 	}
 
 	.ln {
-		--ln-pad: clamp(16px, 3vw, 32px);
+		--ln-pad: var(--lp-gutter);
 		--ln-out: var(--lp-out);
 		position: fixed;
 		inset: 0 0 auto 0;
