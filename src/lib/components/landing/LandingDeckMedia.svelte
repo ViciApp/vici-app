@@ -8,6 +8,7 @@
 <script lang="ts">
 	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { autoplayClip } from '#lib/actions/autoplay-clip.ts';
 	import {
 		LANDING_DECK_CLIP_HANDOFF_MS,
 		LANDING_DECK_CLIP_TYPE_MP4,
@@ -65,21 +66,6 @@
 	// The clip that failed to load, so a rotation to the other cut tries again.
 	let failedClip = $state<string>();
 	const showClip = $derived(clip && failedClip !== cut.clipMp4);
-
-	$effect(() => {
-		if (isNullish(video)) {
-			return;
-		}
-
-		if (!playing || resting) {
-			video.pause();
-
-			return;
-		}
-
-		// Autoplay can be refused (data saver, low power): the still stays.
-		video.play().catch(() => {});
-	});
 
 	// Taken when this clip mounts, applied once it knows its length.
 	let resumeAt: number | undefined;
@@ -141,6 +127,7 @@
 			playsinline
 			preload="auto"
 			tabindex="-1"
+			use:autoplayClip={playing && !resting}
 		>
 			<source src={cut.clipWebm} type={LANDING_DECK_CLIP_TYPE_WEBM} />
 			<source
