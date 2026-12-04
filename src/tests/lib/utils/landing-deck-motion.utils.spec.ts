@@ -161,6 +161,13 @@ describe('landing-deck-motion.utils', () => {
 			assert.equal(motion.release()?.kind, 'pass');
 		});
 
+		it('resolves an upward throw that drifts sideways to a pass', () => {
+			const { motion } = setup();
+			drag({ motion, dx: 120, dy: -260, ms: 200 });
+
+			assert.equal(motion.release()?.kind, 'pass');
+		});
+
 		it('springs a short drag back to rest', () => {
 			const { motion, run, last } = setup();
 			drag({ motion, dx: 40, ms: 600 });
