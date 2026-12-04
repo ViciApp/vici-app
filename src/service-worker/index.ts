@@ -165,14 +165,28 @@ interface MediaAnswer {
 // One download per clip, shared by every range asked of it while it arrives.
 const mediaDownloads = new Map<string, Promise<MediaDownload | undefined>>();
 
+// Clips Cache Storage refused to keep (quota): without this, every later
+// range of one would start another whole-file download.
+const unstorableMedia = new Set<string>();
+
 const storeMedia = async ({
 	url,
 	download,
 	size,
 	contentType
 }: Omit<MediaDownload, 'stored'> & { url: string }): Promise<void> => {
+	let blob: Blob;
+
 	try {
-		const blob = await download.complete;
+		blob = await download.complete;
+	} catch (_err) {
+		// A clip that did not arrive whole is not kept: the next request tries again.
+		mediaDownloads.delete(url);
+
+		return;
+	}
+
+	try {
 		const cache = await caches.open(MEDIA_CACHE);
 
 		await cache.put(
@@ -182,7 +196,7 @@ const storeMedia = async ({
 			})
 		);
 	} catch (_err) {
-		// A clip that did not arrive whole is not kept: the next visit tries again.
+		unstorableMedia.add(url);
 	} finally {
 		mediaDownloads.delete(url);
 	}
@@ -241,6 +255,10 @@ const joinMediaDownload = (url: string): Promise<MediaDownload | undefined> => {
 const handleMedia = async (request: Request): Promise<MediaAnswer> => {
 	const { url } = request;
 	const header = request.headers.get('range');
+
+	if (unstorableMedia.has(url)) {
+		return { response: await fetch(request), stored: Promise.resolve() };
+	}
 
 	const cached = await (await caches.open(MEDIA_CACHE)).match(url);
 
