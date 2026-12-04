@@ -45,7 +45,7 @@
 		z-index: 25;
 		box-sizing: border-box;
 		width: max-content;
-		max-width: calc(100vw - 2 * clamp(16px, 3vw, 32px));
+		max-width: calc(100vw - 2 * var(--lp-gutter));
 		padding: 10px 16px;
 		border-radius: 20px;
 		background: var(--film-glass);
