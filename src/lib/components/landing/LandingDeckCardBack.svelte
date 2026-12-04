@@ -131,8 +131,7 @@
 		display: grid;
 		grid-template-rows: minmax(0, 1fr);
 		align-items: end;
-		padding: calc(72px + env(safe-area-inset-top, 0px)) var(--deck-pad)
-			calc(138px + env(safe-area-inset-bottom, 0px));
+		padding: var(--deck-top) var(--deck-pad) var(--deck-foot);
 		background: color-mix(in srgb, var(--film-bg) 94%, transparent);
 		opacity: 0;
 		pointer-events: none;
@@ -494,6 +493,70 @@
 
 		.facts {
 			gap: 12px;
+		}
+	}
+
+	/* A phone on its side: one column would run under the call bar, so the
+	   back takes the two wide columns, packed into the strip between the top
+	   bar and the call bar (a flipped card shows no line over the bar). */
+	@media (orientation: landscape) and (max-height: 500px) {
+		.back {
+			padding-bottom: calc(var(--deck-bar-bottom) + var(--deck-bar-height) + 12px);
+		}
+
+		/* The columns fill the strip's full height, which Safari then knows,
+		   so the chart gives up height instead of running under the bar. */
+		.in {
+			display: grid;
+			grid-template-rows: minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+			column-gap: 32px;
+			align-items: stretch;
+			max-width: 1180px;
+			height: 100%;
+			margin: 0 auto;
+		}
+
+		.lead,
+		.facts {
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+			gap: 10px;
+			min-height: 0;
+		}
+
+		.cat {
+			margin-bottom: 0;
+		}
+
+		.price .says {
+			flex-basis: auto;
+		}
+
+		.in .chart {
+			flex: 1 1 0;
+			min-height: 48px;
+		}
+
+		/* An unpriced or loading chart holds a taller floor elsewhere; here it
+		   takes the height the column has left. */
+		.in .chart :global(.pch-empty),
+		.in .chart :global(.pch-skeleton) {
+			min-height: 0;
+		}
+
+		.soc {
+			padding-top: 0;
+			border-top: 0;
+		}
+
+		dl {
+			padding-top: 10px;
+		}
+
+		dd {
+			font-size: 13px;
 		}
 	}
 

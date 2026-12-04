@@ -59,7 +59,7 @@
 	.lines {
 		position: absolute;
 		right: 0;
-		bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+		bottom: var(--deck-lines-bottom);
 		left: 0;
 		z-index: 6;
 		height: 36px;

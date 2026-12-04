@@ -55,7 +55,7 @@
 <style lang="postcss">
 	.bar {
 		position: absolute;
-		bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+		bottom: var(--deck-bar-bottom);
 		left: 50%;
 		z-index: 6;
 		display: grid;
@@ -75,7 +75,7 @@
 	}
 
 	.call {
-		height: 54px;
+		height: var(--deck-bar-height);
 		border-radius: 999px;
 		background: color-mix(in srgb, var(--film-bg) 62%, transparent);
 		box-shadow: inset 0 0 0 1.5px currentColor;
@@ -105,7 +105,7 @@
 		display: grid;
 		align-content: center;
 		justify-items: center;
-		height: 54px;
+		height: var(--deck-bar-height);
 	}
 
 	.pass {
