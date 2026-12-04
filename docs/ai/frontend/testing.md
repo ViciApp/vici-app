@@ -18,7 +18,9 @@
   and `test`. The one spec under `src/tests/lib/components/`
   (`authn/Authn.spec.ts`) reads the component's source as text.
 - **Pure-logic specs run on Node's built-in runner** until Vitest lands:
-  `npm test` (`tsx --test`, which resolves the `#lib` alias) picks up
+  `npm test` (`tsx --test`, which resolves the `#lib` alias, plus a hook
+  that turns a bundled asset's `?url` import into its path; see
+  [`structure.md`](./structure.md#bundled-assets-not-static)) picks up
   `src/tests/**/*.spec.ts`. Use `node:test` + `node:assert/strict`, import
   only modules with no Svelte / SvelteKit / env dependencies, and keep the
   mirror-`src/` layout below (`eslint.config.js` lifts

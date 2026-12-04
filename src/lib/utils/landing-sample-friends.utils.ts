@@ -1,6 +1,6 @@
 import {
 	LANDING_FRIEND_GUESS,
-	LANDING_SAMPLE_FRIEND_PORTRAIT_DIR,
+	LANDING_SAMPLE_FRIEND_PORTRAITS,
 	LANDING_SAMPLE_FRIENDS,
 	LANDING_SAMPLE_OTHERS_MIN,
 	LANDING_SAMPLE_OTHERS_SPAN,
@@ -49,7 +49,7 @@ export const landingAvatarFace = (handle: string): LandingAvatarFace => {
 	if (isLandingSampleFriend(name)) {
 		return {
 			kind: 'portrait',
-			src: `${LANDING_SAMPLE_FRIEND_PORTRAIT_DIR}/${name}.jpg`
+			src: LANDING_SAMPLE_FRIEND_PORTRAITS[name]
 		};
 	}
 

@@ -53,11 +53,11 @@ describe('landingAvatarFace', () => {
 	it('draws a sample friend by portrait', () => {
 		assert.deepEqual(landingAvatarFace('gio'), {
 			kind: 'portrait',
-			src: '/landing/friends/gio.jpg'
+			src: '/src/lib/assets/landing/friends/gio.jpg'
 		});
 		assert.deepEqual(landingAvatarFace('@Anto'), {
 			kind: 'portrait',
-			src: '/landing/friends/anto.jpg'
+			src: '/src/lib/assets/landing/friends/anto.jpg'
 		});
 	});
 

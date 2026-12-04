@@ -1,3 +1,6 @@
+import esportsPoster from '#lib/assets/landing/live/esports.jpg?url';
+import esportsMp4 from '#lib/assets/landing/live/esports.mp4?url';
+import esportsWebm from '#lib/assets/landing/live/esports.webm?url';
 import type { LandingSampleFriend } from '#lib/constants/landing-sample-friends.constants.ts';
 import type {
 	LandingLiveEventConfig,
@@ -301,9 +304,9 @@ const ESPORTS: LandingLiveEventConfig = {
 	pauseLabel: 'landing.live.esports.pause',
 	pauseFeed: 'landing.live.esports.pause_feed',
 	footage: {
-		poster: '/landing/live/esports.jpg',
-		webm: '/landing/live/esports.webm',
-		mp4: '/landing/live/esports.mp4'
+		poster: esportsPoster,
+		webm: esportsWebm,
+		mp4: esportsMp4
 	}
 };
 

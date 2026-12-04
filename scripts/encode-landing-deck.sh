@@ -3,7 +3,7 @@
 # encode-landing-deck.sh: give the landing deck WebM clips a keyframe every second.
 #
 # Usage:
-#   ./scripts/encode-landing-deck.sh [dir]   (default: static/landing/deck)
+#   ./scripts/encode-landing-deck.sh [dir]   (default: src/lib/assets/landing/deck)
 #
 # When a deck card takes over a clip from the title cover it seeks to the
 # cover's frame. Chrome resolves a seek in a WebM only from a keyframe at or
@@ -21,7 +21,7 @@
 
 set -euo pipefail
 
-DIR="${1:-static/landing/deck}"
+DIR="${1:-src/lib/assets/landing/deck}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

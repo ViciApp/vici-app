@@ -320,7 +320,7 @@ early. _"By"_ 4 hours.
 
 The data role reads the text face through its own token, so the figures
 can move to another face in one edit. All three families are self-hosted
-under `static/fonts/`; see the `@font-face`
+under `src/lib/assets/fonts/`; see the `@font-face`
 block at the top of [`src/app.css`](../../../src/app.css).
 
 ### 5.2 Headline face
@@ -360,10 +360,10 @@ rule sits in `@layer base` and any class that names a face wins.
   so Tailwind also generates a `font-headline` utility. The fallback
   keeps the layout close while the file swaps in: `--font-headline`
   falls back to Hanken Grotesk.
-- It is a self-hosted Latin-subset woff2 under `static/fonts/`, SIL
-  Open Font License 1.1 like the triad, preloaded in `src/app.html`
-  next to Hanken Grotesk because the first signed-in screen shows a
-  heading.
+- It is a self-hosted Latin-subset woff2 under `src/lib/assets/fonts/`,
+  SIL Open Font License 1.1 like the triad, preloaded by the app shell
+  (`PRELOADED_FONTS`) next to Hanken Grotesk because the first signed-in
+  screen shows a heading.
 
 ### 5.3 Type roles
 

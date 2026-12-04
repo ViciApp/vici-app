@@ -41,7 +41,8 @@ src/
 │   ├── constants/          Static config / lookup tables / routes / canister IDs
 │   ├── utils/              Pure helpers: no I/O, no DOM
 │   ├── actions/            Svelte `use:` actions (e.g. click-outside)
-│   ├── assets/             Bundled assets imported by code (flags/ behind COUNTRY_FLAGS)
+│   ├── assets/             Bundled assets imported by code: flags/ behind COUNTRY_FLAGS,
+│   │                       fonts/, landing/ footage and portraits (see below)
 │   ├── env/                Runtime env types
 │   └── api-client/         The HTTP API client: typed /api/v1 wrappers, the
 │                           candid wire mappers and the cookie-session store
@@ -51,6 +52,32 @@ src/
 ├── tests/                  Unit tests mirroring src/ (see testing.md)
 └── declarations/           Generated bindings (DO NOT hand-edit)
 ```
+
+### Bundled assets, not `static/`
+
+A file the code or the CSS points at (a font, a still, a clip, a portrait)
+lives under `src/lib/assets/` and is imported: `import url from
+'#lib/assets/<path>?url'` in TS, a path relative to the stylesheet in CSS.
+The build then serves it under `/_app/immutable/assets/` with a hash of its
+bytes in the name, which nginx caches for a year (`nginx.web.conf`): a
+returning visitor never downloads it again, and a changed file gets a new
+name, so nobody keeps the old one. `static/` keeps only the files whose
+public address is fixed by something outside the code (`favicon.png`,
+`robots.txt`, `manifest.webmanifest`, verification files, images other
+sites link to, such as the link-preview images); nginx sends them with no
+`Cache-Control`, so a browser revalidates them, and every deploy gives them
+a new `ETag`. The market covers still under `static/markets/` predate this
+rule and move to `src/lib/assets/` when next touched.
+
+- Import each file by its name (no `import.meta.glob` in a module a spec
+  imports): `npm test` and the Playwright specs run on Node, where a hook
+  (`src/tests/setup/asset-url.hooks.mjs`, registered by `npm test` and by
+  `playwright.config.ts`) gives a `?url` import the file's path from the
+  repository root, as the dev server does.
+- A URL only the build knows that the app shell needs (the font
+  preloads) is put into `src/app.html` by `src/hooks.server.ts`.
+- The service worker leaves a ranged request (a video) to the browser's
+  HTTP cache: Cache Storage cannot hold a partial response.
 
 ### Components: feature folders today
 

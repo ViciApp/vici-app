@@ -1,3 +1,5 @@
+import { PRELOADED_FONTS } from '#lib/constants/fonts.constants.ts';
+import { fontPreloadLinks } from '#lib/utils/font-preload.utils.ts';
 import { landingCoverShellScript } from '#lib/utils/landing-cover-shell.utils.ts';
 import type { Handle } from '@sveltejs/kit/hooks';
 
@@ -9,6 +11,14 @@ import type { Handle } from '@sveltejs/kit/hooks';
  */
 const LANDING_COVER_MARKER = '<!-- landing-cover -->';
 
+/**
+ * Where the shell's head preloads the first screen's fonts: their files are
+ * served under hashed names, which only the build knows.
+ */
+const FONT_PRELOADS_MARKER = '<!-- font-preloads -->';
+
+const FONT_PRELOADS = fontPreloadLinks(PRELOADED_FONTS);
+
 let coverScript: Promise<string> | undefined;
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -17,6 +27,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const script = await coverScript;
 
 	return await resolve(event, {
-		transformPageChunk: ({ html }) => html.replace(LANDING_COVER_MARKER, script)
+		transformPageChunk: ({ html }) =>
+			html.replace(FONT_PRELOADS_MARKER, FONT_PRELOADS).replace(LANDING_COVER_MARKER, script)
 	});
 };

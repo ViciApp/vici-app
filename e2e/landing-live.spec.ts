@@ -13,6 +13,7 @@ import { landingLiveUpcomingWords } from '../src/lib/utils/landing-live-words.ut
 import { landingLiveEarns, landingLiveSidePrice } from '../src/lib/utils/landing-live.utils';
 import { uniqueEmail, uniqueHandle } from './pages/app.page';
 import { english, LandingLiveRoom, LandingPage } from './pages/landing.page';
+import { bundledAssetUrl } from './support/bundled-asset';
 import { apiUrl, expect, test } from './support/fixtures';
 import { escapeRegExp } from './support/regexp';
 
@@ -203,9 +204,12 @@ test.describe('landing live rooms', () => {
 
 		expect(footage).toBeDefined();
 
-		// The footage: a poster and a source per codec, all served. Playback is
-		// not asserted: headless codecs differ.
-		await expect(room.video).toHaveAttribute('poster', footage?.poster ?? '');
+		// The footage: a poster and a source per codec, each at its bundled
+		// (hashed) address, all served. Playback is not asserted: headless
+		// codecs differ.
+		await expect(room.video).toHaveAttribute('poster', bundledAssetUrl(footage?.poster ?? ''));
+
+		const poster = (await room.video.getAttribute('poster')) ?? '';
 
 		const sources = await room.video.evaluate((video) =>
 			Array.from(video.querySelectorAll('source'), (source) => ({
@@ -215,16 +219,16 @@ test.describe('landing live rooms', () => {
 		);
 
 		expect(sources).toEqual([
-			{ src: footage?.webm, type: 'video/webm' },
-			{ src: footage?.mp4, type: 'video/mp4' }
+			{ src: expect.stringMatching(bundledAssetUrl(footage?.webm ?? '')), type: 'video/webm' },
+			{ src: expect.stringMatching(bundledAssetUrl(footage?.mp4 ?? '')), type: 'video/mp4' }
 		]);
 
 		for (const [path, type] of [
-			[footage?.poster, 'image/jpeg'],
-			[footage?.webm, 'video/webm'],
-			[footage?.mp4, 'video/mp4']
+			[poster, 'image/jpeg'],
+			[sources[0].src ?? '', 'video/webm'],
+			[sources[1].src ?? '', 'video/mp4']
 		] as const) {
-			const response = await page.request.head(path ?? '');
+			const response = await page.request.head(path);
 
 			expect(response.status(), path).toBe(200);
 			expect(response.headers()['content-type'], path).toContain(type);
