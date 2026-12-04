@@ -48,7 +48,7 @@ src/
 │                           candid wire mappers and the cookie-session store
 │                           (see api-client.md)
 │
-├── service-worker/         Navigation-fallback worker (see its header)
+├── service-worker/         Navigation fallback and build-asset cache (see its header)
 ├── tests/                  Unit tests mirroring src/ (see testing.md)
 └── declarations/           Generated bindings (DO NOT hand-edit)
 ```
@@ -76,8 +76,15 @@ rule and move to `src/lib/assets/` when next touched.
   repository root, as the dev server does.
 - A URL only the build knows that the app shell needs (the font
   preloads) is put into `src/app.html` by `src/hooks.server.ts`.
-- The service worker leaves a ranged request (a video) to the browser's
-  HTTP cache: Cache Storage cannot hold a partial response.
+- A video asks for its file in byte ranges, and WebKit keeps no partial
+  (206) response in its HTTP cache, so Safari would download every clip
+  again on every visit. The service worker answers a ranged request for a
+  bundled file itself: it downloads the whole file once, serves every range
+  from that one download while it arrives, keeps it in the `vici-media`
+  cache, which survives deploys, and slices later ranges from there. On
+  activate it drops any file the new build no longer lists, so the cache
+  never holds more than the current footage. The range logic is
+  `#lib/utils/byte-range.utils.ts`.
 
 ### Components: feature folders today
 
