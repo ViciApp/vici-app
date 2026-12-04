@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { isNullish, nonNullish } from '@dfinity/utils';
+	import { nonNullish } from '@dfinity/utils';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { autoplayClip } from '#lib/actions/autoplay-clip.ts';
 	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingLiveFootage } from '#lib/types/landing-live.ts';
@@ -31,7 +32,6 @@
 
 	const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
 
-	let video = $state<HTMLVideoElement | undefined>(undefined);
 	let visible = $state(true);
 
 	$effect(() => {
@@ -43,18 +43,7 @@
 		return () => document.removeEventListener('visibilitychange', onvisibility);
 	});
 
-	$effect(() => {
-		if (isNullish(video)) {
-			return;
-		}
-
-		if (running && visible && !reduced.current && !prefersSavedData()) {
-			// A refused autoplay leaves the poster, which is the fallback anyway.
-			video.play().catch(() => {});
-		} else {
-			video.pause();
-		}
-	});
+	const playing = $derived(running && visible && !reduced.current && !prefersSavedData());
 </script>
 
 <div
@@ -70,7 +59,6 @@
 		</button>
 	{:else}
 		<video
-			bind:this={video}
 			aria-label={t({ locale: $localeStore, key: 'landing.live.footage_aria' })}
 			disablepictureinpicture
 			loop
@@ -78,6 +66,7 @@
 			playsinline
 			poster={footage.poster}
 			preload="none"
+			use:autoplayClip={playing}
 		>
 			<source src={footage.webm} type="video/webm" />
 			<source src={footage.mp4} type="video/mp4" />
