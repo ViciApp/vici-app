@@ -8,6 +8,7 @@ import type { LandingMarketsHistory } from '#lib/types/landing-markets.ts';
 import type { LandingRead } from '#lib/types/landing.ts';
 import type { Market } from '#lib/types/market.ts';
 import { probabilityToPercent } from '#lib/utils/format.utils.ts';
+import { hasLandingPicture } from '#lib/utils/landing-deck.utils.ts';
 import {
 	deriveMarketPriceSeries,
 	priceHistoryPeriodNs
@@ -48,17 +49,29 @@ export const compareBySoonest = (a: Market, b: Market): number => {
 
 /**
  * The "Trending" market: the most traded callable market, the same volume
- * signal as the app's Trending rail. Ties (a fresh catalog, or a read that
+ * signal as the app's Trending rail. It shows as a banner, and generated
+ * artwork stretched that wide reads as a blur, so a market with a picture of
+ * its own comes first while any is open. Ties (a fresh catalog, or a read that
  * carries no volume) fall to the one settling soonest.
  */
-export const pickTrendingMarket = (markets: Market[]): Market | undefined =>
-	[...markets].sort((a, b) => {
+export const pickTrendingMarket = (markets: Market[]): Market | undefined => {
+	const pictured = ({ id, coverUrl }: Market): number =>
+		Number(hasLandingPicture({ seriesId: id, coverUrl }));
+
+	return [...markets].sort((a, b) => {
+		const picture = pictured(b) - pictured(a);
+
+		if (picture !== 0) {
+			return picture;
+		}
+
 		if (a.totalVolume !== b.totalVolume) {
 			return a.totalVolume > b.totalVolume ? -1 : 1;
 		}
 
 		return compareBySoonest(a, b);
 	})[0];
+};
 
 /** Lower-cased, accent-folded, whitespace-collapsed text for matching. */
 export const normalizeSearchText = (text: string): string =>
