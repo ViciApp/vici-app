@@ -31,6 +31,14 @@
 	--font-sans: var(--font-display);
 	--ease: var(--ease-vici);
 	--terracotta: #b5462c;
+	/* Side gutter of every landing surface. In landscape the notch or the
+	   Dynamic Island sits over one side, so the gutter grows to clear it on
+	   both sides and the layout stays centred. */
+	--lp-gutter: max(
+		clamp(16px, 3vw, 32px),
+		env(safe-area-inset-left, 0px),
+		env(safe-area-inset-right, 0px)
+	);
 }
 
 [data-theme='light'] {

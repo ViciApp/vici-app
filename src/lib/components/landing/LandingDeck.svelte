@@ -623,7 +623,7 @@
 	   the call bar's) live in landing.css, with their landscape values. */
 	.landing-deck {
 		--deck-ease: var(--lp-out);
-		--deck-pad: clamp(16px, 3vw, 32px);
+		--deck-pad: var(--lp-gutter);
 
 		position: fixed;
 		inset: 0;

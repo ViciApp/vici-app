@@ -520,7 +520,7 @@
 
 <style lang="postcss">
 	.lm {
-		--lm-pad: clamp(16px, 3vw, 32px);
+		--lm-pad: var(--lp-gutter);
 		--lm-top: calc(72px + env(safe-area-inset-top, 0px));
 		/* Where the category bar hangs: under the search, or under the top
 		   bar while a phone has the search hidden. */
