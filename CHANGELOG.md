@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.94](https://github.com/ViciApp/vici-app/compare/v1.8.93...v1.8.94) (2026-12-05)
+
+
+### Bug Fixes
+
+* **landing:** the Trending banner shows a market with a picture of its own ([#2011](https://github.com/ViciApp/vici-app/issues/2011)) ([3921810](https://github.com/ViciApp/vici-app/commit/392181048032627bd95abec497816c0c499a7db1))
+
 ## [1.8.93](https://github.com/ViciApp/vici-app/compare/v1.8.92...v1.8.93) (2026-12-05)
 
 
