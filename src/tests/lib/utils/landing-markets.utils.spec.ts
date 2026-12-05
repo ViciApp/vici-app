@@ -25,14 +25,16 @@ const market = ({
 	status = 'Open',
 	expiryDate = BigInt(NOW_MS + 1_000_000),
 	totalVolume = ZERO,
-	startDate
+	startDate,
+	coverUrl
 }: {
 	id: string;
 	status?: Market['status'];
 	expiryDate?: bigint;
 	totalVolume?: bigint;
 	startDate?: bigint;
-}): Market => ({ id, status, expiryDate, totalVolume, startDate }) as unknown as Market;
+	coverUrl?: string;
+}): Market => ({ id, status, expiryDate, totalVolume, startDate, coverUrl }) as unknown as Market;
 
 describe('landing-markets.utils', () => {
 	describe('callableMarkets', () => {
@@ -73,6 +75,15 @@ describe('landing-markets.utils', () => {
 			]);
 
 			assert.equal(trending?.id, 'busy');
+		});
+
+		it('puts a market with a picture ahead of a busier one without', () => {
+			const trending = pickTrendingMarket([
+				market({ id: 'busy', totalVolume: 90n, expiryDate: 1n }),
+				market({ id: 'pictured', totalVolume: 5n, expiryDate: 50n, coverUrl: '/cover.webp' })
+			]);
+
+			assert.equal(trending?.id, 'pictured');
 		});
 
 		it('breaks a volume tie by the soonest to settle', () => {
