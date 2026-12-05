@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.95](https://github.com/ViciApp/vici-app/compare/v1.8.94...v1.8.95) (2026-12-05)
+
+
+### Miscellaneous Chores
+
+* **npm-deps:** bump minimatch ([#2013](https://github.com/ViciApp/vici-app/issues/2013)) ([56392c4](https://github.com/ViciApp/vici-app/commit/56392c40b286a06948f3b3d5f220da896e62eeb1))
+
 ## [1.8.94](https://github.com/ViciApp/vici-app/compare/v1.8.93...v1.8.94) (2026-12-05)
 
 
