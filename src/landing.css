@@ -65,6 +65,30 @@
 	--border-strong: rgba(61, 36, 25, 0.18);
 }
 
+/* ─── Deck bands ─── */
+/* The bands the deck card's text keeps clear of: the top bar above, the
+   call bar and the line over it below. */
+.landing-deck {
+	--deck-top: calc(72px + env(safe-area-inset-top, 0px));
+	--deck-bar-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+	--deck-bar-height: 54px;
+	--deck-lines-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+	--deck-foot: calc(138px + env(safe-area-inset-bottom, 0px));
+}
+
+/* A phone on its side leaves a strip about 300px tall under the browser's
+   bars, too short for the portrait bands: they close up so the card's text
+   keeps the room between the top bar and the call bar. */
+@media (orientation: landscape) and (max-height: 500px) {
+	.landing-deck {
+		--deck-top: calc(64px + env(safe-area-inset-top, 0px));
+		--deck-bar-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+		--deck-bar-height: 44px;
+		--deck-lines-bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+		--deck-foot: calc(96px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
 /* ─── Utility classes (ported verbatim) ─── */
 .lp-serif-italic,
 .lp-root .serif-italic {

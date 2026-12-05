@@ -120,6 +120,9 @@ export class LandingPage {
 	readonly deck: Locator;
 	/** The card in hand: the top card only, never the one under it or one flying off. */
 	readonly deckCard: Locator;
+	/** The card in hand's two faces: the front's text block and the back. */
+	readonly deckFront: Locator;
+	readonly deckBack: Locator;
 	/** The film the deck plays before its first card is priced. */
 	readonly deckFilm: Locator;
 	readonly deckYes: Locator;
@@ -185,6 +188,8 @@ export class LandingPage {
 		});
 		this.deck = page.getByRole('region', { name: enMessages['landing.deck.region_aria'] });
 		this.deckCard = this.deck.getByTestId(TestId.LandingDeckCard);
+		this.deckFront = this.deckCard.getByTestId(TestId.LandingDeckCardFront);
+		this.deckBack = this.deckCard.getByTestId(TestId.LandingDeckCardBack);
 		this.deckFilm = this.deck.locator('[data-landing-deck-still]').first();
 		this.deckYes = this.deck.getByRole('button', {
 			name: enMessages['landing.deck.call_yes_aria']

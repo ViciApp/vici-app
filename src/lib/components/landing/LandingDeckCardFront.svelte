@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { nonNullish } from '@dfinity/utils';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
 	import { formatProbability } from '#lib/utils/format.utils.ts';
@@ -44,7 +45,13 @@
 	);
 </script>
 
-<div class="body" aria-hidden={covered} data-landing-deck-text inert={covered}>
+<div
+	class="body"
+	aria-hidden={covered}
+	data-landing-deck-text
+	data-tid={TestId.LandingDeckCardFront}
+	inert={covered}
+>
 	<div>
 		<span class="cat">
 			{category ?? ''}
@@ -108,7 +115,7 @@
 	.body {
 		position: absolute;
 		right: var(--deck-pad);
-		bottom: calc(138px + env(safe-area-inset-bottom, 0px));
+		bottom: var(--deck-foot);
 		left: var(--deck-pad);
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -288,6 +295,24 @@
 
 		.cat {
 			margin-bottom: 6px;
+		}
+	}
+
+	/* On its side a phone has width to spare and no height: the prices stay
+	   beside the question, which runs wider so it takes two lines, not four. */
+	@media (orientation: landscape) and (max-height: 500px) {
+		.body {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 24px;
+		}
+
+		.prices {
+			justify-content: flex-start;
+			width: auto;
+		}
+
+		.question {
+			max-width: 30ch;
 		}
 	}
 

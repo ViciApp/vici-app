@@ -4,6 +4,7 @@
 	import LandingChallengeButton from '#lib/components/landing/LandingChallengeButton.svelte';
 	import LandingFriendsLine from '#lib/components/landing/LandingFriendsLine.svelte';
 	import LandingMarketsShare from '#lib/components/landing/LandingMarketsShare.svelte';
+	import { TestId } from '#lib/constants/test-ids.constants.ts';
 	import { minuteTick_ms } from '#lib/derived/time.derived.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
 	import type { LandingDeckCard } from '#lib/types/landing.ts';
@@ -60,7 +61,7 @@
 	});
 </script>
 
-<div class="back" aria-hidden={!shown} inert={!shown}>
+<div class="back" aria-hidden={!shown} data-tid={TestId.LandingDeckCardBack} inert={!shown}>
 	<div class="in">
 		<div class="lead">
 			<span class="cat">
@@ -131,8 +132,7 @@
 		display: grid;
 		grid-template-rows: minmax(0, 1fr);
 		align-items: end;
-		padding: calc(72px + env(safe-area-inset-top, 0px)) var(--deck-pad)
-			calc(138px + env(safe-area-inset-bottom, 0px));
+		padding: var(--deck-top) var(--deck-pad) var(--deck-foot);
 		background: color-mix(in srgb, var(--film-bg) 94%, transparent);
 		opacity: 0;
 		pointer-events: none;
@@ -494,6 +494,77 @@
 
 		.facts {
 			gap: 12px;
+		}
+	}
+
+	/* A phone on its side: one column would run under the call bar, so the
+	   back spreads across the strip between the top bar and the call bar (a
+	   flipped card shows no line over the bar). Left, the settle line, the
+	   price and the challenge; the chart in the middle at the strip's full
+	   height, which its range buttons and axis need; the rule on the right. */
+	@media (orientation: landscape) and (max-height: 500px) {
+		.back {
+			padding-bottom: calc(var(--deck-bar-bottom) + var(--deck-bar-height) + 12px);
+		}
+
+		/* The full height is set, not left to the content, so Safari knows it
+		   and the chart fills it instead of running under the bar. */
+		.in {
+			display: grid;
+			grid-template-areas:
+				'. chart rule'
+				'cat chart rule'
+				'price chart rule'
+				'soc chart rule';
+			grid-template-rows: minmax(0, 1fr) auto auto auto;
+			grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+			gap: 10px 24px;
+			align-items: end;
+			max-width: none;
+			height: 100%;
+			margin: 0;
+		}
+
+		.cat {
+			grid-area: cat;
+			margin-bottom: 0;
+		}
+
+		.price {
+			grid-area: price;
+		}
+
+		.price .says {
+			flex-basis: auto;
+		}
+
+		.in .chart {
+			grid-area: chart;
+			align-self: stretch;
+			min-height: 0;
+		}
+
+		/* An unpriced or loading chart holds a taller floor elsewhere; here it
+		   takes the strip's height. */
+		.in .chart :global(.pch-empty),
+		.in .chart :global(.pch-skeleton) {
+			min-height: 0;
+		}
+
+		.soc {
+			grid-area: soc;
+			padding-top: 0;
+			border-top: 0;
+		}
+
+		dl {
+			grid-area: rule;
+			padding-top: 0;
+			border-top: 0;
+		}
+
+		dd {
+			font-size: 13px;
 		}
 	}
 
