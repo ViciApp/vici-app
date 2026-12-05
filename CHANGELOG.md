@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.93](https://github.com/ViciApp/vici-app/compare/v1.8.92...v1.8.93) (2026-12-05)
+
+
+### Bug Fixes
+
+* **landing:** on a phone in landscape the deck card's text clears the top bar and the call bar ([#2010](https://github.com/ViciApp/vici-app/issues/2010)) ([2cf4c69](https://github.com/ViciApp/vici-app/commit/2cf4c69c3d32a877974875de6350048ae4092ff1))
+* **landing:** the side gutter clears the notch and the Dynamic Island in landscape ([#2008](https://github.com/ViciApp/vici-app/issues/2008)) ([d4088b8](https://github.com/ViciApp/vici-app/commit/d4088b84d7b38f75b722ec44f2740e5a4b7cc9d6))
+
 ## [1.8.92](https://github.com/ViciApp/vici-app/compare/v1.8.91...v1.8.92) (2026-12-04)
 
 
