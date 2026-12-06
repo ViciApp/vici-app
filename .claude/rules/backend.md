@@ -18,7 +18,7 @@ substantive, read the canonical docs.
 **Easy-to-miss rules:**
 
 - **The Rust risk engine does not live here.** It's in
-  [`../icdc-core/`](../../../icdc-core/); this repo only consumes its
+  [`../icdc-core/`](https://github.com/AntonioVentilii/icdc-core); this repo only consumes its
   Candid surface via generated bindings. Don't modify it from this repo.
 - **Don't hand-edit `src/declarations/**` or `backend/src/declarations/**`**:
   regenerate with `npm run did` and commit both trees with the wiring change

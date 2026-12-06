@@ -1,6 +1,6 @@
 # On-chain engine AI Guide (pointer)
 
-> **The Rust risk engine does not live in this repo.** The on-chain Clearing and Registry canisters that Vici depends on live in the [`icdc-core`](https://github.com/AntonioVentilii/icdc-core) repo (typically checked out at [`../icdc-core/`](../../../../icdc-core/)). When in doubt, open that repo and obey **its** [`AGENTS.md`](../../../../icdc-core/AGENTS.md).
+> **The Rust risk engine does not live in this repo.** The on-chain Clearing and Registry canisters that Vici depends on live in the [`icdc-core`](https://github.com/AntonioVentilii/icdc-core) repo (typically checked out at [`../icdc-core/`](https://github.com/AntonioVentilii/icdc-core)). When in doubt, open that repo and obey **its** [`AGENTS.md`](https://github.com/AntonioVentilii/icdc-core/blob/main/AGENTS.md).
 
 This page is where an agent lands when it is about to "edit the engine". The HTTP API in `backend/` is a different thing: see [`../backend/README.md`](../backend/README.md).
 
