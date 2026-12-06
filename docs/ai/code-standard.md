@@ -10,7 +10,7 @@ Cite a rule by its number and name, for example "rule 5, one value, one place", 
 
 ### 1. Idiomatic
 
-Follow the conventions of the surrounding code: its naming, its file layout, its error handling, its test style. Not the conventions of your training data, and not those of another repository. When the code holds two styles, follow the one its `docs/ai/patterns.md` names, or the more recent one.
+Follow the conventions of the surrounding code: its naming, its file layout, its error handling, its test style. Not the conventions of your training data, and not those of another repository. When the code holds two styles, follow the one its patterns page names (`docs/ai/frontend/stack-and-patterns.md` or `docs/ai/backend/patterns.md`), or the more recent one.
 
 ### 2. Scoped
 
@@ -22,7 +22,7 @@ Split work by purpose into pull requests that each start from the default branch
 
 ### 4. Reuse before you write
 
-Before adding a component, a util, a constant, a service or a type, search the repository's catalog (`docs/ai/reusability.md`) and the code for one that already does the job. Extend what exists instead of writing a second one. When something new really is needed and others could use it, add it to the catalog in the same pull request.
+Before adding a component, a util, a constant, a service or a type, search the repository's catalog (`docs/ai/frontend/reusability.md` or `docs/ai/backend/reusability.md`) and the code for one that already does the job. Extend what exists instead of writing a second one. When something new really is needed and others could use it, add it to the catalog in the same pull request.
 
 ### 5. One value, one place
 
@@ -34,11 +34,11 @@ No `any`, no `as unknown as`, no ignored or suppressed type checker warnings. Er
 
 ### 7. Respect the structure
 
-New code goes in the module that owns that concern, and dependencies point the way the repository's `docs/ai/structure.md` says. No new top-level folder, package or layer without asking the owner first.
+New code goes in the module that owns that concern, and dependencies point the way the repository's structure page says (`docs/ai/frontend/structure.md` or `docs/ai/backend/structure.md`). No new top-level folder, package or layer without asking the owner first.
 
 ### 8. Design for change
 
-Small functions with one responsibility. Pure logic kept apart from I/O, so it can be tested without a network or a database. Seams where the repository already has them (ports, adapters, stores), not new ones. The patterns in the repository's `docs/ai/patterns.md`, not new ones.
+Small functions with one responsibility. Pure logic kept apart from I/O, so it can be tested without a network or a database. Seams where the repository already has them (ports, adapters, stores), not new ones. The patterns in the repository's patterns pages (`docs/ai/frontend/stack-and-patterns.md` or `docs/ai/backend/patterns.md`), not new ones.
 
 ### 9. No smells
 
@@ -46,7 +46,7 @@ No dead or commented-out code. No magic values outside their owner (rule 5). No 
 
 ### 10. Tests prove behaviour
 
-Test what the change does, at the layer the repository's `docs/ai/testing.md` names, through the public surface rather than private details. Never skip, weaken or delete a test to get to green; a test that is wrong is fixed in its own change, with the reason.
+Test what the change does, at the layer the repository's testing page names (`docs/ai/frontend/testing.md` or `docs/ai/backend/testing.md`), through the public surface rather than private details. Never skip, weaken or delete a test to get to green; a test that is wrong is fixed in its own change, with the reason.
 
 ### 11. Respect CI
 
@@ -79,8 +79,8 @@ When two sources disagree, the higher one wins:
 1. The code, as it is on the default branch.
 2. CI: the checks that must pass.
 3. `CODEOWNERS`: who reviews what.
-4. The repository's `docs/ai/**` pages.
-5. Its `AGENTS.md`, and this page.
+4. The repository's `docs/ai/**` pages, this standard included.
+5. Its `AGENTS.md`.
 6. Tool layers: `CLAUDE.md`, `.cursor/rules`, Copilot instructions and the like. They point to `AGENTS.md` and never contradict it.
 
 A contradiction is a bug in the lower source. Do not pick a side silently: stop and ask the owner, or fix the lower source in its own change.
