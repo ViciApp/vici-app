@@ -102,6 +102,9 @@ export interface Env {
 	port: number;
 	databaseUrl: string;
 	publicAppUrl: string;
+	/** More SPA origins the API answers, each by origin only: no redirect or
+	 * email link points at them. */
+	extraAppOrigins: string[];
 	apiBaseUrl: string;
 	sessionSecret: string;
 	sessionTtlHours: number;
@@ -208,6 +211,27 @@ export const loadEnv = (source: EnvSource): Env => {
 		return value;
 	};
 
+	/** Another web host on the same API (staging.vici.app while vici.app also
+	 * runs the app) needs the credentialed CORS allowlist too. Comma-separated,
+	 * each kept as its bare origin; production takes https ones only. */
+	const extraAppOrigins = (): string[] =>
+		optional('EXTRA_APP_ORIGINS', '')
+			.split(',')
+			.map((entry) => entry.trim())
+			.filter((entry) => entry !== '')
+			.map((entry) => {
+				// Any other scheme has the origin `null`, which would let a
+				// file or sandboxed page through as an app.
+				const protocol = URL.canParse(entry) ? new URL(entry).protocol : '';
+				const allowed = isProd ? ['https:'] : ['https:', 'http:'];
+
+				if (!allowed.includes(protocol)) {
+					throw new Error('Invalid env var EXTRA_APP_ORIGINS: expected https URLs');
+				}
+
+				return new URL(entry).origin;
+			});
+
 	/** Off unless set to exactly `1`. */
 	const flag = (name: string): boolean => optional(name, '') === '1';
 
@@ -218,6 +242,7 @@ export const loadEnv = (source: EnvSource): Env => {
 		port,
 		databaseUrl: requiredInProd('DATABASE_URL', 'postgres://vici:vici@localhost:5432/vici'),
 		publicAppUrl: publicAppUrl(),
+		extraAppOrigins: extraAppOrigins(),
 		// Where THIS server is reachable, for building absolute callback URLs.
 		apiBaseUrl: optional('API_BASE_URL', `http://localhost:${port}`),
 		sessionSecret: requiredInProd('SESSION_SECRET', 'dev-secret-do-not-use-in-prod'),

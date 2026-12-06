@@ -2,19 +2,17 @@ name: Deploy
 
 # One workflow for every environment, picked at dispatch time:
 #   staging     staging.vici.app (vici-app-web-staging, WEB_MODE=staging, full
-#               app, noindex) plus the API (vici-app-backend, api.vici.app),
-#               which only staging calls while vici.app serves the
-#               coming-soon page.
+#               app, noindex) plus the API (vici-app-backend, api.vici.app).
 #   production  vici.app (vici-app-web), in the mode the dispatch names:
-#               `coming-soon` (the static page) or `app` (the full app, which
-#               also needs the API's PUBLIC_APP_URL secret set back to
-#               https://vici.app; see backend/README.md). The API is never
-#               deployed here: it ships with staging.
+#               `coming-soon` (the static page) or `app` (the full app). The
+#               API's PUBLIC_APP_URL and EXTRA_APP_ORIGINS secrets decide
+#               which of the two hosts it answers; see backend/README.md. The
+#               API is never deployed here: it ships with staging.
 #
 # Every release tag ships to staging on its own: release-please cuts the tags
 # with the bot app token, so the tag push starts this run. Production ships
 # only by hand:
-#   gh workflow run deploy.yml -f environment=production -f mode=coming-soon
+#   gh workflow run deploy.yml -f environment=production -f mode=app
 # ships the latest release (-f tag=vX.Y.Z picks another), and staging re-runs
 # the same way with -f environment=staging.
 #
@@ -44,7 +42,7 @@ on:
         description: 'What vici.app serves (production only; staging always runs the full app)'
         required: true
         type: choice
-        default: coming-soon
+        default: app
         options:
           - coming-soon
           - app

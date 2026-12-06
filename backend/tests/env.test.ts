@@ -63,6 +63,36 @@ describe('loadEnv', () => {
 		);
 	});
 
+	test('extra app origins are kept as bare origins', () => {
+		expect(
+			loadEnv({ EXTRA_APP_ORIGINS: ' https://staging.vici.app/ , http://localhost:4173 ' })
+				.extraAppOrigins
+		).toEqual(['https://staging.vici.app', 'http://localhost:4173']);
+		expect(loadEnv({}).extraAppOrigins).toEqual([]);
+	});
+
+	test('dev refuses an extra app origin that is not http or https', () => {
+		for (const value of ['file:///tmp/app', 'data:text/html,app', 'staging.vici.app']) {
+			expect(() => loadEnv({ EXTRA_APP_ORIGINS: value })).toThrow(
+				'Invalid env var EXTRA_APP_ORIGINS'
+			);
+		}
+	});
+
+	test('production refuses an extra app origin that is not https', () => {
+		expect(() =>
+			loadEnv({
+				NODE_ENV: 'production',
+				DATABASE_URL: 'postgres://x/y',
+				SESSION_SECRET: 's3cret',
+				ROOT_SECRET: 'r00t',
+				RESEND_API_KEY: 're_test',
+				PUBLIC_APP_URL: 'https://vici.app',
+				EXTRA_APP_ORIGINS: 'http://staging.vici.app'
+			})
+		).toThrow('Invalid env var EXTRA_APP_ORIGINS');
+	});
+
 	test('production fails fast without RESEND_API_KEY', () => {
 		expect(() =>
 			loadEnv({
