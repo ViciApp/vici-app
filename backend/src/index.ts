@@ -70,20 +70,25 @@ const withHealthProbeDeadline = <T>(probe: Promise<T>): Promise<T> => {
 	]);
 };
 
-/** SPA origins allowed for credentialed CORS: the configured app URL plus its
- * www./apex twin, so the site works on both hostnames without extra config. */
+/** SPA origins allowed for credentialed CORS: the configured app URL and any
+ * extra app origin, each with its www./apex twin, so a site works on both
+ * hostnames without extra config. */
 const allowedOrigins = (() => {
-	const origins = new Set<string>([env.publicAppUrl]);
+	const origins = new Set<string>();
 
-	try {
-		const url = new URL(env.publicAppUrl);
+	for (const appUrl of [env.publicAppUrl, ...env.extraAppOrigins]) {
+		origins.add(appUrl);
 
-		url.hostname = url.hostname.startsWith('www.')
-			? url.hostname.slice('www.'.length)
-			: `www.${url.hostname}`;
-		origins.add(url.origin);
-	} catch {
-		// non-URL publicAppUrl (dev): keep as-is
+		try {
+			const url = new URL(appUrl);
+
+			url.hostname = url.hostname.startsWith('www.')
+				? url.hostname.slice('www.'.length)
+				: `www.${url.hostname}`;
+			origins.add(url.origin);
+		} catch {
+			// non-URL publicAppUrl (dev): keep as-is
+		}
 	}
 
 	return [...origins];
