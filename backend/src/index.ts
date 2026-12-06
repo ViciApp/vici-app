@@ -9,7 +9,7 @@ import { applyAssetAllowlist } from './custody/assets';
 import { isDbUnavailable, query } from './db/client';
 import { env } from './env';
 import { logger } from './lib/logger';
-import { refuseUnsafeRequest, type NonJsonRoute } from './lib/same-origin';
+import { appOrigins, refuseUnsafeRequest, type NonJsonRoute } from './lib/same-origin';
 import { getLandingBody, landingLocales } from './markets/landing';
 import { DEFAULT_LOCALE } from './markets/locales';
 import { accountRoutes } from './routes/account';
@@ -70,29 +70,10 @@ const withHealthProbeDeadline = <T>(probe: Promise<T>): Promise<T> => {
 	]);
 };
 
-/** SPA origins allowed for credentialed CORS: the configured app URL and any
- * extra app origin, each with its www./apex twin, so a site works on both
- * hostnames without extra config. */
-const allowedOrigins = (() => {
-	const origins = new Set<string>();
-
-	for (const appUrl of [env.publicAppUrl, ...env.extraAppOrigins]) {
-		origins.add(appUrl);
-
-		try {
-			const url = new URL(appUrl);
-
-			url.hostname = url.hostname.startsWith('www.')
-				? url.hostname.slice('www.'.length)
-				: `www.${url.hostname}`;
-			origins.add(url.origin);
-		} catch {
-			// non-URL publicAppUrl (dev): keep as-is
-		}
-	}
-
-	return [...origins];
-})();
+const allowedOrigins = appOrigins({
+	publicAppUrl: env.publicAppUrl,
+	extraAppOrigins: env.extraAppOrigins
+});
 
 /** The routes that take a body other than JSON: Apple posts its sign-in
  * callback cross-site as a form (the signed state cookie is that route's own

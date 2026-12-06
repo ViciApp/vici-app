@@ -71,6 +71,14 @@ describe('loadEnv', () => {
 		expect(loadEnv({}).extraAppOrigins).toEqual([]);
 	});
 
+	test('dev refuses an extra app origin that is not http or https', () => {
+		for (const value of ['file:///tmp/app', 'data:text/html,app', 'staging.vici.app']) {
+			expect(() => loadEnv({ EXTRA_APP_ORIGINS: value })).toThrow(
+				'Invalid env var EXTRA_APP_ORIGINS'
+			);
+		}
+	});
+
 	test('production refuses an extra app origin that is not https', () => {
 		expect(() =>
 			loadEnv({

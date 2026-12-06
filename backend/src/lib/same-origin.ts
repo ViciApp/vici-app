@@ -22,6 +22,36 @@ export interface NonJsonRoute {
 	crossSite: boolean;
 }
 
+/** SPA origins allowed for credentialed CORS and writes: the configured app
+ * URL and any extra app origin, each with its www./apex twin, so a site works
+ * on both hostnames without extra config. */
+export const appOrigins = ({
+	publicAppUrl,
+	extraAppOrigins
+}: {
+	publicAppUrl: string;
+	extraAppOrigins: readonly string[];
+}): string[] => {
+	const origins = new Set<string>();
+
+	for (const appUrl of [publicAppUrl, ...extraAppOrigins]) {
+		origins.add(appUrl);
+
+		try {
+			const url = new URL(appUrl);
+
+			url.hostname = url.hostname.startsWith('www.')
+				? url.hostname.slice('www.'.length)
+				: `www.${url.hostname}`;
+			origins.add(url.origin);
+		} catch {
+			// non-URL publicAppUrl (dev): keep as-is
+		}
+	}
+
+	return [...origins];
+};
+
 export type UnsafeRequestRefusal = 'origin_not_allowed' | 'unsupported_media_type';
 
 const fromAllowedOrigin = ({

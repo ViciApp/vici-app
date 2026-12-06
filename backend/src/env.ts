@@ -220,9 +220,12 @@ export const loadEnv = (source: EnvSource): Env => {
 			.map((entry) => entry.trim())
 			.filter((entry) => entry !== '')
 			.map((entry) => {
-				const https = URL.canParse(entry) && new URL(entry).protocol === 'https:';
+				// Any other scheme has the origin `null`, which would let a
+				// file or sandboxed page through as an app.
+				const protocol = URL.canParse(entry) ? new URL(entry).protocol : '';
+				const allowed = isProd ? ['https:'] : ['https:', 'http:'];
 
-				if (!URL.canParse(entry) || (isProd && !https)) {
+				if (!allowed.includes(protocol)) {
 					throw new Error('Invalid env var EXTRA_APP_ORIGINS: expected https URLs');
 				}
 
