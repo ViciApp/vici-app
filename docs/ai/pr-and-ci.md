@@ -79,7 +79,7 @@ Rules:
 
 ## 3. Scope and parallel PRs
 
-One purpose per PR, whatever its size ([rule 2](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md#2-scoped)), and PRs side by side from `main`, stacked only when one needs the other's code ([rule 3](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md#3-parallel-not-stacked)). How that splits the usual Vici changes:
+One purpose per PR, whatever its size ([rule 2](./code-standard.md#2-scoped)), and PRs side by side from `main`, stacked only when one needs the other's code ([rule 3](./code-standard.md#3-parallel-not-stacked)). How that splits the usual Vici changes:
 
 | Change                                      | Split                                                                                                             |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |

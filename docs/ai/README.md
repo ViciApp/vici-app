@@ -1,17 +1,18 @@
 # AI agents documentation
 
-The long-form pages behind [`AGENTS.md`](../../AGENTS.md). Do not read everything: read `AGENTS.md`, then the area README of the code you touch, then only the page your task needs. The rules every repository shares are in the universal standard, [Officina `standards/code.md`](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md); these pages only add what is specific to Vici.
+The long-form pages behind [`AGENTS.md`](../../AGENTS.md). Do not read everything: read `AGENTS.md`, then the area README of the code you touch, then only the page your task needs. The rules are in the code standard, [`docs/ai/code-standard.md`](./code-standard.md); these pages only add what is specific to Vici.
 
 ## Cross-cutting
 
-| Page                                                                           | What it holds                                                                |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| [`governance.md`](./governance.md)                                             | Truth hierarchy, protected paths, what needs asking, the meta-update map     |
-| [`pr-and-ci.md`](./pr-and-ci.md)                                               | PR title and body, scope, local gates, CI jobs, cross-repo changes, comments |
-| [`PRODUCT.md`](./PRODUCT.md)                                                   | Shipped product behaviour; updated in the same PR as a behaviour change      |
-| [`economy.md`](./economy.md)                                                   | VXP economy rules (they drive the code)                                      |
-| [`officina.md`](./officina.md)                                                 | How the agent workshop runs work here (config: `.github/officina.yml`)       |
-| [`spec-driven-development/workflow.md`](./spec-driven-development/workflow.md) | The opt-in spec-first workflow; `specs/` holds the decision records          |
+| Page                                                                           | What it holds                                                                       |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| [`code-standard.md`](./code-standard.md)                                       | The code standard: the numbered rules every change follows, and the truth hierarchy |
+| [`governance.md`](./governance.md)                                             | Truth hierarchy, protected paths, what needs asking, the meta-update map            |
+| [`pr-and-ci.md`](./pr-and-ci.md)                                               | PR title and body, scope, local gates, CI jobs, cross-repo changes, comments        |
+| [`PRODUCT.md`](./PRODUCT.md)                                                   | Shipped product behaviour; updated in the same PR as a behaviour change             |
+| [`economy.md`](./economy.md)                                                   | VXP economy rules (they drive the code)                                             |
+| [`officina.md`](./officina.md)                                                 | How the agent workshop runs work here (config: `.github/officina.yml`)              |
+| [`spec-driven-development/workflow.md`](./spec-driven-development/workflow.md) | The opt-in spec-first workflow; `specs/` holds the decision records                 |
 
 ## Areas
 

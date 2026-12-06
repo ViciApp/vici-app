@@ -21,8 +21,8 @@ When two sources disagree, the higher one wins:
 If an agent finds a contradiction, the agent **stops and asks** instead of
 guessing.
 
-The rules every repository shares live in the universal standard,
-[Officina `standards/code.md`](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md).
+The rules live in the code standard,
+[`docs/ai/code-standard.md`](./code-standard.md).
 This page and its siblings only add what is specific to Vici and never
 restate it.
 
@@ -199,7 +199,7 @@ How:
    | A PR / CI rule or a workflow file                       | `pr-and-ci.md`                                              |
    | A policy, boundary or protected path                    | this file                                                   |
    | A repeated multi-step task                              | a page under `frontend/workflows/` or `backend/workflows/`  |
-   | A rule every repository shares                          | the universal standard in Officina, never a page here       |
+   | A rule of the code standard                             | `code-standard.md`, never another page                      |
 
 2. Edit that page in the same PR with the smallest possible delta: add a
    bullet, add a row, swap a code sample.

@@ -33,7 +33,7 @@ Skip it for small changes (typo, one-liner): implement directly.
   and the divergence check all bind to exactly one PR, and a split
   breaks that binding (which PR flips the status? which one is "the"
   implementation?). The spec is the PR's one purpose, as the
-  [scoped rule](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md#2-scoped) asks. When the human opts out of the
+  [scoped rule](../code-standard.md#2-scoped) asks. When the human opts out of the
   spec workflow and the change is implemented directly, the normal
   conventions of [`pr-and-ci.md` § 3](../pr-and-ci.md#3-scope-and-parallel-prs)
   apply. If spec'd work genuinely cannot fit one reviewable PR,
