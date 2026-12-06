@@ -12,7 +12,7 @@ name: Deploy
 # Every release tag ships to staging on its own: release-please cuts the tags
 # with the bot app token, so the tag push starts this run. Production ships
 # only by hand:
-#   gh workflow run deploy.yml -f environment=production -f mode=coming-soon
+#   gh workflow run deploy.yml -f environment=production -f mode=app
 # ships the latest release (-f tag=vX.Y.Z picks another), and staging re-runs
 # the same way with -f environment=staging.
 #
@@ -42,7 +42,7 @@ on:
         description: 'What vici.app serves (production only; staging always runs the full app)'
         required: true
         type: choice
-        default: coming-soon
+        default: app
         options:
           - coming-soon
           - app
