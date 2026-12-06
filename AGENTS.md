@@ -34,9 +34,9 @@ The full protected-paths table is in [`governance.md`](./docs/ai/governance.md#b
 
 The full gate matrix is [`pr-and-ci.md` § 4](./docs/ai/pr-and-ci.md#4-local-quality-gates).
 
-## 3. The universal standard
+## 3. The code standard
 
-The rules every repository shares live in **one place only**: [Officina `standards/code.md`](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md). Read it; it is not repeated here. This file and `docs/ai/**` only add what is specific to Vici.
+The code standard is [`docs/ai/code-standard.md`](./docs/ai/code-standard.md). Read it. This file and `docs/ai/**` only add what is specific to Vici.
 
 ## 4. Vici-specific rules
 

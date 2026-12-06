@@ -1,6 +1,6 @@
 # AI agents documentation
 
-The long-form pages behind [`AGENTS.md`](../../AGENTS.md). Do not read everything: read `AGENTS.md`, then the area README of the code you touch, then only the page your task needs. The rules every repository shares are in the universal standard, [Officina `standards/code.md`](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md); these pages only add what is specific to Vici.
+The long-form pages behind [`AGENTS.md`](../../AGENTS.md). Do not read everything: read `AGENTS.md`, then the area README of the code you touch, then only the page your task needs. The rules are in the code standard, [`docs/ai/code-standard.md`](./code-standard.md); these pages only add what is specific to Vici.
 
 ## Cross-cutting
 
