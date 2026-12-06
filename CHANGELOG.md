@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.8.96](https://github.com/ViciApp/vici-app/compare/v1.8.95...v1.8.96) (2026-12-06)
+
+
+### Bug Fixes
+
+* **api:** staging.vici.app keeps reading the API while vici.app runs the app ([#2015](https://github.com/ViciApp/vici-app/issues/2015)) ([6f93035](https://github.com/ViciApp/vici-app/commit/6f93035cdb3e1420f7e7e759030125f65d783aa2))
+
+
+### Documentation
+
+* **ai:** keep the code standard in this repository ([#2018](https://github.com/ViciApp/vici-app/issues/2018)) ([b3fa014](https://github.com/ViciApp/vici-app/commit/b3fa0143567894034ac29126938cdccdf50e7095))
+* **ai:** link icdc-core by its GitHub URL instead of a sibling path ([#2017](https://github.com/ViciApp/vici-app/issues/2017)) ([a91f746](https://github.com/ViciApp/vici-app/commit/a91f7466c5509b6b491534851e1a135b9a08718c))
+
 ## [1.8.95](https://github.com/ViciApp/vici-app/compare/v1.8.94...v1.8.95) (2026-12-05)
 
 
