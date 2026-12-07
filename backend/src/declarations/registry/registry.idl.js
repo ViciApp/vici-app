@@ -11,12 +11,20 @@ export const idlFactory = ({ IDL }) => {
 		engine_id: IDL.Text,
 		principals: IDL.Vec(IDL.Principal)
 	});
+	const TradingRulesError = IDL.Variant({
+		ZeroStep: IDL.Null,
+		BoundOffStep: IDL.Null,
+		MinAboveMax: IDL.Null,
+		ShareCostFloorOutOfRange: IDL.Null,
+		ZeroMin: IDL.Null
+	});
 	const EngineError = IDL.Variant({
 		RoleAlreadyGranted: IDL.Null,
 		EngineNotFound: IDL.Null,
 		EngineAlreadyExists: IDL.Null,
 		CannotRemoveCreator: IDL.Null,
 		RoleNotAllowed: IDL.Null,
+		InvalidTradingRules: TradingRulesError,
 		RoleNotGranted: IDL.Null,
 		Unauthorized: IDL.Null,
 		NameTooLong: IDL.Null
@@ -190,6 +198,15 @@ export const idlFactory = ({ IDL }) => {
 		resolution: IDL.Opt(Resolution),
 		trading_access: IDL.Vec(TradingAccess)
 	});
+	const OrderSizeRule = IDL.Record({
+		max: IDL.Nat,
+		min: IDL.Nat,
+		step: IDL.Nat
+	});
+	const TradingRules = IDL.Record({
+		min_share_cost: IDL.Opt(DecimalValue),
+		order_size: IDL.Opt(OrderSizeRule)
+	});
 	const EngineRole = IDL.Variant({
 		OracleAdmin: IDL.Null,
 		Creator: IDL.Null
@@ -213,6 +230,7 @@ export const idlFactory = ({ IDL }) => {
 		updated_at_ns: IDL.Nat64,
 		created_at_ns: IDL.Nat64,
 		icon_url: IDL.Opt(IDL.Text),
+		trading_rules: IDL.Opt(TradingRules),
 		admins: IDL.Vec(IDL.Principal),
 		allowed_roles: IDL.Vec(EngineRole),
 		role_grants: IDL.Vec(RoleGrant),
@@ -257,6 +275,7 @@ export const idlFactory = ({ IDL }) => {
 		created_at_ns: IDL.Nat64,
 		icon_url: IDL.Opt(IDL.Text),
 		trading_access: IDL.Vec(TradingAccess),
+		trading_rules: IDL.Opt(TradingRules),
 		price_precision: IDL.Nat8,
 		balance_domain: BalanceDomain,
 		oracle_source: IDL.Text,
@@ -309,6 +328,10 @@ export const idlFactory = ({ IDL }) => {
 	const RegisterEngineResult = IDL.Variant({
 		Ok: IDL.Text,
 		Err: EngineError
+	});
+	const SetEngineTradingRulesParams = IDL.Record({
+		engine_id: IDL.Text,
+		trading_rules: IDL.Opt(TradingRules)
 	});
 	const UpdateEngineParams = IDL.Record({
 		engine_id: IDL.Text,
@@ -375,6 +398,7 @@ export const idlFactory = ({ IDL }) => {
 		remove_group_admins: IDL.Func([UpdateGroupAdminsParams], [GroupResult], []),
 		remove_group_members: IDL.Func([UpdateGroupAdminsParams], [GroupResult], []),
 		revoke_engine_role: IDL.Func([GrantEngineRoleParams], [EngineResult], []),
+		set_engine_trading_rules: IDL.Func([SetEngineTradingRulesParams], [EngineResult], []),
 		set_social_limits: IDL.Func([SocialLimits], [], []),
 		update_engine: IDL.Func([UpdateEngineParams], [EngineResult], []),
 		update_engine_allowed_roles: IDL.Func([UpdateEngineAllowedRolesParams], [EngineResult], []),
