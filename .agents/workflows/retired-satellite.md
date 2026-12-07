@@ -2,91 +2,96 @@
 
 vici.market was the legacy app, served by the Juno satellite
 `7scay-7yaaa-aaaal-asxqa-cai`. vici.app replaced it as a new product: no
-account or data moved across. Since 2026-11-29 the satellite is stopped and
-vici.market is answered by the vici.app web app on Fly. The canister is kept,
-with its snapshots and cycles, as the record of the legacy data. Nothing in
-this repository builds or deploys it any more.
+account or data moved across. The satellite was stopped on 2026-11-29 and
+deleted on 2026-12-07: its canister id no longer exists and can never be
+reused. All that is left of it is its final snapshot, downloaded to the
+owner's Mac. Nothing in this repository builds, deploys or calls it.
 
-## State since 2026-11-29
+## vici.market
 
-- **vici.market:** answered by `vici-app-web` on Fly (`nginx.vici-market.conf`,
-  in every `WEB_MODE` of the image): every path, on `vici.market` and `www.vici.market`,
-  gets a 301 to `https://vici.app/` with the HSTS header, so browsers holding
-  the old one-year HSTS still land on vici.app. Fly holds the certificates for
-  both hosts (`fly certs list -a vici-app-web`). In Namecheap, `@` and `www`
-  are CNAMEs to `vici-app-web.fly.dev.`, the `_acme-challenge` CNAMEs point at
-  Fly, the `_canister-id` TXT records are gone, and the mail records are
-  unchanged. Namecheap's own URL redirect records do not fit: they answer HTTP
-  only, so HTTPS visitors got a connection error when they were tried.
-- **Canister:** stopped on 2026-11-29 with
-  `dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
-  Stopped, it serves nothing and answers no call; it still pays for its
-  storage and snapshots out of its cycles. That also ends the cockpit's legacy
-  analytics feed (`app_get_analytics_events`), which had no new events since
-  the shutdown anyway.
-- **Custom domain:** vici.market is still listed as a custom domain of the
-  satellite, on purpose. Removing it needs the canister running (the Console
-  and `del_custom_domain` both call it), which would reopen its endpoints for
-  that time. Checked on 2026-11-29: vici.market and www resolve to Fly and are
-  answered there, so the listing routes no traffic to the canister. The
-  boundary-node registration is expected to lapse when its certificate can no
-  longer be renewed (the DNS no longer points at the IC); this is an
-  inference, not verified. If it ever has to go, start the canister, remove the
-  domain in the Console (Hosting), then stop it again.
-- **Hosting:** while the canister runs, every route serves the shut-down
-  screen ("this site has closed, meet the new VICI on vici.app"), which sends
-  the visitor to the vici.app landing with `location.replace` and keeps a link
-  as a fallback. Its code is gone from `main`: it was built from `73bc2464`,
-  and its copy was changed on 2026-11-29 (no sign-up invitation, since vici.app
-  sign-in is team-only) by uploading a build of `73bc2464` plus that
-  one-string change, signed as `av` with `@junobuild/cdn`.
-- **Datastore and storage:** every collection is writable by controllers only.
-  The rules were set directly with `set_rule` by the `av` identity, a
-  satellite controller.
-- **Sign-in lock (since 2026-11-29):** the authentication config (version 13)
-  has Google off and an `allowedCallers` list holding only the two satellite
-  ids, which no user identity can have. The satellite refuses every Datastore
-  and Storage call from anyone but a controller or admin access key, reads
-  included (`juno.auth.error.caller.not_allowed`), so nobody can sign in.
-  Hosting is served outside that check. The custom endpoints
+Answered by `vici-app-web` on Fly (`nginx.vici-market.conf`, in every
+`WEB_MODE` of the image): every path, on `vici.market` and `www.vici.market`,
+gets a 301 to `https://vici.app/` with the HSTS header, so browsers holding the
+old one-year HSTS still land on vici.app. Fly holds the certificates for both
+hosts (`fly certs list -a vici-app-web`). In Namecheap, `@` and `www` are CNAMEs
+to `vici-app-web.fly.dev.`, the `_acme-challenge` CNAMEs point at Fly, the
+`_canister-id` TXT records are gone, and the mail records are unchanged.
+Namecheap's own URL redirect records do not fit: they answer HTTP only, so
+HTTPS visitors got a connection error when they were tried.
+
+The satellite's listing of vici.market as a custom domain went with the
+canister; it had routed no traffic since the DNS moved to Fly.
+
+## The deletion (2026-12-07)
+
+- **Frozen first.** At an idle burn of about 84.8 B cycles a day (3.28 GB,
+  snapshots included), its freezing threshold of about two years asked for more
+  than its 61.02 TC balance, so it was frozen and refused every call,
+  management calls included. Lowering the threshold to 7 days made it reachable again:
+  `dfx canister update-settings 7scay-7yaaa-aaaal-asxqa-cai --freezing-threshold 604800 --network ic --identity av`.
+- **Final snapshot downloaded** (see [below](#the-final-snapshot)):
+  `dfx canister snapshot download 7scay-7yaaa-aaaal-asxqa-cai 000000000000014a00000000016095e00101 --dir <dir> --network ic --identity av`.
+  The two older snapshots (`000000000000014800000000016095e00101`, from before
+  the freeze, and `000000000000014900000000016095e00101`, from before the
+  sign-in lock) were not kept: they were destroyed with the canister.
+- **Cycles withdrawn:** 60,921,577,242,255 cycles (about 60.9 TC) went to the
+  `av` identity's cycles-ledger account before the deletion.
+- **Deleted:**
+  `dfx canister delete -y 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
+  `dfx canister status` on the id now answers IC0301 (not found).
+- **Monitoring:** removed from CycleOps.
+
+The cockpit's legacy analytics feed (`app_get_analytics_events`) had already
+ended at the stop.
+
+## The final snapshot
+
+`000000000000014a00000000016095e00101`, taken 2026-11-29 00:30:32 UTC after the
+freeze and the sign-in lock, is the only copy of the legacy data. It lives on
+the owner's Mac, in
+`~/Documents/vici-market-archive/snapshot-000000000000014a00000000016095e00101/`,
+which holds `metadata.json`, `wasm_module.bin` (3,361,340 bytes),
+`wasm_memory.bin` (27,000,832 bytes), `stable_memory.bin` (771,817,472 bytes)
+and a `SHA256SUMS` file. `wasm_module.bin` hashes (sha256) to
+`ddd9e8f35352d53e12d080eec4bf6fa2f8b5d7d7f030994fb1a255958d3d85d0`, the module
+the satellite ran. Check the copy with `shasum -a 256 -c SHA256SUMS` in that
+folder.
+
+What a restore brings back, since it all lives in the canister's memory:
+
+- **Datastore and storage:** every collection writable by controllers only
+  (set with `set_rule` by `av`).
+- **Sign-in lock:** the authentication config (version 13) has Google off and
+  an `allowedCallers` list holding only the two satellite ids, which no user
+  identity can have. Every Datastore and Storage call from anyone but a
+  controller or admin access key is refused, reads included
+  (`juno.auth.error.caller.not_allowed`). Hosting and the custom endpoints
   (`defineQuery` / `defineUpdate`) are not gated by it.
-- **Snapshots:** `000000000000014a00000000016095e00101` (2026-11-29 00:30 UTC)
-  is the final state, taken after the freeze and the sign-in lock, and the only
-  one to restore. `000000000000014900000000016095e00101` (2026-11-28 23:21 UTC)
-  is frozen but predates the lock: restoring it would reopen sign-in.
-  `000000000000014800000000016095e00101` predates the freeze: restoring it
-  would reopen user writes.
-- **Controls:** `av` is an Administrator access key and IC controller, so
-  every operation below works with dfx, without the Juno Console. The
-  satellite holds the maximum of 10 access keys, so `juno login` cannot add
-  one; `av` (a secp256k1 key, which `JUNO_TOKEN` does not accept) signs
-  `@junobuild/admin` or `@junobuild/cdn` calls directly instead.
-- **Cycles:** 61.6T at the stop; idle consumption is about 0.04T a day;
-  check with
-  `dfx canister status 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`.
+- **Hosting:** the shut-down screen ("this site has closed, meet the new VICI
+  on vici.app"), built from `73bc2464` with a one-string copy change.
+- **Access keys:** `av` is an Administrator access key, so it can read the
+  data with the datastore list API, signing `@junobuild/admin` calls directly
+  (it is a secp256k1 key, which `JUNO_TOKEN` does not accept).
 
-## Operations
+## Restoring (only if the legacy data is ever needed)
 
-- **Restoring a snapshot** (only after data loss on the satellite), always
-  the final frozen one:
+Create a new, empty canister on the IC controlled by `av`, with cycles for
+about 0.8 GB of memory, then, with `<new-canister>` its id and `<dir>` the
+snapshot folder above:
 
-  ```bash
-  dfx canister stop 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av
-  dfx canister snapshot load 7scay-7yaaa-aaaal-asxqa-cai 000000000000014a00000000016095e00101 --network ic --identity av
-  dfx canister start 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av
-  ```
+```bash
+dfx canister stop <new-canister> --network ic --identity av
+dfx canister snapshot upload <new-canister> --dir <dir> --network ic --identity av
+dfx canister snapshot load <new-canister> <uploaded-snapshot-id> --network ic --identity av
+dfx canister start <new-canister> --network ic --identity av
+```
 
-  The snapshot was taken after the freeze and the lock, so both come back.
-  Confirm it after `start`: every collection should write as `Controllers`,
-  and an anonymous `list_docs` must fail with `caller.not_allowed`. Then
-  stop it again.
+`snapshot upload` prints the id of the uploaded snapshot; `snapshot load`
+needs the canister stopped.
 
-  ```bash
-  dfx canister call 7scay-7yaaa-aaaal-asxqa-cai list_rules '(variant { Db }, record { matcher = null })' --query --network ic --identity av
-  ```
-
-- **Reading the legacy data:** start the canister
-  (`dfx canister start 7scay-7yaaa-aaaal-asxqa-cai --network ic --identity av`),
-  read with the datastore list API as a controller or admin access key (the
-  sign-in lock refuses everyone else), then stop it again. vici.market no
-  longer resolves to it, so starting it exposes nothing on that domain.
+- The restored canister has a different id: nothing knows it, and this
+  repository holds no Juno tooling any more.
+- It re-enables nothing on vici.market, which stays on Fly.
+- Read what is needed, then delete the canister again
+  (`dfx canister delete -y <new-canister> --network ic --identity av`, which
+  withdraws its cycles to `av` first).
