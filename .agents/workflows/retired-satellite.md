@@ -24,15 +24,16 @@ canister; it had routed no traffic since the DNS moved to Fly.
 
 ## The deletion (2026-12-07)
 
-- **Frozen first.** At an idle burn of about 84.8 B cycles a day (3.28 GB,
-  snapshots included), its freezing threshold of about two years asked for more
-  than its 61.02 TC balance, so it was frozen and refused every call,
-  management calls included. Lowering the threshold to 7 days made it reachable again:
+- **Frozen by the IC first.** This is the canister freeze for lack of cycles,
+  not the 2026-11-28 write freeze of the Datastore rules. At an idle burn of
+  about 84.8 B cycles a day (3.28 GB, snapshots included), its freezing
+  threshold of about two years asked for more than its 61.02 TC balance, so the
+  IC froze it and it refused every call, management calls included. Lowering the threshold to 7 days made it reachable again:
   `dfx canister update-settings 7scay-7yaaa-aaaal-asxqa-cai --freezing-threshold 604800 --network ic --identity av`.
 - **Final snapshot downloaded** (see [below](#the-final-snapshot)):
   `dfx canister snapshot download 7scay-7yaaa-aaaal-asxqa-cai 000000000000014a00000000016095e00101 --dir <dir> --network ic --identity av`.
   The two older snapshots (`000000000000014800000000016095e00101`, from before
-  the freeze, and `000000000000014900000000016095e00101`, from before the
+  the write freeze, and `000000000000014900000000016095e00101`, from before the
   sign-in lock) were not kept: they were destroyed with the canister.
 - **Cycles withdrawn:** 60,921,577,242,255 cycles (about 60.9 TC) went to the
   `av` identity's cycles-ledger account before the deletion.
@@ -47,7 +48,9 @@ ended at the stop.
 ## The final snapshot
 
 `000000000000014a00000000016095e00101`, taken 2026-11-29 00:30:32 UTC after the
-freeze and the sign-in lock, is the only copy of the legacy data. It lives on
+write freeze of the Datastore rules and the sign-in lock, is the only copy of
+the legacy data. It predates the IC freeze for lack of cycles and the 7-day
+threshold set on 2026-12-07, so a restore carries neither. It lives on
 the owner's Mac, in
 `~/Documents/vici-market-archive/snapshot-000000000000014a00000000016095e00101/`,
 which holds `metadata.json`, `wasm_module.bin` (3,361,340 bytes),
