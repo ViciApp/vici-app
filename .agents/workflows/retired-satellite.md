@@ -4,8 +4,8 @@ vici.market was the legacy app, served by the Juno satellite
 `7scay-7yaaa-aaaal-asxqa-cai`. vici.app replaced it as a new product: no
 account or data moved across. The satellite was stopped on 2026-11-29 and
 deleted on 2026-12-07: its canister id no longer exists and can never be
-reused. All that is left of it is its final snapshot, downloaded to the
-owner's Mac. Nothing in this repository builds, deploys or calls it.
+reused. All that is left of it is its final snapshot, kept in the owner's
+OneDrive. Nothing in this repository builds, deploys or calls it.
 
 ## vici.market
 
@@ -50,9 +50,9 @@ ended at the stop.
 `000000000000014a00000000016095e00101`, taken 2026-11-29 00:30:32 UTC after the
 write freeze of the Datastore rules and the sign-in lock, is the only copy of
 the legacy data. It predates the IC freeze for lack of cycles and the 7-day
-threshold set on 2026-12-07, so a restore carries neither. It lives on
-the owner's Mac, in
-`~/Documents/vici-market-archive/snapshot-000000000000014a00000000016095e00101/`,
+threshold set on 2026-12-07, so a restore carries neither. It lives in the
+owner's OneDrive (synced to the Mac under `~/Library/CloudStorage/OneDrive-Personal/`),
+in `Desktop/Projects/Dead/vici-market-archive/snapshot-000000000000014a00000000016095e00101/`,
 which holds `metadata.json`, `wasm_module.bin` (3,361,340 bytes),
 `wasm_memory.bin` (27,000,832 bytes), `stable_memory.bin` (771,817,472 bytes)
 and a `SHA256SUMS` file. `wasm_module.bin` hashes (sha256) to
