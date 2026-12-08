@@ -52,7 +52,8 @@ write freeze of the Datastore rules and the sign-in lock, is the only copy of
 the legacy data. It predates the IC freeze for lack of cycles and the 7-day
 threshold set on 2026-12-07, so a restore carries neither. It lives in the
 owner's OneDrive (synced to the Mac under `~/Library/CloudStorage/OneDrive-Personal/`),
-in `Desktop/Projects/Dead/vici-market-archive/snapshot-000000000000014a00000000016095e00101/`,
+in `Desktop/Projects/Developing/Vici/vici.market/snapshot-000000000000014a00000000016095e00101/`,
+next to a `LEGGIMI.md` that says what it is and how to restore it,
 which holds `metadata.json`, `wasm_module.bin` (3,361,340 bytes),
 `wasm_memory.bin` (27,000,832 bytes), `stable_memory.bin` (771,817,472 bytes)
 and a `SHA256SUMS` file. `wasm_module.bin` hashes (sha256) to
