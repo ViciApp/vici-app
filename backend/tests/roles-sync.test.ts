@@ -4,6 +4,7 @@
 // missing-oracle skip, and the retry of a mirror that failed.
 
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import type { ClearingService, RegistryDid, RegistryService } from '../../declarations';
 import { __testOnly } from '../src/admin/engine-sync';
 import {
 	listRoleAssignments,
@@ -12,7 +13,6 @@ import {
 	setUserRole
 } from '../src/admin/roles';
 import { query } from '../src/db/client';
-import type { ClearingService, RegistryDid, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { userIcPrincipalText } from '../src/lib/keys';
 import { createTestUser, ensureMigrated } from './helpers/auth';

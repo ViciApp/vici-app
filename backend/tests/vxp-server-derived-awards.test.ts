@@ -8,9 +8,9 @@
 import { Principal } from '@icp-sdk/core/principal';
 import { afterEach, beforeAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
+import type { ClearingDid, ClearingService, RegistryService } from '../../declarations';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
-import type { ClearingDid, ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { app } from '../src/index';
 import { createLeague } from '../src/leagues/leagues';

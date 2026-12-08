@@ -8,7 +8,7 @@ This page is where an agent lands when it is about to "edit the engine". The HTT
 
 Unless the user prompt explicitly asks for engine work:
 
-- **Do not modify** any Rust file. There are none in this repo today (`src/declarations/**` and `backend/src/declarations/**` are generated TypeScript), and the rule covers any future Rust.
+- **Do not modify** any Rust file. There are none in this repo today (`declarations/**` is generated TypeScript), and the rule covers any future Rust.
 - **Do not** add a Cargo workspace, `Cargo.toml`, or `dfx.json` Rust canister wiring here.
 - **Do not** edit the upstream `../icdc-core/**` from this repo. Open the icdc-core repo as its own workspace and PR there.
 
@@ -60,10 +60,11 @@ npm run did
 
 This script (`scripts/did.sh`) downloads the `.did` files at the pinned
 tag, runs `@icp-sdk/bindgen`, writes the generated TypeScript + Candid
-to `src/declarations/<canister>/`, and copies `clearing/**` and
-`registry/**` to the vendored `backend/src/declarations/` (the backend
-shared-drift test pins them byte-for-byte). Commit both trees together
-with the FE wiring change.
+to `declarations/<canister>/` at the repo root, the one copy the app
+and the API both read: the app through `#declarations` (types only, the
+browser calls no canister), the API by relative import, and its image is
+built from the repo root so it holds the folder. Commit it together with
+the wiring change.
 
 If you regenerated against a new icdc-core tag / commit, mention it in
 the PR `# Motivation` so a reviewer can sequence the deploy. See

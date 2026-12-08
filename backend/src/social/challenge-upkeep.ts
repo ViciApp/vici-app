@@ -3,8 +3,8 @@
 // retention job deletes links (and their answers) once their market has been
 // closed, or they have been revoked, for longer than the retention window.
 
+import type { ClearingDid } from '../../../declarations';
 import { query } from '../db/client';
-import type { ClearingDid } from '../declarations';
 import { DAY_IN_MS } from '../lib/time';
 import { heldBinaryPosition } from '../vxp/predictions';
 import { openSeriesIds, toStoredPosition } from './challenges';

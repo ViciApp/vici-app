@@ -3,7 +3,7 @@
 // once-ever restore bound.
 
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import type { ClearingService, RegistryService } from '../src/declarations';
+import type { ClearingService, RegistryService } from '../../declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { daysBetween } from '../src/lib/time';
 import { runComebackRestoreTrigger } from '../src/vxp/comeback';

@@ -72,6 +72,6 @@ Component (.svelte)
   read, and an agent in the bundle costs every page its weight.
 - Use the `0n` literal (eslint enforces `ZERO`).
 - `return undefined;` (eslint: bare `return;`).
-- Hand-edit `src/declarations/**` or any upstream `.did` file.
+- Hand-edit `declarations/**` or any upstream `.did` file.
 - Cache server data in a store _and_ in the service; pick one.
 - Add a new top-level folder under `src/lib/` to host the new service.

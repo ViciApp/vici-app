@@ -68,7 +68,7 @@ lanes:
       - 'package.json'
       - 'package-lock.json'
       - 'dfx.json'
-      - 'src/declarations/**'
+      - 'declarations/**'
       - 'eslint.config.js'
       - '.prettierrc'
       - 'tsconfig*.json'
@@ -136,7 +136,6 @@ lanes:
       - 'backend/src/lib/same-origin.ts'
       - 'backend/src/lib/email.ts'
       - 'backend/src/lib/ic-agent.ts'
-      - 'backend/src/declarations/**'
       # The test-only server with its fake engine and seed
       - 'backend/e2e/**'
       # 2. Red only (docs/ai/officina.md#lanes): editable by other agents on an ordinary ask, but

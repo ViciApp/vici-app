@@ -9,8 +9,8 @@
 import { isNullish, nonNullish } from '@dfinity/utils';
 import { IcrcTransferError } from '@icp-sdk/canisters/ledger/icrc';
 import { Principal } from '@icp-sdk/core/principal';
+import type { ClearingDid } from '../../../declarations';
 import { query } from '../../src/db/client';
-import type { ClearingDid } from '../../src/declarations';
 import { setVxpLedgerProvider, type VxpLedger } from '../../src/vxp/payout';
 
 export interface RecordedTransfer {

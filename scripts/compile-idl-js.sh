@@ -3,7 +3,7 @@
 source "$(dirname "$0")/lib/utils.sh" "$@"
 
 did_files_to_compile() {
-  find src/declarations -type f -name '*.did' \
+  find declarations -type f -name '*.did' \
     ! -name 'payloads.did'
 }
 

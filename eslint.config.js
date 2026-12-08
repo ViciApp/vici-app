@@ -14,10 +14,9 @@ export default ts.config(
 			'.svelte-kit/',
 			'dist/',
 			'static/',
-			'src/declarations/',
-			// Vendored copies of the generated candid bindings (see
-			// backend/src/declarations/index.ts): generated code, not linted.
-			'backend/src/declarations/',
+			// The generated candid bindings the app and the API share (see
+			// declarations/index.ts): generated code, not linted.
+			'declarations/',
 			'.claude/worktrees/'
 		]
 	},

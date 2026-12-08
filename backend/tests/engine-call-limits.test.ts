@@ -6,8 +6,8 @@
 
 import { isNullish, toNullable } from '@dfinity/utils';
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import type { ClearingService, RegistryService } from '../../declarations';
 import { createSession } from '../src/auth/sessions';
-import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { clearCache } from '../src/engine/cache';
 import * as clearing from '../src/engine/clearing';

@@ -14,7 +14,7 @@ import {
 } from '@dfinity/utils';
 import { IcrcTransferError } from '@icp-sdk/canisters/ledger/icrc';
 import { Principal } from '@icp-sdk/core/principal';
-import type { ClearingDid } from '../declarations';
+import type { ClearingDid } from '../../../declarations';
 import { env } from '../env';
 import { ZERO } from '../lib/constants';
 import { userIcIdentity } from '../lib/keys';

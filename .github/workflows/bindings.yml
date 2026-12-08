@@ -53,7 +53,7 @@ jobs:
         id: collect
         uses: ./.github/actions/collect-changes
         with:
-          paths: src/declarations backend/src/declarations
+          paths: declarations
 
   # The bot key stays out of `bindings`, which runs `npm ci` and did.sh;
   # `paths` is repeated here because it must not come from that job.
@@ -64,7 +64,7 @@ jobs:
     uses: ./.github/workflows/apply-changes.yml
     with:
       changed: ${{ needs.bindings.outputs.changed }}
-      paths: src/declarations backend/src/declarations
+      paths: declarations
       commit-message: '🤖 chore(declarations): apply bindings changes'
       pr-branch: bot-update-bindings
       pr-title: 'chore(declarations): regenerate bindings'

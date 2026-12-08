@@ -7,6 +7,7 @@
 import { isNullish } from '@dfinity/utils';
 import { Principal } from '@icp-sdk/core/principal';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import type { ClearingDid, ClearingService } from '../../declarations';
 import { fakeEngineActorProvider, fundFakeAccount } from '../e2e/fake-engine';
 import {
 	ACCOUNT_RECOVERY_WINDOW_MS,
@@ -21,7 +22,6 @@ import { getAssetBySymbol, type Asset } from '../src/custody/assets';
 import { postLedgerEvent } from '../src/custody/ledger';
 import { requestWithdrawal, transitionWithdrawal } from '../src/custody/withdrawals';
 import { query } from '../src/db/client';
-import type { ClearingDid, ClearingService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { app } from '../src/index';
 import { createLeague } from '../src/leagues/leagues';

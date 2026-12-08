@@ -7,14 +7,18 @@
 ARG BUN_VERSION
 FROM oven/bun:${BUN_VERSION}-alpine
 
-WORKDIR /app
+# Built from the repo root: the API and the engine bindings it imports from
+# declarations/ keep the layout they have in the repo, side by side.
+# Dockerfile.dockerignore next to this file leaves everything else out.
+WORKDIR /app/backend
 
 # Install deps first for layer caching. --frozen-lockfile fails if bun.lock is
 # stale; --production skips devDependencies (typescript/@types) not needed at run.
-COPY package.json bun.lock ./
+COPY backend/package.json backend/bun.lock ./
 RUN bun install --frozen-lockfile --production
 
-COPY . .
+COPY backend/ ./
+COPY declarations/ ../declarations/
 
 ENV NODE_ENV=production
 EXPOSE 8787

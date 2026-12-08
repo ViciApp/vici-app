@@ -5,8 +5,8 @@
 // of the profile, the Dash or the trophy shelf.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
+import type { ClearingDid } from '../../../declarations';
 import { query } from '../db/client';
-import type { ClearingDid } from '../declarations';
 import { cachedByInput, PUBLIC_READ_TTL_MS } from '../engine/cache';
 import { getTradeHistory, getUsdDecimals } from '../engine/clearing';
 import { getMyBattleStats } from '../leagues/battles';

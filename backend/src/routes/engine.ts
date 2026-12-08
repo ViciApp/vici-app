@@ -6,10 +6,10 @@
 
 import { isNullish, nonNullish, toNullable } from '@dfinity/utils';
 import { Elysia, t } from 'elysia';
+import type { ClearingDid } from '../../../declarations';
 import { cancelOrderIfDeleted, isAccountDeleted } from '../account/lifecycle';
 import { requireUser, unauthenticated } from '../auth/guard';
 import { runCollateralOperation } from '../custody/collateral-operations';
-import type { ClearingDid } from '../declarations';
 import * as clearing from '../engine/clearing';
 import { INVALID_CALL_SIZE, OrderRejectedError } from '../engine/order-rejections';
 import * as registry from '../engine/registry';

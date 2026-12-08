@@ -7,8 +7,8 @@
 import { isNullish, toNullable } from '@dfinity/utils';
 import type { Identity } from '@icp-sdk/core/agent';
 import { afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
+import type { ClearingService, RegistryService } from '../../declarations';
 import { createSession } from '../src/auth/sessions';
-import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { cached, clearCache, forgetPrefix } from '../src/engine/cache';
 import * as clearing from '../src/engine/clearing';

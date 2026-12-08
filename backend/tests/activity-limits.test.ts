@@ -4,8 +4,8 @@
 // public referral code lookup is limited per client IP.
 
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import type { ClearingService, RegistryService } from '../../declarations';
 import { createSession } from '../src/auth/sessions';
-import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { app } from '../src/index';
 import { resetRateLimits } from '../src/lib/rate-limit';

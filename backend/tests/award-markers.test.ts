@@ -6,11 +6,11 @@
 
 import { Principal } from '@icp-sdk/core/principal';
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import type { ClearingDid, ClearingService, RegistryService } from '../../declarations';
 import { hardDeleteAccount } from '../src/account/lifecycle';
 import { getOrAssignReferralCode, redeemReferralCode } from '../src/account/referrals';
 import { resolveIdentity, type Provider } from '../src/auth/identity';
 import { query } from '../src/db/client';
-import type { ClearingDid, ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { upsertMyProfile } from '../src/profiles/profile-write';
 import { grantAward } from '../src/vxp/awards';

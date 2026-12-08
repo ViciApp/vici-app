@@ -4,7 +4,7 @@
 // the shared engine and database reads and served from memory.
 
 import { isNullish } from '@dfinity/utils';
-import type { ClearingDid, RegistryDid } from '../declarations';
+import type { ClearingDid, RegistryDid } from '../../../declarations';
 import { cachedWhileRefreshing } from '../engine/cache';
 import * as clearing from '../engine/clearing';
 import * as registry from '../engine/registry';

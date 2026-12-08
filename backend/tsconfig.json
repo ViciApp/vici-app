@@ -10,7 +10,14 @@
 		"noEmit": true,
 		"esModuleInterop": true,
 		"verbatimModuleSyntax": false,
-		"allowImportingTsExtensions": true
+		"allowImportingTsExtensions": true,
+		// The engine bindings in ../declarations import the SDK's types, and
+		// from there the API's own install is not on the lookup path (the repo
+		// root may hold another version, or none in CI). Each subpath points
+		// where the package's exports send it, so Bun loads the same module.
+		"paths": {
+			"@icp-sdk/core/*": ["./node_modules/@icp-sdk/core/lib/esm/*/index"]
+		}
 	},
 	"include": ["src", "tests", "e2e", "scripts"]
 }

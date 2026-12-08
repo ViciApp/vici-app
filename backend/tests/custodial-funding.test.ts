@@ -9,6 +9,7 @@ import { IcrcTransferError } from '@icp-sdk/canisters/ledger/icrc';
 import type { Identity } from '@icp-sdk/core/agent';
 import { Principal } from '@icp-sdk/core/principal';
 import { afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import type { ClearingService, RegistryService } from '../../declarations';
 import {
 	FAKE_LEDGER_FEE,
 	fakeEngineActorProvider,
@@ -23,7 +24,6 @@ import { ensureInternalAccount, ensureUserAccount } from '../src/custody/account
 import { getAssetBySymbol } from '../src/custody/assets';
 import { postLedgerEvent } from '../src/custody/ledger';
 import { query } from '../src/db/client';
-import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider, type IcrcLedgerActor } from '../src/engine/actors';
 import { clearCache } from '../src/engine/cache';
 import { env } from '../src/env';
