@@ -121,14 +121,23 @@ export const mapMarketData = ({
 		engineId: engineIdOpt?.[0],
 		forkedFrom: nonNullish(forkedFromOpt?.[0]) ? parseMarketId(forkedFromOpt[0]) : undefined,
 		coverUrl: marketCoverUrl(fromNullable(bannerUrlOpt)),
-		tradingRules: mapTradingRules(fromNullable(tradingRulesOpt))
+		tradingRules: mapTradingRules({
+			rules: fromNullable(tradingRulesOpt),
+			payoffType: payoffTypeMapped
+		})
 	};
 };
 
-const mapTradingRules = (
-	rules: RegistryDid.TradingRules | undefined
-): MarketTradingRules | undefined => {
-	if (isNullish(rules)) {
+// The engine applies the rules to Binary and Categorical series only, where one
+// share pays one unit of the payout; a Call or Put ignores any it carries.
+const mapTradingRules = ({
+	rules,
+	payoffType
+}: {
+	rules: RegistryDid.TradingRules | undefined;
+	payoffType: Market['payoffType'];
+}): MarketTradingRules | undefined => {
+	if (isNullish(rules) || payoffType === 'Call' || payoffType === 'Put') {
 		return;
 	}
 

@@ -7,6 +7,7 @@ import {
 	type VxpCallSize
 } from '#lib/constants/vxp-economy.constants.ts';
 import type { CallSide, CallSizeRange, Market } from '#lib/types/market.ts';
+import { isViciXp } from '#lib/utils/balance-domain.utils.ts';
 import { resolveOutcomeExecutionPrice } from '#lib/utils/market.utils.ts';
 import { clampVxpCallSize } from '#lib/utils/vxp-economy.utils.ts';
 import { isNullish } from '@dfinity/utils';
@@ -97,7 +98,11 @@ export const isBelowShareCostFloor = ({
 	return shareCost < floor;
 };
 
-/** Why the series' trading rules refuse a call on `side` now, or `undefined` when they admit it. */
+/**
+ * Why the series' trading rules refuse a call on `side` now, or `undefined`
+ * when they admit it. The size is checked on ViciXp only, the one domain
+ * whose call sizes the economy sets; the share-cost floor on any domain.
+ */
 export const tradingRuleRejection = ({
 	market,
 	side
@@ -105,7 +110,7 @@ export const tradingRuleRejection = ({
 	market: Market;
 	side: CallSide;
 }): TradingRuleRejectionCode | undefined => {
-	if (isNullish(marketCallSizeRange(market))) {
+	if (isViciXp(market.balanceDomain) && isNullish(marketCallSizeRange(market))) {
 		return 'order_size_out_of_bounds';
 	}
 

@@ -145,7 +145,11 @@ export interface Market {
 	 * surfaces then draw the generated artwork.
 	 */
 	coverUrl?: string;
-	/** The series' trading rules, when it was listed with any (see `trading-rules.utils.ts`). */
+	/**
+	 * The series' trading rules, when it was listed with any and is a Binary or
+	 * Categorical series, the payoffs the engine applies them to (see
+	 * `trading-rules.utils.ts`).
+	 */
 	tradingRules?: MarketTradingRules;
 }
 

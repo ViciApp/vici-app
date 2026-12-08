@@ -25,11 +25,16 @@ const ENG_0_RULES: ApiSeriesWire['trading_rules'] = [
 	}
 ];
 
-const wireSeries = (trading_rules: ApiSeriesWire['trading_rules']): ApiSeriesWire => ({
+const wireSeries = ({
+	trading_rules,
+	payoff_type = { Binary: null },
+	balance_domain = { ViciXp: null }
+}: Pick<ApiSeriesWire, 'trading_rules'> &
+	Partial<Pick<ApiSeriesWire, 'payoff_type' | 'balance_domain'>>): ApiSeriesWire => ({
 	title: 'Will it rain?',
 	strike: [],
 	creator: '2vxsx-fae',
-	payoff_type: { Binary: null },
+	payoff_type,
 	engine_id: ['eng_0'],
 	payout_unit: { Fiat: { Usd: null } },
 	expiry_ns: '4102444800000000000',
@@ -45,7 +50,7 @@ const wireSeries = (trading_rules: ApiSeriesWire['trading_rules']): ApiSeriesWir
 	icon_url: [],
 	trading_access: [{ Open: null }],
 	price_precision: 8,
-	balance_domain: { ViciXp: null },
+	balance_domain,
 	oracle_source: 'oracle',
 	forked_from: [],
 	settlement_cap: [],
@@ -55,14 +60,20 @@ const wireSeries = (trading_rules: ApiSeriesWire['trading_rules']): ApiSeriesWir
 const market = ({
 	rules = [],
 	bestBid,
-	bestAsk
+	bestAsk,
+	payoffType,
+	balanceDomain
 }: {
 	rules?: ApiSeriesWire['trading_rules'];
 	bestBid?: number;
 	bestAsk?: number;
+	payoffType?: ApiSeriesWire['payoff_type'];
+	balanceDomain?: ApiSeriesWire['balance_domain'];
 }): Market => {
 	const mapped = mapMarketData({
-		series: mapSeries(wireSeries(rules)),
+		series: mapSeries(
+			wireSeries({ trading_rules: rules, payoff_type: payoffType, balance_domain: balanceDomain })
+		),
 		yesProbability: 0.5,
 		noProbability: 0.5,
 		priceLoaded: true,
@@ -75,8 +86,17 @@ const market = ({
 	return mapped;
 };
 
-const withOrderSize = (rule: { min: number; max: number; step: number }): Market =>
+const withOrderSize = ({
+	balanceDomain,
+	...rule
+}: {
+	min: number;
+	max: number;
+	step: number;
+	balanceDomain?: ApiSeriesWire['balance_domain'];
+}): Market =>
 	market({
+		balanceDomain,
 		rules: [
 			{
 				min_share_cost: [],
@@ -95,6 +115,19 @@ describe('mapMarketData trading rules', () => {
 			minShareCost: 0.05,
 			orderSize: { min: 10, max: 200, step: 10 }
 		});
+	});
+
+	it('carries no rules for a Call or Put series, which the engine does not apply them to', () => {
+		for (const payoffType of [{ Call: null }, { Put: null }]) {
+			assert.equal(market({ rules: ENG_0_RULES, payoffType }).tradingRules, undefined);
+		}
+	});
+
+	it('keeps the rules of a Categorical series', () => {
+		assert.notEqual(
+			market({ rules: ENG_0_RULES, payoffType: { Categorical: null } }).tradingRules,
+			undefined
+		);
 	});
 });
 
@@ -204,5 +237,16 @@ describe('tradingRuleRejection', () => {
 			tradingRuleRejection({ market: unsizable, side: 'YES' }),
 			'order_size_out_of_bounds'
 		);
+	});
+
+	it('leaves the size of a call off ViciXp to the engine, the economy not sizing it', () => {
+		const playground = withOrderSize({
+			min: 300,
+			max: 500,
+			step: 10,
+			balanceDomain: { Playground: null }
+		});
+
+		assert.equal(tradingRuleRejection({ market: playground, side: 'YES' }), undefined);
 	});
 });

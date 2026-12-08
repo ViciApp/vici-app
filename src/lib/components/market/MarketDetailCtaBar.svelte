@@ -21,6 +21,10 @@
 		noRefused = false,
 		onPick
 	}: Props = $props();
+
+	const uid = $props.id();
+	const yesRefusedId = `${uid}-yes-refused`;
+	const noRefusedId = `${uid}-no-refused`;
 </script>
 
 <!-- Floating YES/NO CTA bar. Tap a side to open the prediction sheet.
@@ -32,6 +36,7 @@
 <div class="market-cta-bar">
 	<button
 		class="market-cta market-cta-yes"
+		aria-describedby={yesRefused ? yesRefusedId : undefined}
 		aria-label={t({ locale: $localeStore, key: 'market.forecast.predict_yes' })}
 		disabled={disabled || yesRefused}
 		onclick={() => onPick('YES')}
@@ -40,13 +45,14 @@
 		<span class="market-cta-label">{t({ locale: $localeStore, key: 'outcome.yes' })}</span>
 		<span class="num market-cta-pct">· {yesPercent}%</span>
 		{#if yesRefused}
-			<span class="market-cta-refused">
+			<span id={yesRefusedId} class="market-cta-refused">
 				{t({ locale: $localeStore, key: 'card.side_below_floor' })}
 			</span>
 		{/if}
 	</button>
 	<button
 		class="market-cta market-cta-no"
+		aria-describedby={noRefused ? noRefusedId : undefined}
 		aria-label={t({ locale: $localeStore, key: 'market.forecast.predict_no' })}
 		disabled={disabled || noRefused}
 		onclick={() => onPick('NO')}
@@ -55,7 +61,7 @@
 		<span class="market-cta-label">{t({ locale: $localeStore, key: 'outcome.no' })}</span>
 		<span class="num market-cta-pct">· {noPercent}%</span>
 		{#if noRefused}
-			<span class="market-cta-refused">
+			<span id={noRefusedId} class="market-cta-refused">
 				{t({ locale: $localeStore, key: 'card.side_below_floor' })}
 			</span>
 		{/if}
