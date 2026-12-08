@@ -149,6 +149,8 @@ Chain adapters live under `src/chains/` behind one interface (`chains/types.ts`)
 | ------------------------ | ------ | -------------------------- |
 | `InsufficientMargin`     | 400    | `insufficient_balance`     |
 | `Common(InvalidInput)`   | 400    | `invalid_order`            |
+| `OrderSizeOutOfBounds`   | 400    | `order_size_out_of_bounds` |
+| `ShareCostBelowFloor`    | 400    | `share_cost_below_floor`   |
 | `NotAuthorizedToTrade`   | 403    | `market_restricted`        |
 | `NotOrderCreator`        | 403    | `not_order_creator`        |
 | `OrderNotFound`          | 404    | `order_not_found`          |

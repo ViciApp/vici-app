@@ -19,6 +19,8 @@ export const deMessages = {
 	'trade.error.not_authorized_to_trade': 'Du hast keinen Zugriff auf diesen Markt.',
 	'trade.error.not_order_creator': 'Du kannst nur deine eigenen Orders stornieren.',
 	'trade.error.order_not_found': 'Dieser Preis ist weg. Versuch es noch mal.',
+	'trade.error.order_size_out_of_bounds':
+		'Diese Größe ist auf diesem Markt nicht erlaubt. Wähle eine andere und versuch es noch mal.',
 	'trade.error.registry_error':
 		'Wir konnten den Markt gerade nicht erreichen. Versuche es gleich noch einmal.',
 	'trade.error.self_trading_not_allowed':
@@ -27,6 +29,8 @@ export const deMessages = {
 		'Dieser Markt wurde schon abgerechnet. Vorhersagen sind geschlossen.',
 	'trade.error.series_not_found': 'Dieser Markt ist nicht mehr verfügbar.',
 	'trade.error.series_not_started': 'Dieser Markt ist noch nicht für Vorhersagen geöffnet.',
+	'trade.error.share_cost_below_floor':
+		'Dieser Ausgang ist zu unwahrscheinlich für eine Vorhersage. Versuch die andere Seite.',
 	'a11y.appearance': 'Erscheinungsbild',
 	'a11y.checking_signin': 'Anmeldestatus wird geprüft',
 	'a11y.close': 'Schließen',

@@ -14,6 +14,8 @@ export const itMessages = {
 	'trade.error.not_authorized_to_trade': 'Non hai accesso a questo mercato.',
 	'trade.error.not_order_creator': 'Puoi annullare solo i tuoi ordini.',
 	'trade.error.order_not_found': 'Quel prezzo non c’è più. Riprova.',
+	'trade.error.order_size_out_of_bounds':
+		'Questo importo non è ammesso su questo mercato. Scegline un altro e riprova.',
 	'trade.error.registry_error':
 		'Non siamo riusciti a raggiungere il mercato in questo momento. Riprova tra poco.',
 	'trade.error.self_trading_not_allowed':
@@ -22,6 +24,8 @@ export const itMessages = {
 		'Questo mercato si è già chiuso. Non si accettano più previsioni.',
 	'trade.error.series_not_found': 'Questo mercato non è più disponibile.',
 	'trade.error.series_not_started': 'Questo mercato non è ancora aperto alle previsioni.',
+	'trade.error.share_cost_below_floor':
+		'Questo esito è troppo improbabile per una previsione. Prova l’altro lato.',
 	'a11y.appearance': 'Aspetto',
 	'a11y.checking_signin': 'Verifica dello stato di accesso',
 	'a11y.close': 'Chiudi',

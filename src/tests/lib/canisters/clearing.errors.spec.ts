@@ -24,7 +24,9 @@ describe('tradeErrorMessage over the HTTP API', () => {
 		market_settled: 'trade.error.series_already_settled',
 		not_order_creator: 'trade.error.not_order_creator',
 		order_not_found: 'trade.error.order_not_found',
-		self_trade: 'trade.error.self_trading_not_allowed'
+		order_size_out_of_bounds: 'trade.error.order_size_out_of_bounds',
+		self_trade: 'trade.error.self_trading_not_allowed',
+		share_cost_below_floor: 'trade.error.share_cost_below_floor'
 	};
 
 	for (const [code, key] of Object.entries(KEYS)) {
@@ -91,5 +93,25 @@ describe('tradeErrorMessage on the on-chain path', () => {
 		assert.deepEqual(tradeErrorMessage(new TradeExecutionError({ SelfTradingNotAllowed: null })), {
 			key: 'trade.error.self_trading_not_allowed'
 		});
+	});
+
+	it('maps the refusals of the series trading rules', () => {
+		assert.deepEqual(
+			mapTradeError({
+				OrderSizeOutOfBounds: { min: BigInt(10), max: BigInt(200), step: BigInt(10) }
+			}),
+			{ key: 'trade.error.order_size_out_of_bounds' }
+		);
+		assert.deepEqual(
+			mapTradeError({ ShareCostBelowFloor: { min_share_cost: { value: BigInt(5), decimals: 2 } } }),
+			{ key: 'trade.error.share_cost_below_floor' }
+		);
+	});
+
+	it('refuses to map a variant newer than the bindings', () => {
+		// Decoded like a reply the bindings do not describe.
+		const future: ClearingDid.TradeError = JSON.parse('{ "AccountFrozen": null }');
+
+		assert.throws(() => mapTradeError(future), /AccountFrozen/);
 	});
 });

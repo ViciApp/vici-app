@@ -17,6 +17,8 @@ export const esMessages = {
 	'trade.error.not_authorized_to_trade': 'No tienes acceso a este mercado.',
 	'trade.error.not_order_creator': 'Solo puedes cancelar tus propias órdenes.',
 	'trade.error.order_not_found': 'Ese precio ya no está. Inténtalo de nuevo.',
+	'trade.error.order_size_out_of_bounds':
+		'Ese tamaño no está permitido en este mercado. Elige otro y vuelve a intentarlo.',
 	'trade.error.registry_error':
 		'No pudimos conectar con el mercado ahora mismo. Inténtalo de nuevo en un momento.',
 	'trade.error.self_trading_not_allowed': 'No puedes tomar el lado contrario de tu propia orden.',
@@ -24,6 +26,8 @@ export const esMessages = {
 		'Este mercado ya se ha resuelto. Las predicciones están cerradas.',
 	'trade.error.series_not_found': 'Este mercado ya no está disponible.',
 	'trade.error.series_not_started': 'Este mercado aún no está abierto a predicciones.',
+	'trade.error.share_cost_below_floor':
+		'Este resultado es demasiado improbable para una predicción. Prueba el otro lado.',
 	'a11y.appearance': 'Apariencia',
 	'a11y.checking_signin': 'Comprobando estado de inicio de sesión',
 	'a11y.close': 'Cerrar',

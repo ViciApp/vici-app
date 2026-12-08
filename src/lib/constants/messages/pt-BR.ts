@@ -20,6 +20,8 @@ export const ptBRMessages = {
 	'trade.error.not_authorized_to_trade': 'Você não tem acesso a este mercado.',
 	'trade.error.not_order_creator': 'Você só pode cancelar suas próprias ordens.',
 	'trade.error.order_not_found': 'Esse preço não está mais disponível. Tente de novo.',
+	'trade.error.order_size_out_of_bounds':
+		'Esse tamanho não é permitido neste mercado. Escolha outro e tente de novo.',
 	'trade.error.registry_error':
 		'Não conseguimos acessar o mercado agora. Tente de novo em instantes.',
 	'trade.error.self_trading_not_allowed':
@@ -28,6 +30,8 @@ export const ptBRMessages = {
 		'Este mercado já se resolveu. As previsões estão encerradas.',
 	'trade.error.series_not_found': 'Este mercado não está mais disponível.',
 	'trade.error.series_not_started': 'Este mercado ainda não está aberto a previsões.',
+	'trade.error.share_cost_below_floor':
+		'Esse resultado é improvável demais para uma previsão. Tente o outro lado.',
 	'a11y.appearance': 'Aparência',
 	'a11y.checking_signin': 'Verificando status de login',
 	'a11y.close': 'Fechar',

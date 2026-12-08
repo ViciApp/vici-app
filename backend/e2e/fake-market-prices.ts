@@ -59,6 +59,7 @@ const bookOf = ({ seriesId, yesPercent }: E2eSeries): ClearingDid.LimitOrder[] =
 					series_id: seriesId,
 					creator: Principal.fromText(E2E_CREATOR_PRINCIPAL),
 					side,
+					vetted_by_rules: toNullable(),
 					outcome_id: toNullable(),
 					price: percentPrice(percent),
 					qty,

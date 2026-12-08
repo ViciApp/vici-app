@@ -196,6 +196,7 @@ describe('listEngineSeriesOrders', () => {
 		blocked_margin_usd: '3361600',
 		series_id: 's1',
 		side: { Buy: null },
+		vetted_by_rules: [true],
 		order_id: 'MM_1',
 		price: { timestamp: [], oracle_id: [], decimal: { value: '44', decimals: 2 } },
 		balance_domain: { ViciXp: null }
@@ -235,6 +236,7 @@ describe('listEngineSeriesOrders', () => {
 		assert.equal(order.creator.toText(), '2vxsx-fae');
 		assert.equal(order.price.decimal.value, 44n);
 		assert.deepEqual(order.side, { Buy: null });
+		assert.deepEqual(order.vetted_by_rules, [true]);
 		assert.deepEqual(order.balance_domain, { ViciXp: null });
 	});
 });

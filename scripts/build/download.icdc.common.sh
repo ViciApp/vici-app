@@ -9,4 +9,4 @@ fi
 DIR="$PROJECT_ROOT/target/icdc"
 mkdir -p "$DIR"
 
-ICDC_CORE_VERSION="v0.1.9"
+ICDC_CORE_VERSION="v0.2.0"

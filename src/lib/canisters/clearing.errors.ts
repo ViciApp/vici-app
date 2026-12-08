@@ -96,6 +96,36 @@ const insufficientMarginMessage = ({
 	}
 });
 
+/** The refusals of an order the series' own rules do not admit: its price or its size. */
+type SeriesRuleError = Extract<
+	ClearingDid.TradeError,
+	| { PriceExceedsSettlementCap: unknown }
+	| { OrderSizeOutOfBounds: unknown }
+	| { ShareCostBelowFloor: unknown }
+>;
+
+const isSeriesRuleError = (err: ClearingDid.TradeError): err is SeriesRuleError =>
+	'PriceExceedsSettlementCap' in err ||
+	'OrderSizeOutOfBounds' in err ||
+	'ShareCostBelowFloor' in err;
+
+const mapSeriesRuleError = (err: SeriesRuleError): TradeErrorMessage => {
+	// Only a `Linear` series has a cap; the price the order named is out of range.
+	if ('PriceExceedsSettlementCap' in err) {
+		return { key: 'trade.error.common.invalid_input' };
+	}
+
+	if ('OrderSizeOutOfBounds' in err) {
+		return { key: 'trade.error.order_size_out_of_bounds' };
+	}
+
+	if ('ShareCostBelowFloor' in err) {
+		return { key: 'trade.error.share_cost_below_floor' };
+	}
+
+	assertNever(err, `Unhandled series rule variant: ${variantName(err)}`);
+};
+
 /**
  * Maps a clearing `TradeError` to a user-facing i18n message descriptor. The
  * `assertNever` tail makes this exhaustive: if the generated bindings gain a
@@ -149,9 +179,8 @@ export const mapTradeError = (err: ClearingDid.TradeError): TradeErrorMessage =>
 		return { key: 'trade.error.not_authorized_to_trade' };
 	}
 
-	// Only a `Linear` series has a cap; the price the order named is out of range.
-	if ('PriceExceedsSettlementCap' in err) {
-		return { key: 'trade.error.common.invalid_input' };
+	if (isSeriesRuleError(err)) {
+		return mapSeriesRuleError(err);
 	}
 
 	// Transient: the account is mid-move to another principal, nothing the user can fix.
@@ -186,7 +215,9 @@ const ORDER_REJECTION_KEYS: Record<string, MessageKey> = {
 	market_settled: 'trade.error.series_already_settled',
 	not_order_creator: 'trade.error.not_order_creator',
 	order_not_found: 'trade.error.order_not_found',
-	self_trade: 'trade.error.self_trading_not_allowed'
+	order_size_out_of_bounds: 'trade.error.order_size_out_of_bounds',
+	self_trade: 'trade.error.self_trading_not_allowed',
+	share_cost_below_floor: 'trade.error.share_cost_below_floor'
 };
 
 /**

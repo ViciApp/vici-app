@@ -19,7 +19,11 @@ export interface OrderRejection {
  * `InvalidInput` on the order paths only ever means a non-positive quantity or
  * price, and `PriceExceedsSettlementCap` a price above a `Linear` series' cap;
  * `Unauthorized` cannot be the user's, since we sign with their identity.
- * `AccountUnderReassignment` is an operator moving the account, not the user's. */
+ * `AccountUnderReassignment` is an operator moving the account, not the user's.
+ * `OrderSizeOutOfBounds` and `ShareCostBelowFloor` are the series' trading
+ * rules: a notional outside its size bounds, in payout units on any balance
+ * domain (not the routes' ViciXp `callSize` check), and a side priced under
+ * its floor. */
 export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefined> = {
 	AccountUnderReassignment: undefined,
 	ArbitrageLimitExceeded: { code: 'arbitrage_limit_exceeded', status: 409 },
@@ -30,6 +34,7 @@ export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefi
 	NotAuthorizedToTrade: { code: 'market_restricted', status: 403 },
 	NotOrderCreator: { code: 'not_order_creator', status: 403 },
 	OrderNotFound: { code: 'order_not_found', status: 404 },
+	OrderSizeOutOfBounds: { code: 'order_size_out_of_bounds', status: 400 },
 	PriceExceedsSettlementCap: { code: 'invalid_order', status: 400 },
 	RegistryError: undefined,
 	RegistryNotSet: undefined,
@@ -38,6 +43,7 @@ export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefi
 	SeriesExpired: { code: 'market_closed', status: 409 },
 	SeriesNotFound: { code: 'market_not_found', status: 404 },
 	SeriesNotStarted: { code: 'market_not_started', status: 409 },
+	ShareCostBelowFloor: { code: 'share_cost_below_floor', status: 400 },
 	Unauthorized: undefined
 };
 

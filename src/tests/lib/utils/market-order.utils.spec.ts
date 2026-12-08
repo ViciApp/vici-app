@@ -25,6 +25,7 @@ const levelOf = ({
 	blocked_margin_usd: ZERO,
 	series_id: 'series',
 	side,
+	vetted_by_rules: [],
 	order_id: id,
 	price: { decimal: { value: price, decimals: 2 }, timestamp: [], oracle_id: [] },
 	balance_domain: { ViciXp: null }

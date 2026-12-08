@@ -90,6 +90,10 @@ export interface AccountStateResponse {
 	 */
 	available_margin_usd: bigint;
 }
+export interface AddCalendarEventsParams {
+	underlying: string;
+	events: Array<NewCalendarEvent>;
+}
 export type AdminCancelLimitOrdersError =
 	| {
 			/**
@@ -214,6 +218,25 @@ export interface AggregateSettlementAccuracyParams {
 	series_ids: [] | [Array<string>];
 }
 /**
+ * Input parameters for the `aggregate_total_equity` query.
+ */
+export interface AggregateTotalEquityParams {
+	/**
+	 * The principals whose equity is read. Scanned in full, so capped like the
+	 * other aggregates: entries past the cap are dropped and duplicates are
+	 * answered once.
+	 */
+	principals: Array<Principal>;
+	/**
+	 * The balance domain the equity is measured in.
+	 */
+	balance_domain: BalanceDomain;
+}
+export interface AppendHistoryChunkParams {
+	upload_id: bigint;
+	points: Array<PricePointInput>;
+}
+/**
  * Represents a supported asset in the ICDC ecosystem.
  */
 export type Asset =
@@ -239,6 +262,22 @@ export type Asset =
  * Errors related to Asset interactions.
  */
 export type AssetError =
+	| {
+			/**
+			 * The ledger processed the transfer request and refused it, so this call
+			 * moved nothing (an earlier attempt with other arguments may have).
+			 */
+			LedgerRejected: {
+				/**
+				 * The ledger method that refused the request.
+				 */
+				method: string;
+				/**
+				 * The ledger's rejection, as it reported it.
+				 */
+				reason: string;
+			};
+	  }
 	| {
 			/**
 			 * Failed to transfer tokens/assets.
@@ -423,8 +462,35 @@ export type BalanceDomain =
 			 */
 			Settlement: null;
 	  };
+export interface BeginHistoryUploadParams {
+	/**
+	 * Where the data comes from, for example `FRED` or `Coinbase`.
+	 */
+	source: string;
+	/**
+	 * The source's identifier of the series, for example `DEXUSEU`.
+	 */
+	series_id: string;
+	underlying: string;
+}
+export interface CalendarEventView {
+	id: bigint;
+	weight: DecimalValue;
+	label: string;
+	time_ns: bigint;
+}
+export type CalendarEventsResult = { Ok: Array<CalendarEventView> } | { Err: RiskError };
 export type CancelFundWithdrawalError =
-	{ PlanNotFound: null } | { InvalidPlanStatus: null } | { Common: CommonError };
+	| { PlanNotFound: null }
+	| { InvalidPlanStatus: null }
+	| {
+			/**
+			 * The withdrawal is being executed right now; cancelling it could refund
+			 * a transfer that is about to land.
+			 */
+			OperationInProgress: null;
+	  }
+	| { Common: CommonError };
 export interface CancelFundWithdrawalParams {
 	request_id: string;
 }
@@ -588,6 +654,13 @@ export type DepositCollateralError =
 				 */
 				user: Principal;
 			};
+	  }
+	| {
+			/**
+			 * Another deposit or withdrawal of the same asset by the caller is still
+			 * in flight; retry once it has returned.
+			 */
+			OperationInProgress: null;
 	  };
 /**
  * Input parameters for depositing collateral.
@@ -784,6 +857,38 @@ export interface FreezePositionForTransferParams {
 }
 export type FundType = { Insurance: null } | { Treasury: null };
 /**
+ * A plan for processing an admin fund withdrawal in the background.
+ */
+export interface FundWithdrawalPlan {
+	to: Principal;
+	request_id: string;
+	status: PlanStatus;
+	fund_type: FundType;
+	idempotency_ns: PaymentIdempotency;
+	/**
+	 * The asset (network and ledger) the transfer is paid in, pinned when
+	 * the amount is reserved or deducted, so a resend reaches the ledger that
+	 * can deduplicate an earlier attempt even if the asset's configuration
+	 * changes. `None` before that, and on plans saved before this field existed.
+	 */
+	asset: [] | [Asset];
+	receipt: [] | [PaymentReceipt];
+	/**
+	 * Transfer attempts not yet proven to have moved nothing: counted when an
+	 * attempt starts, uncounted when the ledger refuses it. `None` on a plan
+	 * saved before this field existed, whose history is unknown, so it is
+	 * never refunded automatically.
+	 */
+	uncertain_attempts: [] | [number];
+	asset_id: string;
+	amount: bigint;
+	/**
+	 * Attempts made so far and when the last one started, for the retry
+	 * schedule of [`retry_decision`]. `None` until the first attempt.
+	 */
+	transfer_retry: [] | [TransferRetry];
+}
+/**
  * Input parameters for retrieving an account state.
  */
 export interface GetAccountStateParams {
@@ -816,6 +921,17 @@ export interface GetFundsResult {
 	insurance_fund: Array<[string, bigint]>;
 	treasury: Array<[string, bigint]>;
 }
+export interface GetHistoryUploadPointsParams {
+	/**
+	 * First date to return (inclusive). Defaults to the start of the upload.
+	 */
+	from_date: [] | [number];
+	/**
+	 * Maximum number of points. Defaults to 1,000, capped at 5,000.
+	 */
+	limit: [] | [number];
+	upload_id: bigint;
+}
 /**
  * Input parameters for retrieving a user's position in a series.
  */
@@ -828,6 +944,17 @@ export interface GetPositionParams {
 	 * The derivative series identifier.
 	 */
 	series_id: string;
+}
+export interface GetPriceHistoryParams {
+	/**
+	 * First date to return (inclusive). Defaults to the start of the history.
+	 */
+	from_date: [] | [number];
+	underlying: string;
+	/**
+	 * Maximum number of points. Defaults to 1,000, capped at 5,000.
+	 */
+	limit: [] | [number];
 }
 /**
  * Input parameters for
@@ -859,6 +986,30 @@ export interface GetSeriesPriceHistoryParams {
 	 * series' earliest trade.
 	 */
 	start_time: [] | [bigint];
+}
+/**
+ * Identifies one history upload.
+ */
+export interface HistoryUploadParams {
+	upload_id: bigint;
+}
+export type HistoryUploadStatusView =
+	| { Open: null }
+	| { Sealed: PendingActionParams }
+	| { Activated: { activated_at_ns: bigint } }
+	| { Cancelled: null };
+export interface HistoryUploadView {
+	id: bigint;
+	status: HistoryUploadStatusView;
+	sha256: [] | [string];
+	source: string;
+	series_id: string;
+	underlying: string;
+	created_by: Principal;
+	created_at_ns: bigint;
+	first_date: [] | [number];
+	last_date: [] | [number];
+	point_count: number;
 }
 /**
  * Represents an incoming HTTP request to the canister.
@@ -898,6 +1049,109 @@ export interface HttpResponse {
 	 */
 	status_code: number;
 }
+/**
+ * The last rate offered to an index, kept so a failing source is visible.
+ */
+export interface IndexAttempt {
+	at_ns: bigint;
+	outcome: IndexAttemptOutcome;
+}
+/**
+ * What happened to the last rate offered to an index.
+ */
+export type IndexAttemptOutcome =
+	| {
+			/**
+			 * The rate is not later than the current index.
+			 */
+			NotNewer: null;
+	  }
+	| {
+			/**
+			 * The call itself failed.
+			 */
+			CallFailed: string;
+	  }
+	| {
+			/**
+			 * Fewer exchanges answered than `min_sources`.
+			 */
+			TooFewSources: { required: number; received: number };
+	  }
+	| {
+			/**
+			 * The answer could not be used (an error from the source, a malformed rate).
+			 */
+			Rejected: string;
+	  }
+	| {
+			/**
+			 * The rate confirmed a pending jump and became the index.
+			 */
+			JumpConfirmed: null;
+	  }
+	| {
+			/**
+			 * The rate became the index.
+			 */
+			Accepted: null;
+	  }
+	| {
+			/**
+			 * The rate moved beyond the jump limit and waits for confirmation.
+			 */
+			JumpPending: null;
+	  };
+export interface IndexParamsView {
+	jump_limit: DecimalValue;
+	min_sources: number;
+	stale_after_ns: bigint;
+	xrc_symbol: string;
+}
+export type IndexResult = { Ok: IndexView } | { Err: RiskError };
+export type IndexStatusView =
+	| {
+			/**
+			 * Never accepted, or older than `stale_after` (a jump held unconfirmed does not refresh it).
+			 */
+			Stale: null;
+	  }
+	| { Live: null }
+	| {
+			/**
+			 * Live, with a move beyond the jump limit waiting for confirmation.
+			 */
+			JumpPending: null;
+	  };
+export interface IndexValueView {
+	/**
+	 * When the source observed the price.
+	 */
+	observed_at_ns: bigint;
+	/**
+	 * Number of exchanges that answered.
+	 */
+	sources: number;
+	/**
+	 * USD per unit of the underlying.
+	 */
+	price: DecimalValue;
+}
+/**
+ * The price index of an underlying.
+ */
+export interface IndexView {
+	status: IndexStatusView;
+	/**
+	 * A move beyond the jump limit, waiting for confirmation.
+	 */
+	pending_jump: [] | [IndexValueView];
+	value: [] | [IndexValueView];
+	underlying: string;
+	params: IndexParamsView;
+	last_attempt: [] | [IndexAttempt];
+}
+export type IndicesResult = { Ok: Array<IndexView> } | { Err: RiskError };
 /**
  * One principal's standing within a leaderboard window.
  *
@@ -1014,6 +1268,14 @@ export interface LimitOrder {
 	blocked_margin_usd: bigint;
 	series_id: string;
 	side: Side;
+	/**
+	 * `Some(true)` when the order opened exposure on placement and passed the
+	 * series' trading rules for its whole quantity. Otherwise (no rules, or it
+	 * only reduced the maker's position then, or it was placed before the field
+	 * existed) each fill is checked against the rules and the maker's position
+	 * at fill time.
+	 */
+	vetted_by_rules: [] | [boolean];
 	order_id: string;
 	/**
 	 * Limit price in the precision defined by the associated series (`series.price_precision`).
@@ -1067,6 +1329,16 @@ export interface ListOrdersParams {
 	 * Optional series identifier to filter orders.
 	 */
 	series_id: [] | [string];
+}
+export interface ListRiskAuditParams {
+	/**
+	 * Maximum number of entries. Defaults to 100, capped at 1,000.
+	 */
+	limit: [] | [number];
+	/**
+	 * First sequence number to return (inclusive). Defaults to 0.
+	 */
+	from_seq: [] | [bigint];
 }
 /**
  * Input parameters for
@@ -1179,7 +1451,37 @@ export interface NativeEvmAsset {
 	 */
 	chain_id: bigint;
 }
+export interface NewCalendarEvent {
+	/**
+	 * Variance of the event's day as a multiple of an ordinary day.
+	 */
+	weight: DecimalValue;
+	label: string;
+	time_ns: bigint;
+}
 export type NonMonetaryUnit = { Points: null } | { Social: SocialReward };
+/**
+ * Bounds on the notional of an opening order, in whole units of the series'
+ * payout: the quantity times what one share costs the caller.
+ *
+ * Orders are sized in whole shares, so a notional rarely lands on a multiple of
+ * `step` exactly. It is read as the next multiple of `step` at or above it,
+ * which must fall within `[min, max]` and be less than one share away.
+ */
+export interface OrderSizeRule {
+	/**
+	 * The largest size, a multiple of `step` not below `min`.
+	 */
+	max: bigint;
+	/**
+	 * The smallest size, a positive multiple of `step`.
+	 */
+	min: bigint;
+	/**
+	 * The increment sizes come in; positive.
+	 */
+	step: bigint;
+}
 /**
  * Metadata for a specific outcome in a categorical market.
  */
@@ -1239,6 +1541,15 @@ export type PaymentIdempotency = {
 	IcrcCreatedAtTimeNs: bigint;
 };
 /**
+ * Proof of successful payment on a ledger.
+ */
+export type PaymentReceipt = {
+	/**
+	 * The block index in which the transfer was recorded.
+	 */
+	IcrcBlockIndex: bigint;
+};
+/**
  * Defines the payoff structure for a derivative contract.
  */
 export type PayoffType =
@@ -1277,6 +1588,52 @@ export type PayoffType =
 			Categorical: null;
 	  };
 export type PayoutUnit = { Fiat: FiatUnit } | { Asset: Asset } | { NonMonetary: NonMonetaryUnit };
+export type PendingActionKindView =
+	| {
+			ChangeTimelockDuration: { to_ns: bigint; from_ns: bigint };
+	  }
+	| { ActivateHistoryUpload: HistoryUploadParams }
+	| {
+			ChangeIndexParams: {
+				to: IndexParamsView;
+				from: IndexParamsView;
+				underlying: string;
+			};
+	  }
+	| {
+			LowerGlobalRiskMultiplier: { to: DecimalValue; from: DecimalValue };
+	  }
+	| { AddRiskAdmin: RiskAdminParams }
+	| { ChangeXrcIndexInterval: { to_ns: bigint; from_ns: bigint } }
+	| {
+			LowerRiskMultiplier: {
+				to: DecimalValue;
+				from: DecimalValue;
+				underlying: string;
+			};
+	  }
+	| {
+			RemoveHistoryPoints: {
+				from_date: number;
+				to_date: number;
+				underlying: string;
+				expected_sha256: string;
+			};
+	  };
+/**
+ * Identifies one pending action.
+ */
+export interface PendingActionParams {
+	action_id: bigint;
+}
+export interface PendingActionView {
+	id: bigint;
+	action: PendingActionKindView;
+	proposed_at_ns: bigint;
+	proposed_by: Principal;
+	executable_at_ns: bigint;
+}
+export type PendingActionsResult = { Ok: Array<PendingActionView> } | { Err: RiskError };
 /**
  * The execution status of a background operation plan.
  */
@@ -1407,6 +1764,46 @@ export type PriceHistoryInterval =
 			 */
 			Hour: null;
 	  };
+export type PriceHistoryResult = { Ok: Array<PricePointInput> } | { Err: RiskError };
+export type PriceParamsResult = { Ok: PriceParamsView } | { Err: RiskError };
+export interface PriceParamsView {
+	xrc_canister: Principal;
+	xrc_index_interval_ns: bigint;
+	stale_multiplier: DecimalValue;
+}
+export interface PricePointInput {
+	/**
+	 * Days since the Unix epoch, UTC.
+	 */
+	date: number;
+	/**
+	 * USD per unit of the underlying.
+	 */
+	price: DecimalValue;
+}
+/**
+ * One principal's total equity in a balance domain, as returned by
+ * `aggregate_total_equity`.
+ */
+export interface PrincipalEquity {
+	principal: Principal;
+	/**
+	 * The same `total_equity_usd` that `get_account_state` reports to the
+	 * account owner for this domain; `0` for a principal with no account.
+	 */
+	total_equity_usd: bigint;
+}
+export interface ProposeHistoryRemovalParams {
+	/**
+	 * First date to remove (inclusive), in days since the Unix epoch.
+	 */
+	from_date: number;
+	/**
+	 * Last date to remove (inclusive), in days since the Unix epoch.
+	 */
+	to_date: number;
+	underlying: string;
+}
 export type ReassignAccountError =
 	| {
 			/**
@@ -1531,6 +1928,10 @@ export interface RegisterIcrcAssetParams {
 	asset_id: string;
 }
 export type RegisterIcrcAssetResult = { Ok: null } | { Err: RegisterIcrcAssetError };
+export interface RemoveCalendarEventParams {
+	underlying: string;
+	event_id: bigint;
+}
 /**
  * Settlement terms for a series. Compulsory on every market.
  *
@@ -1547,6 +1948,156 @@ export interface Resolution {
 	 * Human-readable clause describing how the market settles.
 	 */
 	clause: string;
+}
+export interface RiskAdminParams {
+	principal: Principal;
+}
+/**
+ * One entry of the public risk audit log.
+ */
+export interface RiskAuditEntryView {
+	seq: bigint;
+	description: string;
+	caller: Principal;
+	time_ns: bigint;
+}
+export type RiskChangeResult = { Ok: RiskChangeView } | { Err: RiskError };
+/**
+ * Whether a requested change took effect or waits behind the timelock.
+ */
+export type RiskChangeView =
+	{ Applied: null } | { Pending: { action_id: bigint; executable_at_ns: bigint } };
+export type RiskCountResult = { Ok: number } | { Err: RiskError };
+/**
+ * Errors of the risk endpoints.
+ */
+export type RiskError =
+	| {
+			/**
+			 * No pending action with this id.
+			 */
+			PendingActionNotFound: bigint;
+	  }
+	| {
+			/**
+			 * A value lies outside the hard bounds fixed in code.
+			 */
+			OutOfBounds: {
+				max: DecimalValue;
+				min: DecimalValue;
+				parameter: string;
+			};
+	  }
+	| {
+			/**
+			 * The principal cannot take this role.
+			 */
+			InvalidPrincipal: string;
+	  }
+	| {
+			/**
+			 * The underlying identifier is malformed.
+			 */
+			InvalidUnderlying: string;
+	  }
+	| {
+			/**
+			 * No history upload with this id.
+			 */
+			UploadNotFound: bigint;
+	  }
+	| {
+			/**
+			 * The action no longer applies to the current state.
+			 */
+			ActionNoLongerValid: string;
+	  }
+	| {
+			/**
+			 * No risk parameters exist for this underlying yet.
+			 */
+			UnknownUnderlying: string;
+	  }
+	| {
+			/**
+			 * A storage limit was reached.
+			 */
+			LimitReached: string;
+	  }
+	| {
+			/**
+			 * The caller's role does not allow this change (for example, a controller may raise a
+			 * multiplier but only a risk administrator may propose lowering it).
+			 */
+			Unauthorized: string;
+	  }
+	| {
+			/**
+			 * A parameter is malformed or out of its allowed range.
+			 */
+			InvalidParameter: { parameter: string; reason: string };
+	  }
+	| {
+			/**
+			 * Not enough history to estimate volatility.
+			 */
+			InsufficientHistory: { required: number; returns: number };
+	  }
+	| {
+			/**
+			 * The declared SHA-256 differs from the hash of the uploaded points. The computed hash is not
+			 * returned: the declared hash must come from an independent off-chain computation on the
+			 * public source, not be copied from the canister.
+			 */
+			HashMismatch: null;
+	  }
+	| {
+			/**
+			 * The action cannot run before this time.
+			 */
+			TimelockNotExpired: { executable_at_ns: bigint };
+	  }
+	| {
+			/**
+			 * A fixed-point computation failed (overflow, division by zero, logarithm of a non-positive
+			 * value).
+			 */
+			ArithmeticError: string;
+	  }
+	| {
+			/**
+			 * A history chunk was rejected.
+			 */
+			InvalidHistoryChunk: string;
+	  }
+	| {
+			/**
+			 * The upload no longer accepts chunks or sealing.
+			 */
+			UploadNotOpen: bigint;
+	  }
+	| {
+			/**
+			 * No calendar event with this id for the underlying.
+			 */
+			CalendarEventNotFound: bigint;
+	  };
+export type RiskGovernanceResult = { Ok: RiskGovernanceView } | { Err: RiskError };
+export interface RiskGovernanceView {
+	timelock_duration_ns: bigint;
+	global_k: DecimalValue;
+	risk_admins: Array<Principal>;
+}
+export type RiskIdResult = { Ok: bigint } | { Err: RiskError };
+export type RiskIdsResult = { Ok: BigUint64Array } | { Err: RiskError };
+export type RiskUnitResult = { Ok: null } | { Err: RiskError };
+export interface SealHistoryUploadParams {
+	/**
+	 * Hex SHA-256 of the canonical encoding (see `docs/plans/margin-phase-1-implementation.md`,
+	 * section 1.3).
+	 */
+	sha256_hex: string;
+	upload_id: bigint;
 }
 /**
  * Defines a specific derivative series (contract).
@@ -1673,6 +2224,13 @@ export interface Series {
 	 * - Multiple policies can coexist (e.g. `[Open, Restricted { groups }]`).
 	 */
 	trading_access: Array<TradingAccess>;
+	/**
+	 * The engine's [`TradingRules`] when the series was created, applied by the
+	 * clearing to every order that opens exposure on it. `None` for a series
+	 * whose engine set none, or with no engine. Metadata for the id: it does
+	 * NOT participate in `series_id` hashing.
+	 */
+	trading_rules: [] | [TradingRules];
 	/**
 	 * The canonical number of decimals used for prices and strikes in this series.
 	 */
@@ -1834,6 +2392,58 @@ export interface SeriesTradedVolume {
 	 * Number of executed trades on the series.
 	 */
 	trade_count: bigint;
+}
+export interface SetGlobalRiskMultiplierParams {
+	k: DecimalValue;
+}
+export interface SetIndexParamsParams {
+	/**
+	 * Largest move from the current index accepted without confirmation, as a fraction.
+	 */
+	jump_limit: DecimalValue;
+	/**
+	 * Minimum number of exchanges that must have answered for a rate to be accepted.
+	 */
+	min_sources: number;
+	underlying: string;
+	/**
+	 * Age after which the index is stale.
+	 */
+	stale_after_ns: bigint;
+	/**
+	 * Symbol of the underlying at the Exchange Rate Canister, quoted against USD.
+	 */
+	xrc_symbol: string;
+}
+export interface SetRiskMultiplierParams {
+	k: DecimalValue;
+	underlying: string;
+}
+export interface SetStaleMultiplierParams {
+	multiplier: DecimalValue;
+}
+export interface SetTimelockDurationParams {
+	duration_ns: bigint;
+}
+export interface SetUnderlyingRiskParamsParams {
+	weekend_weight: DecimalValue;
+	floor_ratio: DecimalValue;
+	lambda: DecimalValue;
+	/**
+	 * Underlying identifier, for example `BTC` or `EUR`. Canonicalized to upper case.
+	 */
+	underlying: string;
+	mpor_days: number;
+	/**
+	 * Collateral asset priced by this underlying's index, if any.
+	 */
+	oracle_asset_id: [] | [string];
+}
+export interface SetXrcCanisterParams {
+	canister_id: Principal;
+}
+export interface SetXrcIndexIntervalParams {
+	interval_ns: bigint;
 }
 /**
  * Input parameters for initiating a series settlement.
@@ -2066,6 +2676,20 @@ export interface SocialReward {
 	icon_url: [] | [string];
 }
 /**
+ * Withdrawal plans whose transfer has not landed after every automatic
+ * attempt (see `list_stalled_withdrawals`).
+ */
+export interface StalledWithdrawals {
+	/**
+	 * Treasury withdrawals, still deducted from the fund.
+	 */
+	funds: Array<FundWithdrawalPlan>;
+	/**
+	 * Collateral withdrawals, still holding their reservation.
+	 */
+	collateral: Array<WithdrawalPlan>;
+}
+/**
  * Represents structured statistics for the clearing system.
  */
 export interface Stats {
@@ -2238,6 +2862,19 @@ export type TradeError =
 	  }
 	| {
 			/**
+			 * The order would open exposure at a share cost (the price on a buy, its
+			 * complement on a sell) below the series' floor, so a winning share would
+			 * return more than the rules allow.
+			 */
+			ShareCostBelowFloor: {
+				/**
+				 * The lowest share cost allowed, as a fraction of one payout unit.
+				 */
+				min_share_cost: DecimalValue;
+			};
+	  }
+	| {
+			/**
 			 * The series is scheduled and its trading window has not opened yet, so no
 			 * trades, orders, or transfers can be initiated on it.
 			 *
@@ -2342,6 +2979,16 @@ export type TradeError =
 	  }
 	| {
 			/**
+			 * The order would open exposure with a size outside the series' trading
+			 * rules. The size is the order's notional (quantity times what one share
+			 * costs the caller) rounded up to the next whole `step`; it must lie in
+			 * `[min, max]` and be less than one share above the notional. All three
+			 * bounds are in whole units of the series' payout.
+			 */
+			OrderSizeOutOfBounds: OrderSizeRule;
+	  }
+	| {
+			/**
 			 * The specified series was not found in the registry.
 			 */
 			SeriesNotFound: string;
@@ -2423,6 +3070,62 @@ export type TradingAccess =
 				groups: Array<string>;
 			};
 	  };
+/**
+ * Admission rules an engine applies to the orders that open exposure on its
+ * series, on top of the margin check every order passes.
+ *
+ * Set on the [`Engine`](crate::types::Engine) by its admins and copied into each
+ * [`Series`](crate::types::Series) the engine creates, so a series keeps the
+ * rules it was listed with. They apply to `Binary` and `Categorical` series,
+ * where one share pays one unit of the payout; other payoffs ignore them.
+ * Every rule is optional and an engine that sets none trades as before.
+ */
+export interface TradingRules {
+	/**
+	 * The lowest share cost an opening order may pay (the price on a buy, its
+	 * complement on a sell), as a fraction of one payout unit. A floor of
+	 * `0.05` caps what a winning share returns at 20 times its cost.
+	 */
+	min_share_cost: [] | [DecimalValue];
+	/**
+	 * Bounds on what an opening order commits.
+	 */
+	order_size: [] | [OrderSizeRule];
+}
+/**
+ * How many transfer attempts a withdrawal plan has made, and when the last
+ * one started.
+ */
+export interface TransferRetry {
+	/**
+	 * Attempts started, by the owner or by the automatic resume.
+	 */
+	attempts: number;
+	/**
+	 * Start of the last attempt, in nanoseconds since the epoch.
+	 */
+	last_attempt_ns: bigint;
+}
+/**
+ * Identifies one underlying.
+ */
+export interface UnderlyingParams {
+	underlying: string;
+}
+export type UnderlyingRiskParamsResult =
+	| {
+			Ok: Array<UnderlyingRiskParamsView>;
+	  }
+	| { Err: RiskError };
+export interface UnderlyingRiskParamsView {
+	k: DecimalValue;
+	weekend_weight: DecimalValue;
+	floor_ratio: DecimalValue;
+	lambda: DecimalValue;
+	underlying: string;
+	mpor_days: number;
+	oracle_asset_id: [] | [string];
+}
 export interface UpdateAssetMetricsParams {
 	metrics: AssetMetrics;
 	asset_id: string;
@@ -2430,6 +3133,12 @@ export interface UpdateAssetMetricsParams {
 export type UpdateAssetPriceError =
 	| { AssetNotFound: null }
 	| { AssetMetricsNotInitialized: null }
+	| {
+			/**
+			 * The asset is priced by a risk index (`get_index`), not by an oracle.
+			 */
+			PricedByIndex: null;
+	  }
 	| { OracleNotConfigured: null }
 	| { Common: CommonError };
 export interface UpdateAssetPriceParams {
@@ -2451,6 +3160,38 @@ export interface UpdateCollateralAssetParams {
 export interface UpdateDomainPolicyParams {
 	domain: BalanceDomain;
 	policy: DomainPolicy;
+}
+export type VolatilityResult = { Ok: VolatilityView } | { Err: RiskError };
+/**
+ * Daily volatility per unit of volatility time.
+ */
+export interface VolatilityView {
+	/**
+	 * True while the history holds fewer than 250 returns: the EWMA is published, but there is no
+	 * long-run volatility and no floor yet.
+	 */
+	is_provisional: boolean;
+	/**
+	 * Long-run volatility over the whole history. Absent while the estimate is provisional.
+	 */
+	sigma_long_run: [] | [DecimalValue];
+	underlying: string;
+	sigma_ewma: DecimalValue;
+	/**
+	 * Volatility time over the next `mpor_days` days, including weekends and calendar events.
+	 */
+	mpor_volatility_time: DecimalValue;
+	/**
+	 * `max(sigma_ewma, floor_ratio x sigma_long_run)`. Absent while the estimate is provisional.
+	 */
+	sigma_used: [] | [DecimalValue];
+	mpor_days: number;
+	/**
+	 * `k x global_k`.
+	 */
+	k_effective: DecimalValue;
+	last_date: number;
+	returns: number;
 }
 /**
  * Errors occurring during collateral withdrawal.
@@ -2491,6 +3232,18 @@ export type WithdrawCollateralError =
 	  }
 	| {
 			/**
+			 * The withdrawal id already names a withdrawal of another asset or
+			 * amount; a retry must repeat the original request.
+			 */
+			WithdrawalIdInUse: {
+				/**
+				 * The reused withdrawal id.
+				 */
+				withdrawal_id: string;
+			};
+	  }
+	| {
+			/**
 			 * The caller's account is being reassigned to another principal; its
 			 * custody subaccount is mid-move and cannot pay out.
 			 */
@@ -2500,6 +3253,13 @@ export type WithdrawCollateralError =
 				 */
 				user: Principal;
 			};
+	  }
+	| {
+			/**
+			 * Another deposit or withdrawal of the same asset by the caller is still
+			 * in flight; retry once it has returned.
+			 */
+			OperationInProgress: null;
 	  };
 /**
  * Input parameters for withdrawing collateral.
@@ -2547,6 +3307,13 @@ export type WithdrawFundError =
 			 */
 			InsuranceFundLocked: null;
 	  }
+	| {
+			/**
+			 * Another call on the same withdrawal request is still in flight; retry
+			 * once it has returned.
+			 */
+			OperationInProgress: null;
+	  }
 	| { InsufficientFunds: null }
 	| { Common: CommonError };
 export interface WithdrawFundParams {
@@ -2557,7 +3324,81 @@ export interface WithdrawFundParams {
 	amount: bigint;
 }
 export type WithdrawFundResult = { Ok: bigint } | { Err: WithdrawFundError };
+/**
+ * A plan for processing a collateral withdrawal in the background.
+ */
+export interface WithdrawalPlan {
+	/**
+	 * Current execution status of the plan.
+	 */
+	status: PlanStatus;
+	/**
+	 * Idempotency key in nanoseconds for ledger transfers.
+	 */
+	idempotency_ns: PaymentIdempotency;
+	/**
+	 * The asset (network and ledger) the transfer is paid in, pinned when
+	 * the amount is reserved or deducted, so a resend reaches the ledger that
+	 * can deduplicate an earlier attempt even if the asset's configuration
+	 * changes. `None` before that, and on plans saved before this field existed.
+	 */
+	asset: [] | [Asset];
+	/**
+	 * Proof of successful transfer, if completed.
+	 */
+	receipt: [] | [PaymentReceipt];
+	/**
+	 * Sum of internal cash (USD) reserved for withdrawal (internal units).
+	 */
+	reserved_cash_usd: [] | [bigint];
+	/**
+	 * Unique identifier for the withdrawal.
+	 */
+	withdrawal_id: string;
+	/**
+	 * The amount successfully reserved for withdrawal (token units).
+	 */
+	reserved_amount: [] | [bigint];
+	/**
+	 * The user making the withdrawal.
+	 */
+	user: Principal;
+	/**
+	 * The destination principal and optional subaccount.
+	 */
+	to_account: [Principal, [] | [Uint8Array]];
+	/**
+	 * The balance domain `reserved_amount` was debited from, so a refund goes
+	 * back there whatever domain a retry names. `None` on a plan saved before
+	 * this field existed.
+	 */
+	reserved_domain: [] | [BalanceDomain];
+	/**
+	 * Transfer attempts not yet proven to have moved nothing: counted when an
+	 * attempt starts, uncounted when the ledger refuses it. `None` on a plan
+	 * saved before this field existed, whose history is unknown, so it is
+	 * never refunded automatically.
+	 */
+	uncertain_attempts: [] | [number];
+	/**
+	 * The collateral asset being withdrawn.
+	 */
+	asset_id: string;
+	/**
+	 * The amount being withdrawn.
+	 */
+	amount: bigint;
+	/**
+	 * Attempts made so far and when the last one started, for the retry
+	 * schedule of [`retry_decision`]. `None` until the first attempt.
+	 */
+	transfer_retry: [] | [TransferRetry];
+}
 export interface _SERVICE {
+	/**
+	 * Abandons an open or sealed upload (and its pending activation), freeing its slot.
+	 */
+	abandon_history_upload: ActorMethod<[HistoryUploadParams], RiskUnitResult>;
 	/**
 	 * Accepts a position transfer from another clearing canister.
 	 *
@@ -2565,6 +3406,15 @@ export interface _SERVICE {
 	 * proof. This method is gated to canister controllers.
 	 */
 	accept_position_transfer: ActorMethod<[PositionProof], AcceptPositionTransferResult>;
+	/**
+	 * Adds scheduled events to an underlying's calendar. Returns their ids.
+	 */
+	add_calendar_events: ActorMethod<[AddCalendarEventsParams], RiskIdsResult>;
+	/**
+	 * Proposes granting the risk administrator role. Takes effect after the timelock. A canister
+	 * controller cannot be made a risk administrator.
+	 */
+	add_risk_admin: ActorMethod<[RiskAdminParams], RiskIdResult>;
 	/**
 	 * Cancels the resting limit orders of `owner`, on one series or on all of
 	 * them, and releases the margin they reserved.
@@ -2655,6 +3505,26 @@ export interface _SERVICE {
 		Array<SettlementAccuracyEntry>
 	>;
 	/**
+	 * Returns, for each supplied principal, its total equity in a balance domain:
+	 * the same `total_equity_usd` that `get_account_state` reports to the account
+	 * owner.
+	 *
+	 * Unlike [`aggregate_lean`] this reads one principal's own figure, which is not
+	 * public, so only a canister controller or a principal a controller put on the
+	 * equity readers list (`set_equity_readers`) may call it. An engine's app
+	 * canister is added there to gate balance-based features on wallet plus
+	 * clearing equity.
+	 *
+	 * Answers in the order the principals were supplied, once per distinct
+	 * principal, capped at `MAX_AGGREGATE_PRINCIPALS`; a principal with no account
+	 * reads `0`.
+	 */
+	aggregate_total_equity: ActorMethod<[AggregateTotalEquityParams], Array<PrincipalEquity>>;
+	/**
+	 * Appends a chunk of daily points to an open upload. Returns the upload's total point count.
+	 */
+	append_history_chunk: ActorMethod<[AppendHistoryChunkParams], RiskCountResult>;
+	/**
 	 * One-shot, idempotent backfill of `Settled` events for plans finalized
 	 * before per-user event emission was added to `apply_settlement_accounting_logic`.
 	 *
@@ -2675,6 +3545,11 @@ export interface _SERVICE {
 		BackfillSettlementEventsResult
 	>;
 	/**
+	 * Opens a history upload for an underlying, recording where the data comes from. Returns the
+	 * upload id.
+	 */
+	begin_history_upload: ActorMethod<[BeginHistoryUploadParams], RiskIdResult>;
+	/**
 	 * Cancels a stuck fund withdrawal and refunds the internal ledger balance.
 	 *
 	 * This method is gated to canister controllers.
@@ -2686,6 +3561,10 @@ export interface _SERVICE {
 	 * Only the creator of the order can cancel it.
 	 */
 	cancel_limit_order: ActorMethod<[CancelLimitOrderParams], SubmitMatchedTradeResult>;
+	/**
+	 * Cancels a pending action. Cancelling an upload activation also cancels the upload.
+	 */
+	cancel_pending_action: ActorMethod<[PendingActionParams], RiskUnitResult>;
 	/**
 	 * Returns the current global configuration of the Clearing canister.
 	 */
@@ -2699,6 +3578,12 @@ export interface _SERVICE {
 	 * 3. Finalising the internal collateral balances.
 	 */
 	deposit_collateral: ActorMethod<[DepositCollateralParams], DepositCollateralResult>;
+	/**
+	 * Executes a pending action once its timelock has expired. Restricted to risk administrators and
+	 * controllers, so execution happens when the people who can still cancel are watching. The action
+	 * is re-validated against the current state.
+	 */
+	execute_pending_action: ActorMethod<[PendingActionParams], RiskUnitResult>;
 	/**
 	 * Freezes a user's position to prepare it for transfer to another clearing canister.
 	 *
@@ -2729,11 +3614,32 @@ export interface _SERVICE {
 	 */
 	get_domain_policies: ActorMethod<[], Array<[BalanceDomain, DomainPolicy]>>;
 	/**
+	 * Returns the principals allowed to call `aggregate_total_equity`, besides the
+	 * controllers.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	get_equity_readers: ActorMethod<[], Array<Principal>>;
+	/**
 	 * Returns the current balances of the Insurance Fund and Treasury.
 	 *
 	 * This method is gated to canister controllers.
 	 */
 	get_funds: ActorMethod<[], GetFundsResult>;
+	/**
+	 * Metadata, provenance and hash of a history upload. Its points are paged by
+	 * `get_history_upload_points`.
+	 */
+	get_history_upload: ActorMethod<[HistoryUploadParams], [] | [HistoryUploadView]>;
+	/**
+	 * A page of the points of an upload that is still open or sealed, so anyone can check the data
+	 * against the public source during the timelock. Activated and cancelled uploads hold no points.
+	 */
+	get_history_upload_points: ActorMethod<[GetHistoryUploadPointsParams], PriceHistoryResult>;
+	/**
+	 * The price index of an underlying: value, status, pending jump and last attempt.
+	 */
+	get_index: ActorMethod<[UnderlyingParams], IndexResult>;
 	/**
 	 * Retrieves all active limit orders for the caller.
 	 */
@@ -2747,9 +3653,22 @@ export interface _SERVICE {
 	 */
 	get_positions: ActorMethod<[], Array<Position>>;
 	/**
+	 * A page of a configured underlying's active daily price history. An underlying that is not
+	 * configured is an error, so it cannot be mistaken for one with no history yet.
+	 */
+	get_price_history: ActorMethod<[GetPriceHistoryParams], PriceHistoryResult>;
+	/**
+	 * The global parameters of the price indices.
+	 */
+	get_price_params: ActorMethod<[], PriceParamsResult>;
+	/**
 	 * Returns the principal of the Series Registry canister.
 	 */
 	get_registry_canister: ActorMethod<[], Principal>;
+	/**
+	 * Risk administrators and global parameters.
+	 */
+	get_risk_governance: ActorMethod<[], RiskGovernanceResult>;
 	/**
 	 * Returns a single series' executed trades aggregated into fixed-width
 	 * [`PriceHistoryInterval`] candles (open/high/low/close + volume + trade
@@ -2797,15 +3716,28 @@ export interface _SERVICE {
 	 */
 	get_usd_decimals: ActorMethod<[], number>;
 	/**
+	 * Current volatility of an underlying: EWMA, and once 250 returns exist long-run and floored, with
+	 * the volatility time over its MPOR and its effective multiplier. Not yet an input to margin.
+	 */
+	get_volatility: ActorMethod<[UnderlyingParams], VolatilityResult>;
+	/**
 	 * Handles incoming HTTP requests for Prometheus metrics.
 	 *
 	 * This endpoint is restricted to canister controllers and serves metrics at `/metrics`.
 	 */
 	http_request: ActorMethod<[HttpRequest], HttpResponse>;
 	/**
+	 * Calendar events of an underlying, in chronological order.
+	 */
+	list_calendar_events: ActorMethod<[UnderlyingParams], CalendarEventsResult>;
+	/**
 	 * Returns a list of all supported collateral assets with their metrics.
 	 */
 	list_collateral_assets: ActorMethod<[], Array<CollateralAssetInfo>>;
+	/**
+	 * Every price index.
+	 */
+	list_indices: ActorMethod<[], IndicesResult>;
 	/**
 	 * Returns ranked standings for a calendar window (this week / this month / all
 	 * time), derived from settled-position `PnL`, with each entry's prior-window
@@ -2828,6 +3760,14 @@ export interface _SERVICE {
 	 * Returns a list of all active limit orders, potentially filtered by series.
 	 */
 	list_orders: ActorMethod<[ListOrdersParams], Array<LimitOrder>>;
+	/**
+	 * Every action waiting behind the timelock.
+	 */
+	list_pending_actions: ActorMethod<[], PendingActionsResult>;
+	/**
+	 * A page of the public risk audit log, oldest first.
+	 */
+	list_risk_audit: ActorMethod<[ListRiskAuditParams], Array<RiskAuditEntryView>>;
 	/**
 	 * Returns a list of all derivative series currently cached in the clearing canister.
 	 */
@@ -2912,6 +3852,18 @@ export interface _SERVICE {
 	 */
 	list_settled_series: ActorMethod<[ListSettledSeriesParams], SettledSeriesPage>;
 	/**
+	 * Withdrawal plans, of collateral and of the Treasury, whose transfer has not
+	 * landed after every automatic attempt. Each needs an operator: check the
+	 * ledger for the transfer, then let the owner retry or cancel it.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	list_stalled_withdrawals: ActorMethod<[], StalledWithdrawals>;
+	/**
+	 * Parameters of every configured underlying.
+	 */
+	list_underlying_risk_params: ActorMethod<[], UnderlyingRiskParamsResult>;
+	/**
 	 * Exports internal state as Prometheus metrics.
 	 *
 	 * This method is gated to canister controllers.
@@ -2938,6 +3890,12 @@ export interface _SERVICE {
 	 */
 	mint_complete_set: ActorMethod<[string, bigint], SubmitMatchedTradeResult>;
 	/**
+	 * Proposes removing the active history points of an underlying in `from_date..=to_date`, for
+	 * example a bad print. Executes after the timelock, only if the range still holds the same points.
+	 * Returns the pending action id.
+	 */
+	propose_history_removal: ActorMethod<[ProposeHistoryRemovalParams], RiskIdResult>;
+	/**
 	 * Redeems a complete set of categorical outcome positions for collateral.
 	 *
 	 * Returns 1.0 USD (vUSD) for every full set of N outcome positions provided.
@@ -2959,10 +3917,41 @@ export interface _SERVICE {
 	 */
 	register_icrc_asset: ActorMethod<[RegisterIcrcAssetParams], RegisterIcrcAssetResult>;
 	/**
+	 * Removes one event from an underlying's calendar.
+	 */
+	remove_calendar_event: ActorMethod<[RemoveCalendarEventParams], RiskUnitResult>;
+	/**
+	 * Removes a risk administrator immediately.
+	 */
+	remove_risk_admin: ActorMethod<[RiskAdminParams], RiskUnitResult>;
+	/**
 	 * Admin function to manually resume a stuck settlement plan, e.g., if the timer was dropped during
 	 * upgrade.
 	 */
 	resume_settlement: ActorMethod<[string], SettleSeriesResult>;
+	/**
+	 * Verifies the declared SHA-256 of an upload and proposes its activation through the timelock.
+	 * Returns the pending action id.
+	 */
+	seal_history_upload: ActorMethod<[SealHistoryUploadParams], RiskIdResult>;
+	/**
+	 * Replaces the principals allowed to call `aggregate_total_equity`, which reads
+	 * other principals' equity. An empty list leaves it to the controllers alone.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	set_equity_readers: ActorMethod<[Array<Principal>], undefined>;
+	/**
+	 * Raises the global multiplier immediately, or proposes lowering it through the timelock. Same
+	 * roles as `set_risk_multiplier`.
+	 */
+	set_global_risk_multiplier: ActorMethod<[SetGlobalRiskMultiplierParams], RiskChangeResult>;
+	/**
+	 * Configures the price index of an underlying, fed by the Exchange Rate Canister. The first
+	 * configuration and a change that only tightens it apply at once; a loosening, or a change of
+	 * symbol, waits behind the timelock.
+	 */
+	set_index_params: ActorMethod<[SetIndexParamsParams], RiskChangeResult>;
 	/**
 	 * Sets the principal of the Series Registry canister.
 	 *
@@ -2970,6 +3959,37 @@ export interface _SERVICE {
 	 * This method is gated to canister controllers.
 	 */
 	set_registry_canister: ActorMethod<[Principal], undefined>;
+	/**
+	 * Raises an underlying's multiplier immediately, or proposes lowering it through the timelock. A
+	 * raise withdraws any pending lowering of the same multiplier. Controllers may raise (an emergency
+	 * brake) but only risk administrators may propose lowering.
+	 */
+	set_risk_multiplier: ActorMethod<[SetRiskMultiplierParams], RiskChangeResult>;
+	/**
+	 * Sets the IM multiplier applied while an index is stale, within the multiplier bounds. Not yet
+	 * an input to margin.
+	 */
+	set_stale_multiplier: ActorMethod<[SetStaleMultiplierParams], RiskUnitResult>;
+	/**
+	 * Lengthens the timelock immediately up to twice its current value, or proposes any other change
+	 * (shortening, or lengthening beyond twice) through the timelock itself. Bounded to 24 hours to 7
+	 * days.
+	 */
+	set_timelock_duration: ActorMethod<[SetTimelockDurationParams], RiskChangeResult>;
+	/**
+	 * Sets the parameters of an underlying other than its multiplier, within hard bounds. Creates the
+	 * underlying with `k = 1` if it does not exist.
+	 */
+	set_underlying_risk_params: ActorMethod<[SetUnderlyingRiskParamsParams], RiskUnitResult>;
+	/**
+	 * Points the indices at another Exchange Rate Canister, for a test or local deployment.
+	 */
+	set_xrc_canister: ActorMethod<[SetXrcCanisterParams], RiskUnitResult>;
+	/**
+	 * Shortens the time between index rounds at once, or proposes lengthening it through the
+	 * timelock. Bounded to 1 minute to 1 hour.
+	 */
+	set_xrc_index_interval: ActorMethod<[SetXrcIndexIntervalParams], RiskChangeResult>;
 	/**
 	 * Settles a derivative series at a specific price.
 	 *
@@ -3025,7 +4045,8 @@ export interface _SERVICE {
 	/**
 	 * Updates the price of an asset.
 	 *
-	 * This method can be called by canister controllers or authorized oracles.
+	 * This method can be called by canister controllers or authorized oracles. It is rejected for an
+	 * asset priced by a risk index (`get_index`) once that index has a value.
 	 */
 	update_asset_price: ActorMethod<[UpdateAssetPriceParams], UpdateAssetPriceResult>;
 	/**
