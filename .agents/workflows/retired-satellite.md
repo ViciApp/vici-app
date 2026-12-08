@@ -53,13 +53,13 @@ the legacy data. It predates the IC freeze for lack of cycles and the 7-day
 threshold set on 2026-12-07, so a restore carries neither. It lives in the
 owner's OneDrive (synced to the Mac under `~/Library/CloudStorage/OneDrive-Personal/`),
 in `Desktop/Projects/Developing/Vici/vici.market/snapshot-000000000000014a00000000016095e00101/`,
-next to a `LEGGIMI.md` that says what it is and how to restore it,
 which holds `metadata.json`, `wasm_module.bin` (3,361,340 bytes),
 `wasm_memory.bin` (27,000,832 bytes), `stable_memory.bin` (771,817,472 bytes)
 and a `SHA256SUMS` file. `wasm_module.bin` hashes (sha256) to
 `ddd9e8f35352d53e12d080eec4bf6fa2f8b5d7d7f030994fb1a255958d3d85d0`, the module
 the satellite ran. Check the copy with `shasum -a 256 -c SHA256SUMS` in that
-folder.
+folder. A `LEGGIMI.md` next to it says, in Italian, what it is and how to
+restore it.
 
 What a restore brings back, since it all lives in the canister's memory:
 
