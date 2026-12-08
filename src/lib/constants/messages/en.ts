@@ -633,6 +633,7 @@ export const enMessages = {
 	'card.if_wrong': 'If wrong',
 	'card.if_yes_at': 'If Yes ({pct}%)',
 	'card.long_shot': 'Long shot',
+	'card.side_below_floor': 'Too unlikely',
 	'card.save': 'Save market',
 	'card.unsave': 'Remove from saved',
 	'card.prior_call_drift': '{when} · the crowd has moved {drift} pts since',

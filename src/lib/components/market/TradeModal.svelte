@@ -1,19 +1,16 @@
 <script lang="ts">
-	import { isNullish } from '@dfinity/utils';
+	import { isNullish, nonNullish } from '@dfinity/utils';
 	import { X } from '@lucide/svelte/icons';
-	import { tradeErrorMessage } from '#lib/canisters/clearing.errors.ts';
+	import {
+		tradeErrorMessage,
+		tradingRuleRejectionMessage
+	} from '#lib/canisters/clearing.errors.ts';
 	import SignInActions from '#lib/components/authn/SignInActions.svelte';
 	import CallSizeSlider from '#lib/components/market/CallSizeSlider.svelte';
 	import BottomSheet from '#lib/components/ui/BottomSheet.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { AppPath } from '#lib/constants/routes.constants.ts';
-	import {
-		VXP_CALL_SIZE_STEP,
-		VXP_DEFAULT_CALL_SIZE,
-		VXP_MAX_CALL_SIZE,
-		VXP_MIN_CALL_SIZE,
-		type VxpCallSize
-	} from '#lib/constants/vxp-economy.constants.ts';
+	import { VXP_DEFAULT_CALL_SIZE, type VxpCallSize } from '#lib/constants/vxp-economy.constants.ts';
 	import { playgroundVxpUnitMode } from '#lib/derived/playground.derived.ts';
 	import { authPrincipal, userSignedIn } from '#lib/derived/user.derived.ts';
 	import { vxpSpendable } from '#lib/derived/vxp-holdings.derived.ts';
@@ -31,6 +28,12 @@
 		formatWholeVxpMagnitude
 	} from '#lib/utils/playground-display.utils.ts';
 	import { executeOutcomeTrade } from '#lib/utils/trade.utils.ts';
+	import {
+		clampCallSizeToRange,
+		ECONOMY_CALL_SIZE_RANGE,
+		marketCallSizeRange,
+		tradingRuleRejection
+	} from '#lib/utils/trading-rules.utils.ts';
 	import { vxpNetWin } from '#lib/utils/vxp-economy.utils.ts';
 	import { browser } from '$app/env';
 
@@ -46,9 +49,11 @@
 	 * content, switched purely in CSS so there is no forked markup.
 	 *
 	 * Sizing is the shared call-size slider (`CallSizeSlider`), whose range
-	 * and step are the economy constants, so every selectable value is a size
-	 * `executeOutcomeTrade` accepts on ViciXp markets. It opens at the default
-	 * size, and the "If right" figure is the net win the call would add, the
+	 * and step are the economy constants narrowed by the series' order-size
+	 * rule, so every selectable value is a size `executeOutcomeTrade` and the
+	 * engine accept on ViciXp markets. A call the series' rules refuse (its
+	 * side priced under the share-cost floor) is explained, never submitted.
+	 * It opens at the default size, and the "If right" figure is the net win the call would add, the
 	 * same preview Flow shows. A market on another balance domain trades in
 	 * its own token, which the VXP slider and net win do not model: it keeps a
 	 * plain amount range in that token and the gross payout.
@@ -78,6 +83,13 @@
 	let size = $state<VxpCallSize>(VXP_DEFAULT_CALL_SIZE);
 	let tokenAmount = $state<number>(VXP_DEFAULT_CALL_SIZE);
 
+	// The sizes the market takes, and the chosen size kept inside them. A series
+	// whose rules admit no size is refused on lock-in, so the controls keep the
+	// economy's range.
+	const range = $derived(marketCallSizeRange(market) ?? ECONOMY_CALL_SIZE_RANGE);
+	const callSize = $derived(clampCallSizeToRange({ value: size, range }));
+	const tokenCallAmount = $derived(clampCallSizeToRange({ value: tokenAmount, range }));
+
 	let loading = $state(false);
 	let error = $state('');
 
@@ -92,18 +104,18 @@
 	);
 
 	const viciXp = $derived(isViciXp(market.balanceDomain));
-	const amount = $derived(viciXp ? size : tokenAmount);
+	const amount = $derived(viciXp ? callSize : tokenCallAmount);
 
 	const payout = $derived.by(() => {
 		if (viciXp) {
-			return formatWholeVxpMagnitude(vxpNetWin({ amount: size, pWin: sideExecutionPrice }));
+			return formatWholeVxpMagnitude(vxpNetWin({ amount: callSize, pWin: sideExecutionPrice }));
 		}
 
 		if (!Number.isFinite(sideExecutionPrice) || sideExecutionPrice <= 0) {
-			return tokenAmount;
+			return tokenCallAmount;
 		}
 
-		return Math.round(tokenAmount / sideExecutionPrice);
+		return Math.round(tokenCallAmount / sideExecutionPrice);
 	});
 
 	// Available collateral for this market's balance domain; the shared
@@ -138,6 +150,14 @@
 
 	const handleLockIn = async () => {
 		if (loading) {
+			return;
+		}
+
+		const rejection = tradingRuleRejection({ market, side: selectedOutcome });
+
+		if (nonNullish(rejection)) {
+			error = tr(tradingRuleRejectionMessage(rejection));
+
 			return;
 		}
 
@@ -209,22 +229,23 @@
 				<div class="confirm-size">
 					<CallSizeSlider
 						onValueChange={(next) => (size = next)}
+						{range}
 						source="market_detail"
-						value={size}
+						value={callSize}
 					/>
 				</div>
 			{:else}
 				<div class="confirm-amount">
-					<span class="confirm-amount-value num">{tokenAmount}</span>
+					<span class="confirm-amount-value num">{tokenCallAmount}</span>
 					<span class="confirm-eyebrow">{market.token.symbol}</span>
 				</div>
 
 				<input
 					class="confirm-range"
 					aria-label={tr({ key: 'prediction.how_much' })}
-					max={VXP_MAX_CALL_SIZE}
-					min={VXP_MIN_CALL_SIZE}
-					step={VXP_CALL_SIZE_STEP}
+					max={range.max}
+					min={range.min}
+					step={range.step}
 					type="range"
 					bind:value={tokenAmount}
 				/>

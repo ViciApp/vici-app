@@ -659,6 +659,7 @@ export const deMessages = {
 	'card.if_wrong': 'Bei Fehler',
 	'card.if_yes_at': 'Bei Ja ({pct}%)',
 	'card.long_shot': 'Außenseiter',
+	'card.side_below_floor': 'Zu unwahrscheinlich',
 	'card.prior_call_drift': '{when} · die Crowd hat sich seitdem um {drift} Pkt bewegt',
 	'card.save': 'Markt speichern',
 	'card.unsave': 'Aus Speicherliste entfernen',

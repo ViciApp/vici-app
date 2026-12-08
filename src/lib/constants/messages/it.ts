@@ -645,6 +645,7 @@ export const itMessages = {
 	'card.if_wrong': 'Se sbagli',
 	'card.if_yes_at': 'Se Sì ({pct}%)',
 	'card.long_shot': 'Outsider',
+	'card.side_below_floor': 'Troppo improbabile',
 	'card.prior_call_drift': '{when} · da allora il pubblico si è mosso di {drift} pt',
 	'card.save': 'Salva mercato',
 	'card.unsave': 'Rimuovi dai salvati',

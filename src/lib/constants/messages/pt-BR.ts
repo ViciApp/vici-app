@@ -581,6 +581,7 @@ export const ptBRMessages = {
 	'card.if_wrong': 'Se errar',
 	'card.if_yes_at': 'Se Sim ({pct}%)',
 	'card.long_shot': 'Azarão',
+	'card.side_below_floor': 'Improvável demais',
 	'card.prior_call_drift': '{when} · desde então o público mudou {drift} pts',
 	'card.save': 'Salvar mercado',
 	'card.unsave': 'Remover dos salvos',

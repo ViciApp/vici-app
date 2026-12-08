@@ -55,6 +55,7 @@
 	} from '#lib/utils/nav.utils.ts';
 	import { positionResolvedResult } from '#lib/utils/position.utils.ts';
 	import { tagColor } from '#lib/utils/tag-color.utils.ts';
+	import { isBelowShareCostFloor } from '#lib/utils/trading-rules.utils.ts';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 
@@ -434,6 +435,10 @@
 	// whenever the bar is absent: including a flag-on, non-live market.
 	const showTradeCta = $derived(MARKET_DETAIL_DIRECT_TRADE_ENABLED && isLive);
 
+	// A side the series' share-cost floor refuses is not offered on the CTA bar.
+	const yesRefused = $derived(nonNullish(market) && isBelowShareCostFloor({ market, side: 'YES' }));
+	const noRefused = $derived(nonNullish(market) && isBelowShareCostFloor({ market, side: 'NO' }));
+
 	// Resolved binary outcome (YES/NO) when known. Drives the
 	// "RESOLVED · YES/NO" tag, the settled banner, and the dimming of the
 	// losing side in the probability hero.
@@ -812,7 +817,7 @@
 		     only ever shows while the market is still taking calls: expired
 		     and resolved markets never expose the actions. -->
 		{#if showTradeCta}
-			<MarketDetailCtaBar {noPercent} onPick={handlePick} {yesPercent} />
+			<MarketDetailCtaBar {noPercent} {noRefused} onPick={handlePick} {yesPercent} {yesRefused} />
 		{:else if isLive}
 			<!-- Live market, direct-trade CTA off: predictions are placed in
 			     Flow, so close the page with an action into Flow rather than a

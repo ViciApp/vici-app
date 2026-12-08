@@ -609,6 +609,7 @@ export const zhHansMessages = {
 	'card.if_wrong': '若错判',
 	'card.if_yes_at': '若选是 ({pct}%)',
 	'card.long_shot': '冷门',
+	'card.side_below_floor': '可能性过低',
 	'card.prior_call_drift': '{when} · 此后大家的看法变化了 {drift} 点',
 	'card.save': '保存市场',
 	'card.unsave': '取消保存',
