@@ -22,6 +22,8 @@ export const itMessages = {
 		'Questo mercato si è già chiuso. Non si accettano più previsioni.',
 	'trade.error.series_not_found': 'Questo mercato non è più disponibile.',
 	'trade.error.series_not_started': 'Questo mercato non è ancora aperto alle previsioni.',
+	'trade.error.share_cost_below_floor':
+		'Questo esito è troppo improbabile per una previsione. Prova l’altro lato.',
 	'a11y.appearance': 'Aspetto',
 	'a11y.checking_signin': 'Verifica dello stato di accesso',
 	'a11y.close': 'Chiudi',

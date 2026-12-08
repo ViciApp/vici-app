@@ -18,6 +18,7 @@ export const zhHansMessages = {
 	'trade.error.series_already_settled': '这个市场已经结算。预测已截止。',
 	'trade.error.series_not_found': '此市场已不再可用。',
 	'trade.error.series_not_started': '此市场尚未开放预测。',
+	'trade.error.share_cost_below_floor': '该结果可能性过低，无法预测。请试试另一边。',
 	'a11y.appearance': '外观',
 	'a11y.checking_signin': '正在检查登录状态',
 	'a11y.close': '关闭',

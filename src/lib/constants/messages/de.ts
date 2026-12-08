@@ -27,6 +27,8 @@ export const deMessages = {
 		'Dieser Markt wurde schon abgerechnet. Vorhersagen sind geschlossen.',
 	'trade.error.series_not_found': 'Dieser Markt ist nicht mehr verfügbar.',
 	'trade.error.series_not_started': 'Dieser Markt ist noch nicht für Vorhersagen geöffnet.',
+	'trade.error.share_cost_below_floor':
+		'Dieser Ausgang ist zu unwahrscheinlich für eine Vorhersage. Versuch die andere Seite.',
 	'a11y.appearance': 'Erscheinungsbild',
 	'a11y.checking_signin': 'Anmeldestatus wird geprüft',
 	'a11y.close': 'Schließen',

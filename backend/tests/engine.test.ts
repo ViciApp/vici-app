@@ -706,7 +706,17 @@ describe.if(dbAvailable)('order routes', () => {
 			status: 409,
 			code: 'arbitrage_limit_exceeded'
 		},
-		{ err: { Common: { InvalidInput: ENGINE_TEXT } }, status: 400, code: 'invalid_order' }
+		{ err: { Common: { InvalidInput: ENGINE_TEXT } }, status: 400, code: 'invalid_order' },
+		{
+			err: { OrderSizeOutOfBounds: { min: BigInt(10), max: BigInt(200), step: BigInt(10) } },
+			status: 400,
+			code: 'invalid_call_size'
+		},
+		{
+			err: { ShareCostBelowFloor: { min_share_cost: { value: BigInt(5), decimals: 2 } } },
+			status: 400,
+			code: 'share_cost_below_floor'
+		}
 	];
 
 	const FAULTS: Record<string, unknown>[] = [

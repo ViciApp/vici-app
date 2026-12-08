@@ -19,6 +19,7 @@ export const enMessages = {
 	'trade.error.series_already_settled': 'This market has settled. Calls are closed.',
 	'trade.error.series_not_found': 'This market is no longer available.',
 	'trade.error.series_not_started': 'This market isn’t open for calls yet.',
+	'trade.error.share_cost_below_floor': 'This outcome is too unlikely to call. Try the other side.',
 	'a11y.appearance': 'Appearance',
 	'a11y.checking_signin': 'Checking sign-in status',
 	'a11y.close': 'Close',

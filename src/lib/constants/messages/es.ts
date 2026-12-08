@@ -24,6 +24,8 @@ export const esMessages = {
 		'Este mercado ya se ha resuelto. Las predicciones están cerradas.',
 	'trade.error.series_not_found': 'Este mercado ya no está disponible.',
 	'trade.error.series_not_started': 'Este mercado aún no está abierto a predicciones.',
+	'trade.error.share_cost_below_floor':
+		'Este resultado es demasiado improbable para una predicción. Prueba el otro lado.',
 	'a11y.appearance': 'Apariencia',
 	'a11y.checking_signin': 'Comprobando estado de inicio de sesión',
 	'a11y.close': 'Cerrar',

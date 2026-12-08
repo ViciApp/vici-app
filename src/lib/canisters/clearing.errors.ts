@@ -96,28 +96,42 @@ const insufficientMarginMessage = ({
 	}
 });
 
+type VariantName<Variant> = Variant extends Variant ? keyof Variant : never;
+
 /**
- * Maps a clearing `TradeError` to a user-facing i18n message descriptor. The
- * `assertNever` tail makes this exhaustive: if the generated bindings gain a
- * new variant, this stops compiling until it is handled here.
+ * The message of every `TradeError` variant whose payload the toast never
+ * shows. Typed on the variant names, so a variant the generated bindings gain
+ * stops compiling until it is mapped here.
+ */
+const TRADE_ERROR_KEYS: Record<
+	Exclude<VariantName<ClearingDid.TradeError>, 'InsufficientMargin' | 'Common'>,
+	MessageKey
+> = {
+	// Transient: the account is mid-move to another principal, nothing the user can fix.
+	AccountUnderReassignment: 'trade.error.generic',
+	ArbitrageLimitExceeded: 'trade.error.arbitrage_limit_exceeded',
+	NotAuthorizedToTrade: 'trade.error.not_authorized_to_trade',
+	NotOrderCreator: 'trade.error.not_order_creator',
+	OrderNotFound: 'trade.error.order_not_found',
+	// The engine's own call-size range, the one the slider offers.
+	OrderSizeOutOfBounds: 'trade.error.invalid_call_size',
+	// Only a `Linear` series has a cap; the price the order named is out of range.
+	PriceExceedsSettlementCap: 'trade.error.common.invalid_input',
+	RegistryError: 'trade.error.registry_error',
+	SelfTradingNotAllowed: 'trade.error.self_trading_not_allowed',
+	SeriesAlreadySettled: 'trade.error.series_already_settled',
+	SeriesExpired: 'trade.error.market_closed',
+	SeriesNotFound: 'trade.error.series_not_found',
+	SeriesNotStarted: 'trade.error.series_not_started',
+	ShareCostBelowFloor: 'trade.error.share_cost_below_floor'
+};
+
+/**
+ * Maps a clearing `TradeError` to a user-facing i18n message descriptor.
+ * Throws on a variant newer than the bindings, which `tradeErrorMessage`
+ * answers with the generic message.
  */
 export const mapTradeError = (err: ClearingDid.TradeError): TradeErrorMessage => {
-	if ('SelfTradingNotAllowed' in err) {
-		return { key: 'trade.error.self_trading_not_allowed' };
-	}
-
-	if ('OrderNotFound' in err) {
-		return { key: 'trade.error.order_not_found' };
-	}
-
-	if ('ArbitrageLimitExceeded' in err) {
-		return { key: 'trade.error.arbitrage_limit_exceeded' };
-	}
-
-	if ('RegistryError' in err) {
-		return { key: 'trade.error.registry_error' };
-	}
-
 	if ('InsufficientMargin' in err) {
 		// Picked apart so the `user` principal can never reach the toast.
 		const { balance, required } = err.InsufficientMargin;
@@ -125,45 +139,17 @@ export const mapTradeError = (err: ClearingDid.TradeError): TradeErrorMessage =>
 		return insufficientMarginMessage({ balance, required });
 	}
 
-	if ('NotOrderCreator' in err) {
-		return { key: 'trade.error.not_order_creator' };
-	}
-
-	if ('SeriesNotFound' in err) {
-		return { key: 'trade.error.series_not_found' };
-	}
-
-	if ('SeriesAlreadySettled' in err) {
-		return { key: 'trade.error.series_already_settled' };
-	}
-
-	if ('SeriesNotStarted' in err) {
-		return { key: 'trade.error.series_not_started' };
-	}
-
-	if ('SeriesExpired' in err) {
-		return { key: 'trade.error.market_closed' };
-	}
-
-	if ('NotAuthorizedToTrade' in err) {
-		return { key: 'trade.error.not_authorized_to_trade' };
-	}
-
-	// Only a `Linear` series has a cap; the price the order named is out of range.
-	if ('PriceExceedsSettlementCap' in err) {
-		return { key: 'trade.error.common.invalid_input' };
-	}
-
-	// Transient: the account is mid-move to another principal, nothing the user can fix.
-	if ('AccountUnderReassignment' in err) {
-		return { key: 'trade.error.generic' };
-	}
-
 	if ('Common' in err) {
 		return mapCommonError(err.Common);
 	}
 
-	assertNever(err, `Unhandled TradeError variant: ${variantName(err)}`);
+	const [, key] = Object.entries(TRADE_ERROR_KEYS).find(([variant]) => variant in err) ?? [];
+
+	if (isNullish(key)) {
+		throw new Error(`Unhandled TradeError variant: ${variantName(err)}`);
+	}
+
+	return { key };
 };
 
 /**
@@ -186,7 +172,8 @@ const ORDER_REJECTION_KEYS: Record<string, MessageKey> = {
 	market_settled: 'trade.error.series_already_settled',
 	not_order_creator: 'trade.error.not_order_creator',
 	order_not_found: 'trade.error.order_not_found',
-	self_trade: 'trade.error.self_trading_not_allowed'
+	self_trade: 'trade.error.self_trading_not_allowed',
+	share_cost_below_floor: 'trade.error.share_cost_below_floor'
 };
 
 /**

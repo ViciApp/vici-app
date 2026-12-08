@@ -22,6 +22,8 @@ export const frMessages = {
 	'trade.error.series_already_settled': 'Ce marché s’est déjà réglé. Les prédictions sont fermées.',
 	'trade.error.series_not_found': "Ce marché n'est plus disponible.",
 	'trade.error.series_not_started': "Ce marché n'est pas encore ouvert aux prédictions.",
+	'trade.error.share_cost_below_floor':
+		'Cette issue est trop improbable pour une prédiction. Essaie l’autre côté.',
 	'a11y.appearance': 'Apparence',
 	'a11y.checking_signin': 'Vérification de la connexion',
 	'a11y.close': 'Fermer',

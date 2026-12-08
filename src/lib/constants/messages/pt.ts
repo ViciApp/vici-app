@@ -25,6 +25,8 @@ export const ptMessages = {
 	'trade.error.series_already_settled': 'Este mercado já se resolveu. As previsões estão fechadas.',
 	'trade.error.series_not_found': 'Este mercado já não está disponível.',
 	'trade.error.series_not_started': 'Este mercado ainda não está aberto a previsões.',
+	'trade.error.share_cost_below_floor':
+		'Este resultado é demasiado improvável para uma previsão. Experimenta o outro lado.',
 	'a11y.appearance': 'Aparência',
 	'a11y.checking_signin': 'A verificar o estado da sessão',
 	'a11y.close': 'Fechar',

@@ -149,6 +149,8 @@ Chain adapters live under `src/chains/` behind one interface (`chains/types.ts`)
 | ------------------------ | ------ | -------------------------- |
 | `InsufficientMargin`     | 400    | `insufficient_balance`     |
 | `Common(InvalidInput)`   | 400    | `invalid_order`            |
+| `OrderSizeOutOfBounds`   | 400    | `invalid_call_size`        |
+| `ShareCostBelowFloor`    | 400    | `share_cost_below_floor`   |
 | `NotAuthorizedToTrade`   | 403    | `market_restricted`        |
 | `NotOrderCreator`        | 403    | `not_order_creator`        |
 | `OrderNotFound`          | 404    | `order_not_found`          |
@@ -159,7 +161,7 @@ Chain adapters live under `src/chains/` behind one interface (`chains/types.ts`)
 | `SeriesExpired`          | 409    | `market_closed`            |
 | `SeriesNotStarted`       | 409    | `market_not_started`       |
 
-The routes also refuse one order themselves, before the engine is asked (`ORDER_ROUTE_REFUSAL_CODES` in the same file, also pinned by the drift test): `400 invalid_call_size` for an order on a ViciXp series whose call size is outside the call-size range, or whose notional disagrees with it (`src/vxp/call-size.ts`). Both routes take an optional `callSize` (whole VXP) and the market route a `seriesId`; a limit order must then be sized on `callSize` (never above it, and under one share below it), a market leg must cost at most `callSize`, and an order without it is held to the maximum. Non-ViciXp series are not checked.
+The routes also refuse one order themselves, before the engine is asked (`ORDER_ROUTE_REFUSAL_CODES` in the same file, also pinned by the drift test): `400 invalid_call_size` for an order on a ViciXp series whose call size is outside the call-size range, or whose notional disagrees with it (`src/vxp/call-size.ts`). Both routes take an optional `callSize` (whole VXP) and the market route a `seriesId`; a limit order must then be sized on `callSize` (never above it, and under one share below it), a market leg must cost at most `callSize`, and an order without it is held to the maximum. Non-ViciXp series are not checked. A series listed under engine trading rules is also checked by the engine itself, whose `OrderSizeOutOfBounds` answers the same code.
 
 `insufficient_balance` also carries `available` and `required`, decimal strings in USD base units. `RegistryError`, the other `Common` variants, a variant these bindings do not know and an engine that does not answer all stay `500 { "error": "internal" }`, because none of them is something the user could change.
 

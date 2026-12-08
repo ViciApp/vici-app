@@ -28,6 +28,8 @@ export const ptBRMessages = {
 		'Este mercado já se resolveu. As previsões estão encerradas.',
 	'trade.error.series_not_found': 'Este mercado não está mais disponível.',
 	'trade.error.series_not_started': 'Este mercado ainda não está aberto a previsões.',
+	'trade.error.share_cost_below_floor':
+		'Esse resultado é improvável demais para uma previsão. Tente o outro lado.',
 	'a11y.appearance': 'Aparência',
 	'a11y.checking_signin': 'Verificando status de login',
 	'a11y.close': 'Fechar',

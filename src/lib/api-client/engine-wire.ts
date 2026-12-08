@@ -68,6 +68,28 @@ type ApiPayoutUnitWire =
 const mapPayoutUnit = (wire: ApiPayoutUnitWire): RegistryDid.PayoutUnit =>
 	'Asset' in wire ? { Asset: mapAsset(wire.Asset) } : wire;
 
+interface ApiOrderSizeRuleWire {
+	min: string;
+	max: string;
+	step: string;
+}
+
+const mapOrderSizeRule = (wire: ApiOrderSizeRuleWire): RegistryDid.OrderSizeRule => ({
+	min: BigInt(wire.min),
+	max: BigInt(wire.max),
+	step: BigInt(wire.step)
+});
+
+interface ApiTradingRulesWire {
+	min_share_cost: Opt<ApiDecimalValueWire>;
+	order_size: Opt<ApiOrderSizeRuleWire>;
+}
+
+const mapTradingRules = (wire: ApiTradingRulesWire): RegistryDid.TradingRules => ({
+	min_share_cost: mapOpt({ value: wire.min_share_cost, map: mapDecimalValue }),
+	order_size: mapOpt({ value: wire.order_size, map: mapOrderSizeRule })
+});
+
 export interface ApiSeriesWire {
 	title: string;
 	strike: Opt<ApiPriceWire>;
@@ -92,6 +114,7 @@ export interface ApiSeriesWire {
 	oracle_source: string;
 	forked_from: Opt<string>;
 	settlement_cap: Opt<ApiPriceWire>;
+	trading_rules: Opt<ApiTradingRulesWire>;
 }
 
 export const mapSeries = (wire: ApiSeriesWire): RegistryDid.Series => ({
@@ -117,7 +140,8 @@ export const mapSeries = (wire: ApiSeriesWire): RegistryDid.Series => ({
 	balance_domain: wire.balance_domain,
 	oracle_source: wire.oracle_source,
 	forked_from: wire.forked_from,
-	settlement_cap: mapOpt({ value: wire.settlement_cap, map: mapPrice })
+	settlement_cap: mapOpt({ value: wire.settlement_cap, map: mapPrice }),
+	trading_rules: mapOpt({ value: wire.trading_rules, map: mapTradingRules })
 });
 
 type ApiSettlementInputWire = { Price: ApiPriceWire } | { Outcome: string };
@@ -276,6 +300,7 @@ export interface ApiLimitOrderWire {
 	blocked_margin_usd: string;
 	series_id: string;
 	side: ClearingDid.Side;
+	vetted_by_rules: Opt<boolean>;
 	order_id: string;
 	price: ApiPriceWire;
 	balance_domain: ClearingDid.BalanceDomain;
@@ -297,6 +322,7 @@ export const mapLimitOrder = (wire: ApiLimitOrderWire): ClearingDid.LimitOrder =
 	blocked_margin_usd: BigInt(wire.blocked_margin_usd),
 	series_id: wire.series_id,
 	side: wire.side,
+	vetted_by_rules: wire.vetted_by_rules,
 	order_id: wire.order_id,
 	price: mapPrice(wire.price),
 	balance_domain: wire.balance_domain
