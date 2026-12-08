@@ -24,6 +24,7 @@ describe('tradeErrorMessage over the HTTP API', () => {
 		market_settled: 'trade.error.series_already_settled',
 		not_order_creator: 'trade.error.not_order_creator',
 		order_not_found: 'trade.error.order_not_found',
+		order_size_out_of_bounds: 'trade.error.order_size_out_of_bounds',
 		self_trade: 'trade.error.self_trading_not_allowed',
 		share_cost_below_floor: 'trade.error.share_cost_below_floor'
 	};
@@ -99,7 +100,7 @@ describe('tradeErrorMessage on the on-chain path', () => {
 			mapTradeError({
 				OrderSizeOutOfBounds: { min: BigInt(10), max: BigInt(200), step: BigInt(10) }
 			}),
-			{ key: 'trade.error.invalid_call_size' }
+			{ key: 'trade.error.order_size_out_of_bounds' }
 		);
 		assert.deepEqual(
 			mapTradeError({ ShareCostBelowFloor: { min_share_cost: { value: BigInt(5), decimals: 2 } } }),

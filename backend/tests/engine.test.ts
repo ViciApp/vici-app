@@ -710,7 +710,7 @@ describe.if(dbAvailable)('order routes', () => {
 		{
 			err: { OrderSizeOutOfBounds: { min: BigInt(10), max: BigInt(200), step: BigInt(10) } },
 			status: 400,
-			code: 'invalid_call_size'
+			code: 'order_size_out_of_bounds'
 		},
 		{
 			err: { ShareCostBelowFloor: { min_share_cost: { value: BigInt(5), decimals: 2 } } },

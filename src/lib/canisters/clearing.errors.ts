@@ -115,9 +115,8 @@ const mapSeriesRuleError = (err: SeriesRuleError): TradeErrorMessage => {
 		return { key: 'trade.error.common.invalid_input' };
 	}
 
-	// The engine's own call-size range, the one the slider offers.
 	if ('OrderSizeOutOfBounds' in err) {
-		return { key: 'trade.error.invalid_call_size' };
+		return { key: 'trade.error.order_size_out_of_bounds' };
 	}
 
 	if ('ShareCostBelowFloor' in err) {
@@ -216,6 +215,7 @@ const ORDER_REJECTION_KEYS: Record<string, MessageKey> = {
 	market_settled: 'trade.error.series_already_settled',
 	not_order_creator: 'trade.error.not_order_creator',
 	order_not_found: 'trade.error.order_not_found',
+	order_size_out_of_bounds: 'trade.error.order_size_out_of_bounds',
 	self_trade: 'trade.error.self_trading_not_allowed',
 	share_cost_below_floor: 'trade.error.share_cost_below_floor'
 };

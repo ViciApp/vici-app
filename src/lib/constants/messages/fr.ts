@@ -15,6 +15,8 @@ export const frMessages = {
 	'trade.error.not_authorized_to_trade': "Tu n'as pas accès à ce marché.",
 	'trade.error.not_order_creator': 'Tu ne peux annuler que tes propres ordres.',
 	'trade.error.order_not_found': 'Ce prix n’est plus disponible. Réessaie.',
+	'trade.error.order_size_out_of_bounds':
+		'Cette taille n’est pas autorisée sur ce marché. Choisis-en une autre et réessaie.',
 	'trade.error.registry_error':
 		'Impossible de joindre le marché pour le moment. Réessaie dans un instant.',
 	'trade.error.self_trading_not_allowed':

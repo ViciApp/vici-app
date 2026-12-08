@@ -13,6 +13,7 @@ export const zhHansMessages = {
 	'trade.error.not_authorized_to_trade': '你无权访问此市场。',
 	'trade.error.not_order_creator': '你只能取消自己的订单。',
 	'trade.error.order_not_found': '这个价格已经没有了。请重试。',
+	'trade.error.order_size_out_of_bounds': '该市场不允许此金额。请选择其他金额后重试。',
 	'trade.error.registry_error': '暂时无法连接到市场，请稍后重试。',
 	'trade.error.self_trading_not_allowed': '你不能与自己的订单对手成交。',
 	'trade.error.series_already_settled': '这个市场已经结算。预测已截止。',

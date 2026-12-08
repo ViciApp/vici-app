@@ -19,6 +19,8 @@ export const ptMessages = {
 	'trade.error.not_authorized_to_trade': 'Não tens acesso a este mercado.',
 	'trade.error.not_order_creator': 'Só podes cancelar as tuas próprias ordens.',
 	'trade.error.order_not_found': 'Esse preço já não existe. Tenta outra vez.',
+	'trade.error.order_size_out_of_bounds':
+		'Esse tamanho não é permitido neste mercado. Escolhe outro e tenta outra vez.',
 	'trade.error.registry_error':
 		'Não conseguimos aceder ao mercado neste momento. Tenta novamente daqui a pouco.',
 	'trade.error.self_trading_not_allowed': 'Não podes ficar com o lado oposto da tua própria ordem.',

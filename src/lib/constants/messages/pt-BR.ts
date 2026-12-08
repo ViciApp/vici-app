@@ -20,6 +20,8 @@ export const ptBRMessages = {
 	'trade.error.not_authorized_to_trade': 'Você não tem acesso a este mercado.',
 	'trade.error.not_order_creator': 'Você só pode cancelar suas próprias ordens.',
 	'trade.error.order_not_found': 'Esse preço não está mais disponível. Tente de novo.',
+	'trade.error.order_size_out_of_bounds':
+		'Esse tamanho não é permitido neste mercado. Escolha outro e tente de novo.',
 	'trade.error.registry_error':
 		'Não conseguimos acessar o mercado agora. Tente de novo em instantes.',
 	'trade.error.self_trading_not_allowed':
