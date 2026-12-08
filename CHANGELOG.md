@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.8.96](https://github.com/ViciApp/vici-app/compare/v1.8.95...v1.8.96) (2026-12-08)
+
+
+### Bug Fixes
+
+* **api:** staging.vici.app keeps reading the API while vici.app runs the app ([#2015](https://github.com/ViciApp/vici-app/issues/2015)) ([6f93035](https://github.com/ViciApp/vici-app/commit/6f93035cdb3e1420f7e7e759030125f65d783aa2))
+
+
+### Documentation
+
+* **ai:** keep the code standard in this repository ([#2018](https://github.com/ViciApp/vici-app/issues/2018)) ([b3fa014](https://github.com/ViciApp/vici-app/commit/b3fa0143567894034ac29126938cdccdf50e7095))
+* **ai:** link icdc-core by its GitHub URL instead of a sibling path ([#2017](https://github.com/ViciApp/vici-app/issues/2017)) ([a91f746](https://github.com/ViciApp/vici-app/commit/a91f7466c5509b6b491534851e1a135b9a08718c))
+* **retired-satellite:** record the deleted satellite and its downloaded final snapshot ([#2019](https://github.com/ViciApp/vici-app/issues/2019)) ([216f376](https://github.com/ViciApp/vici-app/commit/216f376719b461aceed710e9bb895461b59af665))
+* **retired-satellite:** the final snapshot now lives in OneDrive ([#2021](https://github.com/ViciApp/vici-app/issues/2021)) ([8ff4ac9](https://github.com/ViciApp/vici-app/commit/8ff4ac9d831ce73d544295eec3e49fb449df8227))
+
+
+### Miscellaneous Chores
+
+* **icdc-core:** bump version to v0.2.0 ([#2020](https://github.com/ViciApp/vici-app/issues/2020)) ([ed08ec3](https://github.com/ViciApp/vici-app/commit/ed08ec38f72ce8fbe67cde8408a76543463a7695))
+
+
+### Code Refactoring
+
+* **declarations:** one copy of the engine bindings, at the repo root ([#2022](https://github.com/ViciApp/vici-app/issues/2022)) ([699210f](https://github.com/ViciApp/vici-app/commit/699210fd5dbc91db02feca9399604a1844617284))
+
 ## [1.8.95](https://github.com/ViciApp/vici-app/compare/v1.8.94...v1.8.95) (2026-12-05)
 
 
