@@ -5,7 +5,7 @@
 // order routes.
 
 import { isNullish } from '@dfinity/utils';
-import type { ClearingDid } from '../declarations';
+import type { ClearingDid } from '../../../declarations';
 import { getTradeHistory } from '../engine/clearing';
 import { ZERO } from '../lib/constants';
 import { dayKeyFromMs, nsToMs } from '../lib/time';

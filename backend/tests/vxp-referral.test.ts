@@ -6,10 +6,10 @@
 
 import { Principal } from '@icp-sdk/core/principal';
 import { afterEach, beforeAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
+import type { ClearingDid, ClearingService, RegistryService } from '../../declarations';
 import { hardDeleteAccount } from '../src/account/lifecycle';
 import { createSession } from '../src/auth/sessions';
 import { query } from '../src/db/client';
-import type { ClearingDid, ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { app } from '../src/index';
 import { userIcPrincipalText } from '../src/lib/keys';

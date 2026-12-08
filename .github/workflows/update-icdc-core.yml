@@ -75,6 +75,6 @@ jobs:
             Automated bump of the pinned [`AntonioVentilii/icdc-core`](https://github.com/AntonioVentilii/icdc-core) release.
 
             - Bumped `ICDC_CORE_VERSION` in `scripts/build/download.icdc.common.sh` to `${{ steps.bump.outputs.version }}`.
-            - The `Bindings` workflow (`bindings.yml`) regenerates `src/declarations/**` (and the vendored `backend/src/declarations/**`) from that tag and commits them onto this PR.
+            - The `Bindings` workflow (`bindings.yml`) regenerates `declarations/**` from that tag and commits them onto this PR.
 
             Review the regenerated `.did` surface before merging.

@@ -6,7 +6,7 @@
 // price, so the comparison is integer arithmetic with no rounding.
 
 import { isNullish, nonNullish } from '@dfinity/utils';
-import type { ClearingDid } from '../declarations';
+import type { ClearingDid } from '../../../declarations';
 import * as clearing from '../engine/clearing';
 import * as registry from '../engine/registry';
 import { VXP_CALL_SIZE_STEP, VXP_MAX_CALL_SIZE, VXP_MIN_CALL_SIZE } from './constants';

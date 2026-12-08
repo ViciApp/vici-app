@@ -49,9 +49,12 @@ src/
 │                           (see api-client.md)
 │
 ├── service-worker/         Navigation fallback and build-asset cache (see its header)
-├── tests/                  Unit tests mirroring src/ (see testing.md)
-└── declarations/           Generated bindings (DO NOT hand-edit)
+└── tests/                  Unit tests mirroring src/ (see testing.md)
 ```
+
+The engine bindings live outside `src/`, in `declarations/` at the repo
+root, shared with the API (generated, DO NOT hand-edit). The app imports
+only their types, through `#declarations`.
 
 ### Bundled assets, not `static/`
 
@@ -212,13 +215,13 @@ The local rule `local-rules/no-relative-imports` is **`error`** under
 the file extension (`.ts`, `.svelte`; `.d.ts` for type-only imports of
 generated bindings that have no runtime file). Bare `#declarations` is the
 one extensionless import: `package.json` maps it straight to
-`src/declarations/index.ts`:
+`declarations/index.ts`:
 
-| Import          | Path               |
-| --------------- | ------------------ |
-| `#lib`          | `src/lib`          |
-| `#declarations` | `src/declarations` |
-| `#root`         | repo root          |
+| Import          | Path           |
+| --------------- | -------------- |
+| `#lib`          | `src/lib`      |
+| `#declarations` | `declarations` |
+| `#root`         | repo root      |
 
 ```ts
 import { localeStore } from '#lib/stores/locale.store.ts';
@@ -232,7 +235,7 @@ import type { _SERVICE as ClearingService } from '#declarations/clearing/clearin
 
 - Relative imports across folders (`../../...`) under `src/**` (eslint
   `local-rules/no-relative-imports`).
-- Hand-edits to `src/declarations/**` (regenerate via `npm run did`).
+- Hand-edits to `declarations/**` (regenerate via `npm run did`).
 - `0n` literal: use `ZERO` from `#lib/constants/app.constants.ts` (eslint).
 - `return undefined;`: bare `return;` for early exits, or comment-explain
   in `catch` blocks (eslint).

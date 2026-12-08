@@ -10,7 +10,7 @@
 
 import { fromNullable, isNullish, toNullable } from '@dfinity/utils';
 import { Principal } from '@icp-sdk/core/principal';
-import type { ClearingDid } from '../src/declarations';
+import type { ClearingDid } from '../../declarations';
 import { ZERO } from '../src/lib/constants';
 import {
 	E2E_ALL_SERIES,

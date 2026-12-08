@@ -20,8 +20,8 @@ substantive, read the canonical docs.
 - **The Rust risk engine does not live here.** It's in
   [`../icdc-core/`](https://github.com/AntonioVentilii/icdc-core); this repo only consumes its
   Candid surface via generated bindings. Don't modify it from this repo.
-- **Don't hand-edit `src/declarations/**` or `backend/src/declarations/**`**:
-  regenerate with `npm run did` and commit both trees with the wiring change
+- **Don't hand-edit `declarations/**`** (the bindings the app and the API
+  share): regenerate with `npm run did` and commit it with the wiring change
   ([AGENTS.md](../../AGENTS.md#4-vici-specific-rules) rule 9).
 - **API tests need a real Postgres** and collision-free fixtures: the
   database is never reset between runs. See

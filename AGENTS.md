@@ -14,7 +14,7 @@ Vici is a prediction-market app. Three areas, each with its own area README:
 
 What `ls` and `package.json` cannot tell you:
 
-- **Generated, never hand-edited:** `src/declarations/**` and the vendored `backend/src/declarations/**` (`npm run did`; the hand-written wiring `src/declarations/{index,_factory,_types}.ts` is the exception).
+- **Generated, never hand-edited:** `declarations/**` at the repo root, the engine bindings the app and the API share (`npm run did`; the hand-written wiring `declarations/index.ts` is the exception). The app imports only their types (`#declarations`), the API the factories too.
 - **The Rust risk engine is in [`../icdc-core/`](https://github.com/AntonioVentilii/icdc-core)**, with its own `AGENTS.md`. Never modify it from here.
 - **The app has one backend: the HTTP API in `backend/`** (vici.app). The browser holds no signing identity; the frontend reads no canister directly: the API serves every engine and ledger read. The legacy Juno satellite (vici.market) is deleted and vici.market only sends visitors to vici.app (see [`retired-satellite.md`](./.agents/workflows/retired-satellite.md)); vici.app starts with no legacy account. See [`api-client.md`](./docs/ai/frontend/api-client.md) for the client seam.
 
@@ -48,7 +48,7 @@ The code standard is [`docs/ai/code-standard.md`](./docs/ai/code-standard.md). R
 6. **No design-source references.** Never cite temporary or external design material (folder or file names, section numbers) in the repo. There is one design, never a "new" or "old" one; cite [`design.md`](./docs/ai/frontend/design.md) instead (§ 7 for Flow Mode), describing behaviour and intent.
 7. **ESLint hard policy.** `0n` is `ZERO` from `#lib/constants/app.constants`; `return undefined;` is bare `return;`; null checks use `isNullish` / `nonNullish` from `@dfinity/utils`; imports under `src/**` use the subpath imports (`#lib`, `#declarations`, `#root`) in `package.json`, never relative paths across folders. When `local-rules/no-bare-svelte-text` fires, route the string through `t(...)`.
 8. **Spec-driven development is opt-in, so ask.** For a feature, an improvement or a non-trivial bugfix, mention the [spec workflow](./docs/ai/spec-driven-development/workflow.md) and ask whether to use it; skip it for small changes. When implementing a spec, read [`PRODUCT.md`](./docs/ai/PRODUCT.md) first and update it in the same PR. `Implemented` specs are history, never current behaviour.
-9. **Regenerated files ship with the change.** Ran `npm run did`? Commit both declaration trees with the wiring change.
+9. **Regenerated files ship with the change.** Ran `npm run did`? Commit `declarations/**` with the wiring change.
 10. **VXP economy rules are the exception to the truth hierarchy:** [`economy.md`](./docs/ai/economy.md) drives the code, not the other way round.
 
 ## 5. You are about to... read first

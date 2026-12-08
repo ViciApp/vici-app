@@ -7,7 +7,7 @@
 
 import { isNullish } from '@dfinity/utils';
 import { Principal } from '@icp-sdk/core/principal';
-import type { ClearingDid, ClearingService, RegistryService } from '../../src/declarations';
+import type { ClearingDid, ClearingService, RegistryService } from '../../../declarations';
 import { setEngineActorProvider } from '../../src/engine/actors';
 import { userIcPrincipalText } from '../../src/lib/keys';
 import { msToNs } from '../../src/lib/time';

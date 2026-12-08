@@ -4,8 +4,8 @@
 
 import { afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { gunzipSync } from 'node:zlib';
+import type { ClearingService, RegistryService } from '../../declarations';
 import { query } from '../src/db/client';
-import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { cachedWhileRefreshing, clearCache } from '../src/engine/cache';
 import { app } from '../src/index';

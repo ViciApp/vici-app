@@ -2,7 +2,7 @@
 // each one answers with. Anything else is a fault and stays a 5xx.
 
 import { isNullish } from '@dfinity/utils';
-import type { ClearingDid } from '../declarations';
+import type { ClearingDid } from '../../../declarations';
 
 type VariantName<Variant> = Variant extends Variant ? keyof Variant : never;
 

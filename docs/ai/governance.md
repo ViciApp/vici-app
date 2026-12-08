@@ -81,39 +81,38 @@ repeats each row as a glob, because Officina reads its lanes from that file,
 and adds its own red-only paths after them ([lanes](./officina.md#lanes)). A
 row added or removed here changes that list in the same PR.
 
-| Path                                                                  | Reason                                                                         | Owner            |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------- |
-| `.github/workflows/**`                                                | CI integrity. Only `ci(...)` PRs touch these.                                  | repo maintainers |
-| `.github/CODEOWNERS`, `.github/actions/**`                            | Review routing & action policy.                                                | repo maintainers |
-| `package.json` (deps), `package-lock.json`                            | New / upgraded dependencies require explicit approval.                         | repo maintainers |
-| `dfx.json`                                                            | Canister wiring.                                                               | repo maintainers |
-| `src/declarations/**`                                                 | **Generated** by `npm run did` from upstream `.did` files.                     | -                |
-| `eslint.config.js`, `.prettierrc`, `tsconfig*.json`                   | Lint / format / TS policy.                                                     | repo maintainers |
-| `local-rules/**`, `eslint-local-rules.cjs`, `.prettierignore`         | Custom lint rules and format scope, the same policy as `eslint.config.js`.     | repo maintainers |
-| `.node-version`, `.npmrc`                                             | Toolchain pins: the Node CI and the web image build on, npm install policy.    | repo maintainers |
-| `release-please-config.json`, `.release-please-manifest.json`         | Release versioning policy.                                                     | repo maintainers |
-| `fly.web.toml`, `Dockerfile.web`, `nginx.*.conf`                      | Web image (SPA or coming-soon page), its nginx config and deploy.              | repo maintainers |
-| `eslint-suppressions.json`                                            | Generated lint baseline. Only ever shrinks, via `--prune-suppressions`.        | repo maintainers |
-| `scripts/build/**`, `scripts/lib/**`, `scripts/init/**`               | Reproducible-build + bootstrap pipeline. Touch only when prompted.             | repo maintainers |
-| `scripts/*`, `scripts/test/**`                                        | Deploy canisters, move tokens, act as the dfx identity, gate CI or releases.   | repo maintainers |
-| `backend/package.json`, `backend/bun.lock`                            | Backend dependencies. Same approval as the root ones.                          | repo maintainers |
-| `backend/Dockerfile`, `backend/fly*.toml`                             | API image and deploy.                                                          | repo maintainers |
-| `backend/docker-compose.yml`, `backend/bunfig.toml`                   | Local Postgres stack and the test preload.                                     | repo maintainers |
-| `backend/tsconfig.json`                                               | Backend TS policy (the root `tsconfig*.json` glob does not cover it).          | repo maintainers |
-| `backend/src/{auth,account,admin,custody,chains,vxp,engine,db}/**`    | Sessions, accounts, roles, custody, chains, VXP, engine and schema.            | repo maintainers |
-| `backend/src/env.ts`                                                  | Validated environment and secrets.                                             | repo maintainers |
-| `backend/src/routes/{auth,account,admin,engine,vxp,wallet}.ts`        | Routes that issue sessions, move value or expose admin surfaces.               | repo maintainers |
-| `backend/src/routes/{events,markets,school,social}.ts`                | Public routes that also serve `requireAdmin` endpoints.                        | repo maintainers |
-| `backend/src/{tournaments,worlds}/**`                                 | Tournament and Worlds podium prizes: who is paid, and how much.                | repo maintainers |
-| `backend/src/routes/{tournaments,worlds}.ts`                          | The prize claims of those two domains.                                         | repo maintainers |
-| `backend/src/routes/{profiles,leagues,referrals}.ts`                  | Routes that fire VXP awards, settle founder awards or redeem referrals.        | repo maintainers |
-| `backend/src/profiles/flow.ts`, `backend/src/leagues/leagues.ts`      | The Flow daily cap and league member count that gate overtime and founder VXP. | repo maintainers |
-| `backend/src/lib/{cookie,crypto,keys,rate-limit,email,ic-agent}.ts`   | Session, key, abuse-protection, email and IC identity primitives.              | repo maintainers |
-| `backend/src/lib/same-origin.ts`                                      | The CSRF guard every write passes.                                             | repo maintainers |
-| `backend/src/declarations/**`                                         | **Generated** Candid bindings for the backend. Regenerate, never hand-edit.    | repo maintainers |
-| `backend/e2e/**`                                                      | Test-only server with fake engine and seed.                                    | repo maintainers |
-| `node_modules/`, `target/`, `.svelte-kit/`, `build/`, `out/`, `.dfx/` | Build output. Never commit.                                                    | -                |
-| `../icdc-core/**`                                                     | External repo. Open it as a separate workspace; obey its `AGENTS.md`.          | icdc-core team   |
+| Path                                                                  | Reason                                                                            | Owner            |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------- |
+| `.github/workflows/**`                                                | CI integrity. Only `ci(...)` PRs touch these.                                     | repo maintainers |
+| `.github/CODEOWNERS`, `.github/actions/**`                            | Review routing & action policy.                                                   | repo maintainers |
+| `package.json` (deps), `package-lock.json`                            | New / upgraded dependencies require explicit approval.                            | repo maintainers |
+| `dfx.json`                                                            | Canister wiring.                                                                  | repo maintainers |
+| `declarations/**`                                                     | **Generated** by `npm run did` from upstream `.did` files, shared by app and API. | -                |
+| `eslint.config.js`, `.prettierrc`, `tsconfig*.json`                   | Lint / format / TS policy.                                                        | repo maintainers |
+| `local-rules/**`, `eslint-local-rules.cjs`, `.prettierignore`         | Custom lint rules and format scope, the same policy as `eslint.config.js`.        | repo maintainers |
+| `.node-version`, `.npmrc`                                             | Toolchain pins: the Node CI and the web image build on, npm install policy.       | repo maintainers |
+| `release-please-config.json`, `.release-please-manifest.json`         | Release versioning policy.                                                        | repo maintainers |
+| `fly.web.toml`, `Dockerfile.web`, `nginx.*.conf`                      | Web image (SPA or coming-soon page), its nginx config and deploy.                 | repo maintainers |
+| `eslint-suppressions.json`                                            | Generated lint baseline. Only ever shrinks, via `--prune-suppressions`.           | repo maintainers |
+| `scripts/build/**`, `scripts/lib/**`, `scripts/init/**`               | Reproducible-build + bootstrap pipeline. Touch only when prompted.                | repo maintainers |
+| `scripts/*`, `scripts/test/**`                                        | Deploy canisters, move tokens, act as the dfx identity, gate CI or releases.      | repo maintainers |
+| `backend/package.json`, `backend/bun.lock`                            | Backend dependencies. Same approval as the root ones.                             | repo maintainers |
+| `backend/Dockerfile`, `backend/fly*.toml`                             | API image and deploy.                                                             | repo maintainers |
+| `backend/docker-compose.yml`, `backend/bunfig.toml`                   | Local Postgres stack and the test preload.                                        | repo maintainers |
+| `backend/tsconfig.json`                                               | Backend TS policy (the root `tsconfig*.json` glob does not cover it).             | repo maintainers |
+| `backend/src/{auth,account,admin,custody,chains,vxp,engine,db}/**`    | Sessions, accounts, roles, custody, chains, VXP, engine and schema.               | repo maintainers |
+| `backend/src/env.ts`                                                  | Validated environment and secrets.                                                | repo maintainers |
+| `backend/src/routes/{auth,account,admin,engine,vxp,wallet}.ts`        | Routes that issue sessions, move value or expose admin surfaces.                  | repo maintainers |
+| `backend/src/routes/{events,markets,school,social}.ts`                | Public routes that also serve `requireAdmin` endpoints.                           | repo maintainers |
+| `backend/src/{tournaments,worlds}/**`                                 | Tournament and Worlds podium prizes: who is paid, and how much.                   | repo maintainers |
+| `backend/src/routes/{tournaments,worlds}.ts`                          | The prize claims of those two domains.                                            | repo maintainers |
+| `backend/src/routes/{profiles,leagues,referrals}.ts`                  | Routes that fire VXP awards, settle founder awards or redeem referrals.           | repo maintainers |
+| `backend/src/profiles/flow.ts`, `backend/src/leagues/leagues.ts`      | The Flow daily cap and league member count that gate overtime and founder VXP.    | repo maintainers |
+| `backend/src/lib/{cookie,crypto,keys,rate-limit,email,ic-agent}.ts`   | Session, key, abuse-protection, email and IC identity primitives.                 | repo maintainers |
+| `backend/src/lib/same-origin.ts`                                      | The CSRF guard every write passes.                                                | repo maintainers |
+| `backend/e2e/**`                                                      | Test-only server with fake engine and seed.                                       | repo maintainers |
+| `node_modules/`, `target/`, `.svelte-kit/`, `build/`, `out/`, `.dfx/` | Build output. Never commit.                                                       | -                |
+| `../icdc-core/**`                                                     | External repo. Open it as a separate workspace; obey its `AGENTS.md`.             | icdc-core team   |
 
 If a change must touch a protected path, call it out explicitly in the PR
 description.
@@ -165,7 +164,7 @@ description.
   most correct" does **NOT** count. See
   [`pr-and-ci.md#updating-an-existing-pr`](./pr-and-ci.md#7-updating-an-existing-pr).
 - Commit secrets, `.env*` (other than examples), or large binaries.
-- Touch `src/declarations/**` by hand; regenerate via `npm run did`.
+- Touch `declarations/**` by hand; regenerate via `npm run did`.
 - Modify the on-chain Rust canisters in `../icdc-core/` from this repo.
   If a change requires a new endpoint there, do that work in the
   `icdc-core` repo, then come back here for the binding regeneration and
@@ -235,7 +234,7 @@ would otherwise have to guess or learn the hard way:
   runs"; "an API test needs a real Postgres").
 - **Non-obvious tooling.** Commands or scripts that change what the
   agent runs (e.g. "regenerate bindings with `npm run did`, never edit
-  `src/declarations/**` by hand").
+  `declarations/**` by hand").
 - **Non-standard patterns to preserve.** Local idioms that look wrong
   but aren't (e.g. "the client wrappers map wire shapes field by field on
   purpose; don't replace them with a blanket digits-to-bigint pass").

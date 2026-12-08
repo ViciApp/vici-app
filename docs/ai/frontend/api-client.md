@@ -294,7 +294,6 @@ to the app enums. Duel `sideA` / `sideB` hold account ids.
 - Analytics event payloads stay behavioural and pseudonymous; the server
   stamps time and identity.
 - Constants mirrored between `src/` and `backend/` (locales, market taxonomy,
-  analytics taxonomy, VXP tunables, vendored engine declarations, custody
-  asset seeds) are pinned by the drift suite in `backend/tests/shared-drift/`;
+  analytics taxonomy, VXP tunables, custody asset seeds) are pinned by the drift suite in `backend/tests/shared-drift/`;
   see "Mirrored constants" in [`backend/README.md`](../../../backend/README.md).
   Keep both sides in the same PR.

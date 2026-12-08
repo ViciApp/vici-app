@@ -8,7 +8,7 @@
 // an award hiccup logs, it never fails the domain write.
 
 import { nonNullish } from '@dfinity/utils';
-import type { ClearingDid } from '../declarations';
+import type { ClearingDid } from '../../../declarations';
 import { getTradeHistory } from '../engine/clearing';
 import { logger } from '../lib/logger';
 import { syncChallengesForUser } from '../social/challenge-upkeep';

@@ -28,7 +28,7 @@ import type {
 	ClearingService,
 	RegistryDid,
 	RegistryService
-} from '../src/declarations';
+} from '../../declarations';
 import type { EngineActorProvider, IcrcLedgerActor } from '../src/engine/actors';
 import { env } from '../src/env';
 import { ZERO } from '../src/lib/constants';

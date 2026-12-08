@@ -5,6 +5,7 @@
 
 import { isNullish, nonNullish, toNullable } from '@dfinity/utils';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import type { ClearingDid } from '../../declarations';
 import { fakeEngineActorProvider, fakeVxpLedgerProvider } from '../e2e/fake-engine';
 import {
 	E2E_ALL_SERIES,
@@ -17,7 +18,6 @@ import {
 import { assertE2eEnvironment, e2eEnvironmentProblems } from '../e2e/guard';
 import { seedCatalog } from '../e2e/seed';
 import { query } from '../src/db/client';
-import type { ClearingDid } from '../src/declarations';
 import { sendEmail, setEmailTransport, type EmailMessage } from '../src/lib/email';
 import { engineReaderIcIdentity } from '../src/lib/keys';
 import { DAY_IN_MS, HOUR_IN_MS } from '../src/lib/time';

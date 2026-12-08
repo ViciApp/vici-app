@@ -9,7 +9,7 @@
 // server cannot check, so they mint nothing here (see docs/ai/economy.md).
 
 import { isNullish, nonNullish } from '@dfinity/utils';
-import type { ClearingDid } from '../declarations';
+import type { ClearingDid } from '../../../declarations';
 import { listMyLeagues } from '../leagues/leagues';
 import { ZERO } from '../lib/constants';
 import { logger } from '../lib/logger';

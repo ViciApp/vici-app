@@ -37,5 +37,5 @@ download_did() {
 
 cd "$PROJECT_ROOT"
 
-download_did src/registry/registry.did src/declarations/registry/registry.did
-download_did src/clearing/clearing.did src/declarations/clearing/clearing.did
+download_did src/registry/registry.did declarations/registry/registry.did
+download_did src/clearing/clearing.did declarations/clearing/clearing.did

@@ -3,7 +3,7 @@
 // TTL cache.
 
 import { fromNullable, isNullish, jsonReplacer, nonNullish, toNullable } from '@dfinity/utils';
-import type { RegistryDid } from '../declarations';
+import type { RegistryDid } from '../../../declarations';
 import { readerRegistry } from './actors';
 import { cached, cachedByInput, PUBLIC_READ_TTL_MS } from './cache';
 

@@ -10,7 +10,7 @@
 
 import { nonNullish } from '@dfinity/utils';
 import { Principal } from '@icp-sdk/core/principal';
-import type { RegistryDid } from '../declarations';
+import type { RegistryDid } from '../../../declarations';
 import { adminRegistry } from '../engine/actors';
 import { VICI_ENGINE_ID } from '../engine/registry';
 import { logger } from '../lib/logger';

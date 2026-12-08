@@ -27,7 +27,7 @@ import {
 	idlFactoryRegistry,
 	type ClearingService,
 	type RegistryService
-} from '../declarations';
+} from '../../../declarations';
 import { env } from '../env';
 import { buildAgent } from '../lib/ic-agent';
 import { adminIcIdentity, engineReaderIcIdentity, userIcIdentity } from '../lib/keys';

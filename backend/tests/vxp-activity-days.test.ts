@@ -4,7 +4,7 @@
 
 import { Principal } from '@icp-sdk/core/principal';
 import { beforeAll, describe, expect, test } from 'bun:test';
-import type { ClearingDid } from '../src/declarations';
+import type { ClearingDid } from '../../declarations';
 import {
 	activityVerifiedAchievements,
 	engineAchievementFacts,

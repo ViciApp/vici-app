@@ -85,8 +85,8 @@
 		}
 	},
 	"imports": {
-		"#declarations": "./src/declarations/index.ts",
-		"#declarations/*": "./src/declarations/*",
+		"#declarations": "./declarations/index.ts",
+		"#declarations/*": "./declarations/*",
 		"#lib/*": "./src/lib/*",
 		"#root/*": "./*"
 	}

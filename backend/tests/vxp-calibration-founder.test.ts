@@ -3,8 +3,8 @@
 // claims.
 
 import { afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import type { ClearingService, RegistryService } from '../../declarations';
 import { query } from '../src/db/client';
-import type { ClearingService, RegistryService } from '../src/declarations';
 import { setEngineActorProvider } from '../src/engine/actors';
 import { clearCache } from '../src/engine/cache';
 import { grantAward } from '../src/vxp/awards';
