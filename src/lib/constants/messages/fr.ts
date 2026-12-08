@@ -650,6 +650,7 @@ export const frMessages = {
 	'card.if_wrong': 'Si tu te trompes',
 	'card.if_yes_at': 'Si Oui ({pct}%)',
 	'card.long_shot': 'Outsider',
+	'card.side_below_floor': 'Trop improbable',
 	'card.prior_call_drift': '{when} · la foule a bougé de {drift} pts depuis',
 	'card.save': 'Enregistrer le marché',
 	'card.unsave': 'Retirer des enregistrés',

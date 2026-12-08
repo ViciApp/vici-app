@@ -4,7 +4,10 @@
 	import { cubicOut } from 'svelte/easing';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { fade, fly } from 'svelte/transition';
-	import { tradeErrorMessage } from '#lib/canisters/clearing.errors.ts';
+	import {
+		tradeErrorMessage,
+		tradingRuleRejectionMessage
+	} from '#lib/canisters/clearing.errors.ts';
 	import FlowBottomBar from '#lib/components/market/FlowBottomBar.svelte';
 	import FlowCard from '#lib/components/market/FlowCard.svelte';
 	import FlowComboBanner from '#lib/components/market/FlowComboBanner.svelte';
@@ -101,6 +104,11 @@
 		stageForStreak,
 		type FlameStage
 	} from '#lib/utils/streak.utils.ts';
+	import {
+		clampCallSizeToRange,
+		marketCallSizeRange,
+		tradingRuleRejection
+	} from '#lib/utils/trading-rules.utils.ts';
 	import { vxpBaseUnits } from '#lib/utils/vxp-amount.utils.ts';
 	import { assertViciXpHumanPremium, clampVxpCallSize } from '#lib/utils/vxp-economy.utils.ts';
 	import { goto } from '$app/navigation';
@@ -631,6 +639,22 @@
 		}
 	};
 
+	// What a call on `market` commits: the chosen size, moved to the nearest
+	// size the series' order-size rule admits when it has one. A market with
+	// no such rule (or none the economy shares, refused by the guard in
+	// `handleAction`) commits the chosen size as it is.
+	const marketTradeAmount = (market: Market): string => {
+		if (isNullish(market.tradingRules?.orderSize) || !isViciXp(market.balanceDomain)) {
+			return tradeAmount;
+		}
+
+		const range = marketCallSizeRange(market);
+
+		return isNullish(range)
+			? tradeAmount
+			: String(clampCallSizeToRange({ value: Number(tradeAmount), range }));
+	};
+
 	// The call's clearing-margin cost in USD base units (1 token ≈ 1 USD),
 	// mirroring the order sizing in `executeOutcomeTrade`. Fails open to
 	// `ZERO`: an unparsable amount is the engine's call to reject, not the
@@ -639,7 +663,7 @@
 		try {
 			return tokenBaseUnitsToUsdBaseUnits({
 				amount: parseToken({
-					value: String(tradeAmount).trim(),
+					value: marketTradeAmount(market).trim(),
 					unitName: market.token.decimals
 				}),
 				tokenDecimals: market.token.decimals
@@ -665,6 +689,8 @@
 			return;
 		}
 
+		const amount = marketTradeAmount(currentMarket);
+
 		// Product analytics: the swipe is the core Layer Zero funnel step. A YES /
 		// NO on the ViciXP domain carries the call size, so the sizes players
 		// pick are measurable; a pass sizes nothing.
@@ -673,8 +699,26 @@
 			source: 'flow',
 			marketId: currentMarket.id,
 			label: action,
-			...(action !== 'PASS' && isViciXp($balanceDomain) ? { value: Number(tradeAmount) } : {})
+			...(action !== 'PASS' && isViciXp($balanceDomain) ? { value: Number(amount) } : {})
 		});
+
+		// Rules gate: the series' trading rules refuse this call (a side priced
+		// under its share-cost floor, or no size it admits). Say why and keep the
+		// card, as the API would answer after the fact. A series listed without
+		// rules never stops here.
+		const rejection =
+			action === 'PASS' ? undefined : tradingRuleRejection({ market: currentMarket, side: action });
+
+		if (nonNullish(rejection)) {
+			vibrate('low-thud');
+			notificationsStore.add({
+				title: t({ locale: $localeStore, key: 'flow.notification.trade_failed_title' }),
+				message: t({ locale: $localeStore, ...tradingRuleRejectionMessage(rejection) }),
+				type: 'error'
+			});
+
+			return;
+		}
 
 		// Funds gate: a YES / NO commits real collateral, and the engine
 		// rejects a call the spendable margin can't cover. Catch that here,
@@ -780,7 +824,7 @@
 			return;
 		}
 
-		const amountHuman = Number(tradeAmount) || 0;
+		const amountHuman = Number(amount) || 0;
 		const marginUsd = callMarginUsd(currentMarket);
 
 		sessionCommittedUsd += marginUsd;
@@ -788,13 +832,13 @@
 		const executeTrade = async () => {
 			try {
 				if (isViciXp(currentMarket.balanceDomain)) {
-					assertViciXpHumanPremium({ amountStr: tradeAmount });
+					assertViciXpHumanPremium({ amountStr: amount });
 				}
 
 				await flowTradeService.executeTrade({
 					market: currentMarket,
 					action,
-					amount: tradeAmount,
+					amount,
 					source: 'flow'
 				});
 			} catch (e: unknown) {
@@ -1428,7 +1472,7 @@
 										{priorCall}
 										showOriginal={flowShowOriginal}
 										signedIn={nonNullish($userStore.user)}
-										{tradeAmount}
+										tradeAmount={marketTradeAmount(currentCard)}
 										tradesToday={priceSeries?.tradesLastDay}
 										translatedLanguageLabel={nonNullish(currentTranslation)
 											? translatedLanguageLabel(currentTranslation.locale)

@@ -644,6 +644,7 @@ export const ptMessages = {
 	'card.if_wrong': 'Se errares',
 	'card.if_yes_at': 'Se Sim ({pct}%)',
 	'card.long_shot': 'Azarão',
+	'card.side_below_floor': 'Demasiado improvável',
 	'card.prior_call_drift': '{when} · desde então o público mudou {drift} pts',
 	'card.save': 'Guardar mercado',
 	'card.unsave': 'Remover dos guardados',

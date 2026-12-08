@@ -220,6 +220,14 @@ const ORDER_REJECTION_KEYS: Record<string, MessageKey> = {
 	share_cost_below_floor: 'trade.error.share_cost_below_floor'
 };
 
+/** The refusals a series' trading rules answer with, which a surface can foresee before it submits. */
+export type TradingRuleRejectionCode = 'order_size_out_of_bounds' | 'share_cost_below_floor';
+
+/** The message the API's refusal `code` carries, for a surface that foresees the refusal instead of submitting. */
+export const tradingRuleRejectionMessage = (code: TradingRuleRejectionCode): TradeErrorMessage => ({
+	key: ORDER_REJECTION_KEYS[code]
+});
+
 /**
  * The message of an order the HTTP API refused, or nothing for any other error
  * (a 5xx, an unknown code, a web3 failure), so a surface can tell a refusal the

@@ -1,7 +1,13 @@
 import type { ClearingDid, RegistryDid } from '#declarations';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import { MILLISECOND_IN_NANOSECONDS } from '#lib/constants/time.constants.ts';
-import type { Market, MarketStatus, Outcome, TradingAccessUI } from '#lib/types/market.ts';
+import type {
+	Market,
+	MarketStatus,
+	MarketTradingRules,
+	Outcome,
+	TradingAccessUI
+} from '#lib/types/market.ts';
 import type { BookOrder, OrderBookLevel, OrderType } from '#lib/types/order.ts';
 import { decimalFixedValueToNumber } from '#lib/utils/format.utils.ts';
 import { marketCoverUrl } from '#lib/utils/market-cover.utils.ts';
@@ -54,7 +60,8 @@ export const mapMarketData = ({
 		trading_access: rawTradingAccess,
 		forked_from: forkedFromOpt,
 		engine_id: engineIdOpt,
-		banner_url: bannerUrlOpt
+		banner_url: bannerUrlOpt,
+		trading_rules: tradingRulesOpt
 	} = series;
 
 	const token = resolveMarketDisplayToken({ balanceDomain, payoutUnit });
@@ -113,7 +120,35 @@ export const mapMarketData = ({
 		balanceDomain,
 		engineId: engineIdOpt?.[0],
 		forkedFrom: nonNullish(forkedFromOpt?.[0]) ? parseMarketId(forkedFromOpt[0]) : undefined,
-		coverUrl: marketCoverUrl(fromNullable(bannerUrlOpt))
+		coverUrl: marketCoverUrl(fromNullable(bannerUrlOpt)),
+		tradingRules: mapTradingRules({
+			rules: fromNullable(tradingRulesOpt),
+			payoffType: payoffTypeMapped
+		})
+	};
+};
+
+// The engine applies the rules to Binary and Categorical series only, where one
+// share pays one unit of the payout; a Call or Put ignores any it carries.
+const mapTradingRules = ({
+	rules,
+	payoffType
+}: {
+	rules: RegistryDid.TradingRules | undefined;
+	payoffType: Market['payoffType'];
+}): MarketTradingRules | undefined => {
+	if (isNullish(rules) || payoffType === 'Call' || payoffType === 'Put') {
+		return;
+	}
+
+	const minShareCost = fromNullable(rules.min_share_cost);
+	const orderSize = fromNullable(rules.order_size);
+
+	return {
+		minShareCost: nonNullish(minShareCost) ? decimalFixedValueToNumber(minShareCost) : undefined,
+		orderSize: nonNullish(orderSize)
+			? { min: Number(orderSize.min), max: Number(orderSize.max), step: Number(orderSize.step) }
+			: undefined
 	};
 };
 

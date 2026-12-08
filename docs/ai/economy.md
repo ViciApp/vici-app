@@ -121,13 +121,21 @@ The bound that protects each surface today:
     refuses a size outside the set. The API's order routes refuse, on a ViciXp series, a declared size outside the set and
     an order whose notional disagrees with it (`invalid_call_size`,
     [`backend/src/vxp/call-size.ts`](../../backend/src/vxp/call-size.ts));
-    an order that declares no size is held to the maximum. The engine has
-    no size rule of its own.
-  - **`p_win` floor.** A preview only (`vxpNetWin`):
-    settlement pays the raw `amount · (1/price − 1)` cashflow with no floor.
-  - The fix for both is an engine rule in icdc-core, written up in the
-    [call-size spec's follow-up](./spec-driven-development/specs/2026-11-26-impr-vxp-call-size-range.md#icdc-core-follow-up)
-    and filed as [icdc-core#179](https://github.com/AntonioVentilii/icdc-core/issues/179).
+    an order that declares no size is held to the maximum. Since
+    icdc-core v0.2.0 the engine bounds it too, on the series listed with
+    trading rules (see below).
+  - **`p_win` floor.** In the payout preview (`vxpNetWin`). Settlement pays
+    the raw `amount · (1/price − 1)` cashflow with no floor, so on a series
+    without trading rules the floor is a preview only.
+  - **Engine trading rules** ([icdc-core#179](https://github.com/AntonioVentilii/icdc-core/issues/179),
+    icdc-core v0.2.0): engine `eng_0` refuses an opening order whose share
+    cost is under `0.05` (`share_cost_below_floor`) or whose size is outside
+    10 to 200 in steps of 10 (`order_size_out_of_bounds`). The rules are
+    copied into a series when it is listed, so only the series listed from
+    2026-12-08 carry them (`Series.trading_rules`); the earlier ones keep
+    the client and API bounds alone. The app reads them ahead of a call
+    ([`trading-rules.utils.ts`](../../src/lib/utils/trading-rules.utils.ts)),
+    so it never offers a side or a size the engine refuses.
 - **Referrer reward**: diminishing curve **and** a hard lifetime cap
   to zero; the count comes from the API's own records, so the client
   cannot inflate it. It counts every earlier redemption of the

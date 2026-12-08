@@ -653,6 +653,7 @@ export const esMessages = {
 	'card.if_wrong': 'Si fallas',
 	'card.if_yes_at': 'Si Sí ({pct}%)',
 	'card.long_shot': 'Tiro lejano',
+	'card.side_below_floor': 'Demasiado improbable',
 	'card.prior_call_drift': '{when} · desde entonces la gente se ha movido {drift} pts',
 	'card.save': 'Guardar mercado',
 	'card.unsave': 'Quitar de guardados',

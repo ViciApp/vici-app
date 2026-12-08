@@ -2,6 +2,7 @@
 	import CallSizeSlider from '#lib/components/market/CallSizeSlider.svelte';
 	import type { VxpCallSize } from '#lib/constants/vxp-economy.constants.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
+	import type { CallSizeRange } from '#lib/types/market.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
 	import { formatWholeVxpMagnitude } from '#lib/utils/playground-display.utils.ts';
 
@@ -13,6 +14,12 @@
 		yesNetWin: number;
 		noNetWin: number;
 		onSelectCallSize: (size: VxpCallSize) => void;
+		// The sizes this market takes (see `marketCallSizeRange`).
+		range: CallSizeRange;
+		// A side the series' share-cost floor refuses: its row says so
+		// instead of promising a win the call can never be placed for.
+		yesRefused: boolean;
+		noRefused: boolean;
 		// Proactive call-size warning resolved by FlowMode. `'unaffordable'` = the
 		// size exceeds spendable VXP; `'wont-finish'` = it would leave too
 		// little to finish the sitting. `'none'` renders no row.
@@ -27,6 +34,9 @@
 		yesNetWin,
 		noNetWin,
 		onSelectCallSize,
+		range,
+		yesRefused,
+		noRefused,
 		callSizeWarning = 'none'
 	}: Props = $props();
 </script>
@@ -35,19 +45,31 @@
 	class={`flow-back-block flow-call-size${atCap ? ' is-cap' : ''}`}
 	data-no-card-gesture="true"
 >
-	<CallSizeSlider onValueChange={onSelectCallSize} source="flow" value={currentCallSize} />
+	<CallSizeSlider onValueChange={onSelectCallSize} {range} source="flow" value={currentCallSize} />
 	<div class="flow-call-size-payout">
 		<div class="flow-call-size-payout-row">
 			<span class="flow-call-size-payout-lbl">
 				{t({ locale: $localeStore, key: 'card.if_yes_at', params: { pct: yesPct } })}
 			</span>
-			<span class="num text-yes">+{formatWholeVxpMagnitude(yesNetWin)} VXP</span>
+			{#if yesRefused}
+				<span class="flow-call-size-refused">
+					{t({ locale: $localeStore, key: 'card.side_below_floor' })}
+				</span>
+			{:else}
+				<span class="num text-yes">+{formatWholeVxpMagnitude(yesNetWin)} VXP</span>
+			{/if}
 		</div>
 		<div class="flow-call-size-payout-row">
 			<span class="flow-call-size-payout-lbl">
 				{t({ locale: $localeStore, key: 'card.if_no_at', params: { pct: noPct } })}
 			</span>
-			<span class="num text-yes">+{formatWholeVxpMagnitude(noNetWin)} VXP</span>
+			{#if noRefused}
+				<span class="flow-call-size-refused">
+					{t({ locale: $localeStore, key: 'card.side_below_floor' })}
+				</span>
+			{:else}
+				<span class="num text-yes">+{formatWholeVxpMagnitude(noNetWin)} VXP</span>
+			{/if}
 		</div>
 		<div class="flow-call-size-payout-row">
 			<span class="flow-call-size-payout-lbl">
@@ -126,6 +148,12 @@
 		font-family: var(--font-data);
 		font-size: var(--t-10);
 		letter-spacing: 0.02em;
+	}
+	.flow-call-size-refused {
+		color: var(--text-muted);
+		font-family: var(--font-data);
+		font-size: var(--t-10);
+		font-weight: 600;
 	}
 
 	/* Proactive size warning: reuses the cap's red tint so a problematic

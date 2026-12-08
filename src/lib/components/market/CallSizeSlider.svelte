@@ -1,21 +1,18 @@
 <script lang="ts">
-	import {
-		VXP_CALL_SIZE_STEP,
-		VXP_MAX_CALL_SIZE,
-		VXP_MIN_CALL_SIZE,
-		type VxpCallSize
-	} from '#lib/constants/vxp-economy.constants.ts';
+	import type { VxpCallSize } from '#lib/constants/vxp-economy.constants.ts';
 	import { track } from '#lib/services/analytics.services.ts';
 	import { localeStore } from '#lib/stores/locale.store.ts';
+	import type { CallSizeRange } from '#lib/types/market.ts';
 	import type { CallSource } from '#lib/types/order.ts';
 	import { t } from '#lib/utils/i18n.utils.ts';
-	import { clampVxpCallSize } from '#lib/utils/vxp-economy.utils.ts';
+	import { clampCallSizeToRange, ECONOMY_CALL_SIZE_RANGE } from '#lib/utils/trading-rules.utils.ts';
 
 	/**
 	 * The one call-size control of every surface that sizes a ViciXP call: a
 	 * labelled value readout over a native range whose `min`, `max` and `step`
-	 * are the economy constants, so every stop is a size the trade guard and
-	 * the API accept. Native range keys work (arrows move one step, Home /
+	 * are the economy constants (narrowed by the series' order-size rule when
+	 * the market has one, see `marketCallSizeRange`), so every stop is a size
+	 * the trade guard, the API and the engine accept. Native range keys work (arrows move one step, Home /
 	 * End jump to the bounds). At the maximum the control switches to its cap
 	 * state so the upper bound is felt, not read.
 	 */
@@ -24,22 +21,28 @@
 		onValueChange: (next: VxpCallSize) => void;
 		/** The surface hosting the control, reported with each settled change. */
 		source: CallSource;
+		/** The sizes offered; the economy's whole range unless a market narrows it. */
+		range?: CallSizeRange;
 	}
 
-	const { value, onValueChange, source }: Props = $props();
+	const { value, onValueChange, source, range = ECONOMY_CALL_SIZE_RANGE }: Props = $props();
 
 	const uid = $props.id();
 
-	const atCap = $derived(value >= VXP_MAX_CALL_SIZE);
+	const atCap = $derived(value >= range.max);
+	// A range of one size has nowhere to move: it reads full, at its cap.
 	const fillPct = $derived(
-		((value - VXP_MIN_CALL_SIZE) / (VXP_MAX_CALL_SIZE - VXP_MIN_CALL_SIZE)) * 100
+		range.max > range.min ? ((value - range.min) / (range.max - range.min)) * 100 : 100
 	);
 	const valueText = $derived(
 		t({ locale: $localeStore, key: 'card.call_size_value', params: { amount: value } })
 	);
 
 	const readSize = (event: Event): VxpCallSize =>
-		clampVxpCallSize({ value: Number((event.currentTarget as HTMLInputElement).value) });
+		clampCallSizeToRange({
+			value: Number((event.currentTarget as HTMLInputElement).value),
+			range
+		});
 
 	const oninput = (event: Event) => {
 		const next = readSize(event);
@@ -83,11 +86,11 @@
 			id="{uid}-range"
 			class="call-size-range"
 			aria-valuetext={valueText}
-			max={VXP_MAX_CALL_SIZE}
-			min={VXP_MIN_CALL_SIZE}
+			max={range.max}
+			min={range.min}
 			{onchange}
 			{oninput}
-			step={VXP_CALL_SIZE_STEP}
+			step={range.step}
 			type="range"
 			{value}
 		/>

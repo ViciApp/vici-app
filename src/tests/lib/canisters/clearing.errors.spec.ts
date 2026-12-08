@@ -4,7 +4,8 @@ import {
 	mapTradeError,
 	orderRejectionMessage,
 	tradeErrorMessage,
-	TradeExecutionError
+	TradeExecutionError,
+	tradingRuleRejectionMessage
 } from '#lib/canisters/clearing.errors.ts';
 import { Principal } from '@icp-sdk/core/principal';
 import assert from 'node:assert/strict';
@@ -34,6 +35,12 @@ describe('tradeErrorMessage over the HTTP API', () => {
 			assert.deepEqual(tradeErrorMessage(refusal({ code })), { key });
 		});
 	}
+
+	it('foresees a trading-rule refusal with the message the API would answer', () => {
+		for (const code of ['order_size_out_of_bounds', 'share_cost_below_floor'] as const) {
+			assert.deepEqual(tradingRuleRejectionMessage(code), tradeErrorMessage(refusal({ code })));
+		}
+	});
 
 	it('renders insufficient_balance exactly like the on-chain variant', () => {
 		const [balance, required] = [BigInt(1_500_000_000), BigInt(2_000_000_000)];

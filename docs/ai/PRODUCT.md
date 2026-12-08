@@ -1039,7 +1039,15 @@ the execution price, floored by `VXP_P_WIN_FLOOR` and shown as `<1` below one
 VXP; the market detail sheet's "If right" figure is that net win, not the gross
 return. Open positions at any earlier size stay as they are. The client refuses
 a size outside the set; the API also refuses one, and an order whose notional
-disagrees with its declared size, with `invalid_call_size`. Nothing on-chain
-bounds the size yet (see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
+disagrees with its declared size, with `invalid_call_size`. A series listed
+with trading rules (every series of engine `eng_0` listed from 2026-12-08) is
+bounded on-chain too, and the app reads its rules before a call: the slider
+offers only the sizes both the range and the series' order-size rule admit (a
+Flow size outside them commits the nearest admitted size, which the card
+shows), and a side whose share cost (its price, or the complement for a No) is
+under the series' floor reads "Too unlikely" in place of its win. Swiping or
+picking that side keeps the card and says why, the message the API would
+answer with, instead of submitting. A series without rules behaves as before
+(see [`economy.md`](./economy.md#caps-and-gates-the-anti-farming-spine)).
 Decision record:
 [`specs/2026-11-26-impr-vxp-call-size-range.md`](./spec-driven-development/specs/2026-11-26-impr-vxp-call-size-range.md).

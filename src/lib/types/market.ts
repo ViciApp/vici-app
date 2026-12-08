@@ -28,6 +28,25 @@ export type CallSide = 'YES' | 'NO';
  */
 export type FlowAction = CallSide | 'PASS';
 
+/** The call sizes a range admits, in whole units of the payout: every multiple of `step` from `min` to `max`. */
+export interface CallSizeRange {
+	min: number;
+	max: number;
+	step: number;
+}
+
+/**
+ * The admission rules the engine copied into the series when it was listed
+ * (`Series.trading_rules`). Each rule is optional: a series listed with none
+ * has no `tradingRules` at all and trades as before.
+ */
+export interface MarketTradingRules {
+	/** The lowest share cost a call may pay, as a fraction of one payout unit. */
+	minShareCost?: number;
+	/** The sizes a call may commit. */
+	orderSize?: CallSizeRange;
+}
+
 export interface Market {
 	id: MarketId;
 	title: string;
@@ -126,6 +145,12 @@ export interface Market {
 	 * surfaces then draw the generated artwork.
 	 */
 	coverUrl?: string;
+	/**
+	 * The series' trading rules, when it was listed with any and is a Binary or
+	 * Categorical series, the payoffs the engine applies them to (see
+	 * `trading-rules.utils.ts`).
+	 */
+	tradingRules?: MarketTradingRules;
 }
 
 /** The activity behind a market's price, every figure from a read that answered. */

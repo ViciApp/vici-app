@@ -35,6 +35,7 @@
 		formatWholeVxpMagnitude
 	} from '#lib/utils/playground-display.utils.ts';
 	import { tagColor } from '#lib/utils/tag-color.utils.ts';
+	import { isBelowShareCostFloor, tradingRuleRejection } from '#lib/utils/trading-rules.utils.ts';
 	import { vxpNetWin } from '#lib/utils/vxp-economy.utils.ts';
 
 	interface Props {
@@ -234,6 +235,9 @@
 	};
 	const winYes = $derived(netWinFor('YES'));
 	const winNo = $derived(netWinFor('NO'));
+	// A side the series' share-cost floor refuses shows that in place of its win.
+	const yesRefused = $derived(isBelowShareCostFloor({ market, side: 'YES' }));
+	const noRefused = $derived(isBelowShareCostFloor({ market, side: 'NO' }));
 
 	// Countdown chip in the meta row ("Settles in 12 days"). Computed off
 	// `expiryDate` (ms) against the shared minute tick, so it moves on while
@@ -415,6 +419,18 @@
 		exitX: number;
 		exitY: number;
 	}) => {
+		// A call the series' rules refuse never leaves the deck: the card springs
+		// back and `onAction` still runs, so FlowMode's guard says why.
+		if (side !== 'PASS' && nonNullish(tradingRuleRejection({ market, side }))) {
+			dragX = 0;
+			dragY = 0;
+			dragging = false;
+			settling = true;
+			onAction(side);
+
+			return;
+		}
+
 		dragX = exitX;
 		dragY = exitY;
 		dragging = false;
@@ -733,10 +749,16 @@
 							<div class="flow-probs-action-row">
 								<div class="flow-probs-action flow-probs-action-no">
 									<span class="flow-probs-arrow text-no" aria-hidden="true">←</span>
-									<span class="flow-probs-payout num">
-										+{winNo}
-										<span class="flow-probs-payout-unit">{unitLabel}</span>
-									</span>
+									{#if noRefused}
+										<span class="flow-probs-refused">
+											{t({ locale: $localeStore, key: 'card.side_below_floor' })}
+										</span>
+									{:else}
+										<span class="flow-probs-payout num">
+											+{winNo}
+											<span class="flow-probs-payout-unit">{unitLabel}</span>
+										</span>
+									{/if}
 									<span class="flow-probs-role small-label">
 										{yesIsFav
 											? t({ locale: $localeStore, key: 'card.long_shot' })
@@ -749,10 +771,16 @@
 											? t({ locale: $localeStore, key: 'card.favorite' })
 											: t({ locale: $localeStore, key: 'card.long_shot' })}
 									</span>
-									<span class="flow-probs-payout num">
-										+{winYes}
-										<span class="flow-probs-payout-unit">{unitLabel}</span>
-									</span>
+									{#if yesRefused}
+										<span class="flow-probs-refused">
+											{t({ locale: $localeStore, key: 'card.side_below_floor' })}
+										</span>
+									{:else}
+										<span class="flow-probs-payout num">
+											+{winYes}
+											<span class="flow-probs-payout-unit">{unitLabel}</span>
+										</span>
+									{/if}
 									<span class="flow-probs-arrow text-yes" aria-hidden="true">→</span>
 								</div>
 							</div>
@@ -1285,6 +1313,12 @@
 		font-size: 16px;
 		line-height: 1;
 		color: var(--color-accent);
+	}
+	.flow-probs-refused {
+		font-family: var(--font-data);
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--text-muted);
 	}
 	.flow-probs-payout {
 		display: inline-flex;
