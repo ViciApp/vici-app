@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.97](https://github.com/ViciApp/vici-app/compare/v1.8.96...v1.8.97) (2026-12-08)
+
+
+### Features
+
+* **market:** offer only the calls a market's trading rules admit ([#2023](https://github.com/ViciApp/vici-app/issues/2023)) ([fd1b29d](https://github.com/ViciApp/vici-app/commit/fd1b29d0af304c967372162e2b9acfe1fe489fa8))
+
 ## [1.8.96](https://github.com/ViciApp/vici-app/compare/v1.8.95...v1.8.96) (2026-12-08)
 
 
