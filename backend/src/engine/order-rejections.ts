@@ -19,7 +19,11 @@ export interface OrderRejection {
  * `InvalidInput` on the order paths only ever means a non-positive quantity or
  * price, and `PriceExceedsSettlementCap` a price above a `Linear` series' cap;
  * `Unauthorized` cannot be the user's, since we sign with their identity.
- * `AccountUnderReassignment` is an operator moving the account, not the user's.
+ * `AccountUnderReassignment` and `PositionInTransfer` are an operator moving
+ * the account or the position, not the user's. `ShortOptionRequiresMarginEngine`
+ * and `DeleveragingOnly` belong to options and to series priced from an index,
+ * which no Vici market is. `QuantityExceedsMaximum` is a quantity above 10^18
+ * contracts in one request.
  * `OrderSizeOutOfBounds` and `ShareCostBelowFloor` are the series' trading
  * rules: a notional outside its size bounds, in payout units on any balance
  * domain (not the routes' ViciXp `callSize` check), and a side priced under
@@ -27,6 +31,7 @@ export interface OrderRejection {
 export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefined> = {
 	AccountUnderReassignment: undefined,
 	ArbitrageLimitExceeded: { code: 'arbitrage_limit_exceeded', status: 409 },
+	DeleveragingOnly: undefined,
 	InsufficientMargin: { code: 'insufficient_balance', status: 400 },
 	Internal: undefined,
 	InvalidInput: { code: 'invalid_order', status: 400 },
@@ -35,7 +40,9 @@ export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefi
 	NotOrderCreator: { code: 'not_order_creator', status: 403 },
 	OrderNotFound: { code: 'order_not_found', status: 404 },
 	OrderSizeOutOfBounds: { code: 'order_size_out_of_bounds', status: 400 },
+	PositionInTransfer: undefined,
 	PriceExceedsSettlementCap: { code: 'invalid_order', status: 400 },
+	QuantityExceedsMaximum: { code: 'invalid_order', status: 400 },
 	RegistryError: undefined,
 	RegistryNotSet: undefined,
 	SelfTradingNotAllowed: { code: 'self_trade', status: 409 },
@@ -44,6 +51,7 @@ export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefi
 	SeriesNotFound: { code: 'market_not_found', status: 404 },
 	SeriesNotStarted: { code: 'market_not_started', status: 409 },
 	ShareCostBelowFloor: { code: 'share_cost_below_floor', status: 400 },
+	ShortOptionRequiresMarginEngine: undefined,
 	Unauthorized: undefined
 };
 
