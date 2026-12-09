@@ -1698,6 +1698,12 @@ export interface UpdateTradingAccessParams {
 }
 export interface _SERVICE {
 	/**
+	 * Lists `clearing` as a clearing canister. Listing one already listed changes nothing.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	add_clearing: ActorMethod<[Principal], undefined>;
+	/**
 	 * Adds admin principals to an Engine. Engine admins or controllers may call this.
 	 */
 	add_engine_admins: ActorMethod<[UpdateEngineAdminsParams], EngineResult>;
@@ -1847,6 +1853,10 @@ export interface _SERVICE {
 	 */
 	grant_engine_role: ActorMethod<[GrantEngineRoleParams], EngineResult>;
 	/**
+	 * Whether `principal` is a listed clearing canister.
+	 */
+	is_clearing: ActorMethod<[Principal], boolean>;
+	/**
 	 * Checks whether a principal is a member of a specific group.
 	 *
 	 * Returns `false` if the group does not exist or if the principal is not a member.
@@ -1884,6 +1894,10 @@ export interface _SERVICE {
 	 * `submit_limit_order` / `submit_market_order` for restricted series.
 	 */
 	is_trading_authorized: ActorMethod<[Principal, string], boolean>;
+	/**
+	 * The listed clearing canisters, in principal order.
+	 */
+	list_clearings: ActorMethod<[], Array<Principal>>;
 	/**
 	 * Lists all registered Engines.
 	 */
@@ -1926,6 +1940,13 @@ export interface _SERVICE {
 	 * Registers a new Engine. Only canister controllers may call this.
 	 */
 	register_engine: ActorMethod<[RegisterEngineParams], RegisterEngineResult>;
+	/**
+	 * Takes `clearing` off the list of clearing canisters. Removing one not listed changes
+	 * nothing.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	remove_clearing: ActorMethod<[Principal], undefined>;
 	/**
 	 * Removes admin principals from an Engine. Engine admins or controllers may call this.
 	 *
