@@ -716,6 +716,11 @@ describe.if(dbAvailable)('order routes', () => {
 			err: { ShareCostBelowFloor: { min_share_cost: { value: BigInt(5), decimals: 2 } } },
 			status: 400,
 			code: 'share_cost_below_floor'
+		},
+		{
+			err: { QuantityExceedsMaximum: { max: BigInt(10) ** BigInt(18) } },
+			status: 400,
+			code: 'invalid_order'
 		}
 	];
 
@@ -725,6 +730,9 @@ describe.if(dbAvailable)('order routes', () => {
 		{ Common: { MathOverflow: null } },
 		{ Common: { RegistryNotSet: null } },
 		{ Common: { Unauthorized: null } },
+		{ PositionInTransfer: { user: ENGINE_TEXT, transfer_id: ENGINE_TEXT } },
+		{ ShortOptionRequiresMarginEngine: { series_id: ENGINE_TEXT } },
+		{ DeleveragingOnly: { underlying: ENGINE_TEXT } },
 		// A variant newer than these bindings must land on the fault side.
 		{ AccountFrozen: ENGINE_TEXT }
 	];

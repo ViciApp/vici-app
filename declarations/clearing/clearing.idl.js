@@ -55,6 +55,7 @@ export const idlFactory = ({ IDL }) => {
 		}),
 		InvalidPrincipal: IDL.Text,
 		InvalidUnderlying: IDL.Text,
+		StressEntryNotFound: IDL.Nat64,
 		UploadNotFound: IDL.Nat64,
 		ActionNoLongerValid: IDL.Text,
 		UnknownUnderlying: IDL.Text,
@@ -76,25 +77,71 @@ export const idlFactory = ({ IDL }) => {
 		CalendarEventNotFound: IDL.Nat64
 	});
 	const RiskUnitResult = IDL.Variant({ Ok: IDL.Null, Err: RiskError });
+	const UnderlyingParams = IDL.Record({ underlying: IDL.Text });
+	const PositionInTransfer = IDL.Record({
+		user: IDL.Principal,
+		transfer_id: IDL.Text
+	});
+	const TransferRejection = IDL.Variant({
+		NotFlat: IDL.Record({ net_qty: IDL.Int }),
+		Calculation: IDL.Text,
+		QuantityExceedsMaximum: IDL.Record({
+			max: IDL.Int,
+			user: IDL.Principal
+		}),
+		NoLegs: IDL.Null,
+		ShortOptionRequiresMarginEngine: IDL.Null,
+		SeriesNotStarted: IDL.Record({ start_ns: IDL.Nat64 }),
+		MathOverflow: IDL.Null,
+		ValuationPriceOutOfBounds: IDL.Null,
+		ZeroQuantity: IDL.Record({ user: IDL.Principal }),
+		DeleveragingOnly: UnderlyingParams,
+		SeriesExpired: IDL.Record({ expiry_ns: IDL.Nat64 }),
+		InsufficientMargin: IDL.Record({
+			balance: IDL.Nat,
+			user: IDL.Principal,
+			required: IDL.Nat
+		}),
+		RestingOrdersExist: IDL.Record({ user: IDL.Principal }),
+		Cancelled: IDL.Null,
+		AccountUnderReassignment: IDL.Record({ user: IDL.Principal }),
+		SeriesNotFound: IDL.Null,
+		SeriesAlreadySettled: IDL.Null,
+		DuplicateAccount: IDL.Record({ user: IDL.Principal }),
+		TooManyLegs: IDL.Record({ max: IDL.Nat32 }),
+		Expired: IDL.Record({ expires_at_ns: IDL.Nat64 }),
+		LegExceedsPosition: IDL.Record({
+			held: IDL.Int,
+			user: IDL.Principal
+		}),
+		PositionInTransfer: PositionInTransfer
+	});
+	const OutgoingTransferStatus = IDL.Variant({
+		Committed: IDL.Null,
+		Prepared: IDL.Null,
+		Aborted: TransferRejection
+	});
+	const TransferLeg = IDL.Record({ qty: IDL.Int, user: IDL.Principal });
 	const Price = IDL.Record({
 		timestamp: IDL.Opt(IDL.Nat64),
 		oracle_id: IDL.Opt(IDL.Text),
 		decimal: DecimalValue
 	});
-	const PositionProof = IDL.Record({
-		qty: IDL.Int,
-		signature: IDL.Vec(IDL.Nat8),
+	const PositionTransferOffer = IDL.Record({
 		outcome_id: IDL.Opt(IDL.Text),
 		series_id: IDL.Text,
-		user: IDL.Principal,
+		legs: IDL.Vec(TransferLeg),
 		transfer_id: IDL.Text,
-		valuation_price: IDL.Opt(Price),
-		clearing_id: IDL.Principal
+		valuation_price: Price,
+		expires_at_ns: IDL.Nat64
 	});
-	const OrderSizeRule = IDL.Record({
-		max: IDL.Nat,
-		min: IDL.Nat,
-		step: IDL.Nat
+	const PositionTransferView = IDL.Record({
+		last_error: IDL.Opt(IDL.Text),
+		status: OutgoingTransferStatus,
+		destination: IDL.Principal,
+		offer: PositionTransferOffer,
+		prepared_at_ns: IDL.Nat64,
+		resolved_at_ns: IDL.Opt(IDL.Nat64)
 	});
 	const CommonError = IDL.Variant({
 		Internal: IDL.Text,
@@ -103,43 +150,28 @@ export const idlFactory = ({ IDL }) => {
 		Unauthorized: IDL.Null,
 		RegistryNotSet: IDL.Null
 	});
-	const TradeError = IDL.Variant({
-		SelfTradingNotAllowed: IDL.Null,
-		OrderNotFound: IDL.Text,
-		PriceExceedsSettlementCap: IDL.Record({
-			cap_usd: IDL.Nat,
-			price_usd: IDL.Nat
-		}),
-		ShareCostBelowFloor: IDL.Record({ min_share_cost: DecimalValue }),
-		SeriesNotStarted: IDL.Record({
-			start_ns: IDL.Nat64,
-			series_id: IDL.Text
-		}),
-		ArbitrageLimitExceeded: IDL.Record({
-			limit_usd: IDL.Nat,
-			sum_usd: IDL.Nat
-		}),
-		RegistryError: IDL.Text,
-		SeriesExpired: IDL.Record({
-			expiry_ns: IDL.Nat64,
-			series_id: IDL.Text
-		}),
-		InsufficientMargin: IDL.Record({
-			balance: IDL.Nat,
-			user: IDL.Principal,
-			required: IDL.Nat
-		}),
-		NotOrderCreator: IDL.Null,
-		AccountUnderReassignment: IDL.Record({ user: IDL.Principal }),
-		OrderSizeOutOfBounds: OrderSizeRule,
-		SeriesNotFound: IDL.Text,
-		SeriesAlreadySettled: IDL.Text,
-		NotAuthorizedToTrade: IDL.Null,
+	const PositionTransferError = IDL.Variant({
+		DestinationIsSelf: IDL.Null,
+		TransferInProgress: IDL.Text,
+		TransferNotFound: IDL.Text,
+		Registry: IDL.Text,
+		DestinationNotAClearing: IDL.Record({ destination: IDL.Principal }),
+		Refused: TransferRejection,
+		CallerNotAClearing: IDL.Record({ caller: IDL.Principal }),
+		TransferIdReused: IDL.Text,
 		Common: CommonError
 	});
+	const PositionTransferResult = IDL.Variant({
+		Ok: PositionTransferView,
+		Err: PositionTransferError
+	});
+	const TransferAnswer = IDL.Variant({
+		Rejected: TransferRejection,
+		Accepted: IDL.Null
+	});
 	const AcceptPositionTransferResult = IDL.Variant({
-		Ok: IDL.Bool,
-		Err: TradeError
+		Ok: TransferAnswer,
+		Err: PositionTransferError
 	});
 	const NewCalendarEvent = IDL.Record({
 		weight: DecimalValue,
@@ -156,6 +188,19 @@ export const idlFactory = ({ IDL }) => {
 	});
 	const RiskAdminParams = IDL.Record({ principal: IDL.Principal });
 	const RiskIdResult = IDL.Variant({ Ok: IDL.Nat64, Err: RiskError });
+	const AddStressScenarioParams = IDL.Record({
+		date: IDL.Nat32,
+		volatility_shock: DecimalValue,
+		underlying: IDL.Text,
+		label: IDL.Text,
+		price_move: DecimalValue
+	});
+	const AddStressedPeriodParams = IDL.Record({
+		from_date: IDL.Nat32,
+		to_date: IDL.Nat32,
+		underlying: IDL.Text,
+		label: IDL.Text
+	});
 	const AdminCancelLimitOrdersParams = IDL.Record({
 		owner: IDL.Principal,
 		series_id: IDL.Opt(IDL.Text)
@@ -181,6 +226,7 @@ export const idlFactory = ({ IDL }) => {
 			balance: IDL.Nat,
 			required: IDL.Nat
 		}),
+		TransferExpired: IDL.Record({ method: IDL.Text }),
 		MathOverflow: IDL.Null,
 		InvalidAssetId: IDL.Text,
 		CallError: IDL.Record({
@@ -189,6 +235,7 @@ export const idlFactory = ({ IDL }) => {
 			message: IDL.Text
 		}),
 		InvalidAssetForHandler: IDL.Null,
+		LedgerHistoryUnsupported: IDL.Record({ reason: IDL.Text }),
 		UnsupportedAsset: IDL.Null
 	});
 	const ReassignAccountError = IDL.Variant({
@@ -271,9 +318,22 @@ export const idlFactory = ({ IDL }) => {
 		underlying: IDL.Text
 	});
 	const CancelFundWithdrawalParams = IDL.Record({ request_id: IDL.Text });
+	const PendingReason = IDL.Variant({
+		NotInHistoryYet: IDL.Null,
+		OutcomeUnknown: IDL.Record({ error: AssetError }),
+		HistoryUnavailable: IDL.Record({ error: AssetError }),
+		Reconciling: IDL.Record({
+			next_block: IDL.Nat64,
+			log_length: IDL.Nat64
+		}),
+		RefusedWhileUnresolved: IDL.Record({ error: AssetError })
+	});
 	const CancelFundWithdrawalError = IDL.Variant({
+		AssetNotFound: IDL.Null,
 		PlanNotFound: IDL.Null,
+		TransferUnresolved: PendingReason,
 		InvalidPlanStatus: IDL.Null,
+		AlreadyPaid: IDL.Record({ block_index: IDL.Nat }),
 		OperationInProgress: IDL.Null,
 		Common: CommonError
 	});
@@ -282,6 +342,49 @@ export const idlFactory = ({ IDL }) => {
 		Err: CancelFundWithdrawalError
 	});
 	const CancelLimitOrderParams = IDL.Record({ order_id: IDL.Text });
+	const OrderSizeRule = IDL.Record({
+		max: IDL.Nat,
+		min: IDL.Nat,
+		step: IDL.Nat
+	});
+	const TradeError = IDL.Variant({
+		SelfTradingNotAllowed: IDL.Null,
+		QuantityExceedsMaximum: IDL.Record({ max: IDL.Int }),
+		OrderNotFound: IDL.Text,
+		ShortOptionRequiresMarginEngine: IDL.Record({ series_id: IDL.Text }),
+		PriceExceedsSettlementCap: IDL.Record({
+			cap_usd: IDL.Nat,
+			price_usd: IDL.Nat
+		}),
+		ShareCostBelowFloor: IDL.Record({ min_share_cost: DecimalValue }),
+		SeriesNotStarted: IDL.Record({
+			start_ns: IDL.Nat64,
+			series_id: IDL.Text
+		}),
+		ArbitrageLimitExceeded: IDL.Record({
+			limit_usd: IDL.Nat,
+			sum_usd: IDL.Nat
+		}),
+		RegistryError: IDL.Text,
+		DeleveragingOnly: UnderlyingParams,
+		SeriesExpired: IDL.Record({
+			expiry_ns: IDL.Nat64,
+			series_id: IDL.Text
+		}),
+		InsufficientMargin: IDL.Record({
+			balance: IDL.Nat,
+			user: IDL.Principal,
+			required: IDL.Nat
+		}),
+		NotOrderCreator: IDL.Null,
+		AccountUnderReassignment: IDL.Record({ user: IDL.Principal }),
+		OrderSizeOutOfBounds: OrderSizeRule,
+		SeriesNotFound: IDL.Text,
+		SeriesAlreadySettled: IDL.Text,
+		NotAuthorizedToTrade: IDL.Null,
+		Common: CommonError,
+		PositionInTransfer: PositionInTransfer
+	});
 	const SubmitMatchedTradeResult = IDL.Variant({
 		Ok: IDL.Bool,
 		Err: TradeError
@@ -301,18 +404,13 @@ export const idlFactory = ({ IDL }) => {
 		MathOverflow: IDL.Null,
 		Asset: AssetError,
 		AccountUnderReassignment: IDL.Record({ user: IDL.Principal }),
+		DepositIdInUse: IDL.Record({ deposit_id: IDL.Text }),
+		TransferUnresolved: PendingReason,
 		OperationInProgress: IDL.Null
 	});
 	const DepositCollateralResult = IDL.Variant({
 		Ok: IDL.Null,
 		Err: DepositCollateralError
-	});
-	const FreezePositionForTransferParams = IDL.Record({
-		outcome_id: IDL.Opt(IDL.Text),
-		series_id: IDL.Text,
-		user: IDL.Principal,
-		transfer_id: IDL.Text,
-		valuation_price: IDL.Opt(Price)
 	});
 	const GetAccountStateParams = IDL.Record({
 		domain: IDL.Opt(BalanceDomain),
@@ -385,7 +483,6 @@ export const idlFactory = ({ IDL }) => {
 		Ok: IDL.Vec(PricePointInput),
 		Err: RiskError
 	});
-	const UnderlyingParams = IDL.Record({ underlying: IDL.Text });
 	const IndexStatusView = IDL.Variant({
 		Stale: IDL.Null,
 		Live: IDL.Null,
@@ -427,6 +524,79 @@ export const idlFactory = ({ IDL }) => {
 		last_attempt: IDL.Opt(IndexAttempt)
 	});
 	const IndexResult = IDL.Variant({ Ok: IndexView, Err: RiskError });
+	const MarkParamsView = IDL.Record({
+		impact_notional_usd: DecimalValue,
+		iv_band: DecimalValue,
+		mark_band: DecimalValue,
+		basis_time_constant_ns: IDL.Nat64
+	});
+	const UnderlyingMarkParamsView = IDL.Record({
+		underlying: IDL.Text,
+		params: MarkParamsView
+	});
+	const SignedDecimalValue = IDL.Record({
+		decimals: IDL.Nat8,
+		value: IDL.Int
+	});
+	const MoneyMarketRate = IDL.Record({
+		rate: SignedDecimalValue,
+		currency: IDL.Text
+	});
+	const MarkSettingsView = IDL.Record({
+		underlyings: IDL.Vec(UnderlyingMarkParamsView),
+		rates: IDL.Vec(MoneyMarketRate)
+	});
+	const MarkSettingsResult = IDL.Variant({
+		Ok: MarkSettingsView,
+		Err: RiskError
+	});
+	const GetMarksParams = IDL.Record({ series: IDL.Vec(IDL.Text) });
+	const MarkSourceView = IDL.Variant({
+		Book: IDL.Null,
+		BookImplied: IDL.Null,
+		Model: IDL.Null
+	});
+	const MarkDetailView = IDL.Variant({
+		Linear: IDL.Record({
+			liquidation_mark: DecimalValue,
+			basis_average: SignedDecimalValue
+		}),
+		Option: IDL.Record({
+			volatility: DecimalValue,
+			volatility_time: DecimalValue,
+			discount: DecimalValue
+		})
+	});
+	const MarkView = IDL.Record({
+		impact_ask: IDL.Opt(DecimalValue),
+		impact_bid: IDL.Opt(DecimalValue),
+		source: MarkSourceView,
+		mark: DecimalValue,
+		detail: MarkDetailView,
+		index_stale: IDL.Bool,
+		index: DecimalValue,
+		time_ns: IDL.Nat64,
+		forward: DecimalValue
+	});
+	const MarkError = IDL.Variant({
+		RateNotSet: IDL.Text,
+		MissingStrike: IDL.Null,
+		NoIndex: IDL.Text,
+		UnknownSeries: IDL.Null,
+		VolatilityUnavailable: IDL.Text,
+		IndexNotEstablished: IDL.Text,
+		NoMarkForPayoff: IDL.Null,
+		ArithmeticError: IDL.Text
+	});
+	const MarkResult = IDL.Variant({ Ok: MarkView, Err: MarkError });
+	const SeriesMarkView = IDL.Record({
+		series_id: IDL.Text,
+		mark: MarkResult
+	});
+	const MarksResult = IDL.Variant({
+		Ok: IDL.Vec(SeriesMarkView),
+		Err: RiskError
+	});
 	const Side = IDL.Variant({ Buy: IDL.Null, Sell: IDL.Null });
 	const LimitOrder = IDL.Record({
 		qty: IDL.Int,
@@ -538,10 +708,82 @@ export const idlFactory = ({ IDL }) => {
 		total_positions: IDL.Nat64,
 		settlement: SettlementInput
 	});
+	const StressScenarioView = IDL.Record({
+		id: IDL.Nat64,
+		date: IDL.Nat32,
+		volatility_shock: DecimalValue,
+		label: IDL.Text,
+		price_move: DecimalValue
+	});
+	const StressedPeriodView = IDL.Record({
+		id: IDL.Nat64,
+		from_date: IDL.Nat32,
+		to_date: IDL.Nat32,
+		label: IDL.Text
+	});
+	const StressedPeriodCoverageView = IDL.Record({
+		period: StressedPeriodView,
+		history_points: IDL.Nat32
+	});
+	const UnderlyingStressLibraryView = IDL.Record({
+		underlying: IDL.Text,
+		scenarios: IDL.Vec(StressScenarioView),
+		periods: IDL.Vec(StressedPeriodCoverageView)
+	});
+	const StressLibraryResult = IDL.Variant({
+		Ok: IDL.Vec(UnderlyingStressLibraryView),
+		Err: RiskError
+	});
+	const GetStressLossesParams = IDL.Record({ domain: BalanceDomain });
+	const StressDirectionView = IDL.Variant({
+		Up: IDL.Null,
+		Down: IDL.Null
+	});
+	const StressVolatilityView = IDL.Variant({
+		Up: IDL.Null,
+		Unchanged: IDL.Null
+	});
+	const StressCaseView = IDL.Record({
+		direction: StressDirectionView,
+		volatility: StressVolatilityView,
+		scenario_id: IDL.Nat64,
+		pnl_usd: SignedDecimalValue
+	});
+	const UnderlyingStressLossView = IDL.Record({
+		expired: IDL.Vec(IDL.Text),
+		cases: IDL.Vec(StressCaseView),
+		loss_usd: DecimalValue
+	});
+	const StressError = IDL.Variant({
+		NoMark: IDL.Record({ series_id: IDL.Text, reason: MarkError }),
+		UnknownSeries: IDL.Text,
+		NoScenarios: IDL.Text,
+		ArithmeticError: IDL.Text
+	});
+	const UnderlyingStressResult = IDL.Variant({
+		Ok: UnderlyingStressLossView,
+		Err: StressError
+	});
+	const UnderlyingStressView = IDL.Record({
+		stress: UnderlyingStressResult,
+		underlying: IDL.Text
+	});
+	const PortfolioStressView = IDL.Record({
+		underlyings: IDL.Vec(UnderlyingStressView),
+		loss_usd: IDL.Opt(DecimalValue),
+		time_ns: IDL.Nat64
+	});
+	const StressLossesResult = IDL.Variant({
+		Ok: PortfolioStressView,
+		Err: StressError
+	});
 	const EventType = IDL.Variant({
+		TransferredIn: IDL.Null,
+		Redeemed: IDL.Null,
 		OrderPlaced: IDL.Null,
 		Executed: IDL.Null,
 		Liquidated: IDL.Null,
+		TransferredOut: IDL.Null,
 		Settled: IDL.Null
 	});
 	const Event = IDL.Record({
@@ -638,6 +880,10 @@ export const idlFactory = ({ IDL }) => {
 			from_ns: IDL.Nat64
 		}),
 		ActivateHistoryUpload: HistoryUploadParams,
+		RemoveStressedPeriod: IDL.Record({
+			period: StressedPeriodView,
+			underlying: IDL.Text
+		}),
 		ChangeIndexParams: IDL.Record({
 			to: IndexParamsView,
 			from: IndexParamsView,
@@ -652,10 +898,24 @@ export const idlFactory = ({ IDL }) => {
 			to_ns: IDL.Nat64,
 			from_ns: IDL.Nat64
 		}),
+		ChangeMarkParams: IDL.Record({
+			to: MarkParamsView,
+			from: MarkParamsView,
+			underlying: IDL.Text
+		}),
+		RemoveStressScenario: IDL.Record({
+			underlying: IDL.Text,
+			scenario: StressScenarioView
+		}),
 		LowerRiskMultiplier: IDL.Record({
 			to: DecimalValue,
 			from: DecimalValue,
 			underlying: IDL.Text
+		}),
+		ChangeMoneyMarketRate: IDL.Record({
+			to: SignedDecimalValue,
+			from: SignedDecimalValue,
+			currency: IDL.Text
 		}),
 		RemoveHistoryPoints: IDL.Record({
 			from_date: IDL.Nat32,
@@ -801,6 +1061,12 @@ export const idlFactory = ({ IDL }) => {
 		Insurance: IDL.Null,
 		Treasury: IDL.Null
 	});
+	const TransferTrace = IDL.Record({
+		expired: IDL.Bool,
+		pending: IDL.Opt(PendingReason),
+		next_block: IDL.Nat64,
+		memo: IDL.Opt(IDL.Vec(IDL.Nat8))
+	});
 	const PaymentReceipt = IDL.Variant({ IcrcBlockIndex: IDL.Nat });
 	const TransferRetry = IDL.Record({
 		attempts: IDL.Nat32,
@@ -811,6 +1077,7 @@ export const idlFactory = ({ IDL }) => {
 		request_id: IDL.Text,
 		status: PlanStatus,
 		fund_type: FundType,
+		trace: IDL.Opt(TransferTrace),
 		idempotency_ns: PaymentIdempotency,
 		asset: IDL.Opt(Asset),
 		receipt: IDL.Opt(PaymentReceipt),
@@ -821,6 +1088,7 @@ export const idlFactory = ({ IDL }) => {
 	});
 	const WithdrawalPlan = IDL.Record({
 		status: PlanStatus,
+		trace: IDL.Opt(TransferTrace),
 		idempotency_ns: PaymentIdempotency,
 		asset: IDL.Opt(Asset),
 		receipt: IDL.Opt(PaymentReceipt),
@@ -859,6 +1127,7 @@ export const idlFactory = ({ IDL }) => {
 	});
 	const MigrationError = IDL.Variant({
 		NoStateTOMigrate: IDL.Null,
+		SourceStateChanged: IDL.Null,
 		SameDomain: IDL.Null,
 		InFlightPlansExist: IDL.Null,
 		Common: CommonError
@@ -870,6 +1139,10 @@ export const idlFactory = ({ IDL }) => {
 	const ProposeHistoryRemovalParams = IDL.Record({
 		from_date: IDL.Nat32,
 		to_date: IDL.Nat32,
+		underlying: IDL.Text
+	});
+	const StressEntryParams = IDL.Record({
+		id: IDL.Nat64,
 		underlying: IDL.Text
 	});
 	const RefreshIcrcAssetMetadataParams = IDL.Record({ asset_id: IDL.Text });
@@ -914,6 +1187,7 @@ export const idlFactory = ({ IDL }) => {
 			total_net_payoff: IDL.Nat,
 			total_collateral_usd: IDL.Nat
 		}),
+		PositionTransferPending: IDL.Text,
 		Asset: AssetError,
 		Common: CommonError
 	});
@@ -945,6 +1219,13 @@ export const idlFactory = ({ IDL }) => {
 		stale_after_ns: IDL.Nat64,
 		xrc_symbol: IDL.Text
 	});
+	const SetMarkParamsParams = IDL.Record({
+		impact_notional_usd: DecimalValue,
+		iv_band: DecimalValue,
+		underlying: IDL.Text,
+		mark_band: DecimalValue,
+		basis_time_constant_ns: IDL.Nat64
+	});
 	const SetRiskMultiplierParams = IDL.Record({
 		k: DecimalValue,
 		underlying: IDL.Text
@@ -964,6 +1245,14 @@ export const idlFactory = ({ IDL }) => {
 	const SettleSeriesParams = IDL.Record({
 		series_id: IDL.Text,
 		settlement: SettlementInput
+	});
+	const StartPositionTransferParams = IDL.Record({
+		destination: IDL.Principal,
+		outcome_id: IDL.Opt(IDL.Text),
+		series_id: IDL.Text,
+		legs: IDL.Vec(TransferLeg),
+		transfer_id: IDL.Text,
+		valuation_price: Price
 	});
 	const Stats = IDL.Record({
 		total_users: IDL.Nat64,
@@ -1052,9 +1341,11 @@ export const idlFactory = ({ IDL }) => {
 			asset_id: IDL.Text
 		}),
 		MathOverflow: IDL.Null,
+		DeleveragingOnly: UnderlyingParams,
 		Asset: AssetError,
 		WithdrawalIdInUse: IDL.Record({ withdrawal_id: IDL.Text }),
 		AccountUnderReassignment: IDL.Record({ user: IDL.Principal }),
+		TransferUnresolved: PendingReason,
 		OperationInProgress: IDL.Null
 	});
 	const WithdrawCollateralResult = IDL.Variant({
@@ -1071,6 +1362,7 @@ export const idlFactory = ({ IDL }) => {
 	const WithdrawFundError = IDL.Variant({
 		TransferFailed: IDL.Text,
 		InsuranceFundLocked: IDL.Null,
+		TransferUnresolved: PendingReason,
 		OperationInProgress: IDL.Null,
 		InsufficientFunds: IDL.Null,
 		Common: CommonError
@@ -1082,9 +1374,12 @@ export const idlFactory = ({ IDL }) => {
 
 	return IDL.Service({
 		abandon_history_upload: IDL.Func([HistoryUploadParams], [RiskUnitResult], []),
-		accept_position_transfer: IDL.Func([PositionProof], [AcceptPositionTransferResult], []),
+		abort_position_transfer: IDL.Func([IDL.Text], [PositionTransferResult], []),
+		accept_position_transfer: IDL.Func([PositionTransferOffer], [AcceptPositionTransferResult], []),
 		add_calendar_events: IDL.Func([AddCalendarEventsParams], [RiskIdsResult], []),
 		add_risk_admin: IDL.Func([RiskAdminParams], [RiskIdResult], []),
+		add_stress_scenario: IDL.Func([AddStressScenarioParams], [RiskIdResult], []),
+		add_stressed_period: IDL.Func([AddStressedPeriodParams], [RiskIdResult], []),
 		admin_cancel_limit_orders: IDL.Func(
 			[AdminCancelLimitOrdersParams],
 			[AdminCancelLimitOrdersResult],
@@ -1116,14 +1411,10 @@ export const idlFactory = ({ IDL }) => {
 		),
 		cancel_limit_order: IDL.Func([CancelLimitOrderParams], [SubmitMatchedTradeResult], []),
 		cancel_pending_action: IDL.Func([PendingActionParams], [RiskUnitResult], []),
+		cancel_position_transfer: IDL.Func([IDL.Text], [AcceptPositionTransferResult], []),
 		config: IDL.Func([], [Config], ['query']),
 		deposit_collateral: IDL.Func([DepositCollateralParams], [DepositCollateralResult], []),
 		execute_pending_action: IDL.Func([PendingActionParams], [RiskUnitResult], []),
-		freeze_position_for_transfer: IDL.Func(
-			[FreezePositionForTransferParams],
-			[IDL.Opt(PositionProof)],
-			[]
-		),
 		get_account_state: IDL.Func([GetAccountStateParams], [GetAccountStateResult], []),
 		get_account_state_query: IDL.Func([], [GetAccountStateResult], ['query']),
 		get_domain_policies: IDL.Func([], [IDL.Vec(IDL.Tuple(BalanceDomain, DomainPolicy))], ['query']),
@@ -1136,8 +1427,11 @@ export const idlFactory = ({ IDL }) => {
 			['query']
 		),
 		get_index: IDL.Func([UnderlyingParams], [IndexResult], ['query']),
+		get_mark_params: IDL.Func([], [MarkSettingsResult], ['query']),
+		get_marks: IDL.Func([GetMarksParams], [MarksResult], ['query']),
 		get_orders: IDL.Func([], [IDL.Vec(LimitOrder)], ['query']),
 		get_position: IDL.Func([GetPositionParams], [IDL.Opt(Position)], ['query']),
+		get_position_transfer: IDL.Func([IDL.Text], [PositionTransferResult], ['query']),
 		get_positions: IDL.Func([], [IDL.Vec(Position)], ['query']),
 		get_price_history: IDL.Func([GetPriceHistoryParams], [PriceHistoryResult], ['query']),
 		get_price_params: IDL.Func([], [PriceParamsResult], ['query']),
@@ -1150,6 +1444,8 @@ export const idlFactory = ({ IDL }) => {
 		),
 		get_settlement_plan: IDL.Func([IDL.Text], [IDL.Opt(SettlementPlan)], ['query']),
 		get_settlement_status: IDL.Func([IDL.Text], [IDL.Opt(SettlementStatusView)], ['query']),
+		get_stress_library: IDL.Func([], [StressLibraryResult], ['query']),
+		get_stress_losses: IDL.Func([GetStressLossesParams], [StressLossesResult], ['query']),
 		get_trade_history: IDL.Func([], [IDL.Vec(Event)], ['query']),
 		get_usd_decimals: IDL.Func([], [IDL.Nat8], ['query']),
 		get_volatility: IDL.Func([UnderlyingParams], [VolatilityResult], ['query']),
@@ -1160,6 +1456,7 @@ export const idlFactory = ({ IDL }) => {
 		list_leaderboard: IDL.Func([ListLeaderboardParams], [LeaderboardPage], ['query']),
 		list_orders: IDL.Func([ListOrdersParams], [IDL.Vec(LimitOrder)], ['query']),
 		list_pending_actions: IDL.Func([], [PendingActionsResult], ['query']),
+		list_pending_position_transfers: IDL.Func([], [IDL.Vec(PositionTransferView)], ['query']),
 		list_risk_audit: IDL.Func([ListRiskAuditParams], [IDL.Vec(RiskAuditEntryView)], ['query']),
 		list_series: IDL.Func([], [IDL.Vec(Series)], ['query']),
 		list_series_settlement_statuses: IDL.Func(
@@ -1184,6 +1481,8 @@ export const idlFactory = ({ IDL }) => {
 		migrate_domain: IDL.Func([MigrateDomainParams], [MigrateDomainResult], []),
 		mint_complete_set: IDL.Func([IDL.Text, IDL.Int], [SubmitMatchedTradeResult], []),
 		propose_history_removal: IDL.Func([ProposeHistoryRemovalParams], [RiskIdResult], []),
+		propose_stress_scenario_removal: IDL.Func([StressEntryParams], [RiskIdResult], []),
+		propose_stressed_period_removal: IDL.Func([StressEntryParams], [RiskIdResult], []),
 		redeem_complete_set: IDL.Func([IDL.Text, IDL.Int], [SubmitMatchedTradeResult], []),
 		refresh_icrc_asset_metadata: IDL.Func(
 			[RefreshIcrcAssetMetadataParams],
@@ -1193,11 +1492,14 @@ export const idlFactory = ({ IDL }) => {
 		register_icrc_asset: IDL.Func([RegisterIcrcAssetParams], [RegisterIcrcAssetResult], []),
 		remove_calendar_event: IDL.Func([RemoveCalendarEventParams], [RiskUnitResult], []),
 		remove_risk_admin: IDL.Func([RiskAdminParams], [RiskUnitResult], []),
+		resume_position_transfer: IDL.Func([IDL.Text], [PositionTransferResult], []),
 		resume_settlement: IDL.Func([IDL.Text], [SettleSeriesResult], []),
 		seal_history_upload: IDL.Func([SealHistoryUploadParams], [RiskIdResult], []),
 		set_equity_readers: IDL.Func([IDL.Vec(IDL.Principal)], [], []),
 		set_global_risk_multiplier: IDL.Func([SetGlobalRiskMultiplierParams], [RiskChangeResult], []),
 		set_index_params: IDL.Func([SetIndexParamsParams], [RiskChangeResult], []),
+		set_mark_params: IDL.Func([SetMarkParamsParams], [RiskChangeResult], []),
+		set_money_market_rate: IDL.Func([MoneyMarketRate], [RiskChangeResult], []),
 		set_registry_canister: IDL.Func([IDL.Principal], [], []),
 		set_risk_multiplier: IDL.Func([SetRiskMultiplierParams], [RiskChangeResult], []),
 		set_stale_multiplier: IDL.Func([SetStaleMultiplierParams], [RiskUnitResult], []),
@@ -1206,6 +1508,7 @@ export const idlFactory = ({ IDL }) => {
 		set_xrc_canister: IDL.Func([SetXrcCanisterParams], [RiskUnitResult], []),
 		set_xrc_index_interval: IDL.Func([SetXrcIndexIntervalParams], [RiskChangeResult], []),
 		settle_series: IDL.Func([SettleSeriesParams], [SettleSeriesResult], []),
+		start_position_transfer: IDL.Func([StartPositionTransferParams], [PositionTransferResult], []),
 		stats: IDL.Func([], [Stats], ['query']),
 		submit_limit_order: IDL.Func([SubmitLimitOrderParams], [SubmitMatchedTradeResult], []),
 		submit_market_order: IDL.Func([SubmitMarketOrderParams], [SubmitMatchedTradeResult], []),

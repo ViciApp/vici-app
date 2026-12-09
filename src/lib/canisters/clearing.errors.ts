@@ -96,22 +96,29 @@ const insufficientMarginMessage = ({
 	}
 });
 
-/** The refusals of an order the series' own rules do not admit: its price or its size. */
-type SeriesRuleError = Extract<
+/** The refusals of an order whose price or size the series' rules, or the clearing's, do not admit. */
+type OrderRuleError = Extract<
 	ClearingDid.TradeError,
 	| { PriceExceedsSettlementCap: unknown }
+	| { QuantityExceedsMaximum: unknown }
 	| { OrderSizeOutOfBounds: unknown }
 	| { ShareCostBelowFloor: unknown }
 >;
 
-const isSeriesRuleError = (err: ClearingDid.TradeError): err is SeriesRuleError =>
+const isOrderRuleError = (err: ClearingDid.TradeError): err is OrderRuleError =>
 	'PriceExceedsSettlementCap' in err ||
+	'QuantityExceedsMaximum' in err ||
 	'OrderSizeOutOfBounds' in err ||
 	'ShareCostBelowFloor' in err;
 
-const mapSeriesRuleError = (err: SeriesRuleError): TradeErrorMessage => {
+const mapOrderRuleError = (err: OrderRuleError): TradeErrorMessage => {
 	// Only a `Linear` series has a cap; the price the order named is out of range.
 	if ('PriceExceedsSettlementCap' in err) {
+		return { key: 'trade.error.common.invalid_input' };
+	}
+
+	// Above 10^18 contracts in one request: never a size a prediction can take.
+	if ('QuantityExceedsMaximum' in err) {
 		return { key: 'trade.error.common.invalid_input' };
 	}
 
@@ -123,8 +130,25 @@ const mapSeriesRuleError = (err: SeriesRuleError): TradeErrorMessage => {
 		return { key: 'trade.error.share_cost_below_floor' };
 	}
 
-	assertNever(err, `Unhandled series rule variant: ${variantName(err)}`);
+	assertNever(err, `Unhandled order rule variant: ${variantName(err)}`);
 };
+
+/** Refusals nothing in the user's hands can fix: an operator is moving the account or the
+ * position, or the refusal belongs to a series kind no Vici market has (an option, or a
+ * price index that went stale). */
+type NotTheUsersError = Extract<
+	ClearingDid.TradeError,
+	| { AccountUnderReassignment: unknown }
+	| { PositionInTransfer: unknown }
+	| { ShortOptionRequiresMarginEngine: unknown }
+	| { DeleveragingOnly: unknown }
+>;
+
+const isNotTheUsersError = (err: ClearingDid.TradeError): err is NotTheUsersError =>
+	'AccountUnderReassignment' in err ||
+	'PositionInTransfer' in err ||
+	'ShortOptionRequiresMarginEngine' in err ||
+	'DeleveragingOnly' in err;
 
 /**
  * Maps a clearing `TradeError` to a user-facing i18n message descriptor. The
@@ -179,12 +203,11 @@ export const mapTradeError = (err: ClearingDid.TradeError): TradeErrorMessage =>
 		return { key: 'trade.error.not_authorized_to_trade' };
 	}
 
-	if (isSeriesRuleError(err)) {
-		return mapSeriesRuleError(err);
+	if (isOrderRuleError(err)) {
+		return mapOrderRuleError(err);
 	}
 
-	// Transient: the account is mid-move to another principal, nothing the user can fix.
-	if ('AccountUnderReassignment' in err) {
+	if (isNotTheUsersError(err)) {
 		return { key: 'trade.error.generic' };
 	}
 

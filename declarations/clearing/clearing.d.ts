@@ -11,20 +11,21 @@ import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
 /**
- * Outcome of a position transfer acceptance.
+ * What a clearing answers to a transfer offered by another clearing.
  */
 export type AcceptPositionTransferResult =
 	| {
 			/**
-			 * Returns `true` if the transfer was successfully accepted and processed.
+			 * The answer, given once and kept: the legs are in this clearing's book, or it holds
+			 * nothing of the transfer and never will.
 			 */
-			Ok: boolean;
+			Ok: TransferAnswer;
 	  }
 	| {
 			/**
-			 * Failed to accept the position transfer.
+			 * Nothing was decided; the caller may ask again.
 			 */
-			Err: TradeError;
+			Err: PositionTransferError;
 	  };
 /**
  * Represents a user's account state in the clearing system.
@@ -93,6 +94,48 @@ export interface AccountStateResponse {
 export interface AddCalendarEventsParams {
 	underlying: string;
 	events: Array<NewCalendarEvent>;
+}
+/**
+ * A historical extreme to add to the stress scenarios of an underlying.
+ */
+export interface AddStressScenarioParams {
+	/**
+	 * The day of the move, in days since the Unix epoch, UTC. Not in the future.
+	 */
+	date: number;
+	/**
+	 * The relative rise of volatility that came with the move: `0.5` is half as much again.
+	 * Between 0 and 3.
+	 */
+	volatility_shock: DecimalValue;
+	underlying: string;
+	/**
+	 * What happened, for example `BTC, 12 March 2020`. At most 64 characters.
+	 */
+	label: string;
+	/**
+	 * The size of the move as a fraction of the price, applied down and up: `0.4` is 40%.
+	 * Between 1% and 95%.
+	 */
+	price_move: DecimalValue;
+}
+/**
+ * A stretch of the price history to add to the stressed periods of an underlying.
+ */
+export interface AddStressedPeriodParams {
+	/**
+	 * First day, in days since the Unix epoch, UTC.
+	 */
+	from_date: number;
+	/**
+	 * Last day, included. Not in the future, and at most 366 days from the first.
+	 */
+	to_date: number;
+	underlying: string;
+	/**
+	 * What happened, for example `March 2020`. At most 64 characters.
+	 */
+	label: string;
 }
 export type AdminCancelLimitOrdersError =
 	| {
@@ -301,6 +344,19 @@ export type AssetError =
 	  }
 	| {
 			/**
+			 * The ledger refused the transfer because its `created_at_time` lies
+			 * before the ledger's deduplication window. This call moved nothing, and
+			 * the ledger will refuse every later copy of the same transfer too.
+			 */
+			TransferExpired: {
+				/**
+				 * The ledger method that refused the request.
+				 */
+				method: string;
+			};
+	  }
+	| {
+			/**
 			 * Overflow during internal balance calculations.
 			 */
 			MathOverflow: null;
@@ -335,6 +391,20 @@ export type AssetError =
 			 * The asset variant is incompatible with the current handler.
 			 */
 			InvalidAssetForHandler: null;
+	  }
+	| {
+			/**
+			 * The ledger offers no history this canister can read: neither the
+			 * ICRC-3 block log (`icrc3_get_blocks`) nor the ICP ledger's
+			 * `query_blocks`. A transfer on it could not be resolved if its answer
+			 * were lost, so none is sent until the ledger offers one of the two.
+			 */
+			LedgerHistoryUnsupported: {
+				/**
+				 * What the ledger was asked and what it answered.
+				 */
+				reason: string;
+			};
 	  }
 	| {
 			/**
@@ -481,8 +551,29 @@ export interface CalendarEventView {
 }
 export type CalendarEventsResult = { Ok: Array<CalendarEventView> } | { Err: RiskError };
 export type CancelFundWithdrawalError =
+	| {
+			/**
+			 * The plan's asset is no longer listed, so its ledger cannot be asked.
+			 */
+			AssetNotFound: null;
+	  }
 	| { PlanNotFound: null }
+	| {
+			/**
+			 * The transfer was sent and the ledger's history does not settle yet
+			 * whether it happened, so nothing is given back to the fund. Cancel
+			 * again later; the reason says what is missing.
+			 */
+			TransferUnresolved: PendingReason;
+	  }
 	| { InvalidPlanStatus: null }
+	| {
+			/**
+			 * The ledger's history holds the transfer: the withdrawal was paid, in
+			 * this block, and is now recorded as such.
+			 */
+			AlreadyPaid: { block_index: bigint };
+	  }
 	| {
 			/**
 			 * The withdrawal is being executed right now; cancelling it could refund
@@ -657,6 +748,26 @@ export type DepositCollateralError =
 	  }
 	| {
 			/**
+			 * The deposit id already names a deposit of another asset or amount; a
+			 * retry must repeat the original request.
+			 */
+			DepositIdInUse: {
+				/**
+				 * The reused deposit id.
+				 */
+				deposit_id: string;
+			};
+	  }
+	| {
+			/**
+			 * The transfer of this deposit was sent and its outcome is not known
+			 * yet. Nothing is credited before the ledger's history shows it; repeat
+			 * the same request to run another pass.
+			 */
+			TransferUnresolved: PendingReason;
+	  }
+	| {
+			/**
 			 * Another deposit or withdrawal of the same asset by the caller is still
 			 * in flight; retry once it has returned.
 			 */
@@ -807,6 +918,21 @@ export interface Event {
 export type EventType =
 	| {
 			/**
+			 * Part or all of a position arrived from another clearing; `qty` is the signed change of
+			 * the position and `price` the valuation price of the transfer.
+			 */
+			TransferredIn: null;
+	  }
+	| {
+			/**
+			 * A complete set of a categorical series was redeemed at its value
+			 * before settlement. Like a `Settled` event, its `qty` is the signed cash
+			 * the redemption realised.
+			 */
+			Redeemed: null;
+	  }
+	| {
+			/**
 			 * A new order was recorded.
 			 */
 			OrderPlaced: null;
@@ -825,36 +951,21 @@ export type EventType =
 	  }
 	| {
 			/**
+			 * Part or all of a position left for another clearing; `qty` is the signed change of the
+			 * position and `price` the valuation price of the transfer.
+			 */
+			TransferredOut: null;
+	  }
+	| {
+			/**
 			 * A series was settled.
 			 */
 			Settled: null;
 	  };
 export type FiatUnit = { Chf: null } | { Eur: null } | { Gbp: null } | { Usd: null };
 /**
- * Input parameters for freezing a position to prepare for a cross-canister transfer.
+ * The fund an administrative withdrawal draws on.
  */
-export interface FreezePositionForTransferParams {
-	/**
-	 * The specific outcome for categorical markets.
-	 */
-	outcome_id: [] | [string];
-	/**
-	 * The derivative series identifier.
-	 */
-	series_id: string;
-	/**
-	 * The user whose position is being frozen.
-	 */
-	user: Principal;
-	/**
-	 * Unique identifier for the transfer operation.
-	 */
-	transfer_id: string;
-	/**
-	 * Optional valuation price to include in the proof.
-	 */
-	valuation_price: [] | [Price];
-}
 export type FundType = { Insurance: null } | { Treasury: null };
 /**
  * A plan for processing an admin fund withdrawal in the background.
@@ -864,6 +975,10 @@ export interface FundWithdrawalPlan {
 	request_id: string;
 	status: PlanStatus;
 	fund_type: FundType;
+	/**
+	 * See [`WithdrawalPlan::trace`].
+	 */
+	trace: [] | [TransferTrace];
 	idempotency_ns: PaymentIdempotency;
 	/**
 	 * The asset (network and ledger) the transfer is paid in, pinned when
@@ -932,6 +1047,14 @@ export interface GetHistoryUploadPointsParams {
 	limit: [] | [number];
 	upload_id: bigint;
 }
+export interface GetMarksParams {
+	/**
+	 * The ids of the series to mark, at most 100. The field is not called `series_ids`: a
+	 * record of that one field already exists under other names, and Candid, which names types
+	 * by their shape, would rename those in the interface.
+	 */
+	series: Array<string>;
+}
 /**
  * Input parameters for retrieving a user's position in a series.
  */
@@ -986,6 +1109,12 @@ export interface GetSeriesPriceHistoryParams {
 	 * series' earliest trade.
 	 */
 	start_time: [] | [bigint];
+}
+export interface GetStressLossesParams {
+	/**
+	 * The balance domain whose positions are stressed.
+	 */
+	domain: BalanceDomain;
 }
 /**
  * Identifies one history upload.
@@ -1240,7 +1369,7 @@ export type LeaderboardWindow =
 	  }
 	| {
 			/**
-			 * Current ISO week (Monday to Sunday, UTC).
+			 * Current ISO week (Monday–Sunday, UTC).
 			 */
 			Week: null;
 	  }
@@ -1426,6 +1555,187 @@ export interface ListSettledSeriesParams {
 	 */
 	balance_domain: [] | [BalanceDomain];
 }
+/**
+ * What a mark carries beyond its price, by payoff.
+ */
+export type MarkDetailView =
+	| {
+			Linear: {
+				/**
+				 * The mark liquidation reads: `forward x (1 + basis_average)`.
+				 */
+				liquidation_mark: DecimalValue;
+				/**
+				 * The exponential average of the basis the book was observed at, as a fraction of the
+				 * forward.
+				 */
+				basis_average: SignedDecimalValue;
+			};
+	  }
+	| {
+			Option: {
+				/**
+				 * The volatility the price uses, daily, per unit of volatility time.
+				 */
+				volatility: DecimalValue;
+				/**
+				 * Volatility time to expiry, in days.
+				 */
+				volatility_time: DecimalValue;
+				/**
+				 * The value today of one USD paid at expiry.
+				 */
+				discount: DecimalValue;
+			};
+	  };
+/**
+ * Why a series has no mark (`docs/risk/margin-model.md`, section 5.2). A series without a mark
+ * answers with one of these, never with a figure.
+ */
+export type MarkError =
+	| {
+			/**
+			 * No money-market rate is set for this currency.
+			 */
+			RateNotSet: string;
+	  }
+	| {
+			/**
+			 * A `Call` or `Put` series without a strike.
+			 */
+			MissingStrike: null;
+	  }
+	| {
+			/**
+			 * The series' underlying maps to no price index.
+			 */
+			NoIndex: string;
+	  }
+	| {
+			/**
+			 * The clearing does not know this series.
+			 */
+			UnknownSeries: null;
+	  }
+	| {
+			/**
+			 * No floored volatility for this underlying yet: too little history, or an estimate still
+			 * provisional.
+			 */
+			VolatilityUnavailable: string;
+	  }
+	| {
+			/**
+			 * The index of this underlying has never had a value.
+			 */
+			IndexNotEstablished: string;
+	  }
+	| {
+			/**
+			 * The payoff has no mark: `Binary` and `Categorical` series stay fully collateralized.
+			 */
+			NoMarkForPayoff: null;
+	  }
+	| {
+			/**
+			 * A fixed-point computation failed, or its result is not a price (a forward or a discount
+			 * that is not positive).
+			 */
+			ArithmeticError: string;
+	  };
+/**
+ * How the book of an underlying's series may move their marks.
+ */
+export interface MarkParamsView {
+	/**
+	 * Size, in USD at the model forward, a side of the book must hold for its quote to count.
+	 */
+	impact_notional_usd: DecimalValue;
+	/**
+	 * How far from the model volatility an implied volatility may lie and still be used.
+	 */
+	iv_band: DecimalValue;
+	/**
+	 * How far from the model forward the book may take the mark of a `Linear` series.
+	 */
+	mark_band: DecimalValue;
+	/**
+	 * Time constant of the average of the observed basis.
+	 */
+	basis_time_constant_ns: bigint;
+}
+/**
+ * A mark, or the reason there is none.
+ */
+export type MarkResult = { Ok: MarkView } | { Err: MarkError };
+export type MarkSettingsResult = { Ok: MarkSettingsView } | { Err: RiskError };
+/**
+ * Everything marks are configured with.
+ */
+export interface MarkSettingsView {
+	underlyings: Array<UnderlyingMarkParamsView>;
+	rates: Array<MoneyMarketRate>;
+}
+/**
+ * Where a mark comes from.
+ */
+export type MarkSourceView =
+	| {
+			/**
+			 * The mid of the book of a liquid `Linear` series, within `mark_band` of the model.
+			 */
+			Book: null;
+	  }
+	| {
+			/**
+			 * Black-76 with the volatility implied by both quotes of the book, within `iv_band` of the
+			 * model's.
+			 */
+			BookImplied: null;
+	  }
+	| {
+			/**
+			 * The carry-adjusted forward, or Black-76 on it with the model volatility.
+			 */
+			Model: null;
+	  };
+/**
+ * The mark of a series: its price for margin, profit and loss, and liquidation. Published, not
+ * yet consumed.
+ */
+export interface MarkView {
+	/**
+	 * The price at which the asks hold the impact notional, if they do.
+	 */
+	impact_ask: [] | [DecimalValue];
+	/**
+	 * The price at which the bids hold the impact notional, if they do.
+	 */
+	impact_bid: [] | [DecimalValue];
+	source: MarkSourceView;
+	/**
+	 * The mark, in USD per unit of the underlying.
+	 */
+	mark: DecimalValue;
+	detail: MarkDetailView;
+	/**
+	 * The index is stale: the mark stands on its last value.
+	 */
+	index_stale: boolean;
+	/**
+	 * The index value the mark is built on, in USD per unit of the underlying.
+	 */
+	index: DecimalValue;
+	/**
+	 * When the mark was computed.
+	 */
+	time_ns: bigint;
+	/**
+	 * The carry-adjusted model forward.
+	 */
+	forward: DecimalValue;
+}
+export type MarksResult = { Ok: Array<SeriesMarkView> } | { Err: RiskError };
 export interface MigrateDomainParams {
 	from_domain: BalanceDomain;
 	migration_id: string;
@@ -1434,9 +1744,30 @@ export interface MigrateDomainParams {
 export type MigrateDomainResult = { Ok: null } | { Err: MigrationError };
 export type MigrationError =
 	| { NoStateTOMigrate: null }
+	| {
+			/**
+			 * The source domain no longer holds what the plan recorded for the move (an asset balance
+			 * or the reserved margin is below the planned amount). Nothing is moved.
+			 */
+			SourceStateChanged: null;
+	  }
 	| { SameDomain: null }
 	| { InFlightPlansExist: null }
 	| { Common: CommonError };
+/**
+ * A currency and its money-market rate: what `set_money_market_rate` takes and what
+ * `get_mark_params` lists. One type for both, since Candid would give them one name anyway.
+ */
+export interface MoneyMarketRate {
+	/**
+	 * Annual simple rate as a fraction: `0.04` is 4%. Between -5% and 100%.
+	 */
+	rate: SignedDecimalValue;
+	/**
+	 * Currency code, for example `USD` or `BTC`. Canonicalized to upper case.
+	 */
+	currency: string;
+}
 /**
  * Represents a native asset on an EVM-compatible chain
  * (for example ETH on Ethereum/Base, POL on Polygon, or BNB on BSC).
@@ -1532,6 +1863,28 @@ export interface OutcomeLean {
 	short: bigint;
 }
 /**
+ * Where a transfer stands on the clearing its legs leave.
+ */
+export type OutgoingTransferStatus =
+	| {
+			/**
+			 * The destination accepted: the legs left the book and their margin is released.
+			 */
+			Committed: null;
+	  }
+	| {
+			/**
+			 * The legs are held in the book, unchanged, until the destination answers.
+			 */
+			Prepared: null;
+	  }
+	| {
+			/**
+			 * The destination turned the transfer down: the legs are free again, as they were.
+			 */
+			Aborted: TransferRejection;
+	  };
+/**
  * Mechanism for ensuring idempotency in ledger payments.
  */
 export type PaymentIdempotency = {
@@ -1594,6 +1947,12 @@ export type PendingActionKindView =
 	  }
 	| { ActivateHistoryUpload: HistoryUploadParams }
 	| {
+			RemoveStressedPeriod: {
+				period: StressedPeriodView;
+				underlying: string;
+			};
+	  }
+	| {
 			ChangeIndexParams: {
 				to: IndexParamsView;
 				from: IndexParamsView;
@@ -1606,10 +1965,30 @@ export type PendingActionKindView =
 	| { AddRiskAdmin: RiskAdminParams }
 	| { ChangeXrcIndexInterval: { to_ns: bigint; from_ns: bigint } }
 	| {
+			ChangeMarkParams: {
+				to: MarkParamsView;
+				from: MarkParamsView;
+				underlying: string;
+			};
+	  }
+	| {
+			RemoveStressScenario: {
+				underlying: string;
+				scenario: StressScenarioView;
+			};
+	  }
+	| {
 			LowerRiskMultiplier: {
 				to: DecimalValue;
 				from: DecimalValue;
 				underlying: string;
+			};
+	  }
+	| {
+			ChangeMoneyMarketRate: {
+				to: SignedDecimalValue;
+				from: SignedDecimalValue;
+				currency: string;
 			};
 	  }
 	| {
@@ -1635,6 +2014,47 @@ export interface PendingActionView {
 }
 export type PendingActionsResult = { Ok: Array<PendingActionView> } | { Err: RiskError };
 /**
+ * Why a plan's transfer is still unresolved.
+ */
+export type PendingReason =
+	| {
+			/**
+			 * The ledger's history does not hold the transfer, and the ledger can
+			 * still execute it. It is resolved once the ledger pays it or refuses it
+			 * as too old.
+			 */
+			NotInHistoryYet: null;
+	  }
+	| {
+			/**
+			 * The transfer was sent and its outcome is unknown: the call failed in
+			 * transit or its answer could not be read.
+			 */
+			OutcomeUnknown: { error: AssetError };
+	  }
+	| {
+			/**
+			 * The ledger's history could not be read. A ledger that offers no
+			 * ICRC-3 block log keeps answering this until a reader for its history
+			 * exists.
+			 */
+			HistoryUnavailable: { error: AssetError };
+	  }
+	| {
+			/**
+			 * The search of the ledger's history has not reached the tip yet; the
+			 * next pass continues from `next_block`.
+			 */
+			Reconciling: { next_block: bigint; log_length: bigint };
+	  }
+	| {
+			/**
+			 * The ledger refused this attempt, but an earlier one is unresolved, so
+			 * nothing is undone before the ledger's history settles it.
+			 */
+			RefusedWhileUnresolved: { error: AssetError };
+	  };
+/**
  * The execution status of a background operation plan.
  */
 export type PlanStatus =
@@ -1656,6 +2076,22 @@ export type PlanStatus =
 			 */
 			Executing: null;
 	  };
+/**
+ * The stressed loss of the caller's positions in one balance domain.
+ */
+export interface PortfolioStressView {
+	/**
+	 * One entry per underlying with a `Linear`, `Call` or `Put` position.
+	 */
+	underlyings: Array<UnderlyingStressView>;
+	/**
+	 * The sum of the losses of the underlyings, in USD: positions on different underlyings
+	 * never offset. Absent when an underlying has no answer; when every underlying answers and
+	 * the sum does not fit, the query fails with `ArithmeticError` instead.
+	 */
+	loss_usd: [] | [DecimalValue];
+	time_ns: bigint;
+}
 /**
  * Represents an open position in a derivative series for a specific user.
  */
@@ -1682,41 +2118,161 @@ export interface Position {
 	reserved_margin_usd: bigint;
 }
 /**
- * A cryptographically signed proof of an open position, used for cross-canister transfers.
+ * A position that cannot change because a transfer that carries it is waiting for its answer.
  */
-export interface PositionProof {
+export interface PositionInTransfer {
 	/**
-	 * The quantity of the position.
-	 */
-	qty: bigint;
-	/**
-	 * The cryptographic signature of the proof data.
-	 */
-	signature: Uint8Array;
-	/**
-	 * The specific outcome for categorical markets.
-	 */
-	outcome_id: [] | [string];
-	/**
-	 * The unique identifier of the derivative series.
-	 */
-	series_id: string;
-	/**
-	 * The user whose position is being proven.
+	 * The account holding the position.
 	 */
 	user: Principal;
 	/**
-	 * Unique identifier for the transfer operation.
+	 * The transfer that holds it.
+	 */
+	transfer_id: string;
+}
+/**
+ * Why a call of the transfer flow did nothing.
+ */
+export type PositionTransferError =
+	| {
+			/**
+			 * The destination is this clearing.
+			 */
+			DestinationIsSelf: null;
+	  }
+	| {
+			/**
+			 * Another call is driving the same transfer.
+			 */
+			TransferInProgress: string;
+	  }
+	| {
+			/**
+			 * This clearing holds no transfer with that id.
+			 */
+			TransferNotFound: string;
+	  }
+	| {
+			/**
+			 * The registry could not be asked; nothing was decided.
+			 */
+			Registry: string;
+	  }
+	| {
+			/**
+			 * The registry does not list the destination as a clearing.
+			 */
+			DestinationNotAClearing: {
+				/**
+				 * The destination asked for.
+				 */
+				destination: Principal;
+			};
+	  }
+	| {
+			/**
+			 * The transfer is not valid on this clearing; nothing was prepared.
+			 */
+			Refused: TransferRejection;
+	  }
+	| {
+			/**
+			 * The registry does not list the caller as a clearing, so its offer is not read.
+			 */
+			CallerNotAClearing: {
+				/**
+				 * The caller.
+				 */
+				caller: Principal;
+			};
+	  }
+	| {
+			/**
+			 * The transfer id was already used on this clearing for a different transfer.
+			 */
+			TransferIdReused: string;
+	  }
+	| {
+			/**
+			 * A common error occurred.
+			 */
+			Common: CommonError;
+	  };
+/**
+ * What the source clearing sends the destination: the legs of one series and outcome, which net
+ * to zero, and the price both clearings value them at.
+ */
+export interface PositionTransferOffer {
+	/**
+	 * The outcome of every leg, for a categorical series.
+	 */
+	outcome_id: [] | [string];
+	/**
+	 * The series of every leg.
+	 */
+	series_id: string;
+	/**
+	 * The legs. Their quantities sum to zero.
+	 */
+	legs: Array<TransferLeg>;
+	/**
+	 * The transfer, unique on the source clearing.
 	 */
 	transfer_id: string;
 	/**
-	 * Optional valuation price for the position.
+	 * The price the legs leave the source and enter the destination at: each account's profit
+	 * or loss up to it stays on the source, and its position on the destination starts from it.
 	 */
-	valuation_price: [] | [Price];
+	valuation_price: Price;
 	/**
-	 * The principal of the clearing canister that issued the proof.
+	 * When the offer stops being acceptable (nanoseconds since the UNIX epoch).
 	 */
-	clearing_id: Principal;
+	expires_at_ns: bigint;
+}
+/**
+ * Outcome of a call on a transfer whose legs leave this clearing.
+ */
+export type PositionTransferResult =
+	| {
+			/**
+			 * Where the transfer stands after the call.
+			 */
+			Ok: PositionTransferView;
+	  }
+	| {
+			/**
+			 * The call did nothing.
+			 */
+			Err: PositionTransferError;
+	  };
+/**
+ * A transfer whose legs leave this clearing, as its operator sees it.
+ */
+export interface PositionTransferView {
+	/**
+	 * Why the last call to the destination brought no answer, while the transfer is prepared.
+	 */
+	last_error: [] | [string];
+	/**
+	 * Where the transfer stands.
+	 */
+	status: OutgoingTransferStatus;
+	/**
+	 * The clearing the legs go to.
+	 */
+	destination: Principal;
+	/**
+	 * What was offered to it.
+	 */
+	offer: PositionTransferOffer;
+	/**
+	 * When it was prepared (nanoseconds since the UNIX epoch).
+	 */
+	prepared_at_ns: bigint;
+	/**
+	 * When it was committed or aborted.
+	 */
+	resolved_at_ns: [] | [bigint];
 }
 /**
  * Encapsulates a price with its numerical value and domain-specific metadata.
@@ -1833,8 +2389,8 @@ export type ReassignAccountError =
 	  }
 	| {
 			/**
-			 * `old_owner` has positions frozen for cross-canister transfer; the signed
-			 * `PositionProof`s are bound to the old principal and cannot be reassigned.
+			 * `old_owner` has a position held by a transfer to another clearing that waits for its
+			 * answer (the offer names the old principal), or a proof left by the earlier transfer flow.
 			 */
 			PendingPositionTransfersExist: null;
 	  }
@@ -1999,6 +2555,12 @@ export type RiskError =
 			 * The underlying identifier is malformed.
 			 */
 			InvalidUnderlying: string;
+	  }
+	| {
+			/**
+			 * No stress scenario or stressed period with this id for the underlying.
+			 */
+			StressEntryNotFound: bigint;
 	  }
 	| {
 			/**
@@ -2249,6 +2811,13 @@ export interface Series {
 	forked_from: [] | [string];
 }
 /**
+ * The answer of `get_marks` for one series.
+ */
+export interface SeriesMarkView {
+	series_id: string;
+	mark: MarkResult;
+}
+/**
  * One aggregated price-history candle: every executed trade on a series whose
  * timestamp falls in a single fixed-width bucket, summarized into the
  * open/high/low/close + volume a chart plots.
@@ -2415,6 +2984,27 @@ export interface SetIndexParamsParams {
 	 */
 	xrc_symbol: string;
 }
+export interface SetMarkParamsParams {
+	/**
+	 * Size, in USD at the model forward, a side of the book must hold for its quote to count.
+	 */
+	impact_notional_usd: DecimalValue;
+	/**
+	 * How far from the model volatility an implied volatility may lie and still be used, as a
+	 * fraction.
+	 */
+	iv_band: DecimalValue;
+	underlying: string;
+	/**
+	 * How far from the model forward the book may take the mark of a `Linear` series, as a
+	 * fraction.
+	 */
+	mark_band: DecimalValue;
+	/**
+	 * Time constant of the average of the observed basis.
+	 */
+	basis_time_constant_ns: bigint;
+}
 export interface SetRiskMultiplierParams {
 	k: DecimalValue;
 	underlying: string;
@@ -2557,6 +3147,14 @@ export type SettlementError =
 	  }
 	| {
 			/**
+			 * A position of the series is held by a position transfer to another clearing that waits
+			 * for its answer. Settling now would settle a position that may already live on the other
+			 * clearing; the series can settle as soon as the transfer commits or aborts.
+			 */
+			PositionTransferPending: string;
+	  }
+	| {
+			/**
 			 * An error occurred while interacting with the asset.
 			 */
 			Asset: AssetError;
@@ -2661,6 +3259,19 @@ export interface SettlementStatusView {
  * Represents the side of an order or trade.
  */
 export type Side = { Buy: null } | { Sell: null };
+/**
+ * A decimal that may be negative: `value / 10^decimals`.
+ */
+export interface SignedDecimalValue {
+	/**
+	 * The number of decimal places (exponent).
+	 */
+	decimals: number;
+	/**
+	 * The numeric value (mantissa), with its sign.
+	 */
+	value: bigint;
+}
 export interface SocialReward {
 	/**
 	 * A short title for the reward (e.g., "Pizza 🍕").
@@ -2676,8 +3287,8 @@ export interface SocialReward {
 	icon_url: [] | [string];
 }
 /**
- * Withdrawal plans whose transfer has not landed after every automatic
- * attempt (see `list_stalled_withdrawals`).
+ * Withdrawal plans whose transfer is still unresolved after many passes
+ * (see `list_stalled_withdrawals`). Each is still retried.
  */
 export interface StalledWithdrawals {
 	/**
@@ -2688,6 +3299,36 @@ export interface StalledWithdrawals {
 	 * Collateral withdrawals, still holding their reservation.
 	 */
 	collateral: Array<WithdrawalPlan>;
+}
+/**
+ * Input parameters for moving positions of one series and outcome to another clearing.
+ */
+export interface StartPositionTransferParams {
+	/**
+	 * The clearing canister the legs go to. The registry must list it.
+	 */
+	destination: Principal;
+	/**
+	 * The outcome of every leg, for a categorical series.
+	 */
+	outcome_id: [] | [string];
+	/**
+	 * The derivative series of every leg.
+	 */
+	series_id: string;
+	/**
+	 * The legs: one per account, each no larger than the position it leaves, netting to zero.
+	 */
+	legs: Array<TransferLeg>;
+	/**
+	 * Unique identifier of the transfer on this clearing; a retry repeats it.
+	 */
+	transfer_id: string;
+	/**
+	 * The price the legs leave this clearing and enter the destination at, within the bound of
+	 * the series' payoff.
+	 */
+	valuation_price: Price;
 }
 /**
  * Represents structured statistics for the clearing system.
@@ -2721,6 +3362,107 @@ export interface Stats {
 	 * Total number of events per type.
 	 */
 	event_counts: Array<[string, bigint]>;
+}
+/**
+ * The profit or loss of the positions on one underlying under one case of a stress scenario.
+ */
+export interface StressCaseView {
+	direction: StressDirectionView;
+	volatility: StressVolatilityView;
+	scenario_id: bigint;
+	/**
+	 * In USD, negative for a loss.
+	 */
+	pnl_usd: SignedDecimalValue;
+}
+/**
+ * Which way a case of a stress scenario moves the price.
+ */
+export type StressDirectionView = { Up: null } | { Down: null };
+/**
+ * A stress scenario or a stressed period of an underlying, by its id.
+ */
+export interface StressEntryParams {
+	id: bigint;
+	underlying: string;
+}
+/**
+ * Why a portfolio, or its positions on one underlying, has no stressed loss
+ * (`docs/risk/margin-model.md`, section 8.2). It answers with one of these, never with a figure.
+ */
+export type StressError =
+	| {
+			/**
+			 * A series with an open position has no mark to revalue it from.
+			 */
+			NoMark: { series_id: string; reason: MarkError };
+	  }
+	| {
+			/**
+			 * The clearing does not know the series of a position.
+			 */
+			UnknownSeries: string;
+	  }
+	| {
+			/**
+			 * The underlying has no stress scenario: its list has to be loaded first.
+			 */
+			NoScenarios: string;
+	  }
+	| {
+			/**
+			 * A fixed-point computation failed.
+			 */
+			ArithmeticError: string;
+	  };
+export type StressLibraryResult =
+	| {
+			Ok: Array<UnderlyingStressLibraryView>;
+	  }
+	| { Err: RiskError };
+export type StressLossesResult = { Ok: PortfolioStressView } | { Err: StressError };
+/**
+ * A historical extreme of an underlying (`docs/risk/margin-model.md`, section 8.2).
+ */
+export interface StressScenarioView {
+	id: bigint;
+	/**
+	 * The day of the move, in days since the Unix epoch, UTC.
+	 */
+	date: number;
+	/**
+	 * The relative rise of volatility that came with the move.
+	 */
+	volatility_shock: DecimalValue;
+	label: string;
+	/**
+	 * The size of the move as a fraction of the price, applied down and up.
+	 */
+	price_move: DecimalValue;
+}
+/**
+ * What a case of a stress scenario does to volatility.
+ */
+export type StressVolatilityView = { Up: null } | { Unchanged: null };
+/**
+ * A stressed period and how much of it the active price history holds.
+ */
+export interface StressedPeriodCoverageView {
+	period: StressedPeriodView;
+	/**
+	 * Daily points of the active price history dated within the period.
+	 */
+	history_points: number;
+}
+/**
+ * A stretch of the price history that always belongs to the historical-simulation window
+ * (section 8.1), in days since the Unix epoch, both ends included.
+ */
+export interface StressedPeriodView {
+	id: bigint;
+	from_date: number;
+	to_date: number;
+	label: string;
 }
 /**
  * Input parameters for submitting a limit order.
@@ -2839,9 +3581,36 @@ export type TradeError =
 	  }
 	| {
 			/**
+			 * The quantity of an order, a trade or a complete set is above the largest the clearing
+			 * accepts in one request (`MAX_ORDER_QTY` in `src/clearing/src/trade/rules.rs`). Split it
+			 * into several requests.
+			 */
+			QuantityExceedsMaximum: {
+				/**
+				 * The largest quantity accepted, in contracts.
+				 */
+				max: bigint;
+			};
+	  }
+	| {
+			/**
 			 * The specified order was not found.
 			 */
 			OrderNotFound: string;
+	  }
+	| {
+			/**
+			 * The trade or order would open or grow a short `Call` or `Put` position. A seller of
+			 * options is margined by liquidation and risk-based initial margin
+			 * (`docs/risk/margin-model.md`, phases 5 and 6), which are not active yet: until they are,
+			 * a short option position can only be reduced or closed.
+			 */
+			ShortOptionRequiresMarginEngine: {
+				/**
+				 * The option series.
+				 */
+				series_id: string;
+			};
 	  }
 	| {
 			/**
@@ -2916,13 +3685,19 @@ export type TradeError =
 	  }
 	| {
 			/**
+			 * The price index of the series' underlying is stale: only trades and orders that reduce
+			 * a position are accepted until it is fresh again.
+			 */
+			DeleveragingOnly: UnderlyingParams;
+	  }
+	| {
+			/**
 			 * The series' trading window has closed, so no new exposure can be opened
 			 * on it.
 			 *
-			 * Returned to exposure-opening paths only. Redeeming a complete set and
-			 * accepting a transferred position stay available after expiry, because they
-			 * only release exposure that already exists and settlement may not run for
-			 * some time after the window closes.
+			 * Returned to exposure-opening paths only. Redeeming a complete set stays
+			 * available after expiry, because it only releases exposure that already
+			 * exists and settlement may not run for some time after the window closes.
 			 */
 			SeriesExpired: {
 				/**
@@ -3021,6 +3796,13 @@ export type TradeError =
 			 * A common error occurred.
 			 */
 			Common: CommonError;
+	  }
+	| {
+			/**
+			 * The position this call would change is held by a position transfer to another clearing
+			 * that waits for its answer. It is free again as soon as the transfer commits or aborts.
+			 */
+			PositionInTransfer: PositionInTransfer;
 	  };
 /**
  * A single trading access policy attached to a derivative series.
@@ -3093,6 +3875,258 @@ export interface TradingRules {
 	order_size: [] | [OrderSizeRule];
 }
 /**
+ * The destination's answer to an offer. It is given once and kept: asking again returns it.
+ */
+export type TransferAnswer =
+	| {
+			/**
+			 * The destination holds nothing of the transfer and never will.
+			 */
+			Rejected: TransferRejection;
+	  }
+	| {
+			/**
+			 * The legs are in the destination's book.
+			 */
+			Accepted: null;
+	  };
+/**
+ * One account's part of a transfer: the quantity that leaves its position on the source and
+ * joins its position on the destination.
+ */
+export interface TransferLeg {
+	/**
+	 * The quantity that moves, signed as the position it leaves (positive for a long, negative
+	 * for a short) and no larger than it.
+	 */
+	qty: bigint;
+	/**
+	 * The account whose position moves.
+	 */
+	user: Principal;
+}
+/**
+ * Why a transfer is turned down. Either clearing gives these: the source before it prepares
+ * anything, the destination as its answer.
+ */
+export type TransferRejection =
+	| {
+			/**
+			 * The legs do not net to zero, so the book they leave and the book they join would not
+			 * balance.
+			 */
+			NotFlat: {
+				/**
+				 * The sum of the legs' quantities.
+				 */
+				net_qty: bigint;
+			};
+	  }
+	| {
+			/**
+			 * The series and the transfer do not go together: the margin of a leg has no figure.
+			 */
+			Calculation: string;
+	  }
+	| {
+			/**
+			 * A leg is larger than one request may carry (`MAX_ORDER_QTY` in
+			 * `src/clearing/src/trade/rules.rs`). A larger position moves as several transfers.
+			 */
+			QuantityExceedsMaximum: {
+				/**
+				 * The largest quantity accepted, in contracts.
+				 */
+				max: bigint;
+				/**
+				 * The account of that leg.
+				 */
+				user: Principal;
+			};
+	  }
+	| {
+			/**
+			 * The transfer names no leg.
+			 */
+			NoLegs: null;
+	  }
+	| {
+			/**
+			 * A leg would open or grow a short `Call` or `Put` while the margin engine is not running
+			 * (`docs/risk/margin-model.md`, phases 5 and 6).
+			 */
+			ShortOptionRequiresMarginEngine: null;
+	  }
+	| {
+			/**
+			 * The trading window of the series has not opened.
+			 */
+			SeriesNotStarted: {
+				/**
+				 * When it opens.
+				 */
+				start_ns: bigint;
+			};
+	  }
+	| {
+			/**
+			 * A quantity, a margin or a balance of the transfer does not fit.
+			 */
+			MathOverflow: null;
+	  }
+	| {
+			/**
+			 * The valuation price is above the most one contract of the series can pay.
+			 */
+			ValuationPriceOutOfBounds: null;
+	  }
+	| {
+			/**
+			 * A leg moves nothing.
+			 */
+			ZeroQuantity: {
+				/**
+				 * The account of that leg.
+				 */
+				user: Principal;
+			};
+	  }
+	| {
+			/**
+			 * The price index of the series' underlying is stale on the destination, where the legs
+			 * would grow positions.
+			 */
+			DeleveragingOnly: UnderlyingParams;
+	  }
+	| {
+			/**
+			 * The trading window of the series has closed.
+			 */
+			SeriesExpired: {
+				/**
+				 * When it closed.
+				 */
+				expiry_ns: bigint;
+			};
+	  }
+	| {
+			/**
+			 * An account's equity on the destination does not cover the margin it would hold there
+			 * after the transfer.
+			 */
+			InsufficientMargin: {
+				/**
+				 * Its equity after the transfer.
+				 */
+				balance: bigint;
+				/**
+				 * The account.
+				 */
+				user: Principal;
+				/**
+				 * The margin it would have to hold.
+				 */
+				required: bigint;
+			};
+	  }
+	| {
+			/**
+			 * A leg's account has an order resting on the series and outcome of the transfer. The
+			 * orders are cancelled first: one resting on a held position could not fill, and one placed
+			 * to shrink the position would open a new one after the leg has left.
+			 */
+			RestingOrdersExist: {
+				/**
+				 * The account.
+				 */
+				user: Principal;
+			};
+	  }
+	| {
+			/**
+			 * The source withdrew the offer before the destination accepted it.
+			 */
+			Cancelled: null;
+	  }
+	| {
+			/**
+			 * An account of the transfer is being moved to another principal.
+			 */
+			AccountUnderReassignment: {
+				/**
+				 * The account.
+				 */
+				user: Principal;
+			};
+	  }
+	| {
+			/**
+			 * The registry does not know the series.
+			 */
+			SeriesNotFound: null;
+	  }
+	| {
+			/**
+			 * The series is settled, or being settled, on this clearing.
+			 */
+			SeriesAlreadySettled: null;
+	  }
+	| {
+			/**
+			 * Two legs name the same account.
+			 */
+			DuplicateAccount: {
+				/**
+				 * The account named twice.
+				 */
+				user: Principal;
+			};
+	  }
+	| {
+			/**
+			 * The transfer names more legs than one transfer carries.
+			 */
+			TooManyLegs: {
+				/**
+				 * The most legs allowed.
+				 */
+				max: number;
+			};
+	  }
+	| {
+			/**
+			 * The offer arrived at or after its deadline.
+			 */
+			Expired: {
+				/**
+				 * The deadline of the offer.
+				 */
+				expires_at_ns: bigint;
+			};
+	  }
+	| {
+			/**
+			 * A leg is not covered by the position it leaves: no position, one of the other sign, or a
+			 * smaller one.
+			 */
+			LegExceedsPosition: {
+				/**
+				 * What the account holds.
+				 */
+				held: bigint;
+				/**
+				 * The account of that leg.
+				 */
+				user: Principal;
+			};
+	  }
+	| {
+			/**
+			 * A position the transfer touches is held by another transfer.
+			 */
+			PositionInTransfer: PositionInTransfer;
+	  };
+/**
  * How many transfer attempts a withdrawal plan has made, and when the last
  * one started.
  */
@@ -3105,6 +4139,39 @@ export interface TransferRetry {
 	 * Start of the last attempt, in nanoseconds since the epoch.
 	 */
 	last_attempt_ns: bigint;
+}
+/**
+ * What a plan records about its ledger transfer, so that an attempt whose
+ * outcome is unknown is resolved against the ledger's history.
+ */
+export interface TransferTrace {
+	/**
+	 * The ledger has refused the transfer as too old, so it can no longer
+	 * execute: once the history up to the tip has been searched without
+	 * finding it, it is proven not to have happened.
+	 */
+	expired: boolean;
+	/**
+	 * Why the transfer is still unresolved after the last pass, if it is.
+	 */
+	pending: [] | [PendingReason];
+	/**
+	 * The transfer is in no block below this index: the blocks below it
+	 * either existed before the first attempt or have been searched.
+	 */
+	next_block: bigint;
+	/**
+	 * The memo every attempt carries. `None` on a plan whose first attempts
+	 * were sent before memos existed: a resend must repeat them exactly.
+	 */
+	memo: [] | [Uint8Array];
+}
+/**
+ * The mark parameters in force for an underlying: its own, or the defaults.
+ */
+export interface UnderlyingMarkParamsView {
+	underlying: string;
+	params: MarkParamsView;
 }
 /**
  * Identifies one underlying.
@@ -3125,6 +4192,50 @@ export interface UnderlyingRiskParamsView {
 	underlying: string;
 	mpor_days: number;
 	oracle_asset_id: [] | [string];
+}
+/**
+ * The stress library of one underlying.
+ */
+export interface UnderlyingStressLibraryView {
+	underlying: string;
+	/**
+	 * In the order they were added, which is the order of the cases of a stressed loss.
+	 */
+	scenarios: Array<StressScenarioView>;
+	/**
+	 * Oldest first.
+	 */
+	periods: Array<StressedPeriodCoverageView>;
+}
+/**
+ * The positions on one underlying under every case of its stress scenarios.
+ */
+export interface UnderlyingStressLossView {
+	/**
+	 * Series with a position that have expired: they settle against the fixing and add nothing
+	 * to any case.
+	 */
+	expired: Array<string>;
+	/**
+	 * Four cases per scenario, scenarios in the order of the library: down then up, each with
+	 * volatility unchanged then up. Empty when every position has expired.
+	 */
+	cases: Array<StressCaseView>;
+	/**
+	 * What the worst case loses, in USD; zero when every case gains.
+	 */
+	loss_usd: DecimalValue;
+}
+/**
+ * A stressed loss, or the reason there is none.
+ */
+export type UnderlyingStressResult = { Ok: UnderlyingStressLossView } | { Err: StressError };
+/**
+ * The answer of `get_stress_losses` for one underlying.
+ */
+export interface UnderlyingStressView {
+	stress: UnderlyingStressResult;
+	underlying: string;
 }
 export interface UpdateAssetMetricsParams {
 	metrics: AssetMetrics;
@@ -3187,7 +4298,8 @@ export interface VolatilityView {
 	sigma_used: [] | [DecimalValue];
 	mpor_days: number;
 	/**
-	 * `k x global_k`.
+	 * `k x global_k x stale_factor`, the last being `stale_multiplier` while the underlying's
+	 * index is stale.
 	 */
 	k_effective: DecimalValue;
 	last_date: number;
@@ -3226,6 +4338,14 @@ export type WithdrawCollateralError =
 	  }
 	| {
 			/**
+			 * The account holds collateral priced by, or a position on a series of, an underlying whose
+			 * price index is stale: its equity rests on a price nobody is confirming. Retry once the
+			 * index is fresh.
+			 */
+			DeleveragingOnly: UnderlyingParams;
+	  }
+	| {
+			/**
 			 * An error occurred while interacting with the asset.
 			 */
 			Asset: AssetError;
@@ -3253,6 +4373,15 @@ export type WithdrawCollateralError =
 				 */
 				user: Principal;
 			};
+	  }
+	| {
+			/**
+			 * The transfer of this withdrawal was sent and its outcome is not known
+			 * yet. The amount stays reserved until the ledger pays it or its history
+			 * proves that it did not; the automatic resume, or the same request
+			 * again, runs another pass.
+			 */
+			TransferUnresolved: PendingReason;
 	  }
 	| {
 			/**
@@ -3309,6 +4438,15 @@ export type WithdrawFundError =
 	  }
 	| {
 			/**
+			 * The transfer was sent and its outcome is not known yet. The fund stays
+			 * deducted until the ledger pays it or its history proves that it did
+			 * not; the automatic resume, or the same request again, runs another
+			 * pass.
+			 */
+			TransferUnresolved: PendingReason;
+	  }
+	| {
+			/**
 			 * Another call on the same withdrawal request is still in flight; retry
 			 * once it has returned.
 			 */
@@ -3332,6 +4470,11 @@ export interface WithdrawalPlan {
 	 * Current execution status of the plan.
 	 */
 	status: PlanStatus;
+	/**
+	 * The memo of the transfer and how far the ledger's history has been
+	 * searched for it. `None` until the first pass after this field existed.
+	 */
+	trace: [] | [TransferTrace];
 	/**
 	 * Idempotency key in nanoseconds for ledger transfers.
 	 */
@@ -3400,12 +4543,34 @@ export interface _SERVICE {
 	 */
 	abandon_history_upload: ActorMethod<[HistoryUploadParams], RiskUnitResult>;
 	/**
-	 * Accepts a position transfer from another clearing canister.
+	 * Asks the destination to cancel the offer of a transfer that is still prepared, and follows
+	 * its answer: `Aborted` (the legs are free again) unless the destination had already accepted,
+	 * in which case the transfer commits. The legs are never freed on this clearing's word alone:
+	 * while the destination cannot be reached the transfer stays `Prepared`.
 	 *
-	 * This method validates the series and increases the target user's position based on the provided
-	 * proof. This method is gated to canister controllers.
+	 * This method is gated to canister controllers.
+	 *
+	 * # Errors
+	 * [`PositionTransferError::TransferNotFound`], and
+	 * [`PositionTransferError::TransferInProgress`] while another call drives the same transfer.
 	 */
-	accept_position_transfer: ActorMethod<[PositionProof], AcceptPositionTransferResult>;
+	abort_position_transfer: ActorMethod<[string], PositionTransferResult>;
+	/**
+	 * Answers a transfer offered by another clearing. Only a clearing the registry lists may call
+	 * it; the legs' source is the calling canister.
+	 *
+	 * The offer is accepted whole or not at all. When it is accepted every leg is in this
+	 * clearing's book, valued at the offer's price, with its margin reserved; every account's
+	 * equity after the transfer covers the margin it then reserves, by the rule of a trade. The
+	 * answer is given once and kept: the same offer sent again gets the same answer and changes
+	 * nothing. An answer already kept is returned whatever the registry says now, so the clearing
+	 * that was answered can always read it; the registry is asked only to decide a new offer.
+	 *
+	 * # Errors
+	 * Nothing is decided, and the caller may ask again, on
+	 * [`PositionTransferError::CallerNotAClearing`] and [`PositionTransferError::Registry`].
+	 */
+	accept_position_transfer: ActorMethod<[PositionTransferOffer], AcceptPositionTransferResult>;
 	/**
 	 * Adds scheduled events to an underlying's calendar. Returns their ids.
 	 */
@@ -3415,6 +4580,18 @@ export interface _SERVICE {
 	 * controller cannot be made a risk administrator.
 	 */
 	add_risk_admin: ActorMethod<[RiskAdminParams], RiskIdResult>;
+	/**
+	 * Adds a historical extreme to the stress scenarios of an underlying. It applies at once: one
+	 * more scenario can only raise a stressed loss. A scenario never changes; it leaves through
+	 * `propose_stress_scenario_removal`. Returns its id.
+	 */
+	add_stress_scenario: ActorMethod<[AddStressScenarioParams], RiskIdResult>;
+	/**
+	 * Adds a stretch of the price history to the stressed periods of an underlying, which always
+	 * belong to the historical-simulation window. It applies at once. Periods of one underlying
+	 * never overlap. Returns its id.
+	 */
+	add_stressed_period: ActorMethod<[AddStressedPeriodParams], RiskIdResult>;
 	/**
 	 * Cancels the resting limit orders of `owner`, on one series or on all of
 	 * them, and releases the margin they reserved.
@@ -3491,8 +4668,9 @@ export interface _SERVICE {
 	 * Unlike [`list_leaderboard`], the arbitrary window cannot use the
 	 * `(window, period)` index, so this scans the raw `EVENTS` log once:
 	 * `O(events)`, the same cost class as [`get_trade_history`] and the
-	 * post-upgrade leaderboard rebuild. Only `Settled` events count; a `Settled`
-	 * event's `qty` is the position's signed `cashflow_usd`, so a win is
+	 * post-upgrade leaderboard rebuild. Only events that realise cash count
+	 * (`Settled`, and `Redeemed` for a complete set redeemed early); the `qty`
+	 * of such an event is the signed cash it realised, so a win is
 	 * `qty > 0`, matching the leaderboard's rule exactly. Pass `series_ids` to
 	 * scope the count to a set of series (e.g. one market category); `None`
 	 * counts every series. Guarded by `caller_is_not_anonymous`, matching the
@@ -3517,7 +4695,7 @@ export interface _SERVICE {
 	 *
 	 * Answers in the order the principals were supplied, once per distinct
 	 * principal, capped at `MAX_AGGREGATE_PRINCIPALS`; a principal with no account
-	 * reads `0`.
+	 * reads `0`, and one whose equity does not fit `u128` is left out.
 	 */
 	aggregate_total_equity: ActorMethod<[AggregateTotalEquityParams], Array<PrincipalEquity>>;
 	/**
@@ -3550,7 +4728,15 @@ export interface _SERVICE {
 	 */
 	begin_history_upload: ActorMethod<[BeginHistoryUploadParams], RiskIdResult>;
 	/**
-	 * Cancels a stuck fund withdrawal and refunds the internal ledger balance.
+	 * Cancels a fund withdrawal that was not paid and gives its amount back to
+	 * the fund.
+	 *
+	 * A plan that never sent a transfer is cancelled at once. One that did is
+	 * first looked up in the ledger's history, without sending anything: found,
+	 * it is recorded as paid and the cancel is refused with the block; proven
+	 * not to have happened (the ledger no longer accepts it and its history does
+	 * not hold it), the fund is refunded; otherwise the cancel is refused and
+	 * nothing changes.
 	 *
 	 * This method is gated to canister controllers.
 	 */
@@ -3565,6 +4751,20 @@ export interface _SERVICE {
 	 * Cancels a pending action. Cancelling an upload activation also cancels the upload.
 	 */
 	cancel_pending_action: ActorMethod<[PendingActionParams], RiskUnitResult>;
+	/**
+	 * Withdraws an offer the calling clearing made, or reads its answer. Only a clearing the
+	 * registry lists may call it.
+	 *
+	 * Unless the offer was already answered, its answer becomes
+	 * [`TransferRejection::Cancelled`]: the offer is refused if it arrives later. An offer already
+	 * accepted stays accepted, and the answer says so. An answer already kept is returned whatever
+	 * the registry says now.
+	 *
+	 * # Errors
+	 * Nothing is decided on [`PositionTransferError::CallerNotAClearing`] and
+	 * [`PositionTransferError::Registry`].
+	 */
+	cancel_position_transfer: ActorMethod<[string], AcceptPositionTransferResult>;
 	/**
 	 * Returns the current global configuration of the Clearing canister.
 	 */
@@ -3584,16 +4784,6 @@ export interface _SERVICE {
 	 * is re-validated against the current state.
 	 */
 	execute_pending_action: ActorMethod<[PendingActionParams], RiskUnitResult>;
-	/**
-	 * Freezes a user's position to prepare it for transfer to another clearing canister.
-	 *
-	 * Once frozen, the position is removed from active state and a [`PositionProof`] is issued.
-	 * This method is gated to canister controllers.
-	 */
-	freeze_position_for_transfer: ActorMethod<
-		[FreezePositionForTransferParams],
-		[] | [PositionProof]
-	>;
 	/**
 	 * Retrieves the current user's account state, optionally refreshing balances.
 	 *
@@ -3641,6 +4831,17 @@ export interface _SERVICE {
 	 */
 	get_index: ActorMethod<[UnderlyingParams], IndexResult>;
 	/**
+	 * The money-market rate of every currency that has one and the mark parameters in force for
+	 * every underlying.
+	 */
+	get_mark_params: ActorMethod<[], MarkSettingsResult>;
+	/**
+	 * The mark of each series asked for, in order: its price for margin, profit and loss, and
+	 * liquidation, or the reason it has none. One series failing does not fail the others. Marks
+	 * are published and not yet consumed. At most 100 series per call.
+	 */
+	get_marks: ActorMethod<[GetMarksParams], MarksResult>;
+	/**
 	 * Retrieves all active limit orders for the caller.
 	 */
 	get_orders: ActorMethod<[], Array<LimitOrder>>;
@@ -3648,6 +4849,15 @@ export interface _SERVICE {
 	 * Retrieves a specific position for the caller.
 	 */
 	get_position: ActorMethod<[GetPositionParams], [] | [Position]>;
+	/**
+	 * Where a transfer whose legs leave this clearing stands.
+	 *
+	 * This method is gated to canister controllers.
+	 *
+	 * # Errors
+	 * [`PositionTransferError::TransferNotFound`].
+	 */
+	get_position_transfer: ActorMethod<[string], PositionTransferResult>;
 	/**
 	 * Retrieves all open positions for the caller.
 	 */
@@ -3701,8 +4911,22 @@ export interface _SERVICE {
 	 */
 	get_settlement_status: ActorMethod<[string], [] | [SettlementStatusView]>;
 	/**
+	 * The stress scenarios and the stressed periods of every underlying, with the number of daily
+	 * points the active price history holds in each period.
+	 */
+	get_stress_library: ActorMethod<[], StressLibraryResult>;
+	/**
+	 * The stressed loss of the caller's own positions in one balance domain: for each underlying,
+	 * the profit or loss of its `Linear`, `Call` and `Put` positions under every case of its stress
+	 * scenarios, revalued from their marks, and the loss of the worst case. An underlying with a
+	 * position that cannot be revalued answers with the reason and the total is then absent.
+	 * Published and not yet consumed: it changes no margin and no balance.
+	 */
+	get_stress_losses: ActorMethod<[GetStressLossesParams], StressLossesResult>;
+	/**
 	 * Retrieves the trade history for the caller. Returns events that move the
-	 * user's economic position: executed trades, settlements, and liquidations.
+	 * user's economic position: executed trades, settlements, liquidations and
+	 * redemptions of complete sets.
 	 * Order-placement events are excluded so the response is bounded to events
 	 * that materially settle cashflow.
 	 *
@@ -3764,6 +4988,13 @@ export interface _SERVICE {
 	 * Every action waiting behind the timelock.
 	 */
 	list_pending_actions: ActorMethod<[], PendingActionsResult>;
+	/**
+	 * The transfers leaving this clearing that still wait for the destination's answer, in id
+	 * order: each holds its legs' positions until it commits or aborts.
+	 *
+	 * This method is gated to canister controllers.
+	 */
+	list_pending_position_transfers: ActorMethod<[], Array<PositionTransferView>>;
 	/**
 	 * A page of the public risk audit log, oldest first.
 	 */
@@ -3852,9 +5083,9 @@ export interface _SERVICE {
 	 */
 	list_settled_series: ActorMethod<[ListSettledSeriesParams], SettledSeriesPage>;
 	/**
-	 * Withdrawal plans, of collateral and of the Treasury, whose transfer has not
-	 * landed after every automatic attempt. Each needs an operator: check the
-	 * ledger for the transfer, then let the owner retry or cancel it.
+	 * Withdrawal plans, of collateral and of the Treasury, whose transfer is
+	 * still unresolved after many passes. Each is still retried, and each says on
+	 * its trace why it is pending; an operator looks at the ledger it names.
 	 *
 	 * This method is gated to canister controllers.
 	 */
@@ -3896,6 +5127,16 @@ export interface _SERVICE {
 	 */
 	propose_history_removal: ActorMethod<[ProposeHistoryRemovalParams], RiskIdResult>;
 	/**
+	 * Proposes taking a stress scenario out of an underlying's list. It waits behind the timelock,
+	 * since it can lower a stressed loss. Returns the id of the pending action.
+	 */
+	propose_stress_scenario_removal: ActorMethod<[StressEntryParams], RiskIdResult>;
+	/**
+	 * Proposes taking a stressed period out of an underlying's list. It waits behind the timelock.
+	 * Returns the id of the pending action.
+	 */
+	propose_stressed_period_removal: ActorMethod<[StressEntryParams], RiskIdResult>;
+	/**
 	 * Redeems a complete set of categorical outcome positions for collateral.
 	 *
 	 * Returns 1.0 USD (vUSD) for every full set of N outcome positions provided.
@@ -3925,6 +5166,18 @@ export interface _SERVICE {
 	 */
 	remove_risk_admin: ActorMethod<[RiskAdminParams], RiskUnitResult>;
 	/**
+	 * Asks the destination again for the answer of a transfer that is still prepared, and follows
+	 * it. Past the offer's deadline the offer is cancelled instead. A transfer already committed or
+	 * aborted is returned as it stands.
+	 *
+	 * This method is gated to canister controllers.
+	 *
+	 * # Errors
+	 * [`PositionTransferError::TransferNotFound`], and
+	 * [`PositionTransferError::TransferInProgress`] while another call drives the same transfer.
+	 */
+	resume_position_transfer: ActorMethod<[string], PositionTransferResult>;
+	/**
 	 * Admin function to manually resume a stuck settlement plan, e.g., if the timer was dropped during
 	 * upgrade.
 	 */
@@ -3952,6 +5205,17 @@ export interface _SERVICE {
 	 * symbol, waits behind the timelock.
 	 */
 	set_index_params: ActorMethod<[SetIndexParamsParams], RiskChangeResult>;
+	/**
+	 * Sets how the book of an underlying's series may move their marks. A change that only tightens
+	 * the parameters in force applies at once; any loosening waits behind the timelock.
+	 */
+	set_mark_params: ActorMethod<[SetMarkParamsParams], RiskChangeResult>;
+	/**
+	 * Sets the annual simple money-market rate of a currency, which the forward of every series
+	 * quoted in or on it carries. The first rate of a currency applies at once; every later change
+	 * waits behind the timelock, whatever its sign. Bounded to -5% to 100%.
+	 */
+	set_money_market_rate: ActorMethod<[MoneyMarketRate], RiskChangeResult>;
 	/**
 	 * Sets the principal of the Series Registry canister.
 	 *
@@ -4008,6 +5272,33 @@ export interface _SERVICE {
 	 * the series. Unauthorized callers are rejected even if a plan already exists.
 	 */
 	settle_series: ActorMethod<[SettleSeriesParams], SettleSeriesResult>;
+	/**
+	 * Moves positions of one series and outcome from this clearing to another one.
+	 *
+	 * The legs must net to zero, so the book they leave and the book they join both still
+	 * balance. Each leaves this clearing and enters the destination at `valuation_price`: the
+	 * account's profit or loss up to that price is realised here and its margin here is released,
+	 * and the destination reserves the margin of the position at that price, after checking that
+	 * the account's equity there covers it.
+	 *
+	 * The call prepares the transfer (the legs' positions are held, unchanged), offers it to the
+	 * destination and follows its answer: `Committed` when the destination accepted, `Aborted`
+	 * with the reason when it refused. When the destination could not be reached the transfer
+	 * stays `Prepared` and this clearing asks again on a timer, and cancels the offer once its
+	 * deadline has passed. Calling again with the same parameters returns where the transfer
+	 * stands and, if it is still prepared, asks the destination again.
+	 *
+	 * This method is gated to canister controllers.
+	 *
+	 * # Errors
+	 * [`PositionTransferError::Refused`] with the rule the transfer breaks on this clearing
+	 * (nothing is held), [`PositionTransferError::DestinationIsSelf`],
+	 * [`PositionTransferError::DestinationNotAClearing`] when the registry does not list the
+	 * destination, [`PositionTransferError::TransferIdReused`] for an id used for a different
+	 * transfer, [`PositionTransferError::TransferInProgress`] while another call drives the same
+	 * transfer, and [`PositionTransferError::Registry`] when the registry could not be asked.
+	 */
+	start_position_transfer: ActorMethod<[StartPositionTransferParams], PositionTransferResult>;
 	/**
 	 * Exports internal state as a structured `Stats` object.
 	 *

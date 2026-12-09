@@ -1,11 +1,12 @@
-// Generated from AntonioVentilii/icdc-core v0.2.0 for file 'src/clearing/clearing.did'
+// Generated from AntonioVentilii/icdc-core v0.3.0 for file 'src/clearing/clearing.did'
 
-// Outcome of a position transfer acceptance.
+// What a clearing answers to a transfer offered by another clearing.
 type AcceptPositionTransferResult = variant {
-	// Returns `true` if the transfer was successfully accepted and processed.
-	Ok : bool;
-	// Failed to accept the position transfer.
-	Err : TradeError
+	// The answer, given once and kept: the legs are in this clearing's book, or it holds
+	// nothing of the transfer and never will.
+	Ok : TransferAnswer;
+	// Nothing was decided; the caller may ask again.
+	Err : PositionTransferError
 };
 // Represents a user's account state in the clearing system.
 type AccountState = record {
@@ -41,6 +42,30 @@ type AccountStateResponse = record {
 type AddCalendarEventsParams = record {
 	underlying : text;
 	events : vec NewCalendarEvent
+};
+// A historical extreme to add to the stress scenarios of an underlying.
+type AddStressScenarioParams = record {
+	// The day of the move, in days since the Unix epoch, UTC. Not in the future.
+	date : nat32;
+	// The relative rise of volatility that came with the move: `0.5` is half as much again.
+	// Between 0 and 3.
+	volatility_shock : DecimalValue;
+	underlying : text;
+	// What happened, for example `BTC, 12 March 2020`. At most 64 characters.
+	label : text;
+	// The size of the move as a fraction of the price, applied down and up: `0.4` is 40%.
+	// Between 1% and 95%.
+	price_move : DecimalValue
+};
+// A stretch of the price history to add to the stressed periods of an underlying.
+type AddStressedPeriodParams = record {
+	// First day, in days since the Unix epoch, UTC.
+	from_date : nat32;
+	// Last day, included. Not in the future, and at most 366 days from the first.
+	to_date : nat32;
+	underlying : text;
+	// What happened, for example `March 2020`. At most 64 characters.
+	label : text
 };
 type AdminCancelLimitOrdersError = variant {
 	// `owner` is the anonymous principal, which can never hold orders.
@@ -166,6 +191,13 @@ type AssetError = variant {
 		// The amount required for the operation.
 		required : nat
 	};
+	// The ledger refused the transfer because its `created_at_time` lies
+	// before the ledger's deduplication window. This call moved nothing, and
+	// the ledger will refuse every later copy of the same transfer too.
+	TransferExpired : record {
+		// The ledger method that refused the request.
+		method : text
+	};
 	// Overflow during internal balance calculations.
 	MathOverflow;
 	// The asset identifier is invalid or incorrectly formatted.
@@ -181,6 +213,14 @@ type AssetError = variant {
 	};
 	// The asset variant is incompatible with the current handler.
 	InvalidAssetForHandler;
+	// The ledger offers no history this canister can read: neither the
+	// ICRC-3 block log (`icrc3_get_blocks`) nor the ICP ledger's
+	// `query_blocks`. A transfer on it could not be resolved if its answer
+	// were lost, so none is sent until the ledger offers one of the two.
+	LedgerHistoryUnsupported : record {
+		// What the ledger was asked and what it answered.
+		reason : text
+	};
 	// The specified asset is not supported.
 	UnsupportedAsset
 };
@@ -265,8 +305,17 @@ type CalendarEventsResult = variant {
 	Err : RiskError
 };
 type CancelFundWithdrawalError = variant {
+	// The plan's asset is no longer listed, so its ledger cannot be asked.
+	AssetNotFound;
 	PlanNotFound;
+	// The transfer was sent and the ledger's history does not settle yet
+	// whether it happened, so nothing is given back to the fund. Cancel
+	// again later; the reason says what is missing.
+	TransferUnresolved : PendingReason;
 	InvalidPlanStatus;
+	// The ledger's history holds the transfer: the withdrawal was paid, in
+	// this block, and is now recorded as such.
+	AlreadyPaid : record { block_index : nat };
 	// The withdrawal is being executed right now; cancelling it could refund
 	// a transfer that is about to land.
 	OperationInProgress;
@@ -354,6 +403,16 @@ type DepositCollateralError = variant {
 		// The principal whose account is being reassigned.
 		user : principal
 	};
+	// The deposit id already names a deposit of another asset or amount; a
+	// retry must repeat the original request.
+	DepositIdInUse : record {
+		// The reused deposit id.
+		deposit_id : text
+	};
+	// The transfer of this deposit was sent and its outcome is not known
+	// yet. Nothing is credited before the ledger's history shows it; repeat
+	// the same request to run another pass.
+	TransferUnresolved : PendingReason;
 	// Another deposit or withdrawal of the same asset by the caller is still
 	// in flight; retry once it has returned.
 	OperationInProgress
@@ -434,29 +493,27 @@ type Event = record {
 };
 // Categories of significant events in the clearing system.
 type EventType = variant {
+	// Part or all of a position arrived from another clearing; `qty` is the signed change of
+	// the position and `price` the valuation price of the transfer.
+	TransferredIn;
+	// A complete set of a categorical series was redeemed at its value
+	// before settlement. Like a `Settled` event, its `qty` is the signed cash
+	// the redemption realised.
+	Redeemed;
 	// A new order was recorded.
 	OrderPlaced;
 	// A trade was matched and executed.
 	Executed;
 	// A position was liquidated due to insufficient margin.
 	Liquidated;
+	// Part or all of a position left for another clearing; `qty` is the signed change of the
+	// position and `price` the valuation price of the transfer.
+	TransferredOut;
 	// A series was settled.
 	Settled
 };
 type FiatUnit = variant { Chf; Eur; Gbp; Usd };
-// Input parameters for freezing a position to prepare for a cross-canister transfer.
-type FreezePositionForTransferParams = record {
-	// The specific outcome for categorical markets.
-	outcome_id : opt text;
-	// The derivative series identifier.
-	series_id : text;
-	// The user whose position is being frozen.
-	user : principal;
-	// Unique identifier for the transfer operation.
-	transfer_id : text;
-	// Optional valuation price to include in the proof.
-	valuation_price : opt Price
-};
+// The fund an administrative withdrawal draws on.
 type FundType = variant { Insurance; Treasury };
 // A plan for processing an admin fund withdrawal in the background.
 type FundWithdrawalPlan = record {
@@ -464,6 +521,8 @@ type FundWithdrawalPlan = record {
 	request_id : text;
 	status : PlanStatus;
 	fund_type : FundType;
+	// See [`WithdrawalPlan::trace`].
+	trace : opt TransferTrace;
 	idempotency_ns : PaymentIdempotency;
 	// The asset (network and ledger) the transfer is paid in, pinned when
 	// the amount is reserved or deducted, so a resend reaches the ledger that
@@ -507,6 +566,12 @@ type GetHistoryUploadPointsParams = record {
 	limit : opt nat32;
 	upload_id : nat64
 };
+type GetMarksParams = record {
+	// The ids of the series to mark, at most 100. The field is not called `series_ids`: a
+	// record of that one field already exists under other names, and Candid, which names types
+	// by their shape, would rename those in the interface.
+	series : vec text
+};
 // Input parameters for retrieving a user's position in a series.
 type GetPositionParams = record {
 	// Optional outcome identifier for categorical markets.
@@ -541,6 +606,10 @@ type GetSeriesPriceHistoryParams = record {
 	// Inclusive lower bound on a trade's timestamp (ns). `None` starts from the
 	// series' earliest trade.
 	start_time : opt nat64
+};
+type GetStressLossesParams = record {
+	// The balance domain whose positions are stressed.
+	domain : BalanceDomain
 };
 // Identifies one history upload.
 type HistoryUploadParams = record { upload_id : nat64 };
@@ -696,7 +765,7 @@ type LeaderboardPage = record {
 type LeaderboardWindow = variant {
 	// All settlements ever, in one period.
 	AllTime;
-	// Current ISO week (Monday to Sunday, UTC).
+	// Current ISO week (Monday–Sunday, UTC).
 	Week;
 	// Current calendar month (UTC).
 	Month
@@ -823,6 +892,96 @@ type ListSettledSeriesParams = record {
 	// response to the relevant subset.
 	balance_domain : opt BalanceDomain
 };
+// What a mark carries beyond its price, by payoff.
+type MarkDetailView = variant {
+	Linear : record {
+		// The mark liquidation reads: `forward x (1 + basis_average)`.
+		liquidation_mark : DecimalValue;
+		// The exponential average of the basis the book was observed at, as a fraction of the
+		// forward.
+		basis_average : SignedDecimalValue
+	};
+	Option : record {
+		// The volatility the price uses, daily, per unit of volatility time.
+		volatility : DecimalValue;
+		// Volatility time to expiry, in days.
+		volatility_time : DecimalValue;
+		// The value today of one USD paid at expiry.
+		discount : DecimalValue
+	}
+};
+// Why a series has no mark (`docs/risk/margin-model.md`, section 5.2). A series without a mark
+// answers with one of these, never with a figure.
+type MarkError = variant {
+	// No money-market rate is set for this currency.
+	RateNotSet : text;
+	// A `Call` or `Put` series without a strike.
+	MissingStrike;
+	// The series' underlying maps to no price index.
+	NoIndex : text;
+	// The clearing does not know this series.
+	UnknownSeries;
+	// No floored volatility for this underlying yet: too little history, or an estimate still
+	// provisional.
+	VolatilityUnavailable : text;
+	// The index of this underlying has never had a value.
+	IndexNotEstablished : text;
+	// The payoff has no mark: `Binary` and `Categorical` series stay fully collateralized.
+	NoMarkForPayoff;
+	// A fixed-point computation failed, or its result is not a price (a forward or a discount
+	// that is not positive).
+	ArithmeticError : text
+};
+// How the book of an underlying's series may move their marks.
+type MarkParamsView = record {
+	// Size, in USD at the model forward, a side of the book must hold for its quote to count.
+	impact_notional_usd : DecimalValue;
+	// How far from the model volatility an implied volatility may lie and still be used.
+	iv_band : DecimalValue;
+	// How far from the model forward the book may take the mark of a `Linear` series.
+	mark_band : DecimalValue;
+	// Time constant of the average of the observed basis.
+	basis_time_constant_ns : nat64
+};
+// A mark, or the reason there is none.
+type MarkResult = variant { Ok : MarkView; Err : MarkError };
+type MarkSettingsResult = variant { Ok : MarkSettingsView; Err : RiskError };
+// Everything marks are configured with.
+type MarkSettingsView = record {
+	underlyings : vec UnderlyingMarkParamsView;
+	rates : vec MoneyMarketRate
+};
+// Where a mark comes from.
+type MarkSourceView = variant {
+	// The mid of the book of a liquid `Linear` series, within `mark_band` of the model.
+	Book;
+	// Black-76 with the volatility implied by both quotes of the book, within `iv_band` of the
+	// model's.
+	BookImplied;
+	// The carry-adjusted forward, or Black-76 on it with the model volatility.
+	Model
+};
+// The mark of a series: its price for margin, profit and loss, and liquidation. Published, not
+// yet consumed.
+type MarkView = record {
+	// The price at which the asks hold the impact notional, if they do.
+	impact_ask : opt DecimalValue;
+	// The price at which the bids hold the impact notional, if they do.
+	impact_bid : opt DecimalValue;
+	source : MarkSourceView;
+	// The mark, in USD per unit of the underlying.
+	mark : DecimalValue;
+	detail : MarkDetailView;
+	// The index is stale: the mark stands on its last value.
+	index_stale : bool;
+	// The index value the mark is built on, in USD per unit of the underlying.
+	index : DecimalValue;
+	// When the mark was computed.
+	time_ns : nat64;
+	// The carry-adjusted model forward.
+	forward : DecimalValue
+};
+type MarksResult = variant { Ok : vec SeriesMarkView; Err : RiskError };
 type MigrateDomainParams = record {
 	from_domain : BalanceDomain;
 	migration_id : text;
@@ -831,9 +990,20 @@ type MigrateDomainParams = record {
 type MigrateDomainResult = variant { Ok; Err : MigrationError };
 type MigrationError = variant {
 	NoStateTOMigrate;
+	// The source domain no longer holds what the plan recorded for the move (an asset balance
+	// or the reserved margin is below the planned amount). Nothing is moved.
+	SourceStateChanged;
 	SameDomain;
 	InFlightPlansExist;
 	Common : CommonError
+};
+// A currency and its money-market rate: what `set_money_market_rate` takes and what
+// `get_mark_params` lists. One type for both, since Candid would give them one name anyway.
+type MoneyMarketRate = record {
+	// Annual simple rate as a fraction: `0.04` is 4%. Between -5% and 100%.
+	rate : SignedDecimalValue;
+	// Currency code, for example `USD` or `BTC`. Canonicalized to upper case.
+	currency : text
 };
 // Represents a native asset on an EVM-compatible chain
 // (for example ETH on Ethereum/Base, POL on Polygon, or BNB on BSC).
@@ -893,6 +1063,15 @@ type OutcomeLean = record {
 	// Number of supplied principals net short on this outcome.
 	short : nat64
 };
+// Where a transfer stands on the clearing its legs leave.
+type OutgoingTransferStatus = variant {
+	// The destination accepted: the legs left the book and their margin is released.
+	Committed;
+	// The legs are held in the book, unchanged, until the destination answers.
+	Prepared;
+	// The destination turned the transfer down: the legs are free again, as they were.
+	Aborted : TransferRejection
+};
 // Mechanism for ensuring idempotency in ledger payments.
 type PaymentIdempotency = variant {
 	// Uses the ICRC `created_at_time` field to prevent duplicate transfers.
@@ -928,6 +1107,10 @@ type PayoutUnit = variant {
 type PendingActionKindView = variant {
 	ChangeTimelockDuration : record { to_ns : nat64; from_ns : nat64 };
 	ActivateHistoryUpload : HistoryUploadParams;
+	RemoveStressedPeriod : record {
+		period : StressedPeriodView;
+		underlying : text
+	};
 	ChangeIndexParams : record {
 		to : IndexParamsView;
 		from : IndexParamsView;
@@ -936,10 +1119,24 @@ type PendingActionKindView = variant {
 	LowerGlobalRiskMultiplier : record { to : DecimalValue; from : DecimalValue };
 	AddRiskAdmin : RiskAdminParams;
 	ChangeXrcIndexInterval : record { to_ns : nat64; from_ns : nat64 };
+	ChangeMarkParams : record {
+		to : MarkParamsView;
+		from : MarkParamsView;
+		underlying : text
+	};
+	RemoveStressScenario : record {
+		underlying : text;
+		scenario : StressScenarioView
+	};
 	LowerRiskMultiplier : record {
 		to : DecimalValue;
 		from : DecimalValue;
 		underlying : text
+	};
+	ChangeMoneyMarketRate : record {
+		to : SignedDecimalValue;
+		from : SignedDecimalValue;
+		currency : text
 	};
 	RemoveHistoryPoints : record {
 		from_date : nat32;
@@ -961,6 +1158,26 @@ type PendingActionsResult = variant {
 	Ok : vec PendingActionView;
 	Err : RiskError
 };
+// Why a plan's transfer is still unresolved.
+type PendingReason = variant {
+	// The ledger's history does not hold the transfer, and the ledger can
+	// still execute it. It is resolved once the ledger pays it or refuses it
+	// as too old.
+	NotInHistoryYet;
+	// The transfer was sent and its outcome is unknown: the call failed in
+	// transit or its answer could not be read.
+	OutcomeUnknown : record { error : AssetError };
+	// The ledger's history could not be read. A ledger that offers no
+	// ICRC-3 block log keeps answering this until a reader for its history
+	// exists.
+	HistoryUnavailable : record { error : AssetError };
+	// The search of the ledger's history has not reached the tip yet; the
+	// next pass continues from `next_block`.
+	Reconciling : record { next_block : nat64; log_length : nat64 };
+	// The ledger refused this attempt, but an earlier one is unresolved, so
+	// nothing is undone before the ledger's history settles it.
+	RefusedWhileUnresolved : record { error : AssetError }
+};
 // The execution status of a background operation plan.
 type PlanStatus = variant {
 	// The plan has been successfully completed.
@@ -969,6 +1186,16 @@ type PlanStatus = variant {
 	Planned;
 	// The plan is currently being executed.
 	Executing
+};
+// The stressed loss of the caller's positions in one balance domain.
+type PortfolioStressView = record {
+	// One entry per underlying with a `Linear`, `Call` or `Put` position.
+	underlyings : vec UnderlyingStressView;
+	// The sum of the losses of the underlyings, in USD: positions on different underlyings
+	// never offset. Absent when an underlying has no answer; when every underlying answers and
+	// the sum does not fit, the query fails with `ArithmeticError` instead.
+	loss_usd : opt DecimalValue;
+	time_ns : nat64
 };
 // Represents an open position in a derivative series for a specific user.
 type Position = record {
@@ -983,24 +1210,78 @@ type Position = record {
 	// The amount of margin reserved for this specific position in USD.
 	reserved_margin_usd : nat
 };
-// A cryptographically signed proof of an open position, used for cross-canister transfers.
-type PositionProof = record {
-	// The quantity of the position.
-	qty : int;
-	// The cryptographic signature of the proof data.
-	signature : blob;
-	// The specific outcome for categorical markets.
-	outcome_id : opt text;
-	// The unique identifier of the derivative series.
-	series_id : text;
-	// The user whose position is being proven.
+// A position that cannot change because a transfer that carries it is waiting for its answer.
+type PositionInTransfer = record {
+	// The account holding the position.
 	user : principal;
-	// Unique identifier for the transfer operation.
+	// The transfer that holds it.
+	transfer_id : text
+};
+// Why a call of the transfer flow did nothing.
+type PositionTransferError = variant {
+	// The destination is this clearing.
+	DestinationIsSelf;
+	// Another call is driving the same transfer.
+	TransferInProgress : text;
+	// This clearing holds no transfer with that id.
+	TransferNotFound : text;
+	// The registry could not be asked; nothing was decided.
+	Registry : text;
+	// The registry does not list the destination as a clearing.
+	DestinationNotAClearing : record {
+		// The destination asked for.
+		destination : principal
+	};
+	// The transfer is not valid on this clearing; nothing was prepared.
+	Refused : TransferRejection;
+	// The registry does not list the caller as a clearing, so its offer is not read.
+	CallerNotAClearing : record {
+		// The caller.
+		caller : principal
+	};
+	// The transfer id was already used on this clearing for a different transfer.
+	TransferIdReused : text;
+	// A common error occurred.
+	Common : CommonError
+};
+// What the source clearing sends the destination: the legs of one series and outcome, which net
+// to zero, and the price both clearings value them at.
+type PositionTransferOffer = record {
+	// The outcome of every leg, for a categorical series.
+	outcome_id : opt text;
+	// The series of every leg.
+	series_id : text;
+	// The legs. Their quantities sum to zero.
+	legs : vec TransferLeg;
+	// The transfer, unique on the source clearing.
 	transfer_id : text;
-	// Optional valuation price for the position.
-	valuation_price : opt Price;
-	// The principal of the clearing canister that issued the proof.
-	clearing_id : principal
+	// The price the legs leave the source and enter the destination at: each account's profit
+	// or loss up to it stays on the source, and its position on the destination starts from it.
+	valuation_price : Price;
+	// When the offer stops being acceptable (nanoseconds since the UNIX epoch).
+	expires_at_ns : nat64
+};
+// Outcome of a call on a transfer whose legs leave this clearing.
+type PositionTransferResult = variant {
+	// Where the transfer stands after the call.
+	Ok : PositionTransferView;
+	// The call did nothing.
+	Err : PositionTransferError
+};
+// A transfer whose legs leave this clearing, as its operator sees it.
+type PositionTransferView = record {
+	// Why the last call to the destination brought no answer, while the transfer is prepared.
+	last_error : opt text;
+	// Where the transfer stands.
+	status : OutgoingTransferStatus;
+	// The clearing the legs go to.
+	destination : principal;
+	// What was offered to it.
+	offer : PositionTransferOffer;
+	// When it was prepared (nanoseconds since the UNIX epoch).
+	prepared_at_ns : nat64;
+	// When it was committed or aborted.
+	resolved_at_ns : opt nat64
 };
 // Encapsulates a price with its numerical value and domain-specific metadata.
 // Decouples the mathematical representation (`DecimalValue`) from the
@@ -1071,8 +1352,8 @@ type ReassignAccountError = variant {
 	// The `reassignment_id` is already in use for `old_owner` with a different
 	// `new_owner`.
 	ReassignmentIdReused;
-	// `old_owner` has positions frozen for cross-canister transfer; the signed
-	// `PositionProof`s are bound to the old principal and cannot be reassigned.
+	// `old_owner` has a position held by a transfer to another clearing that waits for its
+	// answer (the offer names the old principal), or a proof left by the earlier transfer flow.
 	PendingPositionTransfersExist;
 	// `old_owner` or `new_owner` has non-finalised deposit, withdrawal, settlement,
 	// or domain-migration plans that would act on the wrong owner mid-flight.
@@ -1177,6 +1458,8 @@ type RiskError = variant {
 	InvalidPrincipal : text;
 	// The underlying identifier is malformed.
 	InvalidUnderlying : text;
+	// No stress scenario or stressed period with this id for the underlying.
+	StressEntryNotFound : nat64;
 	// No history upload with this id.
 	UploadNotFound : nat64;
 	// The action no longer applies to the current state.
@@ -1325,6 +1608,8 @@ type Series = record {
 	// If this series was forked from another, the source series ID.
 	forked_from : opt text
 };
+// The answer of `get_marks` for one series.
+type SeriesMarkView = record { series_id : text; mark : MarkResult };
 // One aggregated price-history candle: every executed trade on a series whose
 // timestamp falls in a single fixed-width bucket, summarized into the
 // open/high/low/close + volume a chart plots.
@@ -1432,6 +1717,19 @@ type SetIndexParamsParams = record {
 	// Symbol of the underlying at the Exchange Rate Canister, quoted against USD.
 	xrc_symbol : text
 };
+type SetMarkParamsParams = record {
+	// Size, in USD at the model forward, a side of the book must hold for its quote to count.
+	impact_notional_usd : DecimalValue;
+	// How far from the model volatility an implied volatility may lie and still be used, as a
+	// fraction.
+	iv_band : DecimalValue;
+	underlying : text;
+	// How far from the model forward the book may take the mark of a `Linear` series, as a
+	// fraction.
+	mark_band : DecimalValue;
+	// Time constant of the average of the observed basis.
+	basis_time_constant_ns : nat64
+};
 type SetRiskMultiplierParams = record { k : DecimalValue; underlying : text };
 type SetStaleMultiplierParams = record { multiplier : DecimalValue };
 type SetTimelockDurationParams = record { duration_ns : nat64 };
@@ -1511,6 +1809,10 @@ type SettlementError = variant {
 		total_net_payoff : nat;
 		total_collateral_usd : nat
 	};
+	// A position of the series is held by a position transfer to another clearing that waits
+	// for its answer. Settling now would settle a position that may already live on the other
+	// clearing; the series can settle as soon as the transfer commits or aborts.
+	PositionTransferPending : text;
 	// An error occurred while interacting with the asset.
 	Asset : AssetError;
 	// A common error occurred.
@@ -1571,6 +1873,13 @@ type SettlementStatusView = record {
 };
 // Represents the side of an order or trade.
 type Side = variant { Buy; Sell };
+// A decimal that may be negative: `value / 10^decimals`.
+type SignedDecimalValue = record {
+	// The number of decimal places (exponent).
+	decimals : nat8;
+	// The numeric value (mantissa), with its sign.
+	value : int
+};
 type SocialReward = record {
 	// A short title for the reward (e.g., "Pizza 🍕").
 	title : text;
@@ -1579,13 +1888,29 @@ type SocialReward = record {
 	// An optional icon URL for the reward.
 	icon_url : opt text
 };
-// Withdrawal plans whose transfer has not landed after every automatic
-// attempt (see `list_stalled_withdrawals`).
+// Withdrawal plans whose transfer is still unresolved after many passes
+// (see `list_stalled_withdrawals`). Each is still retried.
 type StalledWithdrawals = record {
 	// Treasury withdrawals, still deducted from the fund.
 	funds : vec FundWithdrawalPlan;
 	// Collateral withdrawals, still holding their reservation.
 	collateral : vec WithdrawalPlan
+};
+// Input parameters for moving positions of one series and outcome to another clearing.
+type StartPositionTransferParams = record {
+	// The clearing canister the legs go to. The registry must list it.
+	destination : principal;
+	// The outcome of every leg, for a categorical series.
+	outcome_id : opt text;
+	// The derivative series of every leg.
+	series_id : text;
+	// The legs: one per account, each no larger than the position it leaves, netting to zero.
+	legs : vec TransferLeg;
+	// Unique identifier of the transfer on this clearing; a retry repeats it.
+	transfer_id : text;
+	// The price the legs leave this clearing and enter the destination at, within the bound of
+	// the series' payoff.
+	valuation_price : Price
 };
 // Represents structured statistics for the clearing system.
 type Stats = record {
@@ -1603,6 +1928,65 @@ type Stats = record {
 	open_interest : nat;
 	// Total number of events per type.
 	event_counts : vec record { text; nat64 }
+};
+// The profit or loss of the positions on one underlying under one case of a stress scenario.
+type StressCaseView = record {
+	direction : StressDirectionView;
+	volatility : StressVolatilityView;
+	scenario_id : nat64;
+	// In USD, negative for a loss.
+	pnl_usd : SignedDecimalValue
+};
+// Which way a case of a stress scenario moves the price.
+type StressDirectionView = variant { Up; Down };
+// A stress scenario or a stressed period of an underlying, by its id.
+type StressEntryParams = record { id : nat64; underlying : text };
+// Why a portfolio, or its positions on one underlying, has no stressed loss
+// (`docs/risk/margin-model.md`, section 8.2). It answers with one of these, never with a figure.
+type StressError = variant {
+	// A series with an open position has no mark to revalue it from.
+	NoMark : record { series_id : text; reason : MarkError };
+	// The clearing does not know the series of a position.
+	UnknownSeries : text;
+	// The underlying has no stress scenario: its list has to be loaded first.
+	NoScenarios : text;
+	// A fixed-point computation failed.
+	ArithmeticError : text
+};
+type StressLibraryResult = variant {
+	Ok : vec UnderlyingStressLibraryView;
+	Err : RiskError
+};
+type StressLossesResult = variant {
+	Ok : PortfolioStressView;
+	Err : StressError
+};
+// A historical extreme of an underlying (`docs/risk/margin-model.md`, section 8.2).
+type StressScenarioView = record {
+	id : nat64;
+	// The day of the move, in days since the Unix epoch, UTC.
+	date : nat32;
+	// The relative rise of volatility that came with the move.
+	volatility_shock : DecimalValue;
+	label : text;
+	// The size of the move as a fraction of the price, applied down and up.
+	price_move : DecimalValue
+};
+// What a case of a stress scenario does to volatility.
+type StressVolatilityView = variant { Up; Unchanged };
+// A stressed period and how much of it the active price history holds.
+type StressedPeriodCoverageView = record {
+	period : StressedPeriodView;
+	// Daily points of the active price history dated within the period.
+	history_points : nat32
+};
+// A stretch of the price history that always belongs to the historical-simulation window
+// (section 8.1), in days since the Unix epoch, both ends included.
+type StressedPeriodView = record {
+	id : nat64;
+	from_date : nat32;
+	to_date : nat32;
+	label : text
 };
 // Input parameters for submitting a limit order.
 type SubmitLimitOrderParams = record {
@@ -1662,8 +2046,23 @@ type SubmitMatchedTradeResult = variant {
 type TradeError = variant {
 	// A user tried to trade with themselves.
 	SelfTradingNotAllowed;
+	// The quantity of an order, a trade or a complete set is above the largest the clearing
+	// accepts in one request (`MAX_ORDER_QTY` in `src/clearing/src/trade/rules.rs`). Split it
+	// into several requests.
+	QuantityExceedsMaximum : record {
+		// The largest quantity accepted, in contracts.
+		max : int
+	};
 	// The specified order was not found.
 	OrderNotFound : text;
+	// The trade or order would open or grow a short `Call` or `Put` position. A seller of
+	// options is margined by liquidation and risk-based initial margin
+	// (`docs/risk/margin-model.md`, phases 5 and 6), which are not active yet: until they are,
+	// a short option position can only be reduced or closed.
+	ShortOptionRequiresMarginEngine : record {
+		// The option series.
+		series_id : text
+	};
 	// A `Linear` (forward/NDF/future) order price exceeds the series
 	// settlement cap. The agreed forward rate must stay within `[0, cap]` so
 	// the short leg is fully collateralized under the bounded-linear model.
@@ -1701,13 +2100,15 @@ type TradeError = variant {
 	};
 	// Failed to communicate with the registry canister.
 	RegistryError : text;
+	// The price index of the series' underlying is stale: only trades and orders that reduce
+	// a position are accepted until it is fresh again.
+	DeleveragingOnly : UnderlyingParams;
 	// The series' trading window has closed, so no new exposure can be opened
 	// on it.
 	//
-	// Returned to exposure-opening paths only. Redeeming a complete set and
-	// accepting a transferred position stay available after expiry, because they
-	// only release exposure that already exists and settlement may not run for
-	// some time after the window closes.
+	// Returned to exposure-opening paths only. Redeeming a complete set stays
+	// available after expiry, because it only releases exposure that already
+	// exists and settlement may not run for some time after the window closes.
 	SeriesExpired : record {
 		// The timestamp (nanoseconds since the UNIX epoch) at which it closed.
 		expiry_ns : nat64;
@@ -1760,7 +2161,10 @@ type TradeError = variant {
 	// or contact the group creator to be added as a member.
 	NotAuthorizedToTrade;
 	// A common error occurred.
-	Common : CommonError
+	Common : CommonError;
+	// The position this call would change is held by a position transfer to another clearing
+	// that waits for its answer. It is free again as soon as the transfer commits or aborts.
+	PositionInTransfer : PositionInTransfer
 };
 // A single trading access policy attached to a derivative series.
 //
@@ -1815,6 +2219,122 @@ type TradingRules = record {
 	// Bounds on what an opening order commits.
 	order_size : opt OrderSizeRule
 };
+// The destination's answer to an offer. It is given once and kept: asking again returns it.
+type TransferAnswer = variant {
+	// The destination holds nothing of the transfer and never will.
+	Rejected : TransferRejection;
+	// The legs are in the destination's book.
+	Accepted
+};
+// One account's part of a transfer: the quantity that leaves its position on the source and
+// joins its position on the destination.
+type TransferLeg = record {
+	// The quantity that moves, signed as the position it leaves (positive for a long, negative
+	// for a short) and no larger than it.
+	qty : int;
+	// The account whose position moves.
+	user : principal
+};
+// Why a transfer is turned down. Either clearing gives these: the source before it prepares
+// anything, the destination as its answer.
+type TransferRejection = variant {
+	// The legs do not net to zero, so the book they leave and the book they join would not
+	// balance.
+	NotFlat : record {
+		// The sum of the legs' quantities.
+		net_qty : int
+	};
+	// The series and the transfer do not go together: the margin of a leg has no figure.
+	Calculation : text;
+	// A leg is larger than one request may carry (`MAX_ORDER_QTY` in
+	// `src/clearing/src/trade/rules.rs`). A larger position moves as several transfers.
+	QuantityExceedsMaximum : record {
+		// The largest quantity accepted, in contracts.
+		max : int;
+		// The account of that leg.
+		user : principal
+	};
+	// The transfer names no leg.
+	NoLegs;
+	// A leg would open or grow a short `Call` or `Put` while the margin engine is not running
+	// (`docs/risk/margin-model.md`, phases 5 and 6).
+	ShortOptionRequiresMarginEngine;
+	// The trading window of the series has not opened.
+	SeriesNotStarted : record {
+		// When it opens.
+		start_ns : nat64
+	};
+	// A quantity, a margin or a balance of the transfer does not fit.
+	MathOverflow;
+	// The valuation price is above the most one contract of the series can pay.
+	ValuationPriceOutOfBounds;
+	// A leg moves nothing.
+	ZeroQuantity : record {
+		// The account of that leg.
+		user : principal
+	};
+	// The price index of the series' underlying is stale on the destination, where the legs
+	// would grow positions.
+	DeleveragingOnly : UnderlyingParams;
+	// The trading window of the series has closed.
+	SeriesExpired : record {
+		// When it closed.
+		expiry_ns : nat64
+	};
+	// An account's equity on the destination does not cover the margin it would hold there
+	// after the transfer.
+	InsufficientMargin : record {
+		// Its equity after the transfer.
+		balance : nat;
+		// The account.
+		user : principal;
+		// The margin it would have to hold.
+		required : nat
+	};
+	// A leg's account has an order resting on the series and outcome of the transfer. The
+	// orders are cancelled first: one resting on a held position could not fill, and one placed
+	// to shrink the position would open a new one after the leg has left.
+	RestingOrdersExist : record {
+		// The account.
+		user : principal
+	};
+	// The source withdrew the offer before the destination accepted it.
+	Cancelled;
+	// An account of the transfer is being moved to another principal.
+	AccountUnderReassignment : record {
+		// The account.
+		user : principal
+	};
+	// The registry does not know the series.
+	SeriesNotFound;
+	// The series is settled, or being settled, on this clearing.
+	SeriesAlreadySettled;
+	// Two legs name the same account.
+	DuplicateAccount : record {
+		// The account named twice.
+		user : principal
+	};
+	// The transfer names more legs than one transfer carries.
+	TooManyLegs : record {
+		// The most legs allowed.
+		max : nat32
+	};
+	// The offer arrived at or after its deadline.
+	Expired : record {
+		// The deadline of the offer.
+		expires_at_ns : nat64
+	};
+	// A leg is not covered by the position it leaves: no position, one of the other sign, or a
+	// smaller one.
+	LegExceedsPosition : record {
+		// What the account holds.
+		held : int;
+		// The account of that leg.
+		user : principal
+	};
+	// A position the transfer touches is held by another transfer.
+	PositionInTransfer : PositionInTransfer
+};
 // How many transfer attempts a withdrawal plan has made, and when the last
 // one started.
 type TransferRetry = record {
@@ -1822,6 +2342,27 @@ type TransferRetry = record {
 	attempts : nat32;
 	// Start of the last attempt, in nanoseconds since the epoch.
 	last_attempt_ns : nat64
+};
+// What a plan records about its ledger transfer, so that an attempt whose
+// outcome is unknown is resolved against the ledger's history.
+type TransferTrace = record {
+	// The ledger has refused the transfer as too old, so it can no longer
+	// execute: once the history up to the tip has been searched without
+	// finding it, it is proven not to have happened.
+	expired : bool;
+	// Why the transfer is still unresolved after the last pass, if it is.
+	pending : opt PendingReason;
+	// The transfer is in no block below this index: the blocks below it
+	// either existed before the first attempt or have been searched.
+	next_block : nat64;
+	// The memo every attempt carries. `None` on a plan whose first attempts
+	// were sent before memos existed: a resend must repeat them exactly.
+	memo : opt blob
+};
+// The mark parameters in force for an underlying: its own, or the defaults.
+type UnderlyingMarkParamsView = record {
+	underlying : text;
+	params : MarkParamsView
 };
 // Identifies one underlying.
 type UnderlyingParams = record { underlying : text };
@@ -1837,6 +2378,35 @@ type UnderlyingRiskParamsView = record {
 	underlying : text;
 	mpor_days : nat32;
 	oracle_asset_id : opt text
+};
+// The stress library of one underlying.
+type UnderlyingStressLibraryView = record {
+	underlying : text;
+	// In the order they were added, which is the order of the cases of a stressed loss.
+	scenarios : vec StressScenarioView;
+	// Oldest first.
+	periods : vec StressedPeriodCoverageView
+};
+// The positions on one underlying under every case of its stress scenarios.
+type UnderlyingStressLossView = record {
+	// Series with a position that have expired: they settle against the fixing and add nothing
+	// to any case.
+	expired : vec text;
+	// Four cases per scenario, scenarios in the order of the library: down then up, each with
+	// volatility unchanged then up. Empty when every position has expired.
+	cases : vec StressCaseView;
+	// What the worst case loses, in USD; zero when every case gains.
+	loss_usd : DecimalValue
+};
+// A stressed loss, or the reason there is none.
+type UnderlyingStressResult = variant {
+	Ok : UnderlyingStressLossView;
+	Err : StressError
+};
+// The answer of `get_stress_losses` for one underlying.
+type UnderlyingStressView = record {
+	stress : UnderlyingStressResult;
+	underlying : text
 };
 type UpdateAssetMetricsParams = record {
 	metrics : AssetMetrics;
@@ -1884,7 +2454,8 @@ type VolatilityView = record {
 	// `max(sigma_ewma, floor_ratio x sigma_long_run)`. Absent while the estimate is provisional.
 	sigma_used : opt DecimalValue;
 	mpor_days : nat32;
-	// `k x global_k`.
+	// `k x global_k x stale_factor`, the last being `stale_multiplier` while the underlying's
+	// index is stale.
 	k_effective : DecimalValue;
 	last_date : nat32;
 	returns : nat32
@@ -1902,6 +2473,10 @@ type WithdrawCollateralError = variant {
 	DomainNotAllowed : record { domain : BalanceDomain; asset_id : text };
 	// Overflow during collateral calculation.
 	MathOverflow;
+	// The account holds collateral priced by, or a position on a series of, an underlying whose
+	// price index is stale: its equity rests on a price nobody is confirming. Retry once the
+	// index is fresh.
+	DeleveragingOnly : UnderlyingParams;
 	// An error occurred while interacting with the asset.
 	Asset : AssetError;
 	// The withdrawal id already names a withdrawal of another asset or
@@ -1916,6 +2491,11 @@ type WithdrawCollateralError = variant {
 		// The principal whose account is being reassigned.
 		user : principal
 	};
+	// The transfer of this withdrawal was sent and its outcome is not known
+	// yet. The amount stays reserved until the ledger pays it or its history
+	// proves that it did not; the automatic resume, or the same request
+	// again, runs another pass.
+	TransferUnresolved : PendingReason;
 	// Another deposit or withdrawal of the same asset by the caller is still
 	// in flight; retry once it has returned.
 	OperationInProgress
@@ -1943,6 +2523,11 @@ type WithdrawFundError = variant {
 	// The insurance fund backs the default waterfall and is never withdrawn
 	// through an administrative path; only the waterfall draws on it.
 	InsuranceFundLocked;
+	// The transfer was sent and its outcome is not known yet. The fund stays
+	// deducted until the ledger pays it or its history proves that it did
+	// not; the automatic resume, or the same request again, runs another
+	// pass.
+	TransferUnresolved : PendingReason;
 	// Another call on the same withdrawal request is still in flight; retry
 	// once it has returned.
 	OperationInProgress;
@@ -1961,6 +2546,9 @@ type WithdrawFundResult = variant { Ok : nat; Err : WithdrawFundError };
 type WithdrawalPlan = record {
 	// Current execution status of the plan.
 	status : PlanStatus;
+	// The memo of the transfer and how far the ledger's history has been
+	// searched for it. `None` until the first pass after this field existed.
+	trace : opt TransferTrace;
 	// Idempotency key in nanoseconds for ledger transfers.
 	idempotency_ns : PaymentIdempotency;
 	// The asset (network and ledger) the transfer is paid in, pinned when
@@ -2000,16 +2588,46 @@ type WithdrawalPlan = record {
 service : (Config) -> {
 	// Abandons an open or sealed upload (and its pending activation), freeing its slot.
 	abandon_history_upload : (HistoryUploadParams) -> (RiskUnitResult);
-	// Accepts a position transfer from another clearing canister.
+	// Asks the destination to cancel the offer of a transfer that is still prepared, and follows
+	// its answer: `Aborted` (the legs are free again) unless the destination had already accepted,
+	// in which case the transfer commits. The legs are never freed on this clearing's word alone:
+	// while the destination cannot be reached the transfer stays `Prepared`.
 	//
-	// This method validates the series and increases the target user's position based on the provided
-	// proof. This method is gated to canister controllers.
-	accept_position_transfer : (PositionProof) -> (AcceptPositionTransferResult);
+	// This method is gated to canister controllers.
+	//
+	// # Errors
+	// [`PositionTransferError::TransferNotFound`], and
+	// [`PositionTransferError::TransferInProgress`] while another call drives the same transfer.
+	abort_position_transfer : (text) -> (PositionTransferResult);
+	// Answers a transfer offered by another clearing. Only a clearing the registry lists may call
+	// it; the legs' source is the calling canister.
+	//
+	// The offer is accepted whole or not at all. When it is accepted every leg is in this
+	// clearing's book, valued at the offer's price, with its margin reserved; every account's
+	// equity after the transfer covers the margin it then reserves, by the rule of a trade. The
+	// answer is given once and kept: the same offer sent again gets the same answer and changes
+	// nothing. An answer already kept is returned whatever the registry says now, so the clearing
+	// that was answered can always read it; the registry is asked only to decide a new offer.
+	//
+	// # Errors
+	// Nothing is decided, and the caller may ask again, on
+	// [`PositionTransferError::CallerNotAClearing`] and [`PositionTransferError::Registry`].
+	accept_position_transfer : (PositionTransferOffer) -> (
+		AcceptPositionTransferResult
+	);
 	// Adds scheduled events to an underlying's calendar. Returns their ids.
 	add_calendar_events : (AddCalendarEventsParams) -> (RiskIdsResult);
 	// Proposes granting the risk administrator role. Takes effect after the timelock. A canister
 	// controller cannot be made a risk administrator.
 	add_risk_admin : (RiskAdminParams) -> (RiskIdResult);
+	// Adds a historical extreme to the stress scenarios of an underlying. It applies at once: one
+	// more scenario can only raise a stressed loss. A scenario never changes; it leaves through
+	// `propose_stress_scenario_removal`. Returns its id.
+	add_stress_scenario : (AddStressScenarioParams) -> (RiskIdResult);
+	// Adds a stretch of the price history to the stressed periods of an underlying, which always
+	// belong to the historical-simulation window. It applies at once. Periods of one underlying
+	// never overlap. Returns its id.
+	add_stressed_period : (AddStressedPeriodParams) -> (RiskIdResult);
 	// Cancels the resting limit orders of `owner`, on one series or on all of
 	// them, and releases the margin they reserved.
 	//
@@ -2078,8 +2696,9 @@ service : (Config) -> {
 	// Unlike [`list_leaderboard`], the arbitrary window cannot use the
 	// `(window, period)` index, so this scans the raw `EVENTS` log once:
 	// `O(events)`, the same cost class as [`get_trade_history`] and the
-	// post-upgrade leaderboard rebuild. Only `Settled` events count; a `Settled`
-	// event's `qty` is the position's signed `cashflow_usd`, so a win is
+	// post-upgrade leaderboard rebuild. Only events that realise cash count
+	// (`Settled`, and `Redeemed` for a complete set redeemed early); the `qty`
+	// of such an event is the signed cash it realised, so a win is
 	// `qty > 0`, matching the leaderboard's rule exactly. Pass `series_ids` to
 	// scope the count to a set of series (e.g. one market category); `None`
 	// counts every series. Guarded by `caller_is_not_anonymous`, matching the
@@ -2101,7 +2720,7 @@ service : (Config) -> {
 	//
 	// Answers in the order the principals were supplied, once per distinct
 	// principal, capped at `MAX_AGGREGATE_PRINCIPALS`; a principal with no account
-	// reads `0`.
+	// reads `0`, and one whose equity does not fit `u128` is left out.
 	aggregate_total_equity : (AggregateTotalEquityParams) -> (
 		vec PrincipalEquity
 	) query;
@@ -2127,7 +2746,15 @@ service : (Config) -> {
 	// Opens a history upload for an underlying, recording where the data comes from. Returns the
 	// upload id.
 	begin_history_upload : (BeginHistoryUploadParams) -> (RiskIdResult);
-	// Cancels a stuck fund withdrawal and refunds the internal ledger balance.
+	// Cancels a fund withdrawal that was not paid and gives its amount back to
+	// the fund.
+	//
+	// A plan that never sent a transfer is cancelled at once. One that did is
+	// first looked up in the ledger's history, without sending anything: found,
+	// it is recorded as paid and the cancel is refused with the block; proven
+	// not to have happened (the ledger no longer accepts it and its history does
+	// not hold it), the fund is refunded; otherwise the cancel is refused and
+	// nothing changes.
 	//
 	// This method is gated to canister controllers.
 	cancel_fund_withdrawal : (CancelFundWithdrawalParams) -> (
@@ -2139,6 +2766,18 @@ service : (Config) -> {
 	cancel_limit_order : (CancelLimitOrderParams) -> (SubmitMatchedTradeResult);
 	// Cancels a pending action. Cancelling an upload activation also cancels the upload.
 	cancel_pending_action : (PendingActionParams) -> (RiskUnitResult);
+	// Withdraws an offer the calling clearing made, or reads its answer. Only a clearing the
+	// registry lists may call it.
+	//
+	// Unless the offer was already answered, its answer becomes
+	// [`TransferRejection::Cancelled`]: the offer is refused if it arrives later. An offer already
+	// accepted stays accepted, and the answer says so. An answer already kept is returned whatever
+	// the registry says now.
+	//
+	// # Errors
+	// Nothing is decided on [`PositionTransferError::CallerNotAClearing`] and
+	// [`PositionTransferError::Registry`].
+	cancel_position_transfer : (text) -> (AcceptPositionTransferResult);
 	// Returns the current global configuration of the Clearing canister.
 	config : () -> (Config) query;
 	// Deposits collateral into the user's account state.
@@ -2152,13 +2791,6 @@ service : (Config) -> {
 	// controllers, so execution happens when the people who can still cancel are watching. The action
 	// is re-validated against the current state.
 	execute_pending_action : (PendingActionParams) -> (RiskUnitResult);
-	// Freezes a user's position to prepare it for transfer to another clearing canister.
-	//
-	// Once frozen, the position is removed from active state and a [`PositionProof`] is issued.
-	// This method is gated to canister controllers.
-	freeze_position_for_transfer : (FreezePositionForTransferParams) -> (
-		opt PositionProof
-	);
 	// Retrieves the current user's account state, optionally refreshing balances.
 	//
 	// # Arguments
@@ -2193,10 +2825,24 @@ service : (Config) -> {
 	) query;
 	// The price index of an underlying: value, status, pending jump and last attempt.
 	get_index : (UnderlyingParams) -> (IndexResult) query;
+	// The money-market rate of every currency that has one and the mark parameters in force for
+	// every underlying.
+	get_mark_params : () -> (MarkSettingsResult) query;
+	// The mark of each series asked for, in order: its price for margin, profit and loss, and
+	// liquidation, or the reason it has none. One series failing does not fail the others. Marks
+	// are published and not yet consumed. At most 100 series per call.
+	get_marks : (GetMarksParams) -> (MarksResult) query;
 	// Retrieves all active limit orders for the caller.
 	get_orders : () -> (vec LimitOrder) query;
 	// Retrieves a specific position for the caller.
 	get_position : (GetPositionParams) -> (opt Position) query;
+	// Where a transfer whose legs leave this clearing stands.
+	//
+	// This method is gated to canister controllers.
+	//
+	// # Errors
+	// [`PositionTransferError::TransferNotFound`].
+	get_position_transfer : (text) -> (PositionTransferResult) query;
 	// Retrieves all open positions for the caller.
 	get_positions : () -> (vec Position) query;
 	// A page of a configured underlying's active daily price history. An underlying that is not
@@ -2235,8 +2881,18 @@ service : (Config) -> {
 	get_settlement_plan : (text) -> (opt SettlementPlan) query;
 	// Returns the public settlement progress for a derivative series without exposing user positions.
 	get_settlement_status : (text) -> (opt SettlementStatusView) query;
+	// The stress scenarios and the stressed periods of every underlying, with the number of daily
+	// points the active price history holds in each period.
+	get_stress_library : () -> (StressLibraryResult) query;
+	// The stressed loss of the caller's own positions in one balance domain: for each underlying,
+	// the profit or loss of its `Linear`, `Call` and `Put` positions under every case of its stress
+	// scenarios, revalued from their marks, and the loss of the worst case. An underlying with a
+	// position that cannot be revalued answers with the reason and the total is then absent.
+	// Published and not yet consumed: it changes no margin and no balance.
+	get_stress_losses : (GetStressLossesParams) -> (StressLossesResult) query;
 	// Retrieves the trade history for the caller. Returns events that move the
-	// user's economic position: executed trades, settlements, and liquidations.
+	// user's economic position: executed trades, settlements, liquidations and
+	// redemptions of complete sets.
 	// Order-placement events are excluded so the response is bounded to events
 	// that materially settle cashflow.
 	//
@@ -2279,6 +2935,11 @@ service : (Config) -> {
 	list_orders : (ListOrdersParams) -> (vec LimitOrder) query;
 	// Every action waiting behind the timelock.
 	list_pending_actions : () -> (PendingActionsResult) query;
+	// The transfers leaving this clearing that still wait for the destination's answer, in id
+	// order: each holds its legs' positions until it commits or aborts.
+	//
+	// This method is gated to canister controllers.
+	list_pending_position_transfers : () -> (vec PositionTransferView) query;
 	// A page of the public risk audit log, oldest first.
 	list_risk_audit : (ListRiskAuditParams) -> (vec RiskAuditEntryView) query;
 	// Returns a list of all derivative series currently cached in the clearing canister.
@@ -2354,9 +3015,9 @@ service : (Config) -> {
 	// keyed by `SeriesId`), so paging with the previous response's `next_cursor`
 	// is stable as long as the underlying set is not mutated mid-traversal.
 	list_settled_series : (ListSettledSeriesParams) -> (SettledSeriesPage) query;
-	// Withdrawal plans, of collateral and of the Treasury, whose transfer has not
-	// landed after every automatic attempt. Each needs an operator: check the
-	// ledger for the transfer, then let the owner retry or cancel it.
+	// Withdrawal plans, of collateral and of the Treasury, whose transfer is
+	// still unresolved after many passes. Each is still retried, and each says on
+	// its trace why it is pending; an operator looks at the ledger it names.
 	//
 	// This method is gated to canister controllers.
 	list_stalled_withdrawals : () -> (StalledWithdrawals) query;
@@ -2386,6 +3047,12 @@ service : (Config) -> {
 	// example a bad print. Executes after the timelock, only if the range still holds the same points.
 	// Returns the pending action id.
 	propose_history_removal : (ProposeHistoryRemovalParams) -> (RiskIdResult);
+	// Proposes taking a stress scenario out of an underlying's list. It waits behind the timelock,
+	// since it can lower a stressed loss. Returns the id of the pending action.
+	propose_stress_scenario_removal : (StressEntryParams) -> (RiskIdResult);
+	// Proposes taking a stressed period out of an underlying's list. It waits behind the timelock.
+	// Returns the id of the pending action.
+	propose_stressed_period_removal : (StressEntryParams) -> (RiskIdResult);
 	// Redeems a complete set of categorical outcome positions for collateral.
 	//
 	// Returns 1.0 USD (vUSD) for every full set of N outcome positions provided.
@@ -2404,6 +3071,16 @@ service : (Config) -> {
 	remove_calendar_event : (RemoveCalendarEventParams) -> (RiskUnitResult);
 	// Removes a risk administrator immediately.
 	remove_risk_admin : (RiskAdminParams) -> (RiskUnitResult);
+	// Asks the destination again for the answer of a transfer that is still prepared, and follows
+	// it. Past the offer's deadline the offer is cancelled instead. A transfer already committed or
+	// aborted is returned as it stands.
+	//
+	// This method is gated to canister controllers.
+	//
+	// # Errors
+	// [`PositionTransferError::TransferNotFound`], and
+	// [`PositionTransferError::TransferInProgress`] while another call drives the same transfer.
+	resume_position_transfer : (text) -> (PositionTransferResult);
 	// Admin function to manually resume a stuck settlement plan, e.g., if the timer was dropped during
 	// upgrade.
 	resume_settlement : (text) -> (SettleSeriesResult);
@@ -2424,6 +3101,13 @@ service : (Config) -> {
 	// configuration and a change that only tightens it apply at once; a loosening, or a change of
 	// symbol, waits behind the timelock.
 	set_index_params : (SetIndexParamsParams) -> (RiskChangeResult);
+	// Sets how the book of an underlying's series may move their marks. A change that only tightens
+	// the parameters in force applies at once; any loosening waits behind the timelock.
+	set_mark_params : (SetMarkParamsParams) -> (RiskChangeResult);
+	// Sets the annual simple money-market rate of a currency, which the forward of every series
+	// quoted in or on it carries. The first rate of a currency applies at once; every later change
+	// waits behind the timelock, whatever its sign. Bounded to -5% to 100%.
+	set_money_market_rate : (MoneyMarketRate) -> (RiskChangeResult);
 	// Sets the principal of the Series Registry canister.
 	//
 	// This principal is used to discover and validate derivative series.
@@ -2466,6 +3150,33 @@ service : (Config) -> {
 	// **Authorization:** Every call is gated to canister controllers or the designated oracle for
 	// the series. Unauthorized callers are rejected even if a plan already exists.
 	settle_series : (SettleSeriesParams) -> (SettleSeriesResult);
+	// Moves positions of one series and outcome from this clearing to another one.
+	//
+	// The legs must net to zero, so the book they leave and the book they join both still
+	// balance. Each leaves this clearing and enters the destination at `valuation_price`: the
+	// account's profit or loss up to that price is realised here and its margin here is released,
+	// and the destination reserves the margin of the position at that price, after checking that
+	// the account's equity there covers it.
+	//
+	// The call prepares the transfer (the legs' positions are held, unchanged), offers it to the
+	// destination and follows its answer: `Committed` when the destination accepted, `Aborted`
+	// with the reason when it refused. When the destination could not be reached the transfer
+	// stays `Prepared` and this clearing asks again on a timer, and cancels the offer once its
+	// deadline has passed. Calling again with the same parameters returns where the transfer
+	// stands and, if it is still prepared, asks the destination again.
+	//
+	// This method is gated to canister controllers.
+	//
+	// # Errors
+	// [`PositionTransferError::Refused`] with the rule the transfer breaks on this clearing
+	// (nothing is held), [`PositionTransferError::DestinationIsSelf`],
+	// [`PositionTransferError::DestinationNotAClearing`] when the registry does not list the
+	// destination, [`PositionTransferError::TransferIdReused`] for an id used for a different
+	// transfer, [`PositionTransferError::TransferInProgress`] while another call drives the same
+	// transfer, and [`PositionTransferError::Registry`] when the registry could not be asked.
+	start_position_transfer : (StartPositionTransferParams) -> (
+		PositionTransferResult
+	);
 	// Exports internal state as a structured `Stats` object.
 	//
 	// This method is gated to canister controllers.

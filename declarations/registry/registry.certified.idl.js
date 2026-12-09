@@ -370,6 +370,7 @@ export const idlFactory = ({ IDL }) => {
 	});
 
 	return IDL.Service({
+		add_clearing: IDL.Func([IDL.Principal], [], []),
 		add_engine_admins: IDL.Func([UpdateEngineAdminsParams], [EngineResult], []),
 		add_group_admins: IDL.Func([UpdateGroupAdminsParams], [GroupResult], []),
 		add_group_members: IDL.Func([UpdateGroupAdminsParams], [GroupResult], []),
@@ -385,15 +386,18 @@ export const idlFactory = ({ IDL }) => {
 		get_series_status: IDL.Func([IDL.Text], [IDL.Opt(SeriesStatus)], []),
 		get_social_limits: IDL.Func([], [SocialLimits], []),
 		grant_engine_role: IDL.Func([GrantEngineRoleParams], [EngineResult], []),
+		is_clearing: IDL.Func([IDL.Principal], [IDL.Bool], []),
 		is_group_member: IDL.Func([IDL.Text, IDL.Principal], [IDL.Bool], []),
 		is_oracle_authorized: IDL.Func([IDL.Text, IDL.Principal], [IDL.Bool], []),
 		is_trading_authorized: IDL.Func([IDL.Principal, IDL.Text], [IDL.Bool], []),
+		list_clearings: IDL.Func([], [IDL.Vec(IDL.Principal)], []),
 		list_engines: IDL.Func([], [IDL.Vec(Engine)], []),
 		list_groups: IDL.Func([IDL.Opt(IDL.Principal)], [IDL.Vec(Group)], []),
 		list_series: IDL.Func([PaginationParams], [SeriesPage], []),
 		list_series_with: IDL.Func([ListSeriesParams], [SeriesPage], []),
 		manage_oracle_principals: IDL.Func([ManageOraclePrincipalsParams], [OracleResult], []),
 		register_engine: IDL.Func([RegisterEngineParams], [RegisterEngineResult], []),
+		remove_clearing: IDL.Func([IDL.Principal], [], []),
 		remove_engine_admins: IDL.Func([UpdateEngineAdminsParams], [EngineResult], []),
 		remove_group_admins: IDL.Func([UpdateGroupAdminsParams], [GroupResult], []),
 		remove_group_members: IDL.Func([UpdateGroupAdminsParams], [GroupResult], []),

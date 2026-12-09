@@ -115,6 +115,26 @@ describe('tradeErrorMessage on the on-chain path', () => {
 		);
 	});
 
+	it('reads a quantity above the clearing maximum as an invalid order', () => {
+		assert.deepEqual(mapTradeError({ QuantityExceedsMaximum: { max: BigInt(10) ** BigInt(18) } }), {
+			key: 'trade.error.common.invalid_input'
+		});
+	});
+
+	it('explains nothing the user cannot fix', () => {
+		const user = Principal.anonymous();
+		const errors: ClearingDid.TradeError[] = [
+			{ AccountUnderReassignment: { user } },
+			{ PositionInTransfer: { user, transfer_id: 'T1' } },
+			{ ShortOptionRequiresMarginEngine: { series_id: 'S1' } },
+			{ DeleveragingOnly: { underlying: 'BTC' } }
+		];
+
+		for (const err of errors) {
+			assert.deepEqual(mapTradeError(err), { key: 'trade.error.generic' });
+		}
+	});
+
 	it('refuses to map a variant newer than the bindings', () => {
 		// Decoded like a reply the bindings do not describe.
 		const future: ClearingDid.TradeError = JSON.parse('{ "AccountFrozen": null }');
