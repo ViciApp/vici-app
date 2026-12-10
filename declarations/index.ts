@@ -18,6 +18,10 @@ import type { _SERVICE as ClearingService } from './clearing/clearing';
 import type * as RegistryDid from './registry/registry';
 import type { _SERVICE as RegistryService } from './registry/registry';
 
+/** The case names of a Candid variant: `VariantName<{ A: null } | { B: X }>` is `'A' | 'B'`. A
+ * `Record` keyed by it names every case, so a bindings bump that adds one stops the typecheck. */
+type VariantName<Variant> = Variant extends Variant ? keyof Variant : never;
+
 export {
 	idlFactoryCertifiedClearing,
 	idlFactoryCertifiedRegistry,
@@ -26,5 +30,6 @@ export {
 	type ClearingDid,
 	type ClearingService,
 	type RegistryDid,
-	type RegistryService
+	type RegistryService,
+	type VariantName
 };

@@ -4,6 +4,7 @@ import { tradeHistory } from '#lib/derived/trade-history.derived.ts';
 import type { MarketId } from '#lib/types/market.ts';
 import type { Transaction } from '#lib/types/wallet.ts';
 import { mapClearingEventToTransaction } from '#lib/utils/transactions.utils.ts';
+import { isNullish } from '@dfinity/utils';
 import { derived, type Readable } from 'svelte/store';
 
 /**
@@ -22,15 +23,17 @@ export const clearingTransactions: Readable<Transaction[]> = derived(
 
 		const marketById = new Map($markets.map((m) => [m.id, m] as const));
 
-		return $tradeHistory.map((event) => {
+		return $tradeHistory.flatMap((event) => {
 			const market = marketById.get(event.series_id as MarketId);
 			const token = market?.token ?? VXP_TOKEN;
 
-			return mapClearingEventToTransaction({
+			const row = mapClearingEventToTransaction({
 				event,
 				token,
 				user: event.user.toText()
 			});
+
+			return isNullish(row) ? [] : [row];
 		});
 	}
 );

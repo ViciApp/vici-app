@@ -63,12 +63,17 @@ const clearingEvent = ({
 	timestamp
 });
 
-const clearingRow = (params: Parameters<typeof clearingEvent>[0]): Transaction =>
-	mapClearingEventToTransaction({
+const clearingRow = (params: Parameters<typeof clearingEvent>[0]): Transaction => {
+	const row = mapClearingEventToTransaction({
 		event: clearingEvent(params),
 		token: VXP,
 		user: USER.toText()
 	});
+
+	assert.ok(row);
+
+	return row;
+};
 
 const stake = (): Transaction =>
 	clearingRow({
@@ -137,6 +142,41 @@ describe('transactions.utils', () => {
 
 			assert.equal(row.amount, TEN_VXP);
 			assert.equal(row.qty, -TEN_VXP);
+		});
+
+		it('maps a redeemed complete set like a settlement', () => {
+			const row = clearingRow({ eventType: { Redeemed: null }, qty: -TEN_VXP });
+
+			assert.equal(row.type, 'Settlement');
+			assert.equal(row.amount, TEN_VXP);
+			assert.equal(row.qty, -TEN_VXP);
+		});
+
+		it('maps a position transferred in or out as a trade at its valuation', () => {
+			for (const eventType of [{ TransferredIn: null }, { TransferredOut: null }]) {
+				const row = clearingRow({
+					eventType,
+					qty: BigInt(20),
+					price: { value: BigInt(5), decimals: 1 }
+				});
+
+				assert.equal(row.type, 'Trade');
+				assert.equal(row.amount, BigInt(10));
+			}
+		});
+
+		it('leaves out an event kind newer than the bindings', () => {
+			// Decoded like a reply the bindings do not describe.
+			const eventType: ClearingDid.EventType = JSON.parse('{ "Frozen": null }');
+
+			assert.equal(
+				mapClearingEventToTransaction({
+					event: clearingEvent({ eventType, qty: TEN_VXP }),
+					token: VXP,
+					user: USER.toText()
+				}),
+				undefined
+			);
 		});
 
 		it('does not scale a price settlement cashflow by the settlement price', () => {

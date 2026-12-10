@@ -1,4 +1,4 @@
-import type { ClearingDid } from '#declarations';
+import type { ClearingDid, VariantName } from '#declarations';
 import { ZERO } from '#lib/constants/app.constants.ts';
 import type { Market, MarketId, OutcomeId } from '#lib/types/market.ts';
 import type { ResolvedPosition } from '#lib/types/position.ts';
@@ -14,6 +14,40 @@ export const isSettledEvent = (event: ClearingDid.Event): boolean => 'Settled' i
 
 export const isExecutedEvent = (event: ClearingDid.Event): boolean =>
 	'Executed' in event.event_type;
+
+/**
+ * What a clearing event does to the user's holdings, for the surfaces that list events:
+ * - `order`: a resting order, which reserves margin and realizes nothing;
+ * - `fill`: an execution;
+ * - `cashflow`: a settlement, or the redemption of a complete set; either way the signed
+ *   `qty` is the cash realized;
+ * - `liquidation`;
+ * - `transfer`: part of a position moved to or from another clearing by an operator
+ *   (novation); `qty` is the signed change of the position, `price` its valuation.
+ */
+export type ClearingEventKind = 'order' | 'fill' | 'cashflow' | 'liquidation' | 'transfer';
+
+/** Every `EventType` case is named, so a bindings bump that adds one stops the typecheck
+ * until it is placed here. */
+const CLEARING_EVENT_KINDS: Record<VariantName<ClearingDid.EventType>, ClearingEventKind> = {
+	OrderPlaced: 'order',
+	Executed: 'fill',
+	Settled: 'cashflow',
+	Redeemed: 'cashflow',
+	Liquidated: 'liquidation',
+	TransferredIn: 'transfer',
+	TransferredOut: 'transfer'
+};
+
+/** The kind of a clearing event, or nothing for a case newer than these bindings (an API
+ * already on newer ones can send it), which a surface then leaves out. */
+export const clearingEventKind = (event: ClearingDid.Event): ClearingEventKind | undefined => {
+	const [name] = Object.keys(event.event_type);
+
+	return Object.hasOwn(CLEARING_EVENT_KINDS, name)
+		? CLEARING_EVENT_KINDS[name as VariantName<ClearingDid.EventType>]
+		: undefined;
+};
 
 /**
  * A settled event the user won: settlement plus positive realized

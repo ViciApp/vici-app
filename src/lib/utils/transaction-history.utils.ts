@@ -7,7 +7,7 @@ import type {
 } from '#lib/types/transaction-history.ts';
 import type { Transaction } from '#lib/types/wallet.ts';
 import { nativeToClearingMarginUnits } from '#lib/utils/playground-display.utils.ts';
-import { eventExecutionPrice } from '#lib/utils/resolved-position.utils.ts';
+import { clearingEventKind, eventExecutionPrice } from '#lib/utils/resolved-position.utils.ts';
 import { isNullish, nonNullish } from '@dfinity/utils';
 
 /**
@@ -121,8 +121,13 @@ const executedCost = (event: ClearingDid.Event): bigint => {
  *   that cashflow *is* the total delta. No margin-release term is needed,
  *   because the fill never debited total in the first place.
  *
+ * - A `Redeemed` complete set realizes cash like a settlement, and renders the
+ *   same way.
+ *
  * `OrderPlaced` (a resting order) reserves margin too but, like a fill,
  * leaves total untouched, so it contributes no delta and renders no row.
+ * Neither does a position transferred to or from another clearing: an
+ * operator's move that no Vici flow makes.
  * This is what lets the total-anchored walk reconcile to a clean zero genesis
  * even with orders still resting: a spendable-anchored walk drifted the
  * oldest balances negative by exactly that reserved-but-unrepresented amount.
@@ -131,11 +136,12 @@ const clearingEntries = (events: ClearingDid.Event[]): HistoryEntry[] => {
 	const entries: HistoryEntry[] = [];
 
 	for (const event of events) {
-		const [eventKey] = Object.keys(event.event_type) as Array<keyof ClearingDid.EventType>;
+		const [eventKey] = Object.keys(event.event_type);
+		const kind = clearingEventKind(event);
 		const marketId = event.series_id as MarketId;
 		const id = `clearing-${event.event_id.toString()}-${eventKey}`;
 
-		if (eventKey === 'Executed') {
+		if (kind === 'fill') {
 			entries.push({
 				timestampNs: event.timestamp,
 				delta: ZERO,
@@ -148,11 +154,11 @@ const clearingEntries = (events: ClearingDid.Event[]): HistoryEntry[] => {
 					inPlay: executedCost(event)
 				}
 			});
-		} else if (eventKey === 'Settled' || eventKey === 'Liquidated') {
+		} else if (kind === 'cashflow' || kind === 'liquidation') {
 			const cashflow = event.qty;
 
-			const kind =
-				eventKey === 'Liquidated'
+			const rowKind =
+				kind === 'liquidation'
 					? 'liquidation'
 					: cashflow > ZERO
 						? 'won'
@@ -165,7 +171,7 @@ const clearingEntries = (events: ClearingDid.Event[]): HistoryEntry[] => {
 				delta: cashflow,
 				row: {
 					id,
-					kind,
+					kind: rowKind,
 					marketId,
 					timestampNs: event.timestamp,
 					delta: cashflow
