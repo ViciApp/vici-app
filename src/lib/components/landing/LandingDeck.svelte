@@ -12,7 +12,6 @@
 		LANDING_DECK_ATTRACT_START_MS,
 		LANDING_DECK_CARDS_TO_DONE,
 		LANDING_DECK_CLAIM_DELAY_MS,
-		LANDING_DECK_EXIT_MS,
 		LANDING_DECK_NUDGE_EVERY_MS,
 		LANDING_DECK_NUDGE_IDLE_MS,
 		LANDING_DECK_NUDGE_PX,
@@ -29,6 +28,7 @@
 	import {
 		LandingDeckCardMotion,
 		LandingDeckClipRest,
+		whenLanded,
 		type DeckExit,
 		type DeckPointerRelease
 	} from '#lib/utils/landing-deck-motion.utils.ts';
@@ -358,7 +358,7 @@
 		if (handover) {
 			requestAnimationFrame(() => table.drop(item.key));
 		} else {
-			setTimeout(() => table.drop(item.key), LANDING_DECK_EXIT_MS);
+			whenLanded({ motion: item.motion, then: () => table.drop(item.key) });
 		}
 
 		return item;

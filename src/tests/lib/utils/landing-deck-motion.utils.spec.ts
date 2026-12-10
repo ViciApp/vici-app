@@ -2,6 +2,7 @@ import { LANDING_DECK_CLIP_WAKE_MS } from '#lib/constants/landing.constants.ts';
 import {
 	LandingDeckCardMotion,
 	LandingDeckClipRest,
+	whenLanded,
 	type DeckCardFace
 } from '#lib/utils/landing-deck-motion.utils.ts';
 import {
@@ -268,6 +269,69 @@ describe('landing-deck-motion.utils', () => {
 				[last().yesOpacity, last().noOpacity, last().passOpacity, last().arm],
 				[1, 0, 0, undefined]
 			);
+		});
+
+		it('is flying until the throw settles, and never for a card that is not thrown', () => {
+			const { motion, run, frame } = setup();
+
+			assert.equal(motion.flying, false);
+
+			motion.exit({ exit: 'yes' });
+			frame();
+
+			assert.equal(motion.flying, true);
+
+			run();
+
+			assert.equal(motion.flying, false);
+
+			const handed = setup();
+			handed.motion.exit({ exit: 'yes', fly: false });
+
+			assert.equal(handed.motion.flying, false);
+
+			const reduced = setup({ reducedMotion: true });
+			reduced.motion.exit({ exit: 'no' });
+
+			assert.equal(reduced.motion.flying, false);
+		});
+
+		it('hands a thrown card on only once it has landed', () => {
+			const { motion, frame, run } = setup();
+			const landed = mock.fn();
+			const checks: (() => void)[] = [];
+			motion.exit({ exit: 'yes' });
+			frame();
+
+			whenLanded({
+				motion,
+				then: landed,
+				wait: (check) => check(),
+				request: (check) => checks.push(check)
+			});
+
+			assert.equal(landed.mock.callCount(), 0);
+			assert.equal(checks.length, 1);
+
+			run();
+			checks.shift()?.();
+
+			assert.equal(landed.mock.callCount(), 1);
+		});
+
+		it('hands on at once a card that is not flying', () => {
+			const { motion } = setup();
+			const landed = mock.fn();
+			motion.exit({ exit: 'yes', fly: false });
+
+			whenLanded({
+				motion,
+				then: landed,
+				wait: (check) => check(),
+				request: () => assert.fail('no frame needed')
+			});
+
+			assert.equal(landed.mock.callCount(), 1);
 		});
 
 		it('throws No to the left and a pass upward', () => {

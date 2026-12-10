@@ -171,7 +171,7 @@ export const LANDING_DECK_RETRY_MS = 3000;
 /** At or below this width a tap turns the card over in 3D; wider screens reveal the back in place. */
 export const LANDING_DECK_FLIP_3D_MAX_WIDTH = 760;
 
-/** How long a thrown card needs to clear the screen before the deck drops it. */
+/** How long a thrown card needs to clear the screen before the deck drops it (later, if it is still flying). */
 export const LANDING_DECK_EXIT_MS = 520;
 
 /** How long the line confirming a call or a pass stays up. */
