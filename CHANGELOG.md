@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.99](https://github.com/ViciApp/vici-app/compare/v1.8.98...v1.8.99) (2026-12-10)
+
+
+### Bug Fixes
+
+* **wallet:** place every clearing event kind, so a new one cannot pass as a liquidation ([#2027](https://github.com/ViciApp/vici-app/issues/2027)) ([3115b7e](https://github.com/ViciApp/vici-app/commit/3115b7efb61019ccf59d7bb02c84161461b1511d))
+
 ## [1.8.98](https://github.com/ViciApp/vici-app/compare/v1.8.97...v1.8.98) (2026-12-09)
 
 
