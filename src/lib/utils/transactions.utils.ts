@@ -6,7 +6,8 @@ import type { MarketId } from '#lib/types/market.ts';
 import type { Token } from '#lib/types/token.ts';
 import type { Transaction, TransactionType } from '#lib/types/wallet.ts';
 import { decimalFixedValueToNumber } from '#lib/utils/format.utils.ts';
-import { nonNullish } from '@dfinity/utils';
+import { clearingEventKind, type ClearingEventKind } from '#lib/utils/resolved-position.utils.ts';
+import { isNullish, nonNullish } from '@dfinity/utils';
 import { AccountIdentifier } from '@icp-sdk/canisters/ledger/icp';
 import type { IcrcAccount } from '@icp-sdk/canisters/ledger/icrc';
 import type { Principal } from '@icp-sdk/core/principal';
@@ -17,9 +18,9 @@ export const getAccountIdentifier = (principal: Principal): AccountIdentifier =>
 export const getIcrcAccount = (principal: Principal): IcrcAccount => ({ owner: principal });
 
 /**
- * Maps a clearing-canister `Event` (OrderPlaced / Executed / Settled /
- * Liquidated) into a `Transaction` row so it can stream into the same
- * activity table as ICRC ledger entries.
+ * Maps a clearing-canister `Event` into a `Transaction` row so it can stream
+ * into the same activity table as ICRC ledger entries, or into nothing for an
+ * event kind newer than these bindings.
  *
  * The on-chain event records `qty` (in token base units) and `price`
  * (a probability between 0 and 1). The user-visible "amount" for trades is
@@ -28,13 +29,25 @@ export const getIcrcAccount = (principal: Principal): IcrcAccount => ({ owner: p
  * regardless of execution status; the row is informational and does not
  * itself move VXP on the ICRC ledger.
  *
+ * A position transferred to or from another clearing is a `Trade` at its
+ * valuation price: it changes the position the way a fill does.
+ *
  * A `Settled` event's signed `qty` is already the realized cashflow, net of
  * the stake and fees, in VXP base units (see `settledEventToResolvedPosition`),
  * and its `price` is what the series resolved to (`1.0` for an outcome market),
  * not a multiplier. The row keeps the cashflow's magnitude as `amount` and
- * its sign in `qty` (read back with {@link isSettlementLoss}).
+ * its sign in `qty` (read back with {@link isSettlementLoss}). A `Redeemed`
+ * complete set realizes cash the same way, and is a `Settlement` row too.
  */
 const absolute = (value: bigint): bigint => (value < ZERO ? -value : value);
+
+const TRANSACTION_TYPES: Record<ClearingEventKind, TransactionType> = {
+	order: 'OrderPlaced',
+	fill: 'Trade',
+	cashflow: 'Settlement',
+	liquidation: 'Liquidation',
+	transfer: 'Trade'
+};
 
 export const mapClearingEventToTransaction = ({
 	event,
@@ -44,8 +57,14 @@ export const mapClearingEventToTransaction = ({
 	event: ClearingDid.Event;
 	token: Token;
 	user: string;
-}): Transaction => {
-	const [eventKey] = Object.keys(event.event_type) as Array<keyof ClearingDid.EventType>;
+}): Transaction | undefined => {
+	const kind = clearingEventKind(event);
+
+	if (isNullish(kind)) {
+		return;
+	}
+
+	const [eventKey] = Object.keys(event.event_type);
 
 	const priceUnit = decimalFixedValueToNumber({
 		value: event.price.decimal.value,
@@ -55,17 +74,17 @@ export const mapClearingEventToTransaction = ({
 	const qtyAsNumber = Number(event.qty);
 	const notional = BigInt(Math.round(qtyAsNumber * priceUnit));
 
-	const type: TransactionType =
-		eventKey === 'OrderPlaced'
-			? 'OrderPlaced'
-			: eventKey === 'Executed'
-				? 'Trade'
-				: eventKey === 'Settled'
-					? 'Settlement'
-					: 'Liquidation';
+	const type = TRANSACTION_TYPES[kind];
 
+	// A transfer's `qty` is the signed change of the position: an outgoing long is negative.
 	const amount =
-		type === 'OrderPlaced' ? event.qty : type === 'Settlement' ? absolute(event.qty) : notional;
+		type === 'OrderPlaced'
+			? event.qty
+			: type === 'Settlement'
+				? absolute(event.qty)
+				: kind === 'transfer'
+					? absolute(notional)
+					: notional;
 
 	return {
 		id: `clearing-${event.event_id.toString()}-${eventKey}`,

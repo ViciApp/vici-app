@@ -66,6 +66,14 @@ browser calls no canister), the API by relative import, and its image is
 built from the repo root so it holds the folder. Commit it together with
 the wiring change.
 
+Code that branches on a Candid variant names every case, so a bump that
+adds one stops the typecheck until someone decides it: a mapper ends in
+`assertNever` (`mapTradeError` in `src/lib/canisters/clearing.errors.ts`),
+or a table is a `Record` keyed by `VariantName<...>`, which
+`declarations/index.ts` exports (`ORDER_REJECTIONS` in
+`backend/src/engine/order-rejections.ts`, `clearingEventKind` in
+`src/lib/utils/resolved-position.utils.ts`).
+
 If you regenerated against a new icdc-core tag / commit, mention it in
 the PR `# Motivation` so a reviewer can sequence the deploy. See
 [`pr-and-ci.md#cross-repo-changes-icdc-core`](../pr-and-ci.md#9-cross-repo-changes-icdc-core).
