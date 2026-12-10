@@ -521,7 +521,9 @@
 <style lang="postcss">
 	.lm {
 		--lm-pad: var(--lp-gutter);
-		--lm-top: calc(72px + env(safe-area-inset-top, 0px));
+		/* The top bar's height: the sheet and the list start under it. */
+		--lm-nav: calc(72px + env(safe-area-inset-top, 0px));
+		--lm-top: var(--lm-nav);
 		/* Where the category bar hangs: under the search, or under the top
 		   bar while a phone has the search hidden. */
 		--lm-bar-top: var(--lm-top);
@@ -575,7 +577,7 @@
 		}
 
 		.lm.is-search-off {
-			--lm-bar-top: calc(72px + env(safe-area-inset-top, 0px));
+			--lm-bar-top: var(--lm-nav);
 		}
 	}
 

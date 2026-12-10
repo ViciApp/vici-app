@@ -40,11 +40,14 @@ export const pinToVisualViewport = (node: HTMLElement) => {
 		return;
 	}
 
-	// Read once: the token is stamped pre-paint and never changes for the session.
-	const nominalBarInset =
+	// Read on each resize: the token turns 0 when a phone turns on its side,
+	// where no iOS browser draws a bottom bar.
+	const readNominalBarInset = (): number =>
 		parseFloat(
 			getComputedStyle(document.documentElement).getPropertyValue('--ios-bottom-bar-inset')
 		) || 0;
+
+	let nominalBarInset = readNominalBarInset();
 
 	const sync = () => {
 		// `top`/`left` track the visible region's offset within the layout
@@ -56,7 +59,9 @@ export const pinToVisualViewport = (node: HTMLElement) => {
 		node.style.width = `${viewport.width}px`;
 		node.style.height = `${viewport.height}px`;
 
-		if (nominalBarInset > 0) {
+		if (nominalBarInset <= 0) {
+			node.style.removeProperty('--ios-bottom-bar-inset');
+		} else {
 			// How far the visible region's bottom already sits above the layout
 			// viewport's bottom: i.e. the chrome (toolbar / keyboard) the pin has
 			// already cleared. Whatever it leaves uncleared still needs the inset.
@@ -75,13 +80,18 @@ export const pinToVisualViewport = (node: HTMLElement) => {
 	// never call `preventDefault`.
 	const opts: AddEventListenerOptions = { passive: true };
 
+	const onresize = () => {
+		nominalBarInset = readNominalBarInset();
+		sync();
+	};
+
 	sync();
-	viewport.addEventListener('resize', sync, opts);
+	viewport.addEventListener('resize', onresize, opts);
 	viewport.addEventListener('scroll', sync, opts);
 
 	return {
 		destroy: () => {
-			viewport.removeEventListener('resize', sync, opts);
+			viewport.removeEventListener('resize', onresize, opts);
 			viewport.removeEventListener('scroll', sync, opts);
 			node.style.removeProperty('top');
 			node.style.removeProperty('left');
