@@ -207,13 +207,13 @@ test.describe('landing Markets detail', () => {
 	}) => {
 		test.skip(!isMobile, 'Only a phone shows the detail as a sheet.');
 
-		// As on an iPhone: the page knows a browser bar may cover its bottom.
-		await page.addInitScript(() =>
-			document.documentElement.setAttribute('data-ios-bottom-bar', '')
-		);
-
 		const landing = new LandingPage(page);
 		const sheet = await openPicked(landing);
+
+		// As on an iPhone: the page knows a browser bar may cover its bottom.
+		// Stamped once the page is up: an init script runs before the parser
+		// makes the real <html>, so the mark would never reach it.
+		await page.evaluate(() => document.documentElement.setAttribute('data-ios-bottom-bar', ''));
 		const portrait = page.viewportSize() ?? { width: 390, height: 844 };
 		const yes = landing.marketsDetailCall({ detail: sheet, side: 'yes' });
 
