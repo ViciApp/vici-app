@@ -165,6 +165,17 @@ describe('transactions.utils', () => {
 			}
 		});
 
+		it('keeps the magnitude of a transfer that shrinks the position and its signed qty', () => {
+			const row = clearingRow({
+				eventType: { TransferredOut: null },
+				qty: BigInt(-20),
+				price: { value: BigInt(5), decimals: 1 }
+			});
+
+			assert.equal(row.amount, BigInt(10));
+			assert.equal(row.qty, BigInt(-20));
+		});
+
 		it('leaves out an event kind newer than the bindings', () => {
 			// Decoded like a reply the bindings do not describe.
 			const eventType: ClearingDid.EventType = JSON.parse('{ "Frozen": null }');

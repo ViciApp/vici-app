@@ -76,8 +76,15 @@ export const mapClearingEventToTransaction = ({
 
 	const type = TRANSACTION_TYPES[kind];
 
+	// A transfer's `qty` is the signed change of the position: an outgoing long is negative.
 	const amount =
-		type === 'OrderPlaced' ? event.qty : type === 'Settlement' ? absolute(event.qty) : notional;
+		type === 'OrderPlaced'
+			? event.qty
+			: type === 'Settlement'
+				? absolute(event.qty)
+				: kind === 'transfer'
+					? absolute(notional)
+					: notional;
 
 	return {
 		id: `clearing-${event.event_id.toString()}-${eventKey}`,
