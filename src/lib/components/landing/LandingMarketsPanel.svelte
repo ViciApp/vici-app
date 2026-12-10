@@ -204,9 +204,10 @@
 		outline-offset: -2px;
 	}
 
-	/* Short windows: the whole panel scrolls, the call bar at its end, so it
-	   never covers the chart. */
-	@media (min-width: 901px) and (max-height: 700px) {
+	/* Short windows, a phone on its side included: the whole panel scrolls,
+	   the call bar at its end, so it never covers the question or the chart. */
+	@media (min-width: 901px) and (max-height: 700px),
+		(orientation: landscape) and (max-height: 500px) {
 		.lmp {
 			overflow-y: auto;
 			scrollbar-width: none;
@@ -244,7 +245,8 @@
 		.lmp:not(.is-open) {
 			position: relative;
 			display: flex;
-			max-height: 85%;
+			/* Under the top bar, which stays drawn over the board. */
+			max-height: min(85%, calc(100% - var(--lm-nav) - 8px));
 			margin: 0;
 			border-radius: 20px 20px 0 0;
 			background: color-mix(
@@ -339,6 +341,19 @@
 		.lmp-scrim.is-open {
 			opacity: 1;
 			pointer-events: auto;
+		}
+	}
+
+	/* A phone on its side: the sheet keeps the side gutter, so the notch or
+	   the Dynamic Island covers none of it, and stays a readable width. */
+	@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+		.lmp-dock {
+			align-items: center;
+		}
+
+		.lmp,
+		.lmp:not(.is-open) {
+			width: min(100% - 2 * var(--lm-pad), 640px);
 		}
 	}
 

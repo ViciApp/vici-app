@@ -83,6 +83,13 @@ html[data-ios-bottom-bar] {
 	--ios-bottom-bar-inset: 56px;
 }
 
+/* A phone on its side: every iOS browser moves its bar to the top. */
+@media (orientation: landscape) and (max-height: 500px) {
+	html[data-ios-bottom-bar] {
+		--ios-bottom-bar-inset: 0px;
+	}
+}
+
 :root {
 	/* Bottom clearance for the iOS native bottom bar (see above); 0 elsewhere. */
 	--ios-bottom-bar-inset: 0px;
