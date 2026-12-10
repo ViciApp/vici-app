@@ -174,6 +174,8 @@ test.describe('landing title cover', () => {
 
 		await expect(landing.cover).toBeVisible();
 
+		await landing.waitForCoverMarkedPlayed();
+
 		await page.reload();
 
 		await landing.waitForLanding();

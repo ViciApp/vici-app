@@ -229,7 +229,7 @@ Tests run in parallel (`fullyParallel`, 3 workers on CI). A new landing spec goe
 ```text
 e2e/
 ├── pages/app.page.ts       # sign-in / sign-up / sign-out, shell locators, page headings
-├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand and its two faces, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), skipDeckIntro(), openMarkets()
+├── pages/landing.page.ts   # cover (and its recorded phases), call to action, capsule (handle and email steps, status line), Markets (search, chips, lead, rows, movers, detail), deck (card in hand and its two faces, bar, flip, dragCard, first-visit hand), challenge line, live rooms (LandingLiveRoom), footer and sheets; english(), skipCover(), waitForCoverMarkedPlayed(), skipDeckIntro(), openMarkets()
 ├── snapshots/              # frame baselines: <spec>-snapshots/<frame>-<project>-linux.png
 ├── support/fixtures.ts     # network seal, Turnstile stub, stack health, per-test client address, backend + admin helpers
 ├── support/urls.ts         # the two local origins (ports from E2E_APP_PORT / E2E_API_PORT)
@@ -300,6 +300,20 @@ e2e/
   A spec that grabs the card calls `LandingPage.skipDeckIntro()` first:
   on a first visit a hand rocks the card out to each stamp, and a card
   caught mid-swing is wherever the hand left it.
+- **Reload only once the app is up.** The cover is played by an inline
+  shell before the app boots, and only the booted page records what the
+  visit has seen (the cover played this tab): a reload before that starts
+  over. Wait for the record (`LandingPage.waitForCoverMarkedPlayed()`)
+  before a reload that must remember it.
+- **Wait for a page's read after leaving the last page.** A
+  `page.waitForResponse` armed before `page.goto` can match a read the
+  previous page still had in flight, whose body the navigation then throws
+  away. Navigate with `waitUntil: 'commit'`, then wait: the new page reads
+  only after it boots.
+- **A flake is a bug until shown otherwise.** Reproduce it before fixing it:
+  Chromium's CPU throttle (`Emulation.setCPUThrottlingRate` through a CDP
+  session, 20x) makes a busy CI runner's long frames on a laptop. A product
+  timer that assumes smooth frames is a product fix, not a longer wait.
 - **Provoke a failure, declare it.** Fail a read with `page.route` (`times: 1`
   for a single failure) and list its path in `expectedApiFailures`, in the
   `describe` of the tests that provoke it, never for a whole file.
