@@ -1,6 +1,7 @@
 import {
 	LANDING_DECK_CLIP_REST_PX,
-	LANDING_DECK_CLIP_WAKE_MS
+	LANDING_DECK_CLIP_WAKE_MS,
+	LANDING_DECK_EXIT_MS
 } from '#lib/constants/landing.constants.ts';
 import type { LandingDeckSide } from '#lib/types/landing.ts';
 import {
@@ -122,6 +123,11 @@ export class LandingDeckCardMotion {
 
 	get x(): number {
 		return this.#x.value;
+	}
+
+	/** A thrown card still on its way out: its springs have not settled yet. */
+	get flying(): boolean {
+		return this.gone && (this.#x.running || this.#y.running);
 	}
 
 	draw(): void {
@@ -421,3 +427,33 @@ export class LandingDeckClipRest {
 
 	stop = (): void => clearTimeout(this.#timer);
 }
+
+/**
+ * Runs `then` once a thrown card is out: its exit time is up and it has
+ * landed off screen. The throw's springs clamp a long frame, so on a busy
+ * device the card is still on screen when the time is up: dropped then, it
+ * would vanish where it stands.
+ */
+export const whenLanded = ({
+	motion,
+	then,
+	wait = (callback) => setTimeout(callback, LANDING_DECK_EXIT_MS),
+	request = requestAnimationFrame
+}: {
+	motion: Pick<LandingDeckCardMotion, 'flying'>;
+	then: () => void;
+	wait?: (callback: () => void) => unknown;
+	request?: (callback: () => void) => unknown;
+}): void => {
+	const check = (): void => {
+		if (motion.flying) {
+			request(check);
+
+			return;
+		}
+
+		then();
+	};
+
+	wait(check);
+};
