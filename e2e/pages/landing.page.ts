@@ -265,6 +265,19 @@ export class LandingPage {
 	}
 
 	/**
+	 * Waits until the page has marked the cover as played for this tab. The
+	 * shell plays the cover before the app boots, and only the booted page
+	 * writes the mark, so a reload before that plays the cover again.
+	 */
+	async waitForCoverMarkedPlayed(): Promise<void> {
+		await expect
+			.poll(() =>
+				this.page.evaluate((key) => sessionStorage.getItem(key), LANDING_COVER_PLAYED_SESSION_KEY)
+			)
+			.not.toBeNull();
+	}
+
+	/**
 	 * Records every value `<html data-landing-cover>` takes from the first
 	 * paint (`cover`, `reveal`, `end`), read back with `coverPhases()`. The
 	 * pass into the card goes through `reveal`; a skip or the reduced-motion

@@ -94,13 +94,15 @@ test.describe('signed-in app', () => {
 		await test.step('dash: the empty engine account and the starter picks', async () => {
 			// The custodial principal of a new account never deposited, so the
 			// engine holds no account for it: the API answers an empty one.
-			const account = page.waitForResponse(
+			// Waited for once the old page is gone: armed before the navigation,
+			// it can catch the previous page's read, whose body the navigation
+			// then throws away. The Dash reads only after it boots, so none is
+			// missed.
+			await page.goto('/dash', { waitUntil: 'commit' });
+
+			const accountResponse = await page.waitForResponse(
 				(response) => response.url() === apiUrl('/api/v1/engine/account?domain=ViciXp')
 			);
-
-			await page.goto('/dash');
-
-			const accountResponse = await account;
 
 			expect(accountResponse.status()).toBe(200);
 			expect(((await accountResponse.json()) as AccountBody).account).toMatchObject({
