@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.100](https://github.com/ViciApp/vici-app/compare/v1.8.99...v1.8.100) (2026-12-10)
+
+
+### Bug Fixes
+
+* **landing:** a thrown card is dropped once it has landed off screen, not while it is still on it ([#2032](https://github.com/ViciApp/vici-app/issues/2032)) ([cbe3093](https://github.com/ViciApp/vici-app/commit/cbe3093c83d13f0755961fadb9c3ffcecec27506))
+* **landing:** on a phone on its side the market sheet clears the Dynamic Island and the top bar and shows the market ([#2029](https://github.com/ViciApp/vici-app/issues/2029)) ([76ccffd](https://github.com/ViciApp/vici-app/commit/76ccffd2cc4cd20a52f16837735ddf6a7ab018e0))
+
+
+### Tests
+
+* **e2e:** reload the cover only once the app has marked it played, and wait for the Dash read after leaving the last page ([#2033](https://github.com/ViciApp/vici-app/issues/2033)) ([0c474e3](https://github.com/ViciApp/vici-app/commit/0c474e36ca67151ccade110c9994cfa139a5cfe8))
+* **landing:** stamp the iPhone mark once the page is up, so the sheet test sees the bottom bar ([#2031](https://github.com/ViciApp/vici-app/issues/2031)) ([83936f4](https://github.com/ViciApp/vici-app/commit/83936f4a9a74cc318d133bd5af1944ad6d969f85))
+
 ## [1.8.99](https://github.com/ViciApp/vici-app/compare/v1.8.98...v1.8.99) (2026-12-10)
 
 
