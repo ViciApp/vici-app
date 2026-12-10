@@ -201,6 +201,61 @@ test.describe('landing Markets detail', () => {
 		await closed();
 	});
 
+	test('a phone on its side keeps the sheet under the top bar, off the sides, the market first', async ({
+		page,
+		isMobile
+	}) => {
+		test.skip(!isMobile, 'Only a phone shows the detail as a sheet.');
+
+		// As on an iPhone: the page knows a browser bar may cover its bottom.
+		await page.addInitScript(() =>
+			document.documentElement.setAttribute('data-ios-bottom-bar', '')
+		);
+
+		const landing = new LandingPage(page);
+		const sheet = await openPicked(landing);
+		const portrait = page.viewportSize() ?? { width: 390, height: 844 };
+		const yes = landing.marketsDetailCall({ detail: sheet, side: 'yes' });
+
+		/** The room under Yes once the sheet is scrolled to its end. */
+		const roomUnderCall = async (): Promise<number> => {
+			await sheet.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+
+			const [sheetBox, yesBox] = await Promise.all([sheet.boundingBox(), yes.boundingBox()]);
+
+			return (
+				(sheetBox?.y ?? 0) + (sheetBox?.height ?? 0) - ((yesBox?.y ?? 0) + (yesBox?.height ?? 0))
+			);
+		};
+
+		await page.setViewportSize({ width: portrait.height, height: portrait.width });
+
+		await expect(async () => {
+			const [sheetBox, claimBox] = await Promise.all([
+				sheet.boundingBox(),
+				landing.claimButton.boundingBox()
+			]);
+			const left = sheetBox?.x ?? 0;
+			const right = portrait.height - left - (sheetBox?.width ?? 0);
+
+			// Under the top bar, off both sides, centred.
+			expect(sheetBox?.y ?? 0).toBeGreaterThanOrEqual((claimBox?.y ?? 0) + (claimBox?.height ?? 0));
+			expect(left).toBeGreaterThanOrEqual(16);
+			expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+		}).toPass();
+
+		// The question shows before the call bar, which waits at the sheet's end
+		// with no room kept for a bottom bar a phone on its side does not have.
+		await expect(sheet.getByRole('heading', { name: PICKED.title })).toBeInViewport();
+		expect(await roomUnderCall()).toBeLessThan(40);
+
+		// Upright again: the call bar keeps its room above the bottom bar.
+		await page.setViewportSize(portrait);
+
+		await expect(sheet).toBeInViewport({ ratio: 1 });
+		await expect.poll(roomUnderCall).toBeGreaterThan(60);
+	});
+
 	test('the friends line names the sample friends and the side they took', async ({ page }) => {
 		const landing = new LandingPage(page);
 		const detail = await openPicked(landing);
