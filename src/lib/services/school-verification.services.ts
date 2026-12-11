@@ -6,7 +6,7 @@
  *   submitSchool({ name, country, email, locale }) -> { submissionId }
  *     · the API re-runs the email domain gate, rate-limits, mints a
  *       6-digit code, stores its digest (~30-min TTL + attempt cap), and
- *       mails it via the `vici-courier` relay.
+ *       mails it through the API's own email sender.
  *
  *   verifySchoolCode({ submissionId, code })
  *     -> { ok, schoolId?, status?, message? }
@@ -18,10 +18,10 @@
  * spinners can never hang indefinitely. The call signatures are kept so
  * the picker only has to pass the active `locale`.
  *
- * Reachable only when `SCHOOL_PASS2_ENABLED` is on. Note: in any given
- * environment `submitSchool` also needs the `vici-courier` relay deployed
- * and configured there, otherwise the server returns a "relay not
- * configured" error instead of mailing a code.
+ * Reachable only when `SCHOOL_PASS2_ENABLED` is on. The API gates it too:
+ * until an admin turns the school-verification setting on in an
+ * environment, `submitSchool` returns a "not configured" or "disabled"
+ * error there instead of mailing a code.
  */
 
 import {
