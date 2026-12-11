@@ -71,8 +71,8 @@ interface SchoolVerifyResult {
 /**
  * `POST /schools/submit`. Asks the API to mail a fresh 6-digit code
  * to `email`. Throws on transport failure / timeout / server rejection
- * (bad domain, rate limit, relay unconfigured): the picker maps that to
- * its "couldn't send" copy.
+ * (bad domain, rate limit, verification not configured or disabled): the
+ * picker maps that to its "couldn't send" copy.
  */
 export const submitSchool = async ({
 	name,
