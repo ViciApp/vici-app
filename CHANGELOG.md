@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.101](https://github.com/ViciApp/vici-app/compare/v1.8.100...v1.8.101) (2026-12-11)
+
+
+### Documentation
+
+* **school:** say the API mails the school code itself ([#2034](https://github.com/ViciApp/vici-app/issues/2034)) ([0554b10](https://github.com/ViciApp/vici-app/commit/0554b1085d1ec3da1bf26872ff262c107dfcca43))
+
 ## [1.8.100](https://github.com/ViciApp/vici-app/compare/v1.8.99...v1.8.100) (2026-12-10)
 
 
