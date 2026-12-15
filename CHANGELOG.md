@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.102](https://github.com/ViciApp/vici-app/compare/v1.8.101...v1.8.102) (2026-12-15)
+
+
+### Miscellaneous Chores
+
+* **icdc-core:** bump version to v0.4.0 ([#2036](https://github.com/ViciApp/vici-app/issues/2036)) ([aa97d2c](https://github.com/ViciApp/vici-app/commit/aa97d2cfe8ae58807a975078ce2cdb636bfc435a))
+
 ## [1.8.101](https://github.com/ViciApp/vici-app/compare/v1.8.100...v1.8.101) (2026-12-11)
 
 
