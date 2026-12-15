@@ -61,7 +61,9 @@ const settlementPlan = ({
 	idempotency_ns: { IcrcCreatedAtTimeNs: ZERO },
 	series_id: marketId,
 	fee_usd: ZERO,
+	fees_credited: [true],
 	accounting_cursor: ZERO,
+	defaults_cursor: [],
 	insurance_fee_usd: ZERO,
 	positions: participants.map((userId) => ({
 		user: Principal.fromText(userIcPrincipalText(userId)),
