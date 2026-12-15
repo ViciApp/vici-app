@@ -19,8 +19,10 @@ export const isExecutedEvent = (event: ClearingDid.Event): boolean =>
  * What a clearing event does to the user's holdings, for the surfaces that list events:
  * - `order`: a resting order, which reserves margin and realizes nothing;
  * - `fill`: an execution;
- * - `cashflow`: a settlement, or the redemption of a complete set; either way the signed
- *   `qty` is the cash realized;
+ * - `cashflow`: a settlement, the redemption of a complete set, or a step of the default
+ *   waterfall run at a series' settlement (`DefaultCovered`, what it paid into an account
+ *   left negative; `LossShared`, what a profitable account paid towards it); each time the
+ *   signed `qty` is the cash moved, on the series that settled;
  * - `liquidation`;
  * - `transfer`: part of a position moved to or from another clearing by an operator
  *   (novation); `qty` is the signed change of the position, `price` its valuation.
@@ -34,6 +36,8 @@ const CLEARING_EVENT_KINDS: Record<VariantName<ClearingDid.EventType>, ClearingE
 	Executed: 'fill',
 	Settled: 'cashflow',
 	Redeemed: 'cashflow',
+	DefaultCovered: 'cashflow',
+	LossShared: 'cashflow',
 	Liquidated: 'liquidation',
 	TransferredIn: 'transfer',
 	TransferredOut: 'transfer'

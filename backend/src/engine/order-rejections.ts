@@ -20,7 +20,9 @@ export interface OrderRejection {
  * `AccountUnderReassignment` and `PositionInTransfer` are an operator moving
  * the account or the position, not the user's. `ShortOptionRequiresMarginEngine`
  * and `DeleveragingOnly` belong to options and to series priced from an index,
- * which no Vici market is. `QuantityExceedsMaximum` is a quantity above 10^18
+ * which no Vici market is. `DefaultFundAccount` is a trade naming the
+ * clearing's default fund as a party, which an order signed for a user never
+ * does. `QuantityExceedsMaximum` is a quantity above 10^18
  * contracts in one request.
  * `OrderSizeOutOfBounds` and `ShareCostBelowFloor` are the series' trading
  * rules: a notional outside its size bounds, in payout units on any balance
@@ -29,6 +31,7 @@ export interface OrderRejection {
 export const ORDER_REJECTIONS: Record<OrderErrorVariant, OrderRejection | undefined> = {
 	AccountUnderReassignment: undefined,
 	ArbitrageLimitExceeded: { code: 'arbitrage_limit_exceeded', status: 409 },
+	DefaultFundAccount: undefined,
 	DeleveragingOnly: undefined,
 	InsufficientMargin: { code: 'insufficient_balance', status: 400 },
 	Internal: undefined,

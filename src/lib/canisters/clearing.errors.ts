@@ -134,21 +134,24 @@ const mapOrderRuleError = (err: OrderRuleError): TradeErrorMessage => {
 };
 
 /** Refusals nothing in the user's hands can fix: an operator is moving the account or the
- * position, or the refusal belongs to a series kind no Vici market has (an option, or a
- * price index that went stale). */
+ * position, the refusal belongs to a series kind no Vici market has (an option, or a
+ * price index that went stale), or the trade names the default fund's account, which no
+ * user order can. */
 type NotTheUsersError = Extract<
 	ClearingDid.TradeError,
 	| { AccountUnderReassignment: unknown }
 	| { PositionInTransfer: unknown }
 	| { ShortOptionRequiresMarginEngine: unknown }
 	| { DeleveragingOnly: unknown }
+	| { DefaultFundAccount: unknown }
 >;
 
 const isNotTheUsersError = (err: ClearingDid.TradeError): err is NotTheUsersError =>
 	'AccountUnderReassignment' in err ||
 	'PositionInTransfer' in err ||
 	'ShortOptionRequiresMarginEngine' in err ||
-	'DeleveragingOnly' in err;
+	'DeleveragingOnly' in err ||
+	'DefaultFundAccount' in err;
 
 /**
  * Maps a clearing `TradeError` to a user-facing i18n message descriptor. The
