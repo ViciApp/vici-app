@@ -4,9 +4,10 @@ name: Release Please
 #
 # On every push to `main`, release-please maintains a standing "release PR"
 # that bumps the version and regenerates CHANGELOG.md from the commits since
-# the last release. Merging that PR cuts a `vX.Y.Z` tag + GitHub Release,
-# which `deploy.yml` ships to staging on its own and to vici.app when
-# dispatched by hand with environment=production.
+# the last release. Merging that PR cuts a `vX.Y.Z` tag + GitHub Release;
+# this workflow then dispatches `deploy.yml` from main to ship it to staging.
+# vici.app ships only when `deploy.yml` is dispatched by hand with
+# environment=production.
 #
 # BUMP POLICY: `versioning: always-bump-patch` (release-please-config.json): so
 # EVERY release is a patch by default, regardless of commit type. `feat:` does
@@ -21,8 +22,10 @@ name: Release Please
 # (and PRs) created with GITHUB_TOKEN do not trigger further workflow runs.
 # The vici-release-bot GitHub App (owned by the ViciApp org) mints a
 # short-lived installation token per run; release-please creates the tag
-# with it. Needs the `RELEASE_BOT_PRIVATE_KEY` repo secret. Nothing here
-# uses the default GITHUB_TOKEN, so it gets no scopes.
+# with it. Needs the `RELEASE_BOT_PRIVATE_KEY` repo secret. The default
+# GITHUB_TOKEN only dispatches the staging deploy (`actions: write`): a
+# dispatch is the one event GITHUB_TOKEN may start, and it runs from main,
+# the only ref the deploy environments admit.
 
 on:
   push:
@@ -38,6 +41,8 @@ permissions: {}
 jobs:
   release-please:
     runs-on: ubuntu-24.04
+    permissions:
+      actions: write
     steps:
       - name: Mint app token
         id: app-token
@@ -49,13 +54,21 @@ jobs:
       # When updating this action, also bump the $schema version in
       # release-please-config.json to match the bundled release-please version
       # (check the action's release notes).
-      - uses: googleapis/release-please-action@0b6b3fc0186a2f7118bfd88fab9ea481e1839504 # v4.4.0
+      - id: release
+        uses: googleapis/release-please-action@0b6b3fc0186a2f7118bfd88fab9ea481e1839504 # v4.4.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           # Pinned to main, not github.ref_name: workflow_dispatch can run from
           # any branch, and a dynamic target would let a dispatch on a non-main
-          # branch cut a v* tag there, which deploy.yml ships.
-          # Releases only ever come off main.
+          # branch cut a v* tag there. Releases only ever come off main.
           target-branch: main
+
+      - name: Ship the release to staging
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: gh workflow run deploy.yml --repo "${REPO}" --ref main -f environment=staging -f tag="${TAG}"

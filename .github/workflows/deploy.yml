@@ -9,21 +9,20 @@ name: Deploy
 #               which of the two hosts it answers; see backend/README.md. The
 #               API is never deployed here: it ships with staging.
 #
-# Every release tag ships to staging on its own: release-please cuts the tags
-# with the bot app token, so the tag push starts this run. Production ships
+# Every release ships to staging on its own: once release-please cuts the
+# tag, it dispatches this workflow from main for that tag. Production ships
 # only by hand:
 #   gh workflow run deploy.yml -f environment=production -f mode=app
 # ships the latest release (-f tag=vX.Y.Z picks another), and staging re-runs
 # the same way with -f environment=staging.
 #
 # Each FLY_API_TOKEN_* secret is a `fly tokens create deploy` token scoped to
-# ONE app (least privilege). Per-app runtime secrets/env live on Fly; CI only
-# ships the image. Backend DB migrations run atomically as the fly.toml
-# release_command.
+# ONE app (least privilege), held by the `staging` or `production` environment,
+# whose deployment policy admits only main. A workflow run on any other branch
+# or tag cannot read them, so this file runs only as main holds it. Per-app
+# runtime secrets/env live on Fly; CI only ships the image. Backend DB
+# migrations run atomically as the fly.toml release_command.
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       environment:
@@ -59,10 +58,11 @@ permissions:
   contents: read
 
 jobs:
-  # Resolves what ships where, and lets only a release tag through: the API
-  # deploy runs its migrations against the production database, so a branch
-  # must never ship. A dispatch runs only from main or a tag, so a workflow
-  # file edited on a branch never deploys.
+  # Resolves what ships where, and lets only a release tag that main holds
+  # through: the API deploy runs its migrations against the production
+  # database, so nothing unreviewed may ship. The run must come from main
+  # (the environments refuse any other ref), and the tag's commit must be one
+  # main already holds: a tag can point anywhere, main only at reviewed code.
   resolve:
     runs-on: ubuntu-24.04
     outputs:
@@ -75,28 +75,21 @@ jobs:
       - name: Resolve the environment and require a release tag
         id: resolve
         env:
-          EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
-          REF_NAME: ${{ github.ref_name }}
           INPUT_ENVIRONMENT: ${{ inputs.environment }}
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_MODE: ${{ inputs.mode }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "${EVENT}" == push ]]; then
-            environment=staging
-            tag="${REF_NAME}"
-          else
-            if [[ "${REF}" != refs/heads/main && "${REF}" != refs/tags/v* ]]; then
-              echo "::error::deploy runs from main, got ${REF}. Dispatch it with: gh workflow run deploy.yml -f environment=staging -f tag=vX.Y.Z"
-              exit 1
-            fi
-            environment="${INPUT_ENVIRONMENT}"
-            tag="${INPUT_TAG}"
-            if [[ -z "${tag}" ]]; then
-              tag="$(gh release view --repo "${REPO}" --json tagName --jq .tagName)"
-            fi
+          if [[ "${REF}" != refs/heads/main ]]; then
+            echo "::error::deploy runs from main, got ${REF}. Dispatch it with: gh workflow run deploy.yml --ref main -f environment=staging -f tag=vX.Y.Z"
+            exit 1
+          fi
+          environment="${INPUT_ENVIRONMENT}"
+          tag="${INPUT_TAG}"
+          if [[ -z "${tag}" ]]; then
+            tag="$(gh release view --repo "${REPO}" --json tagName --jq .tagName)"
           fi
           if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::only a release tag vX.Y.Z ships, got '${tag}'"
@@ -104,6 +97,12 @@ jobs:
           fi
           if ! gh api "repos/${REPO}/git/ref/tags/${tag}" --silent; then
             echo "::error::no tag ${tag} in ${REPO}"
+            exit 1
+          fi
+          # `ahead` or `identical`: main holds the tag's commit.
+          reach="$(gh api "repos/${REPO}/compare/${tag}...main" --jq .status)"
+          if [[ "${reach}" != ahead && "${reach}" != identical ]]; then
+            echo "::error::${tag} points at a commit main does not hold (${reach}): only a release cut from main ships"
             exit 1
           fi
           case "${environment}" in
