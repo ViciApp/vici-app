@@ -49,7 +49,7 @@ jobs:
       # When updating this action, also bump the $schema version in
       # release-please-config.json to match the bundled release-please version
       # (check the action's release notes).
-      - uses: googleapis/release-please-action@0b6b3fc0186a2f7118bfd88fab9ea481e1839504 # v4.4.0
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v4.4.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
