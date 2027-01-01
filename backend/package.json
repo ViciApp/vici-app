@@ -20,7 +20,7 @@
 		"@elysiajs/cors": "^1.4.3",
 		"@icp-sdk/canisters": "^4.1.0",
 		"@icp-sdk/core": "^6.1.1",
-		"@noble/curves": "^2.4.0",
+		"@noble/curves": "^2.5.2",
 		"@noble/hashes": "^2.4.0",
 		"@scure/base": "^2.4.0",
 		"@scure/btc-signer": "^2.4.1",
