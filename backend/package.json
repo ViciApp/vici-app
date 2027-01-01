@@ -23,7 +23,7 @@
 		"@noble/curves": "^2.4.0",
 		"@noble/hashes": "^2.4.0",
 		"@scure/base": "^2.4.0",
-		"@scure/btc-signer": "^2.4.1",
+		"@scure/btc-signer": "^2.5.0",
 		"elysia": "^1.4.32",
 		"pg": "^8.23.1",
 		"sharp": "^0.35.5"
